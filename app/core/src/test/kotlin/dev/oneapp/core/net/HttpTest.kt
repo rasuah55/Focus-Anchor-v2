@@ -160,6 +160,46 @@ class HttpTest {
         }
     }
 
+    @Test fun aRedirectToAnotherHostTakesNoKeyWithIt() {
+        runBlocking {
+            val rig = Rig()
+            rig.net.on("there.example.org", "ok")
+            rig.net.on("here.example.com", "", code = 302, headers = mapOf("Location" to "https://there.example.org/x"))
+            rig.http.get("https://here.example.com/a", mapOf("Authorization" to "Bearer test", "x-api-key" to "test", "Accept" to "text/html"))
+            val second = rig.net.asked[1]
+            assertEquals(null, second.header("Authorization"))
+            assertEquals(null, second.header("x-api-key"))
+            assertEquals("text/html", second.header("Accept"))
+        }
+    }
+
+    @Test fun whatIsSentNeverGoesToAnotherHost() {
+        runBlocking {
+            val rig = Rig()
+            rig.net.on("here.example.com", "", code = 307, headers = mapOf("Location" to "https://there.example.org/x"))
+            assertEquals(307, rig.http.post("https://here.example.com/a", "{\"q\":1}").code)
+            assertEquals(1, rig.net.asked.size)
+        }
+    }
+
+    @Test fun anArticleAboutLoggingInIsNotALoginPage() {
+        runBlocking {
+            val rig = Rig()
+            rig.net.on("example.com/new", "read me")
+            rig.net.on("example.com/old", "", code = 301, headers = mapOf("Location" to "https://example.com/new/login-tips"))
+            assertEquals("read me", rig.http.get("https://example.com/old").text)
+            assertTrue(rig.rests.ends.isEmpty())
+        }
+    }
+
+    @Test fun anAddressWithASpaceStillGoes() {
+        runBlocking {
+            val rig = Rig()
+            rig.net.on("example.com", "ok")
+            assertEquals("ok", rig.http.get("https://example.com/search?q=a b|c").text)
+        }
+    }
+
     @Test fun httpIsAskedAsHttps() {
         runBlocking {
             val rig = Rig()
@@ -173,6 +213,7 @@ class HttpTest {
         runBlocking {
             val rig = Rig()
             assertFailsWith<IllegalArgumentException> { rig.http.get("ftp://example.com/x") }
+            assertFailsWith<IllegalArgumentException> { rig.http.get("file:///data/notes") }
             assertTrue(rig.net.asked.isEmpty())
         }
     }

@@ -20,17 +20,24 @@ class Pacer(private val rest: RestBook, private val clock: AppClock, private val
     private val lock = Mutex()
     private val lastAt = mutableMapOf<String, Long>()
 
-    /** Waits for the gap of this lane. Throws Blocked while the host is resting. */
-    suspend fun wait(host: String, lane: String = host) = lock.withLock {
-        rest.until(host)?.let { until ->
-            if (clock.now() < until) throw Blocked(host, "resting until ${clock.dayOf(until)}")
+    /** Waits for the gap of this lane. Throws Blocked while the host is resting. Other lanes aren't held up meanwhile. */
+    suspend fun wait(host: String, lane: String = host) {
+        refuseIfResting(host)
+        val turn = lock.withLock {
+            val free = lastAt[lane]?.plus(gapMs(lane)) ?: clock.now()
+            maxOf(free, clock.now()).also { lastAt[lane] = it }
         }
-        val last = lastAt[lane]
-        if (last != null) {
-            val left = gapMs(lane) - (clock.now() - last)
-            if (left > 0) sleep(left)
+        val left = turn - clock.now()
+        if (left > 0) {
+            sleep(left)
+            // Someone else's request may have been refused while this one waited.
+            refuseIfResting(host)
         }
-        lastAt[lane] = clock.now()
+    }
+
+    private suspend fun refuseIfResting(host: String) {
+        val until = rest.until(host) ?: return
+        if (clock.now() < until) throw Blocked(host, "resting until ${clock.dayOf(until)}")
     }
 
     /** Waits as the server asked. Used for Retry-After up to 60 seconds. */
