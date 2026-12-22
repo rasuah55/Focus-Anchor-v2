@@ -2,18 +2,28 @@ package dev.oneapp.app
 
 import android.content.Context
 import androidx.room.Room
+import dev.oneapp.app.phone.KeyVault
+import java.io.File
 import dev.oneapp.core.AppClock
 import dev.oneapp.core.SystemClock
 import dev.oneapp.core.model.DigestPart
+import dev.oneapp.core.money.Rates
+import dev.oneapp.core.net.Http
+import dev.oneapp.core.net.Pacer
 import dev.oneapp.data.AppDatabase
+import dev.oneapp.data.MoneyBook
+import dev.oneapp.data.RestStore
 import dev.oneapp.data.RunBook
 import dev.oneapp.data.SettingsBook
 import dev.oneapp.data.StatusBook
 import dev.oneapp.data.Store
 import dev.oneapp.data.action.*
+import dev.oneapp.data.query.SearchBook
+import dev.oneapp.data.query.Sensitivity
 import dev.oneapp.data.work.FeedsStep
 import dev.oneapp.data.work.NightStep
 import dev.oneapp.data.work.TidyStep
+import kotlinx.coroutines.delay
 import okhttp3.OkHttpClient
 
 /**
@@ -57,9 +67,8 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
     val researchActions by lazy { ResearchActions() }
     val researchNight: List<NightStep> by lazy { listOf() }
     val researchFeeds: List<FeedsStep> by lazy { listOf() }
-    val restStore by lazy { dev.oneapp.data.RestStore(status) }
-    val pacer by lazy { dev.oneapp.core.net.Pacer(restStore, clock) { ms -> kotlinx.coroutines.delay(ms) } }
-    val http by lazy { dev.oneapp.core.net.Http(net, pacer) }
+    val pacer by lazy { Pacer(RestStore(status), clock) { delay(it) } }
+    val http by lazy { Http(net, pacer) }
 
 
     // ---- topics
@@ -97,10 +106,14 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
 
     // ---- assistant
     val appActions by lazy { AppActions() }
+    val searchBook by lazy { SearchBook(db, clock) }
     val assistantNight: List<NightStep> by lazy { listOf() }
 
 
     // ---- money and privacy
+    open val keys: KeyVault by lazy { KeyVault(File(context.noBackupFilesDir, "keys")) }   // PK-M2: one encrypted file per key
+    val sensitivity by lazy { Sensitivity(db) }
+    val moneyBook by lazy { MoneyBook(store, settings, Rates(http)) }
     val moneyNight: List<NightStep> by lazy { listOf() }
 
 
