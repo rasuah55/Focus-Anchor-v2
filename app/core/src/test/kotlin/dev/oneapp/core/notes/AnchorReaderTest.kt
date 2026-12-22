@@ -48,11 +48,18 @@ class AnchorReaderTest {
           {"id": "n-2", "title": "Old", "body_md": "Old body", "note_type": "note", "project_id": "p-9", "created_at": "2023-01-02T03:04:05.000Z", "updated_at": "2023-01-03T03:04:05.000Z"}
         ]"""
         val notes = AnchorReader.notes(backup(record, old))
-        assertEquals(listOf("fa:app-7f", "fa:notes:n-2"), notes.map { it.key })
+        assertEquals(listOf("fa:app-7f", "fa:n-2"), notes.map { it.key })
         assertEquals("Issue # 4 is open", notes[0].text)
         assertEquals(NoteOrigin.FOCUSANCHOR, notes[0].origin)
-        assertEquals(Incoming(key = "fa:notes:n-2", title = "Old", text = "Old body", createdAt = 1672628645000, updatedAt = 1672715045000,
+        assertEquals(Incoming(key = "fa:n-2", title = "Old", text = "Old body", createdAt = 1672628645000, updatedAt = 1672715045000,
             tags = emptyList(), summary = null, photos = emptyList(), projectId = "p-9", origin = NoteOrigin.FOCUSANCHOR), notes[1])
+    }
+
+    @Test fun aNoteWithoutDatesOrHeaderStillComesIn() {
+        val bare = """{"uid": "path-ab", "origin": "vault", "text": "Just words\n", "updated_at": "2023-01-02T03:04:05.000Z"}"""
+        val note = AnchorReader.notes(backup(bare)).single()
+        assertEquals("Just words", note.text)
+        assertEquals(1672628645000, note.createdAt)
     }
 
     @Test fun samplesDeletedRecordsAndBreadcrumbsAreSkipped() {
@@ -61,7 +68,8 @@ class AnchorReaderTest {
           {"id": "n-3", "title": "Crumb", "body_md": "x", "note_type": "breadcrumb", "created_at": "2023-01-02T03:04:05.000Z", "updated_at": "2023-01-02T03:04:05.000Z"},
           {"id": "n-4", "title": "Sample", "body_md": "x", "note_type": "note", "sample": true, "created_at": "2023-01-02T03:04:05.000Z", "updated_at": "2023-01-02T03:04:05.000Z"}
         ]"""
-        assertTrue(AnchorReader.notes(backup(sample, old)).isEmpty())
+        val demo = weekendSoup.replace("keep_pinned: true", "sample: true")
+        assertTrue(AnchorReader.notes(backup("$sample, $demo", old)).isEmpty())
     }
 
     @Test fun onlyVersionTwoBackupsAndWorkingJsonGiveNotes() {

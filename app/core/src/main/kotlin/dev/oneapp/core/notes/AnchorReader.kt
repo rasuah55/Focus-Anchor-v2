@@ -32,16 +32,16 @@ object AnchorReader {
         return vault.map { it.note } + old
     }
 
-    /** One vault note record of a backup; null when it is a sample, deleted, or broken. */
-    fun note(o: JsonObject): Incoming? = vaultNote(o)?.note
-
     private fun vaultNote(o: JsonObject): Parsed? {
         if (o.bool("sample") || o.bool("deleted")) return null
         val uid = o.str("uid")?.takeIf { it.isNotBlank() } ?: return null
-        val (front, raw) = split(o.str("text") ?: return null) ?: return null
-        val created = front.scalars["created"]?.let(::istMillis) ?: front.scalars["updated"]?.let(::istMillis) ?: return null
-        val updated = front.scalars["updated"]?.let(::istMillis) ?: created
+        val (front, raw) = split(o.str("text") ?: return null)
+        if (front.scalars["sample"] == "true") return null
         val usec = uid.removePrefix("keep-").takeIf { uid.startsWith("keep-") && it.isNotEmpty() && it.all(Char::isDigit) }
+        // A note without a date still comes in: losing it would be worse than a wrong date.
+        val created = front.scalars["created"]?.let(::istMillis) ?: usec?.toLongOrNull()?.div(1000)
+            ?: front.scalars["updated"]?.let(::istMillis) ?: o.str("updated_at")?.let(::utcMillis) ?: 0L
+        val updated = front.scalars["updated"]?.let(::istMillis) ?: created
         val (text, photos) = body(raw)
         val tags = (front.lists["tags"].orEmpty().filter { it != "source/google-keep" } + front.lists["keep_labels"].orEmpty() +
             KeepReader.flagTags(trashed = front.scalars["keep_trashed"] == "true", archived = front.scalars["keep_archived"] == "true")).distinct()
@@ -64,7 +64,7 @@ object AnchorReader {
         val id = o.str("id")?.takeIf { it.isNotBlank() } ?: return null
         val created = o.str("created_at")?.let(::utcMillis) ?: return null
         val note = Incoming(
-            key = "fa:notes:$id", title = o.str("title")?.takeIf { it.isNotBlank() }, text = o.str("body_md").orEmpty(),
+            key = "fa:$id", title = o.str("title")?.takeIf { it.isNotBlank() }, text = o.str("body_md").orEmpty(),
             createdAt = created, updatedAt = o.str("updated_at")?.let(::utcMillis) ?: created,
             tags = emptyList(), summary = null, photos = emptyList(),
             projectId = o.str("project_id")?.takeIf { it.isNotBlank() }, origin = NoteOrigin.FOCUSANCHOR)
@@ -83,10 +83,11 @@ object AnchorReader {
         return text to photos
     }
 
-    private fun split(text: String): Pair<Front, String>? {
+    /** The frontmatter and the body; a text without frontmatter is all body. */
+    private fun split(text: String): Pair<Front, String> {
         val lines = text.split("\n")
-        if (lines.firstOrNull() != "---") return null
-        val close = (1 until lines.size).firstOrNull { lines[it] == "---" } ?: return null
+        val close = if (lines.first() == "---") (1 until lines.size).firstOrNull { lines[it] == "---" } else null
+        if (close == null) return Front(emptyMap(), emptyMap()) to text
         return parseFront(lines.subList(1, close)) to lines.subList(close + 1, lines.size).joinToString("\n")
     }
 

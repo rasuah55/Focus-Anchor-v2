@@ -58,14 +58,6 @@ class KeepReaderTest {
   "createdTimestampUsec": 1798060000000000
 }"""
 
-    private val focusAnchor = """
-{ "uid": "keep-1699999999000000", "origin": "keep",
-  "path": "Google Keep/Recipes/Weekend soup.md",
-  "text": "---\nid: \"202311150343\"\ntitle: \"Weekend soup\"\ntype: \"idea\"\nstatus: \"🌱 Seedling\"\ntags:\n  - \"source/google-keep\"\n  - \"area/life\"\ncreated: 2023-11-15T03:43:19\nupdated: 2023-11-16T10:00:00\nkeep_labels:\n  - \"Recipes\"\nkeep_color: \"TEAL\"\nkeep_pinned: true\nkeep_id: \"keep-1699999999000000\"\nkeep_file: \"Weekend soup.json\"\ntitle_source: \"keep\"\n---\nTry this on Sunday.\n\n- [x] buy lentils\n- [ ] buy lemons\n\n![[_attachments/keep/1699999999.abc.jpg]]\n",
-  "sha": "0000000000000000000000000000000000000000", "base_sha": null,
-  "dirty": false, "deleted": false, "updated_at": "2023-11-16T04:30:00.000Z",
-  "fm": { "title": "Weekend soup", "tags": ["source/google-keep","area/life"] } }"""
-
     @Test fun plainKeepNoteIsReadWordForWord() {
         assertEquals(
             Incoming(key = "keep:1797900000000000", title = "Plumber", text = "Call the plumber on Monday about the kitchen tap.",
@@ -94,37 +86,12 @@ class KeepReaderTest {
     @Test fun jpegInTheJsonMatchesJpgInTheZip() {
         val files = listOf("IMG_20261201_101530.jpg", "other.png")
         assertEquals("IMG_20261201_101530.jpg", KeepReader.match("IMG_20261201_101530.jpeg", files))
-        val note = KeepReader.read(photo, "Shelf idea.json")!!
-        assertEquals(listOf("IMG_20261201_101530.jpg"), KeepReader.place(note, files).photos)
-        assertEquals(note.text, KeepReader.place(note, files).text)
-    }
-
-    @Test fun focusAnchorRecordKeepsItsTagsAndLabelsWithoutGoogleKeepTag() {
-        assertEquals(
-            Incoming(key = "keep:1699999999000000", title = "Weekend soup",
-                text = "Try this on Sunday.\n\n- [x] buy lentils\n- [ ] buy lemons",
-                createdAt = 1699999999000, updatedAt = 1700109000000, tags = listOf("area/life", "Recipes"), summary = null,
-                photos = listOf("1699999999.abc.jpg"), projectId = null, origin = NoteOrigin.KEEP),
-            KeepReader.read(focusAnchor, "Weekend soup.json"))
-    }
-
-    @Test fun sameKeepNoteFromBothFilesHasTheSameKey() {
-        assertEquals(KeepReader.read(focusAnchor, "x")!!.key, "keep:1699999999000000")
-    }
-
-    @Test fun focusAnchorNoteOfAnotherOriginKeepsItsOwnKey() {
-        val app = focusAnchor.replace("\"uid\": \"keep-1699999999000000\", \"origin\": \"keep\"", "\"uid\": \"app-3f2c\", \"origin\": \"app\"")
-        val note = KeepReader.read(app, "x")!!
-        assertEquals("fa:app-3f2c", note.key)
-        assertEquals(NoteOrigin.FOCUSANCHOR, note.origin)
     }
 
     @Test fun trashedAndArchivedNotesGetTheirTagsInBothReaders() {
         val trashed = """{"createdTimestampUsec": 1797900000000000, "userEditedTimestampUsec": 0, "textContent": "Old", "isTrashed": true, "isArchived": true, "labels": [{"name": "Travel"}]}"""
         assertEquals(listOf("Travel", "keep/trashed", "keep/archived"), KeepReader.read(trashed, "Old.json")!!.tags)
         assertEquals(1797900000000, KeepReader.read(trashed, "Old.json")!!.updatedAt)
-        val fa = focusAnchor.replace("keep_pinned: true", "keep_pinned: true\\nkeep_trashed: true\\nkeep_archived: true")
-        assertEquals(listOf("area/life", "Recipes", "keep/trashed", "keep/archived"), KeepReader.read(fa, "x")!!.tags)
     }
 
     @Test fun brokenOrForeignJsonGivesNull() {
@@ -133,15 +100,6 @@ class KeepReaderTest {
         assertNull(KeepReader.read("[1, 2]", "x.json"))
         assertNull(KeepReader.read("""{"name": "some other app", "rows": []}""", "x.json"))
         assertNull(KeepReader.read("""{"createdTimestampUsec": 0, "textContent": "x"}""", "x.json"))
-        assertNull(KeepReader.read(focusAnchor.replace("---\\nid", "id"), "x"))
-        assertNull(KeepReader.read(focusAnchor.replace("\"deleted\": false", "\"deleted\": true"), "x"))
-    }
-
-    @Test fun photoNotInTheZipIsNoted() {
-        val note = KeepReader.read(photo, "Shelf idea.json")!!
-        val placed = KeepReader.place(note, listOf("Other.jpg"))
-        assertEquals(emptyList(), placed.photos)
-        assertEquals(note.text + "\n[missing photo: IMG_20261201_101530.jpeg]", placed.text)
     }
 
     @Test fun matchGoesStepByStepAndNeverGuesses() {
@@ -154,9 +112,17 @@ class KeepReaderTest {
         assertNull(KeepReader.match("photo.jpg", listOf("photo.png.txt")))
     }
 
-    @Test fun htmlBecomesMarkdown() {
-        assertEquals(
-            "Buy **milk**\n\nThen [this](https://x.example/a)\nnow",
-            KeepReader.htmlToMarkdown("<p>Buy <b>milk</b></p><p>Then <a href=\"https://x.example/a\">this</a><br>now</p>"))
+    @Test fun htmlIsPreferredAndBecomesMarkdown() {
+        val html = """{"createdTimestampUsec": 1797900000000000, "textContent": "plain", "textContentHtml": "<p>Buy <b>milk</b></p><p>Then <a href=\"https://x.example/a\">this</a><br>now</p>"}"""
+        assertEquals("Buy **milk**\n\nThen [this](https://x.example/a)\nnow", KeepReader.read(html, "x.json")!!.text)
+    }
+
+    @Test fun aNoteWithoutATitleHasNone() {
+        assertNull(KeepReader.read("""{"createdTimestampUsec": 1797900000000000, "title": "", "textContent": "x"}""", "2026-12-20T10_00_00.json")!!.title)
+    }
+
+    @Test fun aLinkAlreadyInTheTextIsNotRepeated() {
+        val json = """{"createdTimestampUsec": 1797900000000000, "textContent": "See https://a.example/p", "annotations": [{"url": "https://a.example/p"}]}"""
+        assertEquals("See https://a.example/p", KeepReader.read(json, "x.json")!!.text)
     }
 }

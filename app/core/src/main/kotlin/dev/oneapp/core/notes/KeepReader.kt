@@ -14,21 +14,17 @@ import org.jsoup.nodes.Element
 import org.jsoup.nodes.Node
 import org.jsoup.nodes.TextNode
 
-/** Reads one note of a Google Keep export, or one note record of a FocusAnchor backup. Anything else, or anything broken, gives null. */
+/** Reads one note of a Google Keep export. Anything else, or anything broken, gives null. */
 object KeepReader {
     private val IMAGE_EXT = setOf("jpg", "jpeg", "png", "gif", "webp", "heic")
     private val COPY_SUFFIX = Regex("""( \(\d+\)|-\d+)$""")
 
     private class Link(val url: String, val title: String?, val description: String?)
 
-    /** [name] is the file's name in the export; it stands in for the title of a Keep note that has none. */
-    fun read(json: String, name: String): Incoming? {
+    /** [name] is the file's name in the export. It is no title: untitled notes are named after their time. */
+    fun read(json: String, @Suppress("UNUSED_PARAMETER") name: String): Incoming? {
         val obj = runCatching { Json.parseToJsonElement(json).jsonObject }.getOrNull() ?: return null
-        return when {
-            "createdTimestampUsec" in obj -> fromKeep(obj, name)
-            "uid" in obj && "text" in obj && "origin" in obj -> AnchorReader.note(obj)
-            else -> null
-        }
+        return fromKeep(obj)
     }
 
     /** Finds the file of the zip a photo is named after: the same name, the same name with another picture extension, a copy "(1)" of it, and so on. */
@@ -39,7 +35,7 @@ object KeepReader {
             files.filter { it == ref },
             files.filter { base(it).equals(refBase, ignoreCase = true) },
             files.filter { isImage(it) && stem(base(it)).equals(refStem, ignoreCase = true) },
-            files.filter { prefixOf(stem(base(it)), refStem) })
+            files.filter { isImage(it) && prefixOf(stem(base(it)), refStem) })
         val copies = files.filter { f ->
             val s = COPY_SUFFIX.replace(stem(base(f)), "")
             (isImage(f) && s.equals(refStem, ignoreCase = true)) || "$s.${ext(f)}".equals(refBase, ignoreCase = true)
@@ -48,23 +44,8 @@ object KeepReader {
         return null
     }
 
-    /**
-     * Matches each photo the note names. A photo that is not in the zip is written into the text as
-     * "[missing photo: name]" and leaves the photos; the others are named by their file in the zip.
-     */
-    fun place(note: Incoming, files: List<String>): Incoming {
-        val found = mutableListOf<String>()
-        val gaps = mutableListOf<String>()
-        for (ref in note.photos) {
-            val file = match(ref, files)
-            if (file == null) gaps += "[missing photo: $ref]" else found += file
-        }
-        val text = (listOf(note.text) + gaps).filter { it.isNotBlank() }.joinToString("\n")
-        return note.copy(text = text, photos = found.distinct())
-    }
-
     /** HTML to Markdown: paragraphs and lines break, bold, italic, headings, list items and links are kept. */
-    fun htmlToMarkdown(html: String): String {
+    private fun htmlToMarkdown(html: String): String {
         val out = StringBuilder()
         walk(Jsoup.parseBodyFragment(html).body(), out)
         return out.toString().replace(Regex("[ \t]+\n"), "\n").replace(Regex("\n{3,}"), "\n\n").trim()
@@ -89,7 +70,7 @@ object KeepReader {
         }
     }
 
-    private fun fromKeep(o: JsonObject, name: String): Incoming? {
+    private fun fromKeep(o: JsonObject): Incoming? {
         val created = o.long("createdTimestampUsec")?.takeIf { it > 0 } ?: return null
         val edited = o.long("userEditedTimestampUsec")?.takeIf { it > 0 } ?: created
         val html = o.str("textContentHtml")
@@ -105,10 +86,10 @@ object KeepReader {
             val url = a.str("url")?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
             Link(url, a.str("title")?.takeIf { it.isNotBlank() }, a.str("description")?.takeIf { it.isNotBlank() })
         }
-        val missing = links.filter { !main.contains(it.url) }
+        val missing = links.distinctBy { it.url }.filter { !main.contains(it.url) }
         val text = listOf(main, linksBlock(missing)).filter { it.isNotEmpty() }.joinToString("\n\n")
         val labels = o.array("labels").mapNotNull { (it as? JsonObject)?.str("name")?.takeIf { n -> n.isNotBlank() } }
-        val title = o.str("title")?.trim()?.takeIf { it.isNotEmpty() } ?: name.substringAfterLast('/').removeSuffix(".json").takeIf { it.isNotBlank() }
+        val title = o.str("title")?.trim()?.takeIf { it.isNotEmpty() }
         return Incoming(
             key = "keep:$created", title = title, text = text,
             createdAt = created / 1000, updatedAt = edited / 1000,
