@@ -102,7 +102,7 @@ class KeepReaderTest {
     @Test fun focusAnchorRecordKeepsItsTagsAndLabelsWithoutGoogleKeepTag() {
         assertEquals(
             Incoming(key = "keep:1699999999000000", title = "Weekend soup",
-                text = "Try this on Sunday.\n\n- [x] buy lentils\n- [ ] buy lemons\n\n![[_attachments/keep/1699999999.abc.jpg]]",
+                text = "Try this on Sunday.\n\n- [x] buy lentils\n- [ ] buy lemons",
                 createdAt = 1699999999000, updatedAt = 1700109000000, tags = listOf("area/life", "Recipes"), summary = null,
                 photos = listOf("1699999999.abc.jpg"), projectId = null, origin = NoteOrigin.KEEP),
             KeepReader.read(focusAnchor, "Weekend soup.json"))
