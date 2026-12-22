@@ -308,8 +308,15 @@ class AiDeskTest {
         assertTrue(spends().sumOf { it.inr } <= 2000.0)
     }
 
-    @Test fun aRestingHostIsNotAskedAndNothingIsHeld(): Unit = runBlocking {
+    @Test fun aBusyProviderIsPassedOver(): Unit = runBlocking {
         next.add(429 to "slow down")
+        assertNotNull(ask())
+        assertEquals(2, slugs().distinct().size)
+        assertEquals(2, spends().size)
+    }
+
+    @Test fun aRestingHostIsNotAskedAndNothingIsHeld(): Unit = runBlocking {
+        next.add(403 to "Please solve this captcha")
         assertNull(ask())
         val before = spends().size
         assertNull(ask())

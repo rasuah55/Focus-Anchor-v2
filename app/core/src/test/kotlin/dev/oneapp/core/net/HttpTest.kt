@@ -75,6 +75,17 @@ class HttpTest {
         }
     }
 
+    @Test fun aServiceIHaveAKeyForDoesntRestForADay() {
+        runBlocking {
+            val rig = Rig()
+            rig.net.on("openrouter.ai", "slow down", code = 429)
+            val asked = rig.http.post("https://openrouter.ai/api/v1/chat/completions", "{}", mapOf("Authorization" to "Bearer test"))
+            assertEquals(429, asked.code)
+            assertEquals(emptyMap(), rig.rests.ends)
+            assertEquals(1, rig.net.asked.size)
+        }
+    }
+
     @Test fun aPostThatMayHaveBeenPaidForIsNeverSentTwice() {
         runBlocking {
             val rig = Rig()
