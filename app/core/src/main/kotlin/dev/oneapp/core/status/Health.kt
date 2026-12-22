@@ -28,52 +28,44 @@ data class HealthFacts(
 private const val HOUR = 3_600_000L
 private const val DAY = 24 * HOUR
 
-/** One line per part, in the order of the sheet. Parts that are not set up, or have never run, are left out. */
+/** One line per part, in the order of the sheet. Parts that are not set up, or have never run, are left out; backup never is. */
 fun health(f: HealthFacts, now: Long, zone: ZoneId): List<HealthLine> {
     val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
     fun day(at: Long) = Instant.ofEpochMilli(at).atZone(zone).toLocalDate()
-    fun whenWords(at: Long): String = when (today.toEpochDay() - day(at).toEpochDay()) {
-        0L -> "this morning"
-        1L -> "from yesterday"
-        else -> "from ${weekdayName(day(at))}"
-    }
-    fun sinceWords(at: Long): String = when (today.toEpochDay() - day(at).toEpochDay()) {
-        0L -> "today"
-        1L -> "yesterday"
-        else -> weekdayName(day(at))
+    fun sinceWords(at: Long): String = dayName(day(at), today)
+    fun whenWords(at: Long): String = when (day(at)) {
+        today -> "this morning"
+        today.minusDays(1) -> "yesterday"
+        else -> (if (today.toEpochDay() - day(at).toEpochDay() < 7) "on " else "") + sinceWords(at)
     }
     val lines = mutableListOf<HealthLine>()
 
-    if (f.searchOkAt != null || f.searchFailing) {
-        val ok = f.searchOkAt
-        val late = f.searchFailing && (ok == null || now - ok >= DAY)
-        lines += when {
-            late && ok == null -> HealthLine("search", false, "No search has worked yet.", "Services and keys")
-            late -> HealthLine("search", false, "No search has worked since ${sinceWords(ok!!)}.", "Services and keys")
-            else -> HealthLine("search", true, "Searched ${whenWords(ok!!)}.", "Services and keys")
-        }
+    // A part that has never run has no line: there is nothing to say about it yet.
+    f.searchOkAt?.let { ok ->
+        lines += if (f.searchFailing && now - ok >= DAY) HealthLine("search", false, "No search has worked since ${sinceWords(ok)}.", "Services and keys")
+        else HealthLine("search", true, "Searched ${whenWords(ok)}.", "Services and keys")
     }
 
-    if (f.digestAt != null) {
-        val late = now - f.digestAt >= 36 * HOUR
-        lines += if (late) HealthLine("digest", false, "No new digest since ${sinceWords(f.digestAt)}.", "Phone")
-        else HealthLine("digest", true, "Digest ready ${whenWords(f.digestAt)}.", "Phone")
+    f.digestAt?.let { at ->
+        lines += if (now - at >= 36 * HOUR) HealthLine("digest", false, "No new digest since ${sinceWords(at)}.", "Phone")
+        else HealthLine("digest", true, "Digest ready ${whenWords(at)}.", "Phone")
     }
 
-    if (f.backupFolder || f.backupOkAt != null) {
-        val ok = f.backupOkAt
-        lines += when {
-            !f.backupFolder -> HealthLine("backup", false, "No backup yet.", "Backup and desktop")
-            ok == null -> HealthLine("backup", true, "No backup yet.", "Backup and desktop")
-            now - ok >= 48 * HOUR -> HealthLine("backup", false, "No backup since ${sinceWords(ok)}.", "Backup and desktop")
-            else -> HealthLine("backup", true, "Backed up ${whenWords(ok)}.", "Backup and desktop")
-        }
+    // Late without a folder; with one, a first backup still to come is fine.
+    val backup = f.backupOkAt
+    val backupGood = f.backupFolder && (backup == null || now - backup < 48 * HOUR)
+    val backupText = when {
+        backup == null -> "No backup yet."
+        backupGood -> "Backed up ${whenWords(backup)}."
+        else -> "No backup since ${sinceWords(backup)}."
     }
+    lines += HealthLine("backup", backupGood, backupText, "Backup and desktop")
 
-    if (f.desktopOn && f.desktopOkAt != null) {
-        val ok = f.desktopOkAt
-        lines += if ((now - ok) / DAY >= f.desktopLateDays) HealthLine("desktop", false, "No desktop copy since ${sinceWords(ok)}.", "Backup and desktop")
-        else HealthLine("desktop", true, "Desktop copy ${whenWords(ok)}.", "Backup and desktop")
+    val desk = f.desktopOkAt
+    if (f.desktopOn && desk != null) {
+        val from = if (day(desk) == today.minusDays(1)) "yesterday" else whenWords(desk).removePrefix("on ")
+        lines += if ((now - desk) / DAY >= f.desktopLateDays) HealthLine("desktop", false, "No desktop copy since ${sinceWords(desk)}.", "Backup and desktop")
+        else HealthLine("desktop", true, "Desktop copy from $from.", "Backup and desktop")
     }
 
     if (f.aiOn) {
@@ -85,12 +77,10 @@ fun health(f: HealthFacts, now: Long, zone: ZoneId): List<HealthLine> {
     lines += if (f.level == Level.NONE) HealthLine("money", false, "This month's money is used up.", "AI and money")
     else HealthLine("money", true, "₹${inr(f.moneyInr)} of ₹${inr(f.limitInr)} this month.", "AI and money")
 
-    if (f.mailOn) {
-        val ok = f.mailOkAt
-        lines += when {
-            ok == null || now - ok >= 48 * HOUR -> HealthLine("mail", false, if (ok == null) "No newsletters checked yet." else "No newsletters checked since ${sinceWords(ok)}.", "Services and keys")
-            else -> HealthLine("mail", true, "Newsletters checked ${whenWords(ok)}.", "Services and keys")
-        }
+    val mail = f.mailOkAt
+    if (f.mailOn && mail != null) {
+        lines += if (now - mail >= 48 * HOUR) HealthLine("mail", false, "No newsletters checked since ${sinceWords(mail)}.", "Services and keys")
+        else HealthLine("mail", true, "Newsletters checked ${whenWords(mail)}.", "Services and keys")
     }
 
     lines += if (f.phoneBackground) HealthLine("phone", true, "The phone lets me work in the background.", "Phone")
@@ -99,7 +89,13 @@ fun health(f: HealthFacts, now: Long, zone: ZoneId): List<HealthLine> {
     return lines
 }
 
-/** Monday, Tuesday, ... as the sheet writes days. */
-internal fun weekdayName(d: LocalDate): String = d.dayOfWeek.name.lowercase().replaceFirstChar { it.uppercase() }
+private fun String.capital() = lowercase().replaceFirstChar { it.uppercase() }
+
+/** A past day as it is said: "today", "yesterday", "Monday", and from a week ago "14 December", where a weekday would mislead. */
+internal fun dayName(d: LocalDate, today: LocalDate): String = when (val ago = today.toEpochDay() - d.toEpochDay()) {
+    0L -> "today"
+    1L -> "yesterday"
+    else -> if (ago < 7) d.dayOfWeek.name.capital() else "${d.dayOfMonth} ${d.month.name.capital()}"
+}
 
 private fun inr(n: Int): String = NumberFormat.getIntegerInstance(Locale.forLanguageTag("en-IN")).format(n)

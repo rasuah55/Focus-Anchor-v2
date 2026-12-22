@@ -20,6 +20,7 @@ class OneApp : Application() {
             crash.write(e)
             before?.uncaughtException(thread, e)
         }
-        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { crash.recordPending(graph.status) }
+        // The database is opened only when the last run left a crash behind.
+        if (crash.pending) CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { runCatching { crash.recordPending(graph.status) } }
     }
 }

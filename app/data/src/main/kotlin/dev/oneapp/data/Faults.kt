@@ -19,6 +19,8 @@ internal fun faultId(e: Throwable): String {
  * The crash handler calls write(); at start, recordPending() turns a file left behind into a fault and deletes it.
  */
 class CrashFile(private val file: File) {
+    val pending: Boolean get() = file.exists()
+
     fun write(e: Throwable) {
         runCatching {
             file.parentFile?.mkdirs()
@@ -29,10 +31,10 @@ class CrashFile(private val file: File) {
     /** Records a crash from the last run as a fault and removes the file. Returns false when there was none. */
     suspend fun recordPending(status: StatusBook): Boolean {
         val text = runCatching { file.readText() }.getOrNull() ?: return false
-        file.delete()
         val lines = text.lines()
-        if (lines.size < 2 || lines[0].isBlank()) return false
-        status.bad("fault:${lines[1]}", lines[0])
-        return true
+        val whole = lines.size >= 2 && lines[0].isNotBlank()
+        if (whole) status.bad("fault:${lines[1]}", lines[0])
+        file.delete()                                        // only now: a stop before this keeps the crash for the next start
+        return whole
     }
 }

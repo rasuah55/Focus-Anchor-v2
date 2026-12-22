@@ -12,10 +12,21 @@ data class ResumeRow(val id: String, val title: String, val nextStep: String?, v
 data class PartCounts(val goals: Int, val habits: Int, val subjects: Int, val ideas: Int, val opportunities: Int)
 
 /**
- * The numbers standing() takes. urgent = open deadlines today or tomorrow; deadlineDays = open deadlines from today to seven days on (a count);
- * links = asks waiting for a yes that are links; otherAsks = every other ask waiting.
+ * What standing() takes besides the deadline days: urgent = open deadlines today or tomorrow; links = links waiting for a yes
+ * (suggested ones and LINK questions); otherAsks = every other question waiting.
  */
-data class StandingCounts(val urgent: Int, val deadlineDays: Int, val links: Int, val otherAsks: Int)
+data class StandingCounts(val urgent: Int, val links: Int, val otherAsks: Int)
+
+/**
+ * Every open deadline from :today (YYYY-MM-DD, local) on, one row per thing. UNION: an opportunity and its finding share an id
+ * and count once.
+ */
+private const val DUE = """WITH due(id, day) AS (
+    SELECT id, dueOn FROM task WHERE deletedAt IS NULL AND state IN ('OPEN', 'STARTED') AND dueOn >= :today
+    UNION SELECT id, deadline FROM finding WHERE deletedAt IS NULL AND state IN ('NEW', 'READ') AND deadline >= :today
+    UNION SELECT id, deadline FROM opportunity WHERE deletedAt IS NULL AND state IN ('NEW', 'INTERESTED', 'IN_PROGRESS')
+        AND deadline >= :today)
+"""
 
 /** Settings, health and runs: read by the books in Books.kt and by Log and status. Today's queries are below them. */
 @Dao interface AppQueries {
@@ -44,24 +55,24 @@ data class StandingCounts(val urgent: Int, val deadlineDays: Int, val links: Int
         ORDER BY p.lastWorkAt DESC, p.id LIMIT 1""")
     fun resumeProject(except: String): Flow<ResumeRow?>
 
-    /** How many goals, habits, study subjects, post ideas and opportunities are not binned. */
+    /** How many goals, habits, study subjects, post ideas and opportunities (or topics looking for them) are not binned. */
     @Query("""SELECT
             (SELECT COUNT(*) FROM goal WHERE deletedAt IS NULL) AS goals,
             (SELECT COUNT(*) FROM habit WHERE deletedAt IS NULL) AS habits,
             (SELECT COUNT(*) FROM study_subject WHERE deletedAt IS NULL) AS subjects,
             (SELECT COUNT(*) FROM post_idea WHERE deletedAt IS NULL) AS ideas,
-            (SELECT COUNT(*) FROM opportunity WHERE deletedAt IS NULL) AS opportunities""")
+            (SELECT COUNT(*) FROM opportunity WHERE deletedAt IS NULL)
+                + (SELECT COUNT(*) FROM topic WHERE deletedAt IS NULL AND kind = 'OPPORTUNITY') AS opportunities""")
     fun partCounts(): Flow<PartCounts>
 
-    /** The numbers for standing(), counted from :today (YYYY-MM-DD, local). Deadlines: tasks, findings and opportunities that are still open. */
-    @Query("""WITH due(day) AS (
-            SELECT dueOn FROM task WHERE deletedAt IS NULL AND state IN ('OPEN', 'STARTED') AND dueOn IS NOT NULL
-            UNION ALL SELECT deadline FROM finding WHERE deletedAt IS NULL AND state IN ('NEW', 'READ') AND deadline IS NOT NULL
-            UNION ALL SELECT deadline FROM opportunity WHERE deletedAt IS NULL AND state IN ('NEW', 'INTERESTED', 'IN_PROGRESS') AND deadline IS NOT NULL)
-        SELECT
-            (SELECT COUNT(*) FROM due WHERE day IN (:today, date(:today, '+1 day'))) AS urgent,
-            (SELECT COUNT(*) FROM due WHERE day BETWEEN :today AND date(:today, '+7 day')) AS deadlineDays,
-            (SELECT COUNT(*) FROM ask WHERE deletedAt IS NULL AND state = 'WAITING' AND kind = 'LINK') AS links,
+    /** The day of each open deadline in the next seven days, soonest first: "One deadline on Friday". */
+    @Query(DUE + "SELECT day FROM due WHERE day <= date(:today, '+7 day') ORDER BY day")
+    fun deadlineDays(today: String): Flow<List<String>>
+
+    @Query(DUE + """SELECT
+            (SELECT COUNT(*) FROM due WHERE day <= date(:today, '+1 day')) AS urgent,
+            (SELECT COUNT(*) FROM ask WHERE deletedAt IS NULL AND state = 'WAITING' AND kind = 'LINK')
+                + (SELECT COUNT(*) FROM link WHERE deletedAt IS NULL AND state = 'SUGGESTED' AND role = 'HELPS') AS links,
             (SELECT COUNT(*) FROM ask WHERE deletedAt IS NULL AND state = 'WAITING' AND kind != 'LINK') AS otherAsks""")
     fun standingCounts(today: String): Flow<StandingCounts>
 }

@@ -77,7 +77,8 @@ class AppQueriesTest {
         db.postIdea().add(PostIdea(id = "i1", point = "Point", whyNow = "Now", subject = "Gold", createdAt = 1))
         db.opportunity().add(Opportunity(id = "o1", oppKind = OppKind.WORK))
         db.opportunity().add(Opportunity(id = "o2", oppKind = OppKind.EVENT, deletedAt = 3))
-        assertEquals(PartCounts(goals = 1, habits = 1, subjects = 1, ideas = 1, opportunities = 1), q.partCounts().first())
+        db.topic().add(Topic(id = "t1", kind = TopicKind.OPPORTUNITY, title = "Grants", sentence = "grants", stateSince = 0, createdAt = 0, updatedAt = 0))
+        assertEquals(PartCounts(goals = 1, habits = 1, subjects = 1, ideas = 1, opportunities = 2), q.partCounts().first())
     }
 
     @Test fun standingCountsAreTakenFromToday() = runTest {
@@ -90,6 +91,10 @@ class AppQueriesTest {
         db.ask().add(Ask(id = "a1", kind = AskKind.LINK, title = "Link", why = "Why", action = "{}", createdAt = 1, fadesAt = 9))
         db.ask().add(Ask(id = "a2", kind = AskKind.PROFILE, title = "Other", why = "Why", action = "{}", createdAt = 1, fadesAt = 9))
         db.ask().add(Ask(id = "a3", kind = AskKind.LINK, title = "Held", why = "Why", action = "{}", state = AskState.HELD, createdAt = 1, fadesAt = 9))
-        assertEquals(StandingCounts(urgent = 2, deadlineDays = 3, links = 1, otherAsks = 1), q.standingCounts(today).first())
+        db.link().add(Link(id = "l1", fromKind = Kind.FINDING, fromId = "f1", toKind = Kind.PROJECT, toId = "p1", role = LinkRole.HELPS,
+            state = LinkState.SUGGESTED, createdAt = 1))
+        db.opportunity().add(Opportunity(id = "k1", oppKind = OppKind.WORK, deadline = "2026-12-23"))
+        assertEquals(StandingCounts(urgent = 2, links = 2, otherAsks = 1), q.standingCounts(today).first())
+        assertEquals(listOf("2026-12-23", "2026-12-24", "2026-12-30"), q.deadlineDays(today).first())
     }
 }

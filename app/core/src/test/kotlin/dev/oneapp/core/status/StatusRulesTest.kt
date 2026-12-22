@@ -56,6 +56,13 @@ class StatusRulesTest {
         assertNull(notice(facts(money = Level.NONE, said = "2026-12:NONE:2026-12-22", offlineSince = null), now))
     }
 
+    @Test fun theMoneyLineStaysForTheDayItIsShown() {
+        val now = at(2026, 12, 23, 18)
+        assertEquals("2026-12:NONE:2026-12-23", notice(facts(money = Level.NONE, said = "2026-12:NONE:2026-12-23"), now)!!.said)
+        val first = at(2027, 1, 1, 18)
+        assertEquals("There's money again.", notice(facts(said = "2027-01:NORMAL:2027-01-01"), first)!!.text)
+    }
+
     @Test fun lowMoneyAndTheOtherLines() {
         val now = at(2026, 12, 23, 9)
         assertEquals("Money is running low this month. Digs are off until the 1st.", notice(facts(money = Level.TIGHT), now)!!.text)
@@ -97,6 +104,21 @@ class StatusRulesTest {
         val line = health(healthFacts(backupOkAt = at(2026, 12, 21, 9)), now, zone).single { it.id == "backup" }
         assertEquals("No backup since Monday.", line.text)
         assertEquals(false, line.good)
+    }
+
+    @Test fun noFolderIsLateAndAFirstBackupStillToComeIsNot() {
+        val now = at(2026, 12, 23, 9)
+        fun backup(folder: Boolean, at: Long?) = health(healthFacts(backupOkAt = at, backupFolder = folder), now, zone).single { it.id == "backup" }
+        assertEquals(false, backup(false, null).good)
+        assertEquals("No backup yet.", backup(true, null).text)
+        assertTrue(backup(true, null).good)
+    }
+
+    @Test fun olderDaysAreSaidAsTheyAre() {
+        val now = at(2026, 12, 23, 9)
+        fun digest(at: Long) = health(healthFacts(backupOkAt = now, digestAt = at), now, zone).single { it.id == "digest" }.text
+        assertEquals("Digest ready yesterday.", digest(now - 24 * hour))
+        assertEquals("No new digest since 14 December.", digest(at(2026, 12, 14, 9)))
     }
 
     @Test fun moneyLineShowsTheSpentAndTheLimit() {
