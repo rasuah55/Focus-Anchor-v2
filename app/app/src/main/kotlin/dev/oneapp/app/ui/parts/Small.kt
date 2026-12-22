@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
 import dev.oneapp.app.ui.theme.Look
 
@@ -28,7 +29,7 @@ import dev.oneapp.app.ui.theme.Look
 }
 
 /** The likelier answer: filled with the accent. At most one on a screen or sheet. */
-@Composable fun MainButton(text: String, onTap: () -> Unit, modifier: Modifier = Modifier) = Button(onTap, modifier.defaultMinSize(minHeight = Look.space.touch)) { Text(text, style = Look.type.label) }
+@Composable fun MainButton(text: String, onTap: () -> Unit, modifier: Modifier = Modifier) = Button(onTap, modifier.testTag("filled").defaultMinSize(minHeight = Look.space.touch)) { Text(text, style = Look.type.label) }
 /** Any other choice. */
 @Composable fun PlainButton(text: String, onTap: () -> Unit, modifier: Modifier = Modifier) = TextButton(onTap, modifier.defaultMinSize(minHeight = Look.space.touch)) { Text(text, style = Look.type.label, color = Look.colors.accent) }
 
