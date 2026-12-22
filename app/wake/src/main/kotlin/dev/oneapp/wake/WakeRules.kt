@@ -6,7 +6,6 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
-import java.time.temporal.ChronoUnit
 import java.util.Locale
 
 /** One night as written down: the wake-up, how late, and what the run did. Trial runs are kept apart from real nights. */
@@ -21,7 +20,7 @@ data class NightLine(
     val trial: Boolean = false,
 )
 
-/** All lines, plus the night the app was first set up. A night with no line in the window counts as missed. */
+/** All lines, plus the night the app was first set up. A night with no line since then counts as missed. */
 data class WakeLog(val start: LocalDate?, val lines: List<NightLine>) {
     fun put(line: NightLine): WakeLog = copy(lines = lines.filterNot { it.night == line.night && it.trial == line.trial } + line)
 }
@@ -33,7 +32,6 @@ object WakeRules {
     val WAKE_TIME: LocalTime = LocalTime.of(4, 50)
     const val ON_TIME_MINUTES = 5
     const val RUN_MINUTES = 3
-    const val WINDOW_NIGHTS = 7
     const val TRIAL_MINUTES = 2L
 
     private val MONTHS = listOf(
@@ -52,6 +50,8 @@ object WakeRules {
         if (now.toLocalTime() < WAKE_TIME) now.toLocalDate().minusDays(1) else now.toLocalDate()
 
     fun trialAt(now: LocalDateTime): LocalDateTime = now.plusMinutes(TRIAL_MINUTES)
+
+    fun trialText(at: LocalDateTime): String = "It should wake at ${clock(at.toLocalTime())}. Lock your phone and leave it alone until then."
 
     fun millisOf(local: LocalDateTime, zone: ZoneId): Long = local.atZone(zone).toInstant().toEpochMilli()
 
@@ -73,14 +73,10 @@ object WakeRules {
         return generateSequence(last) { it.minusDays(1) }.takeWhile { it >= start }.toList()
     }
 
+    /** Every night since the first one counts. */
     fun summary(log: WakeLog, now: LocalDateTime): Summary {
-        val start = log.start ?: return Summary(0, 0)
-        val last = lastNight(now)
-        val from = maxOf(start, last.minusDays(WINDOW_NIGHTS - 1L))
-        if (from > last) return Summary(0, 0)
-        val nights = ChronoUnit.DAYS.between(from, last).toInt() + 1
-        val onTime = log.lines.count { !it.trial && it.night in from..last && it.minutesLate <= ON_TIME_MINUTES }
-        return Summary(onTime, nights)
+        val nights = passedNights(log, now).toSet()
+        return Summary(log.lines.count { !it.trial && it.night in nights && it.minutesLate <= ON_TIME_MINUTES }, nights.size)
     }
 
     fun summaryText(s: Summary): String =

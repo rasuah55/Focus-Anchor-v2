@@ -89,16 +89,17 @@ class WakeRulesTest {
     }
 
     @Test
-    fun summaryCountsTheLastSevenNightsAndMissingNightsAsMissed() {
-        // nights 28 Dec to 3 Jan are older than the window and must not count;
-        // 4 Jan is missing, the other six are on time (one of them 5 minutes late, which still counts)
-        val lines = (1..10).filter { it != 4 }.map { d ->
-            if (d == 6) line(jan(d), late = 5) else line(jan(d))
-        } + line(LocalDate.of(2026, 12, 27), late = 40)
-        val log = WakeLog(LocalDate.of(2026, 12, 27), lines)
-        val s = WakeRules.summary(log, at(jan(10), 9, 0))
-        assertEquals(Summary(onTime = 6, nights = 7), s)
-        assertEquals("Woke on time 6 of 7 nights", WakeRules.summaryText(s))
+    fun summaryCountsEveryNightAndMissingNightsAsMissed() {
+        // Two weeks from 1 to 14 January: the 4th is missing, the 6th is 5 minutes late (still on time), the 9th 40 minutes.
+        val lines = (1..14).filter { it != 4 }.map { d -> line(jan(d), late = when (d) { 6 -> 5; 9 -> 40; else -> 0 }) }
+        val s = WakeRules.summary(WakeLog(jan(1), lines), at(jan(14), 9, 0))
+        assertEquals(Summary(onTime = 12, nights = 14), s)
+        assertEquals("Woke on time 12 of 14 nights", WakeRules.summaryText(s))
+    }
+
+    @Test
+    fun theTrialSaysWhenItRings() {
+        assertEquals("It should wake at 14:32. Lock your phone and leave it alone until then.", WakeRules.trialText(WakeRules.trialAt(at(jan(5), 14, 30))))
     }
 
     @Test

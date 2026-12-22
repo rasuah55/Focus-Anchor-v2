@@ -15,7 +15,6 @@ import android.os.Looper
 import android.os.PowerManager
 import java.time.LocalDateTime
 
-
 /** Runs for three minutes after the wake-up and writes down each minute, so a cut-off run still leaves a line. */
 class NightService : Service() {
     private val handler = Handler(Looper.getMainLooper())
@@ -66,7 +65,7 @@ class NightService : Service() {
     }
 
     private fun advance() {
-        val current = line ?: return
+        val current = line?.let { it.copy(connected = it.connected || connected()) } ?: return   // the connection may take a moment after waking
         val minute = current.ranMinutes + 1
         if (minute < WakeRules.RUN_MINUTES) {
             line = current.copy(ranMinutes = minute).also { save(it) }

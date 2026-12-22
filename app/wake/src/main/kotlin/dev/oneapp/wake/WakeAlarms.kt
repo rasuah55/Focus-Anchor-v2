@@ -19,9 +19,8 @@ object WakeAlarms {
         WakeStore(context).update { WakeRules.begin(it, now) }
     }
 
-    fun trial(context: Context, now: LocalDateTime = LocalDateTime.now()) {
-        set(context, REQUEST_TRIAL, WakeRules.trialAt(now), trial = true)
-    }
+    fun trial(context: Context, now: LocalDateTime = LocalDateTime.now()): LocalDateTime =
+        WakeRules.trialAt(now).also { set(context, REQUEST_TRIAL, it, trial = true) }
 
     fun planned(millis: Long): LocalDateTime = WakeRules.localOf(millis, ZoneId.systemDefault())
 

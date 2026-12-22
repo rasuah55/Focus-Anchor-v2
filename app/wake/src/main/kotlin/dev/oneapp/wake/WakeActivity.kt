@@ -17,6 +17,7 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.WindowInsets
+import android.view.WindowInsetsController
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -54,6 +55,10 @@ class WakeActivity : Activity() {
             }
         }
         setContentView(scroll)
+        if (!dark) {
+            val darkIcons = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+            window.insetsController?.setSystemBarsAppearance(darkIcons, darkIcons)
+        }
 
         content.addView(text("Wake test", 24, bold = true), spaced(12))
         content.addView(
@@ -70,7 +75,12 @@ class WakeActivity : Activity() {
             )
         }
         content.addView(batteryButton, spaced(12))
-        content.addView(button("Try it in 2 minutes") { WakeAlarms.trial(this) }, spaced(12))
+        val trialView = text("", 16).apply { visibility = View.GONE }
+        content.addView(button("Try it in 2 minutes") {
+            trialView.text = WakeRules.trialText(WakeAlarms.trial(this))
+            trialView.visibility = View.VISIBLE
+        }, spaced(12))
+        content.addView(trialView, spaced(12))
         content.addView(button("Copy the results") { copyResults() }, spaced(20))
         summaryView = text("", 16, bold = true)
         content.addView(summaryView, spaced(12))
