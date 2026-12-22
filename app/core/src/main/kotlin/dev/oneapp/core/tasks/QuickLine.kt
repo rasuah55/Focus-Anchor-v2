@@ -8,7 +8,10 @@ import java.time.temporal.TemporalAdjusters
 import kotlin.math.roundToInt
 
 /** A project as a typed line sees it: its id and its title. */
-data class ProjectName(val id: String, val name: String)
+data class ProjectName(val id: String, val title: String, val names: List<String> = emptyList()) {
+    /** The title and the other names, all of which count the same in tags and in the line. */
+    val allNames: List<String> get() = listOf(title) + names
+}
 
 /** What one typed line means. Null means the line did not say it. `text` is the task's title. */
 data class Quick(
@@ -77,8 +80,8 @@ object QuickLine {
     }
 
     private fun projectWithTag(word: String, projects: List<ProjectName>): ProjectName? =
-        projects.firstOrNull { it.name.replace(" ", "").equals(word, ignoreCase = true) }
-            ?: projects.firstOrNull { p -> words(p.name).any { it.length >= 3 && it.equals(word, ignoreCase = true) } }
+        projects.firstOrNull { p -> p.allNames.any { it.replace(" ", "").equals(word, ignoreCase = true) } }
+            ?: projects.firstOrNull { p -> p.allNames.any { n -> words(n).any { it.length >= 3 && it.equals(word, ignoreCase = true) } } }
 
     private fun words(name: String) = name.split(Regex("""[^\p{L}\p{N}]+""")).filter(String::isNotEmpty)
 
@@ -135,7 +138,7 @@ object QuickLine {
     /** A project's title in the line sets the project and stays in the title, except "for …" or "in …" at the end. The longest title wins; a tie sets none. */
     private fun takeProject(d: Draft, projects: List<ProjectName>) {
         if (d.projectId != null) return
-        val hits = projects.flatMap { p -> nameRegex(p.name).findAll(d.text).map { p to it.range } }
+        val hits = projects.flatMap { p -> p.allNames.flatMap { n -> nameRegex(n).findAll(d.text).map { p to it.range } } }
         val longest = hits.maxOfOrNull { it.second.last - it.second.first } ?: return
         val best = hits.filter { it.second.last - it.second.first == longest }
         if (best.map { it.first.id }.distinct().size != 1) return

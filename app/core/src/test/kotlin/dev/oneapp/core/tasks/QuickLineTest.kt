@@ -8,7 +8,7 @@ import kotlin.test.assertEquals
 class QuickLineTest {
     // Monday 4 January 2027, 10:00
     private val now = LocalDateTime.parse("2027-01-04T10:00")
-    private val photo = ProjectName("photo", "Photo book")
+    private val photo = ProjectName("photo", "Photo book", listOf("album"))
     private val balcony = ProjectName("balcony", "Balcony garden")
 
     private fun parse(line: String) = QuickLine.parse(line, now, listOf(photo, balcony))
@@ -65,6 +65,10 @@ class QuickLineTest {
 
     @Test fun repeatWordInTheMiddleIsText() {
         assertEquals(quick("daily walk"), parse("daily walk"))
+    }
+
+    @Test fun otherNameOfAProjectCountsLikeATitle() {
+        assertEquals(quick("sort the album", projectId = "photo", doOn = "2027-01-05"), parse("sort the album tomorrow"))
     }
 
     @Test fun ambiguousProjectTieSetsNone() {
