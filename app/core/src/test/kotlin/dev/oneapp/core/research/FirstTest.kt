@@ -1,5 +1,6 @@
 package dev.oneapp.core.research
 
+import java.time.LocalDate
 import dev.oneapp.core.model.*
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -14,6 +15,11 @@ class FirstTest {
     private val cases: List<Case> = Json.decodeFromString(
         FirstTest::class.java.getResourceAsStream("/first/cases.json")!!.bufferedReader(Charsets.UTF_8).use { it.readText() })
     private val keys = First.topics.map { it.key }.toSet()
+
+    @Test fun daysInAnAddressMove() {
+        assertEquals("q=created:%3E2026-12-22&to=2027-01-05", movingDays("q=created:%3E{day-14}&to={day}", LocalDate.parse("2027-01-05")))
+        assertTrue(First.sources.none { Regex("""20\d\d-\d\d-\d\d""").containsMatchIn(it.address) }, "an address with a fixed day goes stale")
+    }
 
     @Test fun `everything parses`() {
         assertTrue(First.topics.isNotEmpty() && First.sources.isNotEmpty() && First.known.isNotEmpty())

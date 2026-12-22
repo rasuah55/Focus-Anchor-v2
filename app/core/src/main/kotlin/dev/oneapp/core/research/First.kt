@@ -1,5 +1,6 @@
 package dev.oneapp.core.research
 
+import java.time.LocalDate
 import dev.oneapp.core.model.*
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -36,3 +37,7 @@ object First {
     private fun read(file: String): String =
         checkNotNull(First::class.java.getResourceAsStream("/first/$file")) { "Missing first/$file" }.bufferedReader(Charsets.UTF_8).use { it.readText() }
 }
+
+/** Some addresses search "since": {day} is today, {day-14} two weeks ago. Filled in just before the request, never saved. */
+fun movingDays(address: String, today: LocalDate): String =
+    Regex("""\{day(?:-(\d+))?\}""").replace(address) { today.minusDays(it.groupValues[1].ifEmpty { "0" }.toLong()).toString() }

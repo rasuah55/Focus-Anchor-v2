@@ -61,6 +61,13 @@ class BooksTest {
         assertTrue(runs.done(RunKind.NIGHT, "2027-01-04"))
     }
 
+    @Test fun aStepLeftOutTheSecondTimeDoesntHideTheOnesAfterIt() = runTest {
+        val ran = mutableListOf<String>()
+        assertFailsWith<CancellationException> { runs.run(RunKind.NIGHT) { step("alarm", 1) { ran += "alarm" }; step("looks", 1) { ran += "looks"; throw CancellationException("killed") } } }
+        runs.run(RunKind.NIGHT) { step("alarm", 1) { ran += "alarm" }; step("digest", 1) { ran += "digest" } }      // started again without internet: no "looks"
+        assertEquals(listOf("alarm", "looks", "digest"), ran)
+    }
+
     @Test fun aStepThatIsCutOffTwiceIsLeftOut() = runTest {
         val ran = mutableListOf<String>()
         suspend fun night() = runs.run(RunKind.NIGHT) { step("bad", 1) { ran += "bad"; throw CancellationException("killed") }; step("digest", 1) { ran += "digest" } }

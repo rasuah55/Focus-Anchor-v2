@@ -50,32 +50,28 @@ class RunBook(private val db: AppDatabase, private val clock: AppClock, private 
         return end
     }
 
-    inner class OneRun internal constructor(internal var row: Run, cutOffAt: String?) {
+    inner class OneRun internal constructor(internal var row: Run, before: String?) {
         var found = 0; var kept = 0; var inr = 0.0
         internal val faults = mutableListOf<String>()
-        // "looks" = finished. "looks*1" = begun once and never finished.
-        private var skipTo: String? = cutOffAt?.substringBefore('*')
-        private var begun: Int = cutOffAt?.substringAfter('*', "0")?.toInt() ?: 0
+        // Run.step holds what is finished and what was only begun: "feeds,looks,judge*1" = two finished, "judge" begun once and cut off.
+        private val finished = LinkedHashSet<String>()
+        private val begun = LinkedHashMap<String, Int>()
+        init { before.orEmpty().split(',').filter { it.isNotEmpty() }.forEach { if ('*' in it) begun[it.substringBefore('*')] = it.substringAfter('*').toInt() else finished += it } }
 
-        /** Runs one step, for so many minutes at most. What goes wrong is written down and never stops the next step. */
+        /** Runs one step, for so many minutes at most. What goes wrong is written down and never stops the next step. A step this run already finished before it was cut off is left out. */
         suspend fun step(name: String, minutes: Int, block: suspend () -> Unit) {
-            var times = 0
-            if (skipTo != null) {
-                if (skipTo != name) return
-                skipTo = null
-                if (begun == 0) return
-                times = begun
-            }
+            if (name in finished) return
+            val times = begun[name] ?: 0
             if (times < 2) {
-                mark("$name*${times + 1}")
+                begun[name] = times + 1; mark()
                 try { withTimeout(minutes.minutes) { block() }; status.ok("step:$name") } catch (e: TimeoutCancellationException) { fault(name, "ran out of time") }
                 catch (e: CancellationException) { throw e } catch (e: Exception) { fault(name, e.inShort()) }
             } else fault(name, "was cut off twice")
-            mark(name)
+            begun -= name; finished += name; mark()
         }
 
         private suspend fun fault(name: String, what: String) { faults += "$name: $what"; status.bad("step:$name", what) }
-        private suspend fun mark(step: String) { row = row.copy(step = step); db.run().change(row) }
+        private suspend fun mark() { row = row.copy(step = (finished + begun.map { "${it.key}*${it.value}" }).joinToString(",")); db.run().change(row) }
     }
 
     private fun Exception.inShort() = "${this::class.simpleName}: ${message.orEmpty().take(200)}"
