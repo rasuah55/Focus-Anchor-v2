@@ -6,12 +6,16 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -60,13 +64,16 @@ fun Route.tab(): Tab = when (this) {
 
 /**
  * The frame of every screen: the screen, then the Box above the places, then the four places.
- * box is the Box part; it is hidden in the first start. The place names stop growing at 130% text; nothing else does.
+ * box is the Box part; it is hidden in the first start. While I type, the keyboard takes the places' room.
+ * The place names stop growing at 130% text; nothing else does.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable fun Shell(route: Route, go: (Route) -> Unit, box: @Composable () -> Unit, content: @Composable () -> Unit) {
-    Column(Modifier.fillMaxSize().statusBarsPadding().background(Look.colors.bg)) {
+    val typing = WindowInsets.isImeVisible
+    Column(Modifier.fillMaxSize().background(Look.colors.bg).statusBarsPadding().imePadding()) {
         Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = Look.space.side)) { content() }
         if (route !is Route.FirstStart) Box(Modifier.fillMaxWidth().padding(horizontal = Look.space.side, vertical = Look.space.s)) { box() }
-        Places(route.tab(), go)
+        if (!typing) Places(route.tab(), go)
     }
 }
 

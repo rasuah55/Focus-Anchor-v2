@@ -10,8 +10,11 @@ import dev.oneapp.app.ui.notes.NotesScreen
 import dev.oneapp.app.ui.parts.Empty
 import dev.oneapp.core.model.Kind
 
-/** What each route shows: one paragraph per route. A package that makes a screen replaces its paragraph here. */
-@Composable fun Screen(route: Route, graph: AppGraph) {
+/**
+ * What each route shows: one paragraph per route. A package that makes a screen replaces its paragraph here.
+ * A screen that shows one thing gets a model of its own: viewModel(key = "project:${route.id}") { ProjectModel(graph, route.id) }.
+ */
+@Composable fun Screen(route: Route, graph: AppGraph, nav: Nav) {
     when (route) {
         Route.Today -> Later()
 

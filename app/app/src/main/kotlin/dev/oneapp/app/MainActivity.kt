@@ -1,36 +1,62 @@
 package dev.oneapp.app
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import dev.oneapp.app.ui.Nav
 import dev.oneapp.app.ui.Route
 import dev.oneapp.app.ui.Screen
 import dev.oneapp.app.ui.Shell
+import dev.oneapp.app.ui.Trail
+import dev.oneapp.app.ui.route
 import dev.oneapp.app.ui.theme.OneTheme
-import kotlinx.serialization.json.Json
+import dev.oneapp.app.ui.toText
 
-/** The shell: the screen the route shows, the four places under it. */
+/** The one window. What a notification asked for opens on top of where I was. */
 class MainActivity : ComponentActivity() {
+    private var asked by mutableStateOf<Route?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        if (savedInstanceState == null) asked = intent.route()
         val graph = (application as OneApp).graph
-        setContent { App(graph) }
+        setContent { App(graph, asked) { asked = null } }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        asked = intent.route()
     }
 }
 
-/** The Box is still empty: its part lands in its own package and goes in the box slot here. */
-@Composable private fun App(graph: AppGraph) {
+/** The shell with the screen I'm on. Where I was survives a rotation, and a list is where I left it when I come back to it. */
+@Composable fun App(graph: AppGraph, asked: Route? = null, opened: () -> Unit = {}) {
     OneTheme {
-        // The route is kept as its JSON text, so it survives a rotation.
-        var saved by rememberSaveable { mutableStateOf(Json.encodeToString(Route.serializer(), Route.Today)) }
-        val route = Json.decodeFromString(Route.serializer(), saved)
-        Shell(route, go = { saved = Json.encodeToString(Route.serializer(), it) }, box = {}, content = { Screen(route, graph) })
+        var saved by rememberSaveable { mutableStateOf(Trail().toText()) }
+        val trail = remember(saved) { Trail.of(saved) }
+        val pages = rememberSaveableStateHolder()
+        fun show(next: Trail) {
+            (trail.routes - next.routes.toSet()).forEach { pages.removeState(it.toText()) }
+            saved = next.toText()
+        }
+        LaunchedEffect(asked) { if (asked != null) { show(trail.go(asked)); opened() } }
+        val up = trail.back()
+        BackHandler(enabled = up != null) { up?.let(::show) }
+        val nav = Nav(go = { show(trail.go(it)) }, back = { up?.let(::show) })
+        // The box is still empty: its part goes in here (PK-A8), with trail.here.thing() as where I am.
+        Shell(trail.here, nav.go, box = {}, content = { pages.SaveableStateProvider(trail.here.toText()) { Screen(trail.here, graph, nav) } })
     }
 }
