@@ -51,3 +51,6 @@ dependencies {
     testImplementation(libs.roborazzi)
     testImplementation(libs.roborazzi.compose)
 }
+
+// The made-up data of the tests lies in :core, so every module can use it. It has no place in the app I use.
+androidComponents { onVariants(selector().withBuildType("release")) { it.packaging.resources.excludes.add("made/**") } }

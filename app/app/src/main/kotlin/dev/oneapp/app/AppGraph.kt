@@ -19,8 +19,9 @@ import okhttp3.OkHttpClient
  * Every shared object, made once and by hand. Tests make their own: testGraph() has a TestClock, a database in memory and a FakeNet.
  * Each area has a section. Put your lines into your own section and touch nothing else, so packages built side by side don't collide.
  * Everything is lazy, so the order doesn't matter and nothing is made before it is needed.
+ * Anything a test has to pretend (keys, the mailbox, the ringing) is `open val`, so a test can say `object : AppGraph(…) { override val keys = … }`.
  */
-class AppGraph(val context: Context, val clock: AppClock = SystemClock, val db: AppDatabase = open(context), val net: OkHttpClient = OkHttpClient()) {
+open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val db: AppDatabase = open(context), val net: OkHttpClient = OkHttpClient()) {
     val store = Store(db, clock)
     val settings = SettingsBook(store)
     val status = StatusBook(db, clock)
