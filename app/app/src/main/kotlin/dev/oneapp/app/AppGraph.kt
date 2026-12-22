@@ -105,9 +105,9 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
 
 
     // ---- assistant
-    val appActions by lazy { AppActions() }
+    val appActions: AppActions by lazy { AppActions(run = { action, by, why -> runner.run(action, by, why) }) }
     val searchBook by lazy { SearchBook(db, clock) }
-    val assistantNight: List<NightStep> by lazy { listOf() }
+    val assistantNight: List<NightStep> by lazy { listOf(NightStep("waiting") { fadeQuestions(store, settings) }) }
 
 
     // ---- money and privacy
