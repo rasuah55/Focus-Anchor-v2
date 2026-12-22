@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import dev.oneapp.core.AppClock
 import dev.oneapp.core.SystemClock
+import dev.oneapp.core.model.DigestPart
 import dev.oneapp.data.AppDatabase
 import dev.oneapp.data.RunBook
 import dev.oneapp.data.SettingsBook
@@ -72,11 +73,13 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
     // ---- opportunities
     val opportunityActions by lazy { OpportunityActions() }
     val opportunityNight: List<NightStep> by lazy { listOf() }
+    val huntNow: suspend (topicId: String) -> Unit by lazy { { } }                       // PK-O9; "Look now" on a search for opportunities
 
 
     // ---- posts
     val postActions by lazy { PostActions() }
     val postNight: List<NightStep> by lazy { listOf() }
+    val ideasPart: suspend (lastDigestAt: Long) -> DigestPart? by lazy { { null } }      // PK-PO7; the digest's section "Ideas for posts"
 
 
     // ---- digest
