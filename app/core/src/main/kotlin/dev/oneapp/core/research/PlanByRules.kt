@@ -102,7 +102,7 @@ object PlanByRules {
         return Subject(s.trim(), untilDate, untilEvent)
     }
 
-    private fun kindOf(text: String): Pair<TopicKind, OppKind?> {
+    internal fun kindOf(text: String): Pair<TopicKind, OppKind?> {
         val t = text.trim()
         if (t.endsWith("?") || QUESTION.containsMatchIn(t)) return TopicKind.QUESTION to null
         val words = Words.all(text).toSet()
@@ -120,7 +120,7 @@ object PlanByRules {
         subject.ifBlank { sentence.trim() }.replaceFirstChar { it.uppercase() }.take(TITLE_LETTERS).trim()
 
     /** The longest run of neighbouring words that are no stop or movement word is the must; the other runs are the may. */
-    private fun termsOf(subject: String): Pair<String?, List<String>> {
+    internal fun termsOf(subject: String): Pair<String?, List<String>> {
         val runs = mutableListOf<List<String>>()
         var run = mutableListOf<String>()
         for (token in TOKEN.findAll(Words.plain(subject)).map { it.value }) {
