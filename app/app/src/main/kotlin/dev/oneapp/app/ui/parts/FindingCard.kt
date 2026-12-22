@@ -28,6 +28,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.ImeAction
@@ -44,6 +47,7 @@ import dev.oneapp.app.ui.theme.Look
 @OptIn(ExperimentalLayoutApi::class)
 @Composable fun FindingCard(state: FindingCardState, open: Boolean, on: (FindingEvent) -> Unit, modifier: Modifier = Modifier) {
     val sorted = remember(state.sources) { sortedSources(state.sources) }
+    val digging = state.digAsk != null || state.digRunning != null
     var moreOpen by rememberSaveable { mutableStateOf(false) }
     var wrongOpen by rememberSaveable { mutableStateOf(false) }
     var wrongText by rememberSaveable { mutableStateOf("") }
@@ -52,28 +56,31 @@ import dev.oneapp.app.ui.theme.Look
     var allSources by rememberSaveable { mutableStateOf(false) }
     var beforeShown by rememberSaveable { mutableStateOf(false) }
     var whyShown by rememberSaveable { mutableStateOf<String?>(null) }
-    val muted = listOfNotNull(state.muted.takeIf { it.isNotBlank() }, if (sorted.size > 1) "${sorted.size} sources" else null).joinToString(" · ")
+    var factShown by remember(state.id) { mutableStateOf<BodyPiece?>(null) }
+    val muted = listOfNotNull(
+        state.muted.takeIf { it.isNotBlank() }, if (sorted.size > 1) "${sorted.size} sources" else null, state.deadline.takeIf { !state.deadlineSoon },
+    ).joinToString(" · ")
 
     Card(
         title = state.title, open = open, onTap = { on(FindingEvent.Tap) }, modifier = modifier,
-        line = state.what, muted = muted.takeIf { it.isNotBlank() },
+        line = state.what.takeIf { it.isNotBlank() }, muted = muted.takeIf { it.isNotBlank() },
+        urgent = state.deadline.takeIf { state.deadlineSoon },
         below = {
-            if (!open && (state.tags.isNotEmpty() || state.deadline != null || state.waiting != null)) {
+            if (!open && (state.tags.isNotEmpty() || state.waiting != null)) {
                 if (state.tags.isNotEmpty()) FlowRow(horizontalArrangement = spacedBy(Look.space.s)) { state.tags.forEach { WhyTag(it, whyShown) { w -> whyShown = w } } }
-                state.deadline?.let { Text(it, style = Look.type.caption, color = if (state.deadlineSoon) Look.colors.deadline else Look.colors.inkMuted) }
                 state.waiting?.let { w ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(w.text, Modifier.weight(1f), style = Look.type.body, color = Look.colors.ink)
                         PlainButton("Link it", { on(FindingEvent.LinkIt) })
                     }
                 }
-                Spacer(Modifier.height(Look.space.l))
+                Spacer(Modifier.height(Look.space.s))
             }
         },
         inside = {
             state.whyMe?.let { Text(it, style = Look.type.body, color = Look.colors.ink) }
             state.unclear?.let { Text("Still unclear: $it", style = Look.type.body, color = Look.colors.inkMuted) }
-            if (state.body.isNotEmpty()) Text(bodyText(state.body, sorted), style = Look.type.reading, color = Look.colors.ink)
+            if (state.body.isNotEmpty()) Text(bodyText(state.body, sorted) { factShown = it }, style = Look.type.reading, color = Look.colors.ink)
             state.worthTime?.let { Text("Worth your time: $it", style = Look.type.body, color = Look.colors.ink) }
             state.minutes?.let { Text(it, style = Look.type.caption, color = Look.colors.inkMuted) }
             if (sorted.isNotEmpty()) {
@@ -84,7 +91,7 @@ import dev.oneapp.app.ui.theme.Look
                 }
             }
             FlowRow(horizontalArrangement = spacedBy(Look.space.s), verticalArrangement = spacedBy(Look.space.xs)) {
-                if (state.byAi) Tag("Written by AI")
+                if (state.byAi) WhyTag(CardTag("Written by AI"), whyShown) { w -> whyShown = w }
                 state.checkWhy?.let { WhyTag(CardTag("Check this one", it), whyShown) { w -> whyShown = w } }
                 state.tags.forEach { WhyTag(it, whyShown) { w -> whyShown = w } }
             }
@@ -108,20 +115,21 @@ import dev.oneapp.app.ui.theme.Look
             }
             FlowRow(horizontalArrangement = spacedBy(Look.space.l), verticalArrangement = spacedBy(Look.space.xs)) {
                 if (state.url != null) {
-                    if (state.online) MainButton("Open the page", { on(FindingEvent.OpenPage) })
-                    else Text("Needs a connection", style = Look.type.label, color = Look.colors.inkMuted)
+                    // While the dig's cost is asked, "Dig" is the one filled button.
+                    if (!state.online) Text("Needs a connection", style = Look.type.label, color = Look.colors.inkMuted)
+                    else if (state.digAsk == null) MainButton("Open the page", { on(FindingEvent.OpenPage) })
+                    else PlainButton("Open the page", { on(FindingEvent.OpenPage) })
                 }
                 PlainButton(if (state.saved) "Saved" else "Save", { on(FindingEvent.Save) })
-                if (state.waiting == null) PlainButton("Dig deeper", { on(FindingEvent.DigDeeper) })
+                if (state.waiting == null && !digging) PlainButton("Dig deeper", { on(FindingEvent.DigDeeper) })
                 PlainButton("More", { moreOpen = true })
             }
             FlowRow(horizontalArrangement = spacedBy(Look.space.l)) {
                 state.original?.let { PlainButton(it, { on(FindingEvent.ShowOriginal) }) }
-                PlainButton("Read it for me", { on(FindingEvent.ReadForMe) })
+                if (state.readForMe) PlainButton("Read it for me", { on(FindingEvent.ReadForMe) })
                 if (state.channel) PlainButton("Whole issue", { on(FindingEvent.WholeIssue) })
             }
             if (state.lines.isNotEmpty()) {
-                Text("My lines", style = Look.type.label, color = Look.colors.inkMuted)
                 state.lines.forEach { Text(it, style = Look.type.body, color = Look.colors.ink) }
             }
             if (adding) {
@@ -137,8 +145,16 @@ import dev.oneapp.app.ui.theme.Look
         },
     )
 
+    factShown?.let { piece ->
+        Sheet(onDismiss = { factShown = null }) {
+            Text("“${piece.quote}”", style = Look.type.reading, color = Look.colors.ink)
+            if (state.online) PlainButton("Open the page", { factShown = null; on(FindingEvent.OpenSource(piece.fact!!)) })
+            else Text("Needs a connection", style = Look.type.label, color = Look.colors.inkMuted)
+        }
+    }
+
     if (moreOpen) Sheet(onDismiss = { moreOpen = false; wrongOpen = false }) {
-        if (state.waiting != null) MoreLine("Dig deeper") { moreOpen = false; on(FindingEvent.DigDeeper) }
+        if (state.waiting != null && !digging) MoreLine("Dig deeper") { moreOpen = false; on(FindingEvent.DigDeeper) }
         MoreLine("Link to a project") { moreOpen = false; on(FindingEvent.LinkToProject) }
         MoreLine("Add a line") { moreOpen = false; adding = true }
         MoreLine("Make it a task") { moreOpen = false; on(FindingEvent.MakeTask) }
@@ -163,7 +179,7 @@ import dev.oneapp.app.ui.theme.Look
 @Composable private fun MoreLine(text: String, onTap: () -> Unit) = Line(text, onTap)
 
 /** The body as one text. Each fact is a superscript number: its place among the sorted sources. "a guess" follows a guess. */
-@Composable private fun bodyText(body: List<BodyPiece>, sorted: List<SourceLine>): AnnotatedString {
+@Composable private fun bodyText(body: List<BodyPiece>, sorted: List<SourceLine>, onFact: (BodyPiece) -> Unit): AnnotatedString {
     val accent = Look.colors.accent
     val muted = Look.colors.inkMuted
     return buildAnnotatedString {
@@ -171,7 +187,9 @@ import dev.oneapp.app.ui.theme.Look
             append(piece.text)
             piece.fact?.let { position ->
                 val place = sorted.indexOfFirst { it.position == position }.let { if (it < 0) position else it + 1 }
-                withStyle(SpanStyle(fontSize = 12.sp, baselineShift = BaselineShift.Superscript, color = accent)) { append("$place") }
+                val number = SpanStyle(fontSize = 12.sp, baselineShift = BaselineShift.Superscript, color = accent)
+                if (piece.quote == null) withStyle(number) { append("$place") }
+                else withLink(LinkAnnotation.Clickable("fact", TextLinkStyles(number)) { onFact(piece) }) { append("$place") }
             }
             if (piece.guess) withStyle(SpanStyle(fontSize = 15.sp, color = muted)) { append(" a guess") }
             append(" ")

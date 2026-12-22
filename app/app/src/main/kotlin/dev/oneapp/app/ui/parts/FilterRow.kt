@@ -5,7 +5,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DateRangePicker
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,7 +25,9 @@ import dev.oneapp.core.model.FindingKind
 import dev.oneapp.core.model.OppKind
 import dev.oneapp.core.model.ProjectState
 import dev.oneapp.core.model.UpdateKind
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneOffset
 
 /** A name behind an id, so a chip can say "Photo book" instead of an id. */
 data class FilterPlace(val id: String, val name: String)
@@ -39,6 +45,7 @@ data class FilterPlaces(val topics: List<FilterPlace> = emptyList(), val project
     use: Map<FilterKey, Int> = emptyMap(), modifier: Modifier = Modifier,
 ) {
     var sheetKeys by rememberSaveable { mutableStateOf<List<FilterKey>?>(null) }
+    var picking by rememberSaveable { mutableStateOf(false) }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s), verticalArrangement = Arrangement.spacedBy(Look.space.xs)) {
             Filters.inView(use, listing).forEach { key ->
@@ -56,10 +63,28 @@ data class FilterPlaces(val topics: List<FilterPlace> = emptyList(), val project
                     choices(key, listing, places, today).forEach { c ->
                         Chip(c.label, { sheetKeys = null; on(c.toggle(filter)) }, selected = c.selected(filter))
                     }
+                    if (key == FilterKey.DATE) Chip("Pick dates", { sheetKeys = null; picking = true })
                 }
             }
         }
     }
+    if (picking) PickDates(onDismiss = { picking = false }) { from, to -> picking = false; on(filter.copy(from = from, to = to)) }
+}
+
+/** A calendar for two days; one day picked alone means that day. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable private fun PickDates(onDismiss: () -> Unit, onPick: (LocalDate, LocalDate) -> Unit) {
+    val state = rememberDateRangePickerState()
+    fun day(millis: Long) = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()     // the picker's days are in UTC
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            PlainButton("Save", {
+                val from = state.selectedStartDateMillis
+                if (from == null) onDismiss() else onPick(day(from), day(state.selectedEndDateMillis ?: from))
+            })
+        },
+    ) { DateRangePicker(state = state, modifier = Modifier.weight(1f)) }
 }
 
 /** One choice in a sheet: how it reads, whether it is on, and what tapping it does to the filter. */
@@ -73,8 +98,8 @@ private fun choices(key: FilterKey, listing: Listing, places: FilterPlaces, toda
     FilterKey.SOURCE -> places.sources.map { p -> Choice(p.name, { it.sourceId == p.id }, { it.copy(sourceId = p.id) }, { it.copy(sourceId = null) }) }
     FilterKey.KIND -> kindNames(listing).map { (name, label) -> Choice(label, { name in it.kinds }, { it.copy(kinds = setOf(name)) }, { it.copy(kinds = it.kinds - name) }) }
     FilterKey.DATE -> listOf(
-        dateChoice("Today", today), dateChoice("Last 7 days", today.minusDays(7)),
-        dateChoice("Last 30 days", today.minusDays(30)), dateChoice("This year", LocalDate.of(today.year, 1, 1)),
+        dateChoice("Today", today), dateChoice("Last 7 days", today.minusDays(6)),
+        dateChoice("Last 30 days", today.minusDays(29)), dateChoice("This year", LocalDate.of(today.year, 1, 1)),
     )
     FilterKey.DEADLINE -> listOf(
         Choice("In the next 7 days", { it.deadline == 7 }, { it.copy(deadline = 7) }, { it.copy(deadline = null) }),
@@ -105,10 +130,13 @@ private fun chipText(f: Filter, key: FilterKey, listing: Listing, places: Filter
     FilterKey.PROJECT -> places.projects.firstOrNull { it.id == f.projectId }?.name ?: "Project"
     FilterKey.SOURCE -> places.sources.firstOrNull { it.id == f.sourceId }?.name ?: "Source"
     FilterKey.KIND -> f.kinds.singleOrNull()?.let { n -> kindNames(listing).firstOrNull { it.first == n }?.second } ?: "Kind"
-    FilterKey.DATE -> choices(key, listing, places, today).firstOrNull { it.selected(f) }?.label ?: "Date"
+    FilterKey.DATE -> choices(key, listing, places, today).firstOrNull { it.selected(f) }?.label
+        ?: listOfNotNull(f.from, f.to).map(::shortDay).distinct().joinToString(" to ").ifEmpty { "Date" }
     FilterKey.DEADLINE -> choices(key, listing, places, today).firstOrNull { it.selected(f) }?.label ?: "Deadline"
     FilterKey.OPENED -> choices(key, listing, places, today).firstOrNull { it.selected(f) }?.label ?: "Opened"
 }
+
+private fun shortDay(d: LocalDate) = "${d.dayOfMonth} ${d.month.name.take(3).lowercase().replaceFirstChar { it.uppercase() }}"
 
 private fun isSet(f: Filter, key: FilterKey): Boolean = when (key) {
     FilterKey.TOPIC -> f.topicId != null

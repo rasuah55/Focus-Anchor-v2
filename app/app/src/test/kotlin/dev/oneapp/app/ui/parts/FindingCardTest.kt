@@ -10,7 +10,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.performFirstLinkClick
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -51,7 +53,7 @@ class FindingCardTest {
         waiting = Waiting("Might help Photo book", "mentions gold paper."),
         whyMe = "Fits What moves gold: central bank, gold price.",
         unclear = "whether it buys as much in January.",
-        body = listOf(BodyPiece("India’s central bank bought 12 tonnes of gold in December.", fact = 2), BodyPiece("Traders had expected half of that.", fact = 3, guess = true)),
+        body = listOf(BodyPiece("India’s central bank bought 12 tonnes of gold in December.", fact = 2, quote = "Purchases were 12 tonnes."), BodyPiece("Traders had expected half of that.", fact = 3, guess = true)),
         worthTime = "a quick read", minutes = "18 min", byAi = true, checkWhy = "A personal blog. Nobody else has reported this yet.",
         url = "https://example.com/gold", online = true, lines = listOf("Ask Priya about the printer"),
     )
@@ -75,7 +77,7 @@ class FindingCardTest {
     }
 
     @Test fun fiveSourcesGiveOneEntryWithFiveSources() {
-        val five = gold.copy(sources = fiveSources, muted = "site1.example · today · Fits What moves gold")
+        val five = gold.copy(sources = fiveSources, muted = "site1.example · today · Fits What moves gold", deadline = null)
         compose.setContent { Frame { FindingCard(five, open = false, on = {}) } }
         compose.onNodeWithText("site1.example · today · Fits What moves gold · 5 sources").assertIsDisplayed()
         compose.onAllNodesWithText(five.title).assertCountEquals(1)
@@ -87,6 +89,21 @@ class FindingCardTest {
         compose.onNodeWithText("India’s central bank bought more gold").performClick()
         compose.onNodeWithText("Link it").performClick()
         assertEquals(listOf<FindingEvent>(FindingEvent.Tap, FindingEvent.LinkIt), events)
+    }
+
+    @Test fun aTapOnAFactNumberShowsItsQuoteAndOpensThatSource() {
+        val events = mutableListOf<FindingEvent>()
+        compose.setContent { OneTheme { Frame { FindingCard(gold, open = true, on = { events += it }) } } }
+        compose.onNodeWithText("bought 12 tonnes of gold", substring = true).performFirstLinkClick()
+        compose.onNodeWithText("“Purchases were 12 tonnes.”").assertIsDisplayed()
+        compose.onAllNodesWithText("Open the page")[1].performClick()
+        assertEquals(listOf<FindingEvent>(FindingEvent.OpenSource(2)), events)
+    }
+
+    @Test fun whileTheCostIsAskedDigIsTheOneFilledButton() {
+        compose.setContent { OneTheme { Frame { FindingCard(gold.copy(waiting = null, digAsk = "Digging deeper will cost about ₹17."), open = true, on = {}) } } }
+        compose.onAllNodesWithTag("filled").assertCountEquals(1)
+        compose.onNodeWithText("Dig deeper").assertDoesNotExist()
     }
 
     @Test fun closed() { compose.shot("finding-closed") { Frame { FindingCard(gold, open = false, on = {}) } } }

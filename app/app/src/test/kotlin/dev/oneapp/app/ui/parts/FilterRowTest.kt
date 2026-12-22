@@ -61,7 +61,7 @@ class FilterRowTest {
         compose.setContent { OneTheme { Shelf(Filter(), on = { events += it }) } }
         compose.onNodeWithText("Filter").performClick()
         compose.onNodeWithText("Last 7 days").performClick()
-        assertEquals(listOf(Filter(from = today.minusDays(7))), events)
+        assertEquals(listOf(Filter(from = today.minusDays(6))), events)
     }
 
     @Test fun clearFiltersTakesEverythingOff() {

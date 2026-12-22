@@ -31,6 +31,7 @@ data class FindingCardState(
     val channel: Boolean = false,                   // "Whole issue" shows
     val cameBack: Boolean = false,                  // "Don't bring this back" instead of "Don't show this again"
     val lines: List<String> = emptyList(),          // my own lines about it, newest first
+    val readForMe: Boolean = false,                 // "Read it for me" shows: a video or episode
 )
 
 /** A small tag; with a why, a tap shows that one sentence. */
@@ -45,8 +46,8 @@ data class SourceLine(
 /** text on the closed card; why is shown open, after a colon. */
 data class Waiting(val text: String, val why: String? = null)
 
-/** A piece of the body. fact = a source position, shown as a number; guess = "a guess" after it. */
-data class BodyPiece(val text: String, val fact: Int? = null, val guess: Boolean = false)
+/** A piece of the body. fact = a source position, shown as a number; a tap on it shows the quote. guess = "a guess" after it. */
+data class BodyPiece(val text: String, val fact: Int? = null, val guess: Boolean = false, val quote: String? = null)
 
 /** The line folded under "Written again on …"; before = the text the card had. */
 data class Rewritten(val on: String, val before: String)
@@ -57,6 +58,7 @@ sealed interface FindingEvent {
     data object LinkIt : FindingEvent
     data object NotThisOne : FindingEvent
     data object OpenPage : FindingEvent
+    data class OpenSource(val position: Int) : FindingEvent
     data object Save : FindingEvent
     data object DigDeeper : FindingEvent
     data object DigNow : FindingEvent

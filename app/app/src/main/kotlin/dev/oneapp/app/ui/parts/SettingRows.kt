@@ -25,7 +25,6 @@ import androidx.compose.ui.Modifier
 import dev.oneapp.app.ui.theme.Look
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.settings.Setting
-import kotlin.math.roundToInt
 
 /** A setting as a screen shows it: which one, and the value it has now (its default until it is changed). */
 class SettingItem(val setting: Setting<*>, val value: Any)
@@ -77,7 +76,7 @@ fun storedValue(setting: Setting<*>, value: Any): String = (setting as Setting<A
                 Text(s.label, style = Look.type.body, color = Look.colors.ink)
                 FlowRow(horizontalArrangement = spacedBy(Look.space.s), verticalArrangement = spacedBy(Look.space.s)) {
                     @Suppress("UNCHECKED_CAST") val words = item.value as List<String>
-                    words.forEach { w -> Chip(w, { change(moveLater(words, w)) }) }
+                    words.forEach { w -> Chip(BLOCKS[w].takeIf { s.key == "today.blocks" } ?: w, { change(moveLater(words, w)) }) }
                 }
             }
             else -> TextRow(s.label, s.key, item.value as String, ::change)
@@ -110,13 +109,16 @@ fun storedValue(setting: Setting<*>, value: Any): String = (setting as Setting<A
     )
 }
 
-/** Stepped by a twentieth of the range, or by one for a short range; never outside the range. */
+/** One tap of minus or plus: a round step that suits the range; never outside the range. */
 private fun nudge(s: Setting<*>, value: Any, direction: Int): Any {
     val r = s.range ?: return value
-    val step = if (r.endInclusive - r.start <= 20) 1.0 else (r.endInclusive - r.start) / 20
+    val span = r.endInclusive - r.start
     return when (value) {
-        is Int -> (value + direction * step).roundToInt().coerceIn(r.start.toInt(), r.endInclusive.toInt())
-        is Double -> (Math.round((value + direction * step) * 100) / 100.0).coerceIn(r.start, r.endInclusive)
+        is Int -> (value + direction * INT_STEPS.first { it >= span / 50 || it == INT_STEPS.last() }).coerceIn(r.start.toInt(), r.endInclusive.toInt())
+        is Double -> {
+            val step = when { span <= 0.5 -> 0.01; span <= 5 -> 0.05; span <= 20 -> 0.5; else -> 1.0 }
+            (Math.round((value + direction * step) * 100) / 100.0).coerceIn(r.start, r.endInclusive)
+        }
         else -> value
     }
 }
@@ -129,6 +131,8 @@ private fun moveLater(words: List<String>, word: String): List<String> {
     return words.toMutableList().also { it[i] = words[j]; it[j] = word }
 }
 
+private val INT_STEPS = listOf(1, 5, 10, 50, 100, 500)
 private val TIME = Regex("""\d\d:\d\d""")
+private val BLOCKS = mapOf("next" to "Next", "digest" to "Digest", "resume" to "Pick up again")
 private val TWO_CHOICES = setOf("alone.rhythm", "alone.fileNotes")
 private val ALONE = listOf("alone" to "Alone", "ask" to "Ask first", "off" to "Off")

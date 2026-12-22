@@ -47,71 +47,67 @@ object Filters {
 
     /** The condition for one list. Every value is an argument; deletedAt is always checked. */
     fun where(filter: Filter, listing: Listing, today: LocalDate, zone: ZoneId): QueryPart {
+        if (listing == Listing.DIGESTS) return digests(filter, today, zone)
         val a = alias(listing)
         val parts = mutableListOf("$a.deletedAt IS NULL")
         val args = mutableListOf<String>()
         fun add(sql: String, vararg values: String) { parts += sql; args += values }
+        // Something true of the finding behind the row: an opportunity has the same id as its finding.
+        fun finding(sql: String, vararg values: String) =
+            add(if (listing == Listing.FINDINGS) sql else "EXISTS (SELECT 1 FROM finding f WHERE f.id = $a.id AND f.deletedAt IS NULL AND $sql)", *values)
+        val found = listing == Listing.FINDINGS || listing == Listing.OPPORTUNITIES
 
         filter.topicId?.let { t ->
-            if (listing == Listing.FINDINGS) add("f.topicId = ?", t)
-            else if (listing == Listing.DIGESTS) add("EXISTS (SELECT 1 FROM finding x WHERE x.lastShownAt = d.builtAt AND x.deletedAt IS NULL AND x.topicId = ?)", t)
-            else add("EXISTS (SELECT 1 FROM link l WHERE l.deletedAt IS NULL AND ((l.fromId = $a.id AND l.toId = ?) OR (l.toId = $a.id AND l.fromId = ?)))", t, t)
+            if (found) finding("f.topicId = ?", t)
+            else add("EXISTS (SELECT 1 FROM link l WHERE l.deletedAt IS NULL AND l.state = ? AND ((l.fromId = $a.id AND l.toId = ?) OR (l.toId = $a.id AND l.fromId = ?)))", ACTIVE, t, t)
         }
         filter.projectId?.let { p ->
             if (listing == Listing.PROJECTS) add("p.id = ?", p)
-            else if (listing == Listing.DIGESTS) add("EXISTS (SELECT 1 FROM link l JOIN finding x ON x.id = l.fromId WHERE x.lastShownAt = d.builtAt AND l.toId = ? AND l.role IN (?, ?) AND l.state = ? AND l.deletedAt IS NULL)", p, HELPS, IN, ACTIVE)
             else add("EXISTS (SELECT 1 FROM link l WHERE l.fromId = $a.id AND l.toId = ? AND l.role IN (?, ?) AND l.state = ? AND l.deletedAt IS NULL)", p, HELPS, IN, ACTIVE)
         }
         if (filter.kinds.isNotEmpty()) {
-            val column = when (listing) { Listing.FINDINGS -> "f.kind"; Listing.OPPORTUNITIES -> "o.oppKind"; Listing.NOTES -> "n.updateKind"; Listing.PROJECTS -> "p.state"; Listing.DIGESTS -> "x.kind" }
-            val marks = filter.kinds.joinToString(", ") { "?" }
-            val kindSql = if (listing == Listing.DIGESTS) "EXISTS (SELECT 1 FROM finding x WHERE x.lastShownAt = d.builtAt AND x.deletedAt IS NULL AND $column IN ($marks))"
-                else "$column IN ($marks)"
-            add(kindSql, *filter.kinds.sorted().toTypedArray())
+            val column = when (listing) { Listing.FINDINGS -> "f.kind"; Listing.OPPORTUNITIES -> "o.oppKind"; Listing.NOTES -> "n.updateKind"; else -> "p.state" }
+            add("$column IN (${filter.kinds.joinToString(", ") { "?" }})", *filter.kinds.sorted().toTypedArray())
         }
         filter.sourceId?.let { s ->
-            if (listing == Listing.DIGESTS) add("EXISTS (SELECT 1 FROM finding x JOIN finding_source fs ON fs.findingId = x.id WHERE x.lastShownAt = d.builtAt AND fs.sourceId = ? AND fs.deletedAt IS NULL)", s)
-            else if (listing == Listing.FINDINGS || listing == Listing.OPPORTUNITIES)
-                add("EXISTS (SELECT 1 FROM finding_source fs WHERE fs.findingId = $a.id AND fs.sourceId = ? AND fs.deletedAt IS NULL)", s)
+            if (found) add("EXISTS (SELECT 1 FROM finding_source fs WHERE fs.findingId = $a.id AND fs.sourceId = ? AND fs.deletedAt IS NULL)", s)
         }
-        if (filter.from != null || filter.to != null) {
-            val fromMs = filter.from?.atStartOfDay(zone)?.toInstant()?.toEpochMilli()
-            val toMs = filter.to?.plusDays(1)?.atStartOfDay(zone)?.toInstant()?.toEpochMilli()
+        val time: (String, String) -> Unit = { sql, value ->
             when (listing) {
-                Listing.DIGESTS -> {
-                    filter.from?.let { add("d.day >= ?", it.toString()) }
-                    filter.to?.let { add("d.day <= ?", it.toString()) }
-                }
-                else -> {
-                    val column = when (listing) { Listing.FINDINGS -> "f.foundAt"; Listing.NOTES -> "n.createdAt"; Listing.PROJECTS -> "p.lastWorkAt"; else -> "x.foundAt" }
-                    val inner = if (listing == Listing.OPPORTUNITIES) "EXISTS (SELECT 1 FROM finding x WHERE x.id = o.id AND x.deletedAt IS NULL AND " else ""
-                    val tail = if (listing == Listing.OPPORTUNITIES) ")" else ""
-                    fromMs?.let { add("$inner$column >= ?$tail", it.toString()) }
-                    toMs?.let { add("$inner$column < ?$tail", it.toString()) }
-                }
+                Listing.NOTES -> add("n.createdAt $sql", value)
+                Listing.PROJECTS -> add("p.lastWorkAt $sql", value)
+                else -> finding("f.foundAt $sql", value)
             }
         }
+        filter.from?.let { time(">= ?", it.atStartOfDay(zone).toInstant().toEpochMilli().toString()) }
+        filter.to?.let { time("< ?", it.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli().toString()) }
         filter.deadline?.let { days ->
-            val (column, exists) = when (listing) {
-                Listing.FINDINGS -> "f.deadline" to null
-                Listing.OPPORTUNITIES -> "o.deadline" to null
-                Listing.PROJECTS -> "t.dueOn" to "EXISTS (SELECT 1 FROM task t WHERE t.projectId = p.id AND t.state = ? AND t.deletedAt IS NULL AND "
-                Listing.DIGESTS -> "x.deadline" to "EXISTS (SELECT 1 FROM finding x WHERE x.lastShownAt = d.builtAt AND x.deletedAt IS NULL AND "
-                Listing.NOTES -> return@let
-            }
-            val wrap = { s: String -> if (exists == null) s else "$exists$s)" }
-            val lead = if (exists != null && listing == Listing.PROJECTS) listOf(OPEN) else emptyList()
-            if (days == 0) add(wrap("$column IS NOT NULL"), *lead.toTypedArray())
-            else add(wrap("$column >= ? AND $column <= ?"), *(lead + today.toString() + today.plusDays(days.toLong()).toString()).toTypedArray())
+            val column = when (listing) { Listing.FINDINGS -> "f.deadline"; Listing.OPPORTUNITIES -> "o.deadline"; Listing.PROJECTS -> "t.dueOn"; else -> return@let }
+            val range = if (days == 0) "$column IS NOT NULL" else "$column >= ? AND $column <= ?"
+            val dates = if (days == 0) emptyList() else listOf(today.toString(), today.plusDays(days.toLong()).toString())
+            if (listing != Listing.PROJECTS) add(range, *dates.toTypedArray())
+            else add("EXISTS (SELECT 1 FROM task t WHERE t.projectId = p.id AND t.state IN (?, ?) AND t.deletedAt IS NULL AND $range)",
+                *(listOf(OPEN, STARTED) + dates).toTypedArray())
         }
-        filter.opened?.let { opened ->
-            val mark = if (opened) "IS NOT NULL" else "IS NULL"
-            when (listing) {
-                Listing.FINDINGS -> add("f.openedAt $mark")
-                Listing.DIGESTS -> add("d.openedAt $mark")
-                Listing.OPPORTUNITIES -> add("EXISTS (SELECT 1 FROM finding x WHERE x.id = o.id AND x.openedAt $mark AND x.deletedAt IS NULL)")
-                else -> {}
-            }
+        filter.opened?.let { opened -> if (found) finding("f.openedAt ${if (opened) "IS NOT NULL" else "IS NULL"}") }
+        return QueryPart(parts.joinToString(" AND "), args)
+    }
+
+    /**
+     * Older digests: those holding a finding that matches all of it. Date and "Opened" are the digest's own.
+     * A digest's parts name its findings by id, in quotes, so that is where they are looked for.
+     */
+    private fun digests(filter: Filter, today: LocalDate, zone: ZoneId): QueryPart {
+        val parts = mutableListOf("d.deletedAt IS NULL")
+        val args = mutableListOf<String>()
+        filter.from?.let { parts += "d.day >= ?"; args += it.toString() }
+        filter.to?.let { parts += "d.day <= ?"; args += it.toString() }
+        filter.opened?.let { parts += "d.openedAt ${if (it) "IS NOT NULL" else "IS NULL"}" }
+        val within = filter.copy(from = null, to = null, opened = null)
+        if (within.any) {
+            val match = where(within, Listing.FINDINGS, today, zone)
+            parts += "EXISTS (SELECT 1 FROM finding f WHERE instr(d.parts, char(34) || f.id || char(34)) > 0 AND ${match.sql})"
+            args += match.args
         }
         return QueryPart(parts.joinToString(" AND "), args)
     }
@@ -136,4 +132,5 @@ object Filters {
     private const val IN = "IN"
     private const val ACTIVE = "ACTIVE"
     private const val OPEN = "OPEN"
+    private const val STARTED = "STARTED"
 }

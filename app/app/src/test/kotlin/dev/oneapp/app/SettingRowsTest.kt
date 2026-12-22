@@ -51,6 +51,13 @@ class SettingRowsTest {
         assertEquals(listOf(Action.ChangeSetting("digest.top", "5")), events)
     }
 
+    @Test fun oneTapIsASmallStepEvenForAShortRange() {
+        val events = mutableListOf<Action.ChangeSetting>()
+        compose.setContent { OneTheme { SettingRows(listOf(SettingItem(Settings.topicShareMax, 0.4)), { events += it }) } }
+        compose.onNodeWithText("+").performClick()
+        assertEquals("0.45", events.single().value)
+    }
+
     @Test fun aSettingAtItsDefaultHasNoBackToNormal() {
         compose.setContent { OneTheme { SettingRows(listOf(SettingItem(Settings.digestTop, Settings.digestTop.default)), {}) } }
         assertTrue(compose.onAllNodesWithText("Back to normal").fetchSemanticsNodes().isEmpty())
