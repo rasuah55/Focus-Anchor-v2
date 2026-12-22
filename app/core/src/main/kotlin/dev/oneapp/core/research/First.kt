@@ -25,7 +25,8 @@ import kotlinx.serialization.json.Json
 )
 
 /** What is known about a site before anything was read from it. */
-@Serializable data class Known(val trust: Int, val why: String, val stateRun: Boolean = false, val paidBy: String? = null, val name: String)
+@Serializable data class Known(val trust: Int, val why: String, val stateRun: Boolean = false, val paidBy: String? = null, val name: String,
+    val rule: SourceRule = SourceRule.NONE)
 
 /** The starter lists, from the files in resources/first. */
 object First {
