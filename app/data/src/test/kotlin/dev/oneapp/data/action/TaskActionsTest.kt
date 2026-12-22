@@ -1,0 +1,139 @@
+package dev.oneapp.data.action
+
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import dev.oneapp.core.Ids
+import dev.oneapp.core.TestClock
+import dev.oneapp.core.action.Action
+import dev.oneapp.core.model.*
+import dev.oneapp.data.AppDatabase
+import dev.oneapp.data.Store
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class TaskActionsTest {
+    private val clock = TestClock("2027-01-04T10:00")
+    private val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), AppDatabase::class.java).build()
+    private val store = Store(db, clock)
+    private val runner = ActionRunner(store, listOf(TaskActions(), CommonActions()))
+
+    @After fun close() = db.close()
+
+    private suspend fun project(id: String, title: String, nextStep: String? = null) = store.write(By.ME, Action.AddProject(title)) {
+        did = "Started $title"
+        put(Tables.project, Project(id = id, title = title, stateSince = 0, lastWorkAt = 0, nextStep = nextStep, createdAt = 0, updatedAt = 0))
+    }
+
+    private suspend fun liveTasks(): List<Task> {
+        var out = emptyList<Task>()
+        store.quiet { out = many(Tables.task, "SELECT * FROM task WHERE deletedAt IS NULL") }
+        return out
+    }
+
+    private suspend fun asksOf(kind: AskKind): List<Ask> {
+        var out = emptyList<Ask>()
+        store.quiet { out = many(Tables.ask, "SELECT * FROM ask WHERE kind = ?", kind.name) }
+        return out
+    }
+
+    private suspend fun taskNow(id: String): Task = assertNotNull(store.any(Tables.task, id))
+
+    @Test fun aDoubleAddMakesOneTask() = runTest {
+        val first = runner.run(Action.AddTask("Send the form", projectId = null))
+        val second = runner.run(Action.AddTask("Send the form", projectId = null))
+        assertEquals(1, liveTasks().size)
+        assertEquals(first.ids, second.ids)
+        assertNull(second.logId)
+    }
+
+    @Test fun aTaskFromTheSameNoteIsNeverMadeAgain() = runTest {
+        val made = runner.run(Action.AddTask("Send the form", fromKind = Kind.NOTE, fromId = "n1"))
+        store.write(By.ME, Action.BackUp) { did = "Binned a task"; bin(Tables.task, taskNow(made.ids.single())) }
+        clock.forward(hours = 2)
+        runner.run(Action.AddTask("Send the form", fromKind = Kind.NOTE, fromId = "n1", doOn = "2027-01-05"))
+        assertEquals(0, liveTasks().size)
+    }
+
+    @Test fun threeLaterMovesAskOnce() = runTest {
+        val id = runner.run(Action.AddTask("Call the printer", doOn = "2027-01-05")).ids.single()
+        runner.run(Action.EditTask(id, doOn = "2027-01-06"))
+        runner.run(Action.EditTask(id, doOn = "2027-01-07"))
+        assertEquals(2, taskNow(id).putOff)
+        assertEquals(0, asksOf(AskKind.SLIPPING_TASK).size)
+        runner.run(Action.EditTask(id, doOn = "2027-01-08"))
+        runner.run(Action.EditTask(id, doOn = "2027-01-09"))
+        val asks = asksOf(AskKind.SLIPPING_TASK)
+        assertEquals(1, asks.size)
+        assertEquals("“Call the printer” has moved three times.", asks.single().title)
+        assertEquals(4, taskNow(id).putOff)
+    }
+
+    @Test fun movingEarlierDoesNotCountAsSlipping() = runTest {
+        val id = runner.run(Action.AddTask("Call the printer", doOn = "2027-01-09")).ids.single()
+        runner.run(Action.EditTask(id, doOn = "2027-01-05"))
+        assertEquals(0, taskNow(id).putOff)
+    }
+
+    @Test fun tickOfAWeeklyTaskMakesOneNextOneDueOnTheNextWeek() = runTest {
+        val id = runner.run(Action.AddTask("Water the plants", dueOn = "2026-12-14", repeat = Repeat.WEEKLY)).ids.single()
+        val tick = runner.run(Action.SetTaskState(id, TaskState.DONE))
+        assertEquals(TaskState.DONE, taskNow(id).state)
+        val next = taskNow(Ids.from("repeat|$id"))
+        assertEquals("2027-01-11", next.dueOn)
+        assertEquals(TaskState.OPEN, next.state)
+        assertEquals(2, liveTasks().size)
+
+        runner.run(Action.UndoEntry(assertNotNull(tick.logId)))
+        assertNotNull(store.any(Tables.task, Ids.from("repeat|$id")))
+        assertTrue(store.any(Tables.task, Ids.from("repeat|$id"))!!.deletedAt != null)
+        assertEquals(TaskState.OPEN, taskNow(id).state)
+    }
+
+    @Test fun aTickStopsItsCountdownClearsMatchingNextStepAndCountsAsWork() = runTest {
+        project("photo", "Photo book", nextStep = "Send the form")
+        val id = runner.run(Action.AddTask("Send the FORM", projectId = "photo")).ids.single()
+        store.write(By.ME, Action.BackUp) {
+            did = "Started a countdown"
+            put(Tables.timer, Timer(id = "t1", kind = TimerKind.COUNTDOWN, label = "Form", targetKind = Kind.TASK, targetId = id,
+                state = TimerState.RUNNING, createdAt = 0))
+        }
+        runner.run(Action.SetTaskState(id, TaskState.DONE))
+        assertEquals(TimerState.CANCELLED, assertNotNull(store.any(Tables.timer, "t1")).state)
+        val p = assertNotNull(store.any(Tables.project, "photo"))
+        assertNull(p.nextStep)
+        assertEquals(clock.now(), p.lastWorkAt)
+    }
+
+    @Test fun theLastSubStepTicksItsParent() = runTest {
+        val parent = runner.run(Action.AddTask("Pack the boxes")).ids.single()
+        val steps = runner.run(Action.SplitTask(parent, listOf("Tape", "Label"))).ids
+        assertEquals(2, steps.size)
+        runner.run(Action.SetTaskState(steps[0], TaskState.DONE))
+        assertEquals(TaskState.OPEN, taskNow(parent).state)
+        runner.run(Action.SetTaskState(steps[1], TaskState.DONE))
+        assertEquals(TaskState.DONE, taskNow(parent).state)
+    }
+
+    @Test fun splitNeedsTwoToFiveStepsAndAStepIsNotSplitAgain() = runTest {
+        val parent = runner.run(Action.AddTask("Pack the boxes")).ids.single()
+        assertFailsWithMessage(Action.SplitTask(parent, listOf("Tape")))
+        assertFailsWithMessage(Action.SplitTask(parent, listOf("a", "b", "c", "d", "e", "f")))
+        val step = runner.run(Action.SplitTask(parent, listOf("Tape", "Label"))).ids.first()
+        assertFailsWithMessage(Action.SplitTask(step, listOf("x", "y")))
+    }
+
+    private fun assertFailsWithMessage(action: Action) = runTest {
+        val e = kotlin.runCatching { runner.run(action) }.exceptionOrNull()
+        assertTrue(e is CantDo, "expected CantDo for $action, got $e")
+    }
+}
