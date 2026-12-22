@@ -16,6 +16,12 @@ class OutgoingTest {
         assertNull(Outgoing.check("see https://x.org"))
     }
 
+    @Test fun oddSpacesDashesAndWideDigitsDontSlipANumberThrough() {
+        assertNull(Outgoing.check("call 98765\u00a043210"))
+        assertNull(Outgoing.check("98765\u201343210"))
+        assertNull(Outgoing.check("９８７６５４３２１０"))
+    }
+
     @Test fun aQueryOfPricesAndYearsPasses() {
         assertEquals("gold prices India 2026-2027", Outgoing.check("gold prices India 2026-2027"))
     }

@@ -21,15 +21,30 @@ class Sensitivity(private val db: AppDatabase) {
             Kind.PHOTO -> row(Tables.photo, id)?.let { check(Kind.NOTE, it.noteId, seen) } == true
             Kind.PAGE -> links("SELECT * FROM link WHERE toId = ? AND role = 'HAS_PAGE' AND state = 'ACTIVE' AND deletedAt IS NULL", id)
                 .any { check(it.fromKind, it.fromId, seen) }
-            Kind.TASK -> row(Tables.task, id)?.let { task ->
-                task.projectId?.let { check(Kind.PROJECT, it, seen) } == true ||
-                    task.fromKind?.let { k -> task.fromId?.let { check(k, it, seen) } } == true
-            } == true
+            Kind.TASK -> task(id, seen)
             Kind.DECISION -> row(Tables.decision, id)?.let { check(Kind.PROJECT, it.projectId, seen) } == true
-            Kind.TIMER -> row(Tables.timer, id)?.projectId?.let { check(Kind.PROJECT, it, seen) } == true
+            Kind.TIMER -> row(Tables.timer, id)?.let { timer ->
+                timer.projectId?.let { check(Kind.PROJECT, it, seen) } == true || other(timer.targetKind, timer.targetId, seen)
+            } == true
             Kind.TIME_ENTRY -> row(Tables.timeEntry, id)?.let { check(Kind.PROJECT, it.projectId, seen) } == true
+            Kind.CHAT_TURN -> answer(id, seen)
             else -> false
         }
+    }
+
+    private suspend fun other(kind: Kind?, id: String?, seen: MutableSet<Pair<Kind, String>>): Boolean = kind != null && id != null && check(kind, id, seen)
+
+    /** A task: of a tagged project, made from a tagged thing, or a step of such a task. */
+    private suspend fun task(id: String, seen: MutableSet<Pair<Kind, String>>): Boolean {
+        val task = row(Tables.task, id) ?: return false
+        return task.projectId?.let { check(Kind.PROJECT, it, seen) } == true || other(task.fromKind, task.fromId, seen) ||
+            task.parentId?.let { check(Kind.TASK, it, seen) } == true
+    }
+
+    /** An answer that was about a sensitive thing, or used one. */
+    private suspend fun answer(id: String, seen: MutableSet<Pair<Kind, String>>): Boolean {
+        val turn = row(Tables.chatTurn, id) ?: return false
+        return other(turn.aboutKind, turn.aboutId, seen) || turn.sources.any { other(it.kind, it.id, seen) }
     }
 
     /** A note: tagged itself, filed in a tagged project or topic, or my line about a tagged thing. */

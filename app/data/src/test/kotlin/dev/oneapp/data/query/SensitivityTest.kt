@@ -139,6 +139,24 @@ class SensitivityTest {
         assertTrue(sensitivity.of(Kind.FINDING, "f2"))
     }
 
+    @Test fun aStepOfASensitiveTaskAndATimerOnItAreSensitive(): Unit = runBlocking {
+        note("n1", tagged = true)
+        save(Tables.task, Task(id = "k1", text = "Call the bank", fromKind = Kind.NOTE, fromId = "n1", createdAt = now, updatedAt = now))
+        save(Tables.task, Task(id = "k2", text = "Find the number", parentId = "k1", createdAt = now, updatedAt = now))
+        save(Tables.timer, Timer(id = "m1", kind = TimerKind.WORK, label = "Work", targetKind = Kind.TASK, targetId = "k2", createdAt = now))
+        assertTrue(sensitivity.of(Kind.TASK, "k2"))
+        assertTrue(sensitivity.of(Kind.TIMER, "m1"))
+    }
+
+    @Test fun anAnswerThatUsedASensitiveNoteIsSensitive(): Unit = runBlocking {
+        note("n1", tagged = true)
+        note("n2")
+        save(Tables.chatTurn, ChatTurn(id = "c1", askedAt = now, question = "q", answer = "a", sources = listOf(AnswerSource("a note", Kind.NOTE, "n1"))))
+        save(Tables.chatTurn, ChatTurn(id = "c2", askedAt = now, question = "q", answer = "a", sources = listOf(AnswerSource("a note", Kind.NOTE, "n2"))))
+        assertTrue(sensitivity.of(Kind.CHAT_TURN, "c1"))
+        assertFalse(sensitivity.of(Kind.CHAT_TURN, "c2"))
+    }
+
     @Test fun aKindThatIsNeverTaggedIsNotSensitive(): Unit = runBlocking {
         project("p1", tagged = true)
         assertFalse(sensitivity.of(Kind.POST_IDEA, "x"))
