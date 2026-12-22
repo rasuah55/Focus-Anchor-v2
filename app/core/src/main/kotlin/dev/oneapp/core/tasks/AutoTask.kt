@@ -10,10 +10,11 @@ object AutoTask {
 
     /**
      * date = the fixed date in the text, null when there is none. alone = my setting alone.addTasks: "alone", "ask" or "off".
-     * A note I keep or that came from FocusAnchor never makes a task for a date that has passed.
+     * What was brought over from Keep or FocusAnchor never makes a task, and neither does a date that has passed.
      */
     fun decide(date: LocalDate?, today: LocalDate, autoTasks: Boolean, alone: String, origin: NoteOrigin): Result = when {
-        origin == NoteOrigin.KEEP || origin == NoteOrigin.FOCUSANCHOR -> if (date != null && date.isBefore(today)) Result.NOTHING else Result.OFFER
+        origin == NoteOrigin.KEEP || origin == NoteOrigin.FOCUSANCHOR -> Result.NOTHING
+        date != null && date.isBefore(today) -> Result.NOTHING
         origin != NoteOrigin.TYPED -> Result.OFFER
         date != null -> when {
             autoTasks || alone == "alone" -> Result.ADD

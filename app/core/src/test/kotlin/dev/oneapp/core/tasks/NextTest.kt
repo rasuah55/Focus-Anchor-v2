@@ -72,6 +72,35 @@ class NextTest {
         assertEquals(listOf("label"), (list.shown + list.more).map { it.key })
     }
 
+    @Test fun soonComesBeforeStartedAndAPutOffTaskStandsLastByDate() {
+        val list = Next.list(
+            listOf(
+                task("started", "Started", state = TaskState.STARTED, startedOn = "2027-01-04"),
+                task("soon", "Soon", dueOn = "2027-01-11"),
+                task("later", "Later", doOn = "2027-01-20", dueOn = "2027-01-05"),
+                task("sooner", "Sooner", doOn = "2027-01-08"),
+                task("loose", "Loose"), task("loose2", "Loose two"),
+            ),
+            emptyList(), today, 7,
+        )
+        assertEquals(listOf("soon", "started"), list.shown.take(2).map { it.key })
+        assertEquals(listOf("sooner", "later"), list.more.takeLast(2).map { it.key })
+    }
+
+    @Test fun aSubStepKeepsItsParentsDeadline() {
+        val list = Next.list(
+            listOf(task("form", "Send the form", dueOn = "2027-01-05"), task("fill", "Fill it in", parentId = "form")),
+            emptyList(), today, 7,
+        )
+        assertEquals(listOf("fill" to "Due tomorrow"), list.shown.map { it.key to it.reason })
+    }
+
+    @Test fun aPutOffNextStepDoesNotComeBackAsASentence() {
+        val list = Next.list(listOf(task("m", "Measure the ledge", projectId = "balcony", doOn = "2027-01-09")), listOf(balcony), today, 7)
+        assertTrue(list.shown.isEmpty())
+        assertEquals(listOf("m"), list.more.map { it.key })
+    }
+
     @Test fun reasonWording() {
         assertEquals("Due today", reasonOf(task("a", "a", dueOn = "2027-01-04")))
         assertEquals("Due tomorrow", reasonOf(task("a", "a", dueOn = "2027-01-05")))

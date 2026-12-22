@@ -17,7 +17,7 @@ object BigNews {
         val room = perDay - sentToday
         if (room <= 0) return emptyList()
         return c.filter { !it.announced && isBig(it) }
-            .sortedWith(compareByDescending<BigCandidate> { it.touchesDecision }.thenByDescending { it.sites })
+            .sortedWith(compareByDescending<BigCandidate> { decides(it) }.thenByDescending { it.sites })
             .take(room)
             .map { it.findingId }
     }
@@ -28,6 +28,8 @@ object BigNews {
         } else {
             c.sites >= 5
         }
-        return spread || (c.touchesDecision && c.trust >= DECISION_TRUST)
+        return spread || decides(c)
     }
+
+    private fun decides(c: BigCandidate): Boolean = c.touchesDecision && c.trust >= DECISION_TRUST
 }

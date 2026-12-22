@@ -35,12 +35,14 @@ class NoticeRulesTest {
         }
     }
 
-    @Test fun keptNotesAndFocusAnchorNotesNeverMakeATaskForAPastDate() {
+    @Test fun importedNotesAndPastDatesNeverMakeATask() {
         val past = LocalDate.parse("2027-01-01")
         assertEquals(Result.NOTHING, decide(past, true, "alone", NoteOrigin.KEEP))
         assertEquals(Result.NOTHING, decide(past, false, "alone", NoteOrigin.FOCUSANCHOR))
-        assertEquals(Result.OFFER, decide(fixed, false, "alone", NoteOrigin.KEEP))
-        assertEquals(Result.OFFER, decide(null, false, "alone", NoteOrigin.FOCUSANCHOR))
+        assertEquals(Result.NOTHING, decide(fixed, false, "alone", NoteOrigin.KEEP))
+        assertEquals(Result.NOTHING, decide(null, true, "alone", NoteOrigin.FOCUSANCHOR))
+        assertEquals(Result.NOTHING, decide(past, true, "alone", NoteOrigin.TYPED))
+        assertEquals(Result.NOTHING, decide(past, true, "alone", NoteOrigin.SHARED))
     }
 
     @Test fun sentenceExampleMakesATaskAloneWithItsDueDate() {

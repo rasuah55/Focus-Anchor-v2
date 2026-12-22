@@ -62,7 +62,7 @@ object Next {
         val eligible = pool.filter { eligible(it.task, today) }
         val soon = eligible.filter { c -> c.task.doOn != null || c.task.dueOn?.let { days(today, it) <= SOON_AHEAD } == true }
         val started = eligible.filter { it.task.state == TaskState.STARTED && it !in soon }
-        val first = (soon + started).sortedWith(ranked).map { items.getValue(it) }
+        val first = (soon.sortedWith(ranked) + started.sortedWith(ranked)).map { items.getValue(it) }
 
         val taken = (soon + started).map { it.projectId }.toSet()
         val rest = eligible.filter { it !in soon && it !in started }
@@ -75,6 +75,8 @@ object Next {
                 continue
             }
             val match = own.firstOrNull { Words.plain(it.task.text) == Words.plain(step) }
+            // The step is a task I put off to a later day: it mustn't come back as a sentence.
+            if (match == null && pool.any { it.projectId == p.id && Words.plain(it.task.text) == Words.plain(step) }) continue
             steps += if (match != null) items.getValue(match).let { it.copy(score = it.score + STEP_BONUS + age(p.nextStepOn, today)) }
             else stepItem(p, today)
         }
@@ -84,8 +86,10 @@ object Next {
         val shown = rows.take(max(0, short))
         val shownKeys = shown.map { it.key }.toSet()
         val rowKeys = rows.map { it.key }.toSet()
-        val more = items.values.filter { it.key !in rowKeys } + rows.filter { it.key !in shownKeys }
-        return NextList(shown, more.sortedWith(BEST_FIRST))
+        val (later, now) = pool.filter { items.getValue(it).key !in rowKeys }.partition { !eligible(it.task, today) }
+        val rest2 = rows.filter { it.key !in shownKeys } + now.map { items.getValue(it) }
+        // What I put off to a later day stands last, by that day.
+        return NextList(shown, rest2.sortedWith(BEST_FIRST) + later.sortedBy { it.task.doOn }.map { items.getValue(it) })
     }
 
     /** The one thing to do, for when I can't choose: drops what I swapped away, what is too long, and what is too much energy. */
@@ -104,7 +108,10 @@ object Next {
         val open = tasks.filter { it.state == TaskState.OPEN || it.state == TaskState.STARTED }
         val kids = open.filter { it.parentId != null }.groupBy { it.parentId }.mapValues { (_, v) -> v.sortedBy { it.position } }
         val chosen = open.filter { it.parentId == null }.map { parent ->
-            kids[parent.id]?.firstOrNull()?.let { it.copy(projectId = it.projectId ?: parent.projectId) } ?: parent
+            // A step has its parent's days unless it has its own, so splitting something doesn't hide its deadline.
+            kids[parent.id]?.firstOrNull()?.let {
+                it.copy(projectId = it.projectId ?: parent.projectId, doOn = it.doOn ?: parent.doOn, dueOn = it.dueOn ?: parent.dueOn)
+            } ?: parent
         }
         return chosen.map { t -> Cand(t, t.projectId?.let { byId[it] }) }
             .filter { c -> c.project == null || c.project.state == ProjectState.ACTIVE || inWindow(c.task, today) }

@@ -21,21 +21,26 @@ class TaskActions : ActionHandler {
 
     /** The same task twice does nothing: the same thing from the same note, or the same text in the same project within five seconds. */
     private suspend fun add(a: Action.AddTask, ctx: Ctx): Outcome {
-        if (a.text.isBlank()) throw CantDo("There's nothing to save yet.")
-        val line = "Added a task: ${a.text}"
+        val text = a.text.trim()
+        if (text.isEmpty()) throw CantDo("There's nothing to save yet.")
+        val line = "Added a task: $text"
         var shown = ""
         val log = ctx.store.write(ctx.by, a, ctx.why) {
             val twin = twinOf(a)
             if (twin != null) { shown = twin.id; return@write }
             val parentId = a.parentId
-            if (parentId != null && get(Tables.task, parentId)?.parentId != null) throw CantDo("That's already a small step.")
+            val parent = parentId?.let { get(Tables.task, it) ?: throw CantDo("That task is gone.") }
+            if (parent?.parentId != null) throw CantDo("That's already a small step.")
+            val projectId = a.projectId ?: parent?.projectId
             val id = Ids.new()
             shown = id
             did = line; about = Kind.TASK to id
             val position = parentId?.let { many(Tables.task, "SELECT * FROM task WHERE parentId = ? AND deletedAt IS NULL", it).size } ?: 0
-            put(Tables.task, Task(id = id, text = a.text, projectId = a.projectId, parentId = parentId, position = position, doOn = a.doOn, dueOn = a.dueOn,
+            put(Tables.task, Task(id = id, text = text, projectId = projectId, parentId = parentId, position = position, doOn = a.doOn, dueOn = a.dueOn,
                 dueAt = a.dueAt, minutes = a.minutes, energy = a.energy, repeat = a.repeat, by = ctx.by, fromKind = a.fromKind, fromId = a.fromId,
                 createdAt = now, updatedAt = now))
+            // What I add is work on the project; what the app adds by itself is not.
+            if (ctx.by == By.ME && projectId != null) workedOn(projectId)
         }
         return Outcome(line, log, listOf(shown))
     }
@@ -52,26 +57,27 @@ class TaskActions : ActionHandler {
      * A move of doOn to a later day adds one to putOff. At task.slipTimes the app asks once, for good, whether to make it smaller or let it go.
      */
     private suspend fun edit(a: Action.EditTask, ctx: Ctx): Outcome {
-        val line = "Edited a task"
-        ctx.store.write(ctx.by, a, ctx.why) {
+        val line = "Changed a task"
+        val log = ctx.store.write(ctx.by, a, ctx.why) {
             val old = get(Tables.task, a.taskId) ?: throw CantDo("That task is gone.")
             val text = a.text?.let { if (it.isBlank()) throw CantDo("There's nothing to save yet."); it } ?: old.text
             val doOn = keep(a.doOn, old.doOn)
             val before = old.doOn
             val movedLater = a.doOn != null && before != null && doOn != null && doOn > before
             val putOff = old.putOff + if (movedLater) 1 else 0
-            val task = old.copy(text = text, projectId = a.projectId ?: old.projectId, doOn = doOn, dueOn = keep(a.dueOn, old.dueOn),
+            val task = old.copy(text = text, projectId = keep(a.projectId, old.projectId), doOn = doOn, dueOn = keep(a.dueOn, old.dueOn),
                 dueAt = keep(a.dueAt, old.dueAt), minutes = a.minutes ?: old.minutes, energy = a.energy ?: old.energy, repeat = a.repeat ?: old.repeat,
-                putOff = putOff, updatedAt = now)
+                putOff = putOff)
+            if (task == old) return@write
             did = line; about = Kind.TASK to old.id
-            put(Tables.task, task)
+            put(Tables.task, task.copy(updatedAt = now))
             if (movedLater && putOff >= slipLimit()) {
                 ask(AskKind.SLIPPING_TASK, "“$text” has moved ${times(putOff)} times.", "Making it smaller often helps.",
                     Action.SetTaskState(task.id, TaskState.DROPPED), about = Kind.TASK to task.id,
                     projectId = task.projectId)
             }
         }
-        return Outcome(line, null, listOf(a.taskId))
+        return Outcome(line, log, listOf(a.taskId))
     }
 
     private suspend fun setState(a: Action.SetTaskState, ctx: Ctx): Outcome {
@@ -115,11 +121,16 @@ class TaskActions : ActionHandler {
             }
             workedOn(projectId)
         }
-        if (task.repeat != Repeat.NONE) put(Tables.task, nextRepeat(task, today, now))
+        if (task.repeat != Repeat.NONE) {
+            val next = nextRepeat(task, today, now)
+            val there = any(Tables.task, next.id)
+            // Ticked, reopened and ticked again: the next one is there already, with whatever I did to it since.
+            if (there == null) put(Tables.task, next) else if (there.deletedAt != null) put(Tables.task, there.copy(deletedAt = null))
+        }
         task.parentId?.let { parentId ->
             val siblings = many(Tables.task, "SELECT * FROM task WHERE parentId = ? AND deletedAt IS NULL", parentId)
             val parent = get(Tables.task, parentId)
-            if (parent != null && parent.state != TaskState.DONE && siblings.all { it.state == TaskState.DONE }) tick(parent, today)
+            if (parent != null && parent.state != TaskState.DONE && siblings.all { it.state == TaskState.DONE || it.state == TaskState.DROPPED }) tick(parent, today)
         }
     }
 
@@ -131,11 +142,14 @@ class TaskActions : ActionHandler {
         val log = ctx.store.write(ctx.by, a, ctx.why) {
             val parent = get(Tables.task, a.taskId) ?: throw CantDo("That task is gone.")
             if (parent.parentId != null) throw CantDo("That's already a small step.")
+            val there = many(Tables.task, "SELECT * FROM task WHERE parentId = ? AND deletedAt IS NULL", parent.id)
+            // A second tap on "Add these" adds nothing that is there already.
+            val fresh = steps.filter { step -> there.none { Words.plain(it.text) == Words.plain(step) } }
             did = "Split a task into ${steps.size} steps"; about = Kind.TASK to parent.id
-            steps.forEachIndexed { i, text ->
+            fresh.forEachIndexed { i, text ->
                 val id = Ids.new()
                 ids += id
-                put(Tables.task, Task(id = id, text = text, projectId = parent.projectId, parentId = parent.id, position = i, by = ctx.by,
+                put(Tables.task, Task(id = id, text = text, projectId = parent.projectId, parentId = parent.id, position = there.size + i, by = ctx.by,
                     createdAt = now, updatedAt = now))
             }
         }
@@ -156,8 +170,10 @@ class TaskActions : ActionHandler {
         /** The next day of a repeat, counted from the day it was due, that is after today. Its id is fixed, so one tick makes one next task. */
         fun nextRepeat(t: Task, today: LocalDate, now: Long): Task {
             val base = (t.dueOn ?: t.doOn)?.let(LocalDate::parse) ?: today
-            var day = base
-            do { day = advance(day, t.repeat) } while (!day.isAfter(today))
+            // Counted from the first day each time, so a month's end doesn't creep: 31 January, 28 February, 31 March.
+            var times = 1L
+            while (!advance(base, t.repeat, times).isAfter(today)) times++
+            val day = advance(base, t.repeat, times)
             val delta = java.time.temporal.ChronoUnit.DAYS.between(base, day)
             return t.copy(id = Ids.from("repeat|${t.id}"), state = TaskState.OPEN, startedAt = null, doneAt = null, putOff = 0,
                 dueOn = t.dueOn?.let { LocalDate.parse(it).plusDays(delta).toString() },
@@ -165,10 +181,10 @@ class TaskActions : ActionHandler {
                 createdAt = now, updatedAt = now, deletedAt = null)
         }
 
-        fun advance(d: LocalDate, r: Repeat): LocalDate = when (r) {
-            Repeat.DAILY -> d.plusDays(1)
-            Repeat.WEEKLY -> d.plusWeeks(1)
-            Repeat.MONTHLY -> d.plusMonths(1)
+        fun advance(d: LocalDate, r: Repeat, times: Long): LocalDate = when (r) {
+            Repeat.DAILY -> d.plusDays(times)
+            Repeat.WEEKLY -> d.plusWeeks(times)
+            Repeat.MONTHLY -> d.plusMonths(times)
             Repeat.NONE -> d
         }
     }

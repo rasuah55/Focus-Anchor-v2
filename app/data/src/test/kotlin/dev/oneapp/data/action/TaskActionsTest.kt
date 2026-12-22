@@ -78,6 +78,38 @@ class TaskActionsTest {
         assertEquals(4, taskNow(id).putOff)
     }
 
+    @Test fun aChangeCanBeUndoneAndNoChangeIsNotLogged() = runTest {
+        val id = runner.run(Action.AddTask("Call the printer")).ids.single()
+        val changed = runner.run(Action.EditTask(id, minutes = 15))
+        assertNull(runner.run(Action.EditTask(id, minutes = 15)).logId)
+        runner.run(Action.UndoEntry(assertNotNull(changed.logId)))
+        assertNull(taskNow(id).minutes)
+    }
+
+    @Test fun aSecondTickKeepsTheNextOneAsILeftIt() = runTest {
+        val id = runner.run(Action.AddTask("Water the plants", dueOn = "2027-01-04", repeat = Repeat.WEEKLY)).ids.single()
+        runner.run(Action.SetTaskState(id, TaskState.DONE))
+        val next = Ids.from("repeat|$id")
+        runner.run(Action.EditTask(next, text = "Water the herbs"))
+        runner.run(Action.SetTaskState(id, TaskState.OPEN))
+        runner.run(Action.SetTaskState(id, TaskState.DONE))
+        assertEquals("Water the herbs", taskNow(next).text)
+    }
+
+    @Test fun aMonthlyTaskDoesNotCreepFromTheMonthsEnd() = runTest {
+        clock.forward(hours = 24 * 60)   // 5 March 2027
+        val id = runner.run(Action.AddTask("Pay rent", dueOn = "2027-01-31", repeat = Repeat.MONTHLY)).ids.single()
+        runner.run(Action.SetTaskState(id, TaskState.DONE))
+        assertEquals("2027-03-31", taskNow(Ids.from("repeat|$id")).dueOn)
+    }
+
+    @Test fun addingTheSameStepsTwiceAddsThemOnce() = runTest {
+        val parent = runner.run(Action.AddTask("Pack the boxes")).ids.single()
+        runner.run(Action.SplitTask(parent, listOf("Tape", "Label")))
+        assertNull(runner.run(Action.SplitTask(parent, listOf("Tape", "Label"))).logId)
+        assertEquals(3, liveTasks().size)
+    }
+
     @Test fun movingEarlierDoesNotCountAsSlipping() = runTest {
         val id = runner.run(Action.AddTask("Call the printer", doOn = "2027-01-09")).ids.single()
         runner.run(Action.EditTask(id, doOn = "2027-01-05"))
