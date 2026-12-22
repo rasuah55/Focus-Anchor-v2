@@ -2,6 +2,8 @@ package dev.oneapp.app
 
 import android.content.Context
 import androidx.room.Room
+import dev.oneapp.app.phone.KeyVault
+import java.io.File
 import dev.oneapp.core.AppClock
 import dev.oneapp.core.SystemClock
 import dev.oneapp.core.model.DigestPart
@@ -101,6 +103,7 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
 
 
     // ---- money and privacy
+    open val keys: KeyVault by lazy { KeyVault(File(context.noBackupFilesDir, "keys")) }   // PK-M2: one encrypted file per key
     val moneyNight: List<NightStep> by lazy { listOf() }
 
 
