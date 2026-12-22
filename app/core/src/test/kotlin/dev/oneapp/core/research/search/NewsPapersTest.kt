@@ -55,6 +55,13 @@ class NewsPapersTest {
             bingNews(http, query("kiln"), since = 0))
     }
 
+    @Test fun bingsOwnAddressGivesWayToTheRealOne() = runBlocking {
+        net.on("bing.com/news/search", """<rss><channel><item><title>Kiln news</title>
+            <link>http://www.bing.com/news/apiclick.aspx?ref=FexRss&amp;url=https%3a%2f%2fwww.bbc.com%2fnews%2fkiln-1&amp;c=1</link></item></channel></rss>""")
+        val hit = bingNews(http, query("kiln"), since = 0).single()
+        assertEquals("https://www.bbc.com/news/kiln-1" to "bbc.com", hit.url to hit.site)
+    }
+
     @Test fun arxivMapsIdTitleSummaryAndDate() = runBlocking {
         net.on("export.arxiv.org/api/query", """<feed xmlns="http://www.w3.org/2005/Atom"><entry>
             <id>https://arxiv.org/abs/2612.01234v1</id><published>2026-12-10T12:00:00Z</published>

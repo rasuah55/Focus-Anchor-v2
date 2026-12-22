@@ -13,7 +13,10 @@ import dev.oneapp.data.RestStore
 import dev.oneapp.data.StatusBook
 import dev.oneapp.data.memoryStore
 import dev.oneapp.data.query.SearchBook
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
+import okhttp3.Interceptor
+import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -29,7 +32,8 @@ class PageJobTest {
     private val store = memoryStore(clock)
     private val net = FakeNet()
     private val http = Http(net.client(), Pacer(RestStore(StatusBook(store.db, clock)), clock) { })
-    private val job = PageJob(store, http)
+    private var online = true
+    private val job = PageJob(store, http) { online }
     private val url = "https://news.example.com/kilns"
     private val article = "<html><head><title>Kilns</title></head><body><article><p>" +
         "Warm air rises through the stack of the kiln, and the lanterns of the workshop are lit each evening while the clay dries slowly on the racks. " +
@@ -55,7 +59,7 @@ class PageJobTest {
         clock.forward(hours = 24)
         assertNull(job.run())
         assertEquals(PageState.FAILED, page().state)
-        assertEquals("Couldn't read that page.", page().why)
+        assertEquals("Couldn't read that page. The link is saved.", page().why)
     }
 
     @Test fun aMissingPageIsGoneAtOnce() = runTest {
@@ -63,7 +67,7 @@ class PageJobTest {
         net.on("news.example.com", "nothing here", code = 404)
         assertNull(job.run())
         assertEquals(PageState.GONE, page().state)
-        assertEquals("That page is gone.", page().why)
+        assertEquals("That page is gone. The link is saved.", page().why)
         assertEquals(url, page().url)
     }
 
@@ -78,12 +82,40 @@ class PageJobTest {
     @Test fun noAnswerIsNotATryAndTheJobAsksToComeBackLater() = runTest {
         addPage()
         net.offline = true
+        online = false
         assertEquals(clock.now() + 15 * 60_000L, job.run())
         assertEquals(null, page().why)
         assertEquals(PageState.WAITING, page().state)
         net.offline = false
+        online = true
         net.on("news.example.com", article)
         assertNull(job.run())
         assertEquals(PageState.OK, page().state)
+    }
+
+    @Test fun aHostThatCannotBeReachedWithInternetIsATry() = runTest {
+        addPage()
+        net.offline = true
+        assertEquals(clock.now() + HOUR_MS, job.run())
+        assertEquals("try:1", page().why)
+    }
+
+    @Test fun aPageBinnedWhileItWasFetchedStaysBinned() = runTest {
+        addPage()
+        net.on("news.example.com", article)
+        val binsWhileAsked = OkHttpClient.Builder().addInterceptor(Interceptor { chain ->
+            runBlocking { store.quiet { bin(Tables.page, page()) } }
+            chain.proceed(chain.request())
+        }).addInterceptor(net).build()
+        PageJob(store, Http(binsWhileAsked, Pacer(RestStore(StatusBook(store.db, clock)), clock) { })) { true }.run()
+        assertNull(store.get(Tables.page, "p1"))
+    }
+
+    @Test fun aFileThatIsNotTextKeepsOnlyTheLink() = runTest {
+        addPage()
+        net.on("news.example.com", "%PDF-1.7 binary", headers = mapOf("Content-Type" to "application/pdf"))
+        job.run()
+        assertEquals(PageState.FAILED, page().state)
+        assertNull(page().text)
     }
 }

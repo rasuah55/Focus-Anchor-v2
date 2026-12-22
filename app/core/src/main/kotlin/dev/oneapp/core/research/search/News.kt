@@ -4,6 +4,7 @@ import dev.oneapp.core.model.PlanQuery
 import dev.oneapp.core.net.Got
 import dev.oneapp.core.net.Http
 import dev.oneapp.core.text.Urls
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
 import org.jsoup.parser.Parser
@@ -44,7 +45,7 @@ internal fun newest(items: List<Hit>, since: Long): List<Hit> =
 /** Items of an RSS answer. A broken body gives none. sourced = the site is the item's own <source url>, else the link's host. */
 private fun rssItems(text: String, language: String, sourced: Boolean): List<Hit> = runCatching {
     Jsoup.parse(text, "", Parser.xmlParser()).select("item").mapNotNull { item ->
-        val link = item.childText("link") ?: return@mapNotNull null
+        val link = item.childText("link")?.let(::behindBing) ?: return@mapNotNull null
         val title = item.childText("title") ?: return@mapNotNull null
         val source = if (sourced) item.select("source").firstOrNull()?.attr("url")?.takeIf { it.isNotBlank() } else null
         Hit(
@@ -56,6 +57,12 @@ private fun rssItems(text: String, language: String, sourced: Boolean): List<Hit
         )
     }
 }.getOrDefault(emptyList())
+
+/** Bing wraps each address in one of its own, with the real one as "url". Without this every item would seem to come from bing.com. */
+private fun behindBing(link: String): String {
+    val at = link.toHttpUrlOrNull() ?: return link
+    return if (at.host.endsWith("bing.com") && at.encodedPath.startsWith("/news/apiclick")) at.queryParameter("url") ?: link else link
+}
 
 /** The text of the first element with that name, or null. */
 internal fun Element.childText(name: String): String? = select(name).firstOrNull()?.text()?.trim()?.ifEmpty { null }
