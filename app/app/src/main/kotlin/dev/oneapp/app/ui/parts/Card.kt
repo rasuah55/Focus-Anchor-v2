@@ -30,7 +30,7 @@ import dev.oneapp.app.ui.theme.Look
  * The one card for everything: a finding, an opportunity, a task, a note, an idea for a post.
  * Closed it shows title, line and a muted line (source, age, why it's here). A tap opens it where it is and shows what is inside.
  */
-@Composable fun Card(title: String, open: Boolean, onTap: () -> Unit, modifier: Modifier = Modifier, line: String? = null, muted: String? = null, inside: @Composable ColumnScope.() -> Unit = {}) {
+@Composable fun Card(title: String, open: Boolean, onTap: () -> Unit, modifier: Modifier = Modifier, line: String? = null, muted: String? = null, below: @Composable ColumnScope.() -> Unit = {}, inside: @Composable ColumnScope.() -> Unit = {}) {
     Column(modifier.fillMaxWidth().clip(RoundedCornerShape(Look.space.cardCorner)).background(Look.colors.surface)) {
         Column(
             Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = if (open) "Close" else "Open", onClick = onTap)
@@ -42,6 +42,8 @@ import dev.oneapp.app.ui.theme.Look
             if (line != null) Text(line, style = Look.type.body, color = Look.colors.ink, maxLines = if (open) Int.MAX_VALUE else 3, overflow = TextOverflow.Ellipsis)
             if (muted != null) Text(muted, style = Look.type.caption, color = Look.colors.inkMuted)
         }
+        // Outside the tap area above, so a button in here is its own tap and reads on its own (used by FindingCard's closed extras).
+        Column(Modifier.fillMaxWidth().padding(start = Look.space.l, end = Look.space.l), verticalArrangement = Arrangement.spacedBy(Look.space.m), content = below)
         AnimatedVisibility(open, enter = if (Look.motion) expandVertically(tween(300, easing = EmphasizedIn)) else EnterTransition.None, exit = if (Look.motion) shrinkVertically(tween(250, easing = EmphasizedOut)) else ExitTransition.None) {
             Column(Modifier.fillMaxWidth().padding(start = Look.space.l, end = Look.space.l, bottom = Look.space.l), verticalArrangement = Arrangement.spacedBy(Look.space.m), content = inside)
         }
