@@ -43,10 +43,8 @@ object FeedReader {
         "IST" to "+05:30", "JST" to "+09:00",
     )
 
-    fun read(bytes: ByteArray, url: String): Feed = read(bytes, url, SystemClock)
-
     /** [clock] is the time the feed is read at: a date more than a day after it is not taken as the publish date. */
-    internal fun read(bytes: ByteArray, url: String, clock: AppClock): Feed {
+    fun read(bytes: ByteArray, url: String, clock: AppClock = SystemClock): Feed {
         val now = clock.now()
         return runCatching { parse(bytes, url, now) }.getOrElse { throw if (it is NotAFeed) it else NotAFeed() }
     }
@@ -105,7 +103,8 @@ object FeedReader {
     }
 
     private fun rssItem(el: Element, url: String, now: Long): FeedItem {
-        val link = absolute(url, el.childText("link"))
+        // Podcast items often have no <link>: then the permanent guid, then the audio file.
+        val link = absolute(url, el.childText("link") ?: el.childText("guid")?.takeIf { it.startsWith("http") } ?: el.child("enclosure")?.attr("url"))
         val title = el.childText("title") ?: ""
         val transcript = el.children()
             .filter { it.tagName().equals("podcast:transcript", ignoreCase = true) && it.attr("url").isNotBlank() }
@@ -173,6 +172,7 @@ object FeedReader {
     private fun parseDate(raw: String, now: Long): Long? {
         val s = raw.trim()
         val at = runCatching { OffsetDateTime.parse(s).toInstant().toEpochMilli() }
+            .recoverCatching { LocalDateTime.parse(s).toInstant(ZoneOffset.UTC).toEpochMilli() }
             .recoverCatching { LocalDate.parse(s).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli() }
             .getOrNull() ?: rfc822(s) ?: return null
         return at.takeIf { it <= now + DAY_MS }

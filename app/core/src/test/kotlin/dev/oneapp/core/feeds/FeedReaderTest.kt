@@ -189,4 +189,13 @@ class FeedReaderTest {
         assertEquals("", f.items.single().title)
         assertEquals("", f.items.single().url)
     }
+
+    @Test fun anItemWithoutALinkTakesItsPermanentGuidOrItsAudioFile() {
+        val xml = "<rss><channel><title>P</title>" +
+            "<item><title>a</title><guid>https://a.example/ep1</guid></item>" +
+            "<item><title>b</title><guid>x-2</guid><enclosure url=\"/ep2.mp3\"/></item></channel></rss>"
+        val items = FeedReader.read(xml.toByteArray(), "https://a.example/feed").items
+        assertEquals(listOf("https://a.example/ep1", "https://a.example/ep2.mp3"), items.map { it.url })
+        assertEquals(listOf("https://a.example/ep1", "x-2"), items.map { it.key })
+    }
 }

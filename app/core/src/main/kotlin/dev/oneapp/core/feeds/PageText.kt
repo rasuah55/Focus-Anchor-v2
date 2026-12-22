@@ -12,6 +12,7 @@ import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
 
@@ -32,10 +33,8 @@ object PageText {
     private val NOISE = listOf("comment", "sidebar", "share", "related", "promo", "advert", "cookie", "newsletter", "breadcrumb", "footer", "menu", "paywall")
     private val DATE_META = listOf("article:published_time", "date", "pubdate", "publish-date", "dc.date")
 
-    fun of(html: String, url: String): PageRead = of(html, url, SystemClock)
-
     /** [clock] is the time the page is read at: a date more than a day after it is not taken as the publish date. */
-    internal fun of(html: String, url: String, clock: AppClock): PageRead =
+    fun of(html: String, url: String, clock: AppClock = SystemClock): PageRead =
         runCatching { read(Jsoup.parse(html, url), clock.now()) }.getOrElse { PageRead(null, null, null, "", false, null, emptyList()) }
 
     private fun read(doc: Document, now: Long): PageRead {
@@ -137,6 +136,7 @@ object PageText {
     private fun parseDate(raw: String, now: Long): Long? {
         val s = raw.trim()
         val at = runCatching { OffsetDateTime.parse(s).toInstant().toEpochMilli() }
+            .recoverCatching { LocalDateTime.parse(s).toInstant(ZoneOffset.UTC).toEpochMilli() }
             .recoverCatching { LocalDate.parse(s).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli() }
             .getOrNull() ?: return null
         return at.takeIf { it <= now + DAY_MS }
@@ -167,10 +167,12 @@ object PageText {
     private fun primaryLanguage(tag: String): String? =
         tag.substringBefore('-').substringBefore('_').trim().lowercase().takeIf { it.isNotEmpty() }
 
-    /** Kana means Japanese, Devanagari means Hindi, anything else English. */
-    private fun script(text: String): String = when {
+    /** Kana means Japanese, Han alone Chinese, Devanagari Hindi, Latin letters English; otherwise not known. */
+    private fun script(text: String): String? = when {
         text.any { it in '\u3040'..'\u30FF' } -> "ja"
+        text.any { it in '\u4E00'..'\u9FFF' } -> "zh"
         text.any { it in '\u0900'..'\u097F' } -> "hi"
-        else -> "en"
+        text.any { it in 'a'..'z' || it in 'A'..'Z' } -> "en"
+        else -> null
     }
 }

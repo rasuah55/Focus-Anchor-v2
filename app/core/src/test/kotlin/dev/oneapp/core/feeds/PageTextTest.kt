@@ -229,4 +229,10 @@ class PageTextTest {
             assertEquals("", r.text, html)
         }
     }
+
+    @Test fun aDateWithoutAZoneIsReadAsUtcAndAPageWithoutLettersHasNoLanguage() {
+        val page = PageText.of("<meta name=\"date\" content=\"2020-01-04T10:00:00\"><p>123</p>", "https://a.example/x")
+        assertEquals(1578132000000, page.publishedAt)
+        assertNull(page.language)
+    }
 }
