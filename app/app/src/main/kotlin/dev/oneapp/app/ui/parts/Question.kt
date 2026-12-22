@@ -14,6 +14,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.PaddingValues
 import dev.oneapp.app.ui.theme.Look
@@ -28,7 +29,7 @@ import dev.oneapp.app.ui.theme.Look
     third: String? = null, onThird: () -> Unit = {}, modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(Look.space.cardCorner)).background(Look.colors.surface).padding(Look.space.l),
+        modifier.testTag("question").fillMaxWidth().clip(RoundedCornerShape(Look.space.cardCorner)).background(Look.colors.surface).padding(Look.space.l),
         verticalArrangement = Arrangement.spacedBy(Look.space.s),
     ) {
         Text(text, style = Look.type.title, color = Look.colors.ink)
