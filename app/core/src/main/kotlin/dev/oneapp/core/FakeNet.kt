@@ -8,7 +8,8 @@ import okhttp3.Request
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import okio.Buffer
-import java.io.IOException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 
 /**
  * The internet for tests: answers from what the test laid ready, and never leaves the computer. Lives here so that every module's tests can use it.
@@ -23,6 +24,8 @@ class FakeNet : Interceptor {
     val asked = mutableListOf<Request>()
     /** While true, every request fails as it does without internet. */
     var offline = false
+    /** While true, every request goes out and no answer comes back. */
+    var silent = false
 
     /** part = any piece of the address. What was laid ready last wins, so a test can change an answer half-way. */
     fun on(part: String, body: String, code: Int = 200, headers: Map<String, String> = emptyMap()): FakeNet = on(part, body.toByteArray(), code, headers)
@@ -34,7 +37,8 @@ class FakeNet : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
         synchronized(asked) { asked += request }
-        if (offline) throw IOException("No internet in this test")
+        if (offline) throw UnknownHostException("No internet in this test")
+        if (silent) throw SocketTimeoutException("No answer in this test")
         val r = synchronized(ready) { ready.firstOrNull { it.part in request.url.toString() } } ?: Ready("", "nothing was laid ready for ${request.url}".toByteArray(), 404, emptyMap())
         val type = (r.headers.entries.firstOrNull { it.key.equals("Content-Type", ignoreCase = true) }?.value ?: "application/octet-stream").toMediaType()
         return Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(r.code).message("test").body(r.body.toResponseBody(type)).apply { r.headers.forEach { (k, v) -> header(k, v) } }.build()
