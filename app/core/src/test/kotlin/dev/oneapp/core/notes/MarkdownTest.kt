@@ -100,4 +100,8 @@ class MarkdownTest {
     @Test fun applyKeepsUnknownMarksInTheText() {
         assertEquals("**~~x~~**" to IntRange(2, 6), apply("~~x~~", 0, 5, Button.BOLD))
     }
+
+    @Test fun headingTakesADeeperHeadingOff() {
+        assertEquals("two" to IntRange(0, 2), apply("## two", 0, 6, Button.HEADING))
+    }
 }

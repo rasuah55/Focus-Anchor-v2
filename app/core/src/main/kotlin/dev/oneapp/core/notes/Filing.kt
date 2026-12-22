@@ -27,9 +27,31 @@ private const val LINK_POINTS = 5.0
 private const val COSINE_POINTS = 5.0
 private const val RECENT_POINTS = 0.5
 private const val RECENT_ABOVE = 1.0
+private const val PLACE_WORDS = 60
 private const val SURE_AT = 5.0
 private const val UNSURE_AT = 2.5
 private const val MAX_TARGETS = 3
+
+/**
+ * The words of each place, for [Place.words]. A place is its texts, each with how much its words count: title and names 3,
+ * purpose, plan, decisions and notes I put there 2, notes the app filed there 1. The result is in the order of [places].
+ */
+fun placeWords(places: List<List<Pair<String, Int>>>): List<Map<String, Double>> {
+    val counts = places.map { texts ->
+        texts.flatMap { (text, times) -> Words.of(text).map { it to times } }.groupBy({ it.first }, { it.second }).mapValues { it.value.sum() }
+    }
+    val having = counts.flatMap { it.keys }.groupingBy { it }.eachCount()
+    return counts.map { own ->
+        val raw = own.mapValues { (word, count) -> count * ln(1.0 + places.size.toDouble() / having.getValue(word)) }
+        unit(raw.entries.sortedByDescending { it.value }.take(PLACE_WORDS).associate { it.key to it.value })
+    }
+}
+
+/** Scaled so the squares add up to 1. */
+private fun unit(weights: Map<String, Double>): Map<String, Double> {
+    val length = sqrt(weights.values.sumOf { it * it })
+    return if (length == 0.0) emptyMap() else weights.mapValues { it.value / length }
+}
 
 /** The note as the scores need it: its words in order, its links canonical, its weighted words. */
 private class Note(val tokens: List<String>, val links: List<String>, val words: Map<String, Double>)
@@ -89,8 +111,7 @@ private fun weigh(words: List<String>, places: List<Place>): Map<String, Double>
         val having = places.count { word in it.words }.coerceAtLeast(1)
         count * ln(1.0 + total.toDouble() / having)
     }
-    val length = sqrt(raw.values.sumOf { it * it })
-    return if (length == 0.0) emptyMap() else raw.mapValues { it.value / length }
+    return unit(raw)
 }
 
 /** Cosine of two weighted word lists; 0 when either is empty. */

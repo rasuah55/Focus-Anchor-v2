@@ -77,7 +77,7 @@ fun apply(text: String, start: Int, end: Int, button: Button): Pair<String, IntR
     return when (button) {
         Button.BOLD -> wrap(text, s, e, "**")
         Button.ITALIC -> wrap(text, s, e, "*")
-        Button.HEADING -> perLine(text, s, e) { if (it.startsWith("# ")) it.removePrefix("# ") else "# $it" }
+        Button.HEADING -> perLine(text, s, e) { HEADING.matchEntire(it)?.groupValues?.get(2) ?: "# $it" }
         Button.LIST -> perLine(text, s, e) {
             when {
                 BOX.matches(it) -> it

@@ -50,4 +50,13 @@ class TaskFinderTest {
         assertFalse(isSourceLink("not a link"))
         assertFalse(isSourceLink("mailto:someone@example.com"))
     }
+
+    @Test fun aHeadingIsNoTaskAndABulletCanBeOne() {
+        assertEquals(listOf("need to call Mia"), taskLines("# Plan for Monday\n- need to call Mia"))
+    }
+
+    @Test fun aPageChosenByItsQueryIsNoFrontPageButTrackingIsIgnored() {
+        assertFalse(isSourceLink("https://example.com/?p=12"))
+        assertTrue(isSourceLink("https://example.com/?utm_source=x"))
+    }
 }

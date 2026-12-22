@@ -171,4 +171,17 @@ class UpdateTest {
     @Test fun nothingLeftAfterDroppingVerbsMatchesNothing() {
         assertNull(looksFinished("finished", listOf(task("Write the intro"))))
     }
+
+    @Test fun theSampleNoteIsAProblemAndTheStrongestKindWins() {
+        assertEquals(UpdateKind.PROBLEM, noteKind("finished the intro, stuck on the chart"))
+        assertEquals(UpdateKind.DECISION, noteKind("next: cover, chose matte"))
+        assertEquals(UpdateKind.NEXT_STEP, noteKind("buy paper, next: cover"))
+        assertEquals(UpdateKind.TASK, noteKind("finished the intro, buy paper"))
+        assertEquals(UpdateKind.NONE, noteKind("the photos look nice"))
+    }
+
+    @Test fun splitsAfterANumberButNotInsideAWebAddress() {
+        assertEquals(listOf(UpdateKind.PROGRESS to "finished chapter 3", UpdateKind.PROBLEM to "stuck on the chart"), kindsOf("finished chapter 3, stuck on the chart"))
+        assertEquals(listOf(UpdateKind.TASK to "read https://a.example/post.html"), kindsOf("read https://a.example/post.html"))
+    }
 }

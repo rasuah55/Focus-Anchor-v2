@@ -12,8 +12,8 @@ import kotlin.math.sqrt
 private const val LETTER = "[\\p{L}\\p{N}]"
 private val WORD = Regex("[\\p{L}\\p{N}']+")
 
-/** Splits at , ; . and " but ", but never inside 1,200 or 2.5; also at the Devanagari and CJK full stops. */
-private val SPLIT = Regex("(?<!\\d)[,.](?!\\d)|[;\u0964\u3002]|\\s+but\\s+", RegexOption.IGNORE_CASE)
+/** Splits at , ; . " but ", line ends and the Devanagari and CJK full stops, but never inside 1,200, 2.5 or a web address. */
+private val SPLIT = Regex("(?<!\\d),|,(?!\\d)|\\.(?!\\S)|[;\n\u0964\u3002]|\\s+but\\s+", RegexOption.IGNORE_CASE)
 
 private fun alternatives(phrases: List<String>): String = phrases.joinToString("|", "(?:", ")") { Regex.escape(it) }
 
@@ -46,6 +46,14 @@ private const val TASK_MAX_WORDS = 12
 /** Each part of a line (split at , ; . "but") with the kind its first matching rule gives. Parts without a kind are left out. */
 fun kindsOf(line: String): List<Pair<UpdateKind, String>> =
     SPLIT.split(line).map { it.trim() }.filter { it.isNotEmpty() }.mapNotNull { part -> kindOf(part)?.let { it to part } }
+
+/** A note's own kind is the strongest of its parts: problem, decision, next step, task, progress. */
+fun noteKind(line: String): UpdateKind {
+    val found = kindsOf(line).map { it.first }.toSet()
+    return STRONGEST.firstOrNull { it in found } ?: UpdateKind.NONE
+}
+
+private val STRONGEST = listOf(UpdateKind.PROBLEM, UpdateKind.DECISION, UpdateKind.NEXT_STEP, UpdateKind.TASK, UpdateKind.PROGRESS)
 
 private fun kindOf(part: String): UpdateKind? {
     val p = part.replace('\u2019', '\'')

@@ -171,4 +171,24 @@ class FilingTest {
         assertEquals(Filing.NOWHERE, result.filing)
         assertEquals(emptyList(), result.targets)
     }
+
+    // N1.4, check 1: what was moved to a place teaches its words
+    @Test fun afterTwoPrinterNotesArePutInPhotoBookAPrinterNoteGoesThere() {
+        fun places(moved: List<String>): List<Place> {
+            val texts = listOf(listOf("Photo book" to 3) + moved.map { it to 2 }, listOf("Book club notes" to 3))
+            return placeWords(texts).zip(listOf("Photo book", "Book club notes")) { words, title -> place(title, words = words) }
+        }
+        val note = "Compared two printers, the cheaper one is fine"
+        assertEquals(Filing.NOWHERE, guess(note, emptyList(), places(emptyList()), now).filing)
+        val after = guess(note, emptyList(), places(listOf("The cheaper printer is good", "Compared printers at the shop")), now)
+        assertEquals("photo-book", after.targets.first().id)
+    }
+
+    @Test fun aPlaceKeepsItsSixtyHeaviestWordsAtLengthOne() {
+        val many = (1..80).joinToString(" ") { "w$it" }
+        val words = placeWords(listOf(listOf("Heavy" to 3, many to 1)))[0]
+        assertEquals(60, words.size)
+        assertTrue("heavy" in words)
+        assertTrue(abs(words.values.sumOf { it * it } - 1.0) < 1e-9)
+    }
 }
