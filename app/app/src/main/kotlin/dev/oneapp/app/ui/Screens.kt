@@ -1,0 +1,107 @@
+package dev.oneapp.app.ui
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.oneapp.app.AppGraph
+import dev.oneapp.app.ui.notes.NotesModel
+import dev.oneapp.app.ui.notes.NotesScreen
+import dev.oneapp.app.ui.parts.Empty
+import dev.oneapp.core.model.Kind
+
+/** What each route shows: one paragraph per route. A package that makes a screen replaces its paragraph here. */
+@Composable fun Screen(route: Route, graph: AppGraph) {
+    when (route) {
+        Route.Today -> Later()
+
+        Route.Projects -> Later()
+
+        Route.Following -> Later()
+
+        Route.Notes -> NotesHome(graph)
+
+        Route.Tasks -> Later()
+
+        is Route.DigestOf -> Later()
+
+        Route.Digests -> Later()
+
+        is Route.ProjectOf -> Later()
+
+        is Route.GoalOf -> Later()
+
+        is Route.TopicOf -> Later()
+
+        is Route.SourceOf -> Later()
+
+        is Route.Findings -> Later()
+
+        Route.Opportunities -> Later()
+
+        is Route.NoteOf -> Later()
+
+        is Route.OneThing -> OneThing(route.kind)
+
+        is Route.LogStatus -> Later()
+
+        Route.Profile -> Later()
+
+        Route.Likes -> Later()
+
+        Route.FineTuning -> Later()
+
+        is Route.Study -> Later()
+
+        is Route.BoxScreen -> Later()
+
+        is Route.FirstStart -> FirstStart(route.step)
+
+        Route.Restore -> Later()
+
+        Route.Import -> Later()
+    }
+}
+
+/** The starter's example screen, until its package puts the real Notes here. */
+@Composable private fun NotesHome(graph: AppGraph) {
+    val model = viewModel<NotesModel> { NotesModel(graph) }
+    val state by model.state.collectAsStateWithLifecycle()
+    NotesScreen(state, model::on)
+}
+
+/** The first start, one question per page. Unbuilt until its package lands here. */
+@Suppress("UNUSED_PARAMETER")
+@Composable fun FirstStart(step: String? = null) = Later()
+
+/** Anything without a screen of its own, opened as one card. One line per kind; later packages replace their line. */
+@Composable private fun OneThing(kind: Kind) {
+    when (kind) {
+        Kind.NOTE -> Later()
+        Kind.PHOTO -> Later()
+        Kind.PAGE -> Later()
+        Kind.PROJECT -> Later()
+        Kind.DECISION -> Later()
+        Kind.TASK -> Later()
+        Kind.TIMER -> Later()
+        Kind.TIME_ENTRY -> Later()
+        Kind.GOAL -> Later()
+        Kind.MILESTONE -> Later()
+        Kind.HABIT -> Later()
+        Kind.STUDY_SUBJECT -> Later()
+        Kind.STUDY_CARD -> Later()
+        Kind.TOPIC -> Later()
+        Kind.SOURCE -> Later()
+        Kind.FINDING -> Later()
+        Kind.DIGEST -> Later()
+        Kind.POST_IDEA -> Later()
+        Kind.POST_PLACE -> Later()
+        Kind.PROFILE_FACT -> Later()
+        Kind.CHAT_TURN -> Later()
+        Kind.ASK -> Later()
+        Kind.SETTING -> Later()
+        Kind.LOG -> Later()
+    }
+}
+
+@Composable private fun Later() = Empty("This comes later.")
