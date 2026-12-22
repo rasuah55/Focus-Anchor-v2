@@ -29,25 +29,27 @@ class SearchBook(private val db: AppDatabase, private val clock: AppClock) {
     private suspend fun gather(ask: SearchAsk): List<SearchEntry> {
         val latin = ask.words.filterNot(::isCjkWord)
         if (latin.isEmpty()) return scan(ask)
-        var hits = matches(latin, fuzzy = false).filter { keep(ask, it) }
-        if (hits.size < 5 && latin.any { it.length >= 5 }) hits = matches(latin, fuzzy = true).filter { keep(ask, it) }
-        if (hits.isEmpty() && latin.size > 1) hits = latin.flatMap { matches(listOf(it), fuzzy = false) }.filter { keep(ask, it) }
+        var hits = matches(ask, latin, fuzzy = false).filter { keep(ask, it) }
+        if (hits.size < 5 && latin.any { it.length >= 5 }) hits = matches(ask, latin, fuzzy = true).filter { keep(ask, it) }
+        if (hits.isEmpty() && latin.size > 1) hits = latin.flatMap { matches(ask, listOf(it), fuzzy = false) }.filter { keep(ask, it) }
         return hits.distinctBy { it.rowid }
     }
 
     /** Word beginnings, accents ignored. Fuzzy adds the words of the index one letter off, for words of 5 letters or more. */
-    private suspend fun matches(words: List<String>, fuzzy: Boolean): List<SearchEntry> {
+    private suspend fun matches(ask: SearchAsk, words: List<String>, fuzzy: Boolean): List<SearchEntry> {
         val match = words.joinToString(" ") { w ->
             val alternatives = listOf("$w*") + if (fuzzy && w.length >= 5) nearTerms(w).map { "\"$it\"" } else emptyList()
             if (alternatives.size == 1) alternatives.single() else alternatives.joinToString(" OR ", "(", ")")
         }
-        return db.search().find(match, 500)
+        // With a kind or a day to filter by, a cut at 500 would lose what is older; -1 is SQLite's "all".
+        val filtered = ask.kinds.isNotEmpty() || ask.from != null || ask.words.any(::isCjkWord)
+        return db.search().find(match, if (filtered) -1 else 500)
     }
 
     /** Terms of the index one letter off [word], from fts4aux, on this connection. */
     private fun nearTerms(word: String): List<String> {
         db.openHelper.writableDatabase.execSQL("CREATE VIRTUAL TABLE IF NOT EXISTS temp.search_terms USING fts4aux(main, search_fts)")
-        val terms = rows("SELECT term FROM temp.search_terms WHERE length(term) BETWEEN ? AND ?", listOf(word.length - 1, word.length + 1)) { it.getString(0) }
+        val terms = rows("SELECT DISTINCT term FROM temp.search_terms WHERE length(term) BETWEEN ? AND ?", listOf(word.length - 1, word.length + 1)) { it.getString(0) }
         return terms.filter { oneApart(it, word) }
     }
 

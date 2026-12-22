@@ -22,11 +22,12 @@ private val YEAR = Regex("""\d{4}""")
 private val NOT_WORD = Regex("""[^\p{L}\p{M}\p{N}]+""")
 private val CJK = Regex("""[\p{IsHan}\p{IsHiragana}\p{IsKatakana}ー]""")
 
-/** Reads a typed line: kind words and times filter, the rest are words to match. "A month after today's is last year's". */
+/** Reads a typed line: kind words and times filter, the rest are words to match. A month after today's is last year's. */
 fun parse(line: String, today: LocalDate): SearchAsk {
     val tokens = Words.plain(line).split(NOT_WORD).filter { it.isNotEmpty() }
     val kinds = mutableSetOf<Kind>()
     val words = mutableListOf<String>()
+    val small = mutableListOf<String>()
     var from: LocalDate? = null
     var until: LocalDate? = null
     var i = 0
@@ -38,11 +39,15 @@ fun parse(line: String, today: LocalDate): SearchAsk {
         }
         i++
         KIND_WORDS[t]?.let { kinds += it; continue }
-        if (t in Words.STOP) continue
-        words += Words.stem(t)
+        if (t in Words.STOP) small += t else words += root(t)
     }
-    return SearchAsk(words, kinds, from, until)
+    // "may" or "one" on its own is still a search; next to other words it only gets in the way.
+    val nothingElse = words.isEmpty() && kinds.isEmpty() && from == null
+    return SearchAsk(if (nothingElse) small else words, kinds, from, until)
 }
+
+/** The stem, cut back where needed so that the typed word still begins with it: "policies" looks for "polic", which finds "policy" too. */
+private fun root(word: String): String = Words.stem(word).let { if (word.startsWith(it)) it else it.dropLast(1) }
 
 /** A time phrase at [i]: its first and last day, and how many tokens it used. */
 private fun timeAt(tokens: List<String>, i: Int, today: LocalDate): Pair<Pair<LocalDate, LocalDate>, Int>? {
@@ -84,7 +89,7 @@ fun rank(ask: SearchAsk, hits: List<SearchEntry>): List<SearchEntry> {
 
 private fun tier(ask: SearchAsk, phrase: String, title: String): Int {
     val shown = Words.plain(title)
-    val titleWords = shown.split(NOT_WORD).filter { it.isNotEmpty() }.map { Words.stem(it) }
+    val titleWords = shown.split(NOT_WORD).filter { it.isNotEmpty() }.map { root(it) }
     return when {
         ask.words.isNotEmpty() && titleWords.joinToString(" ") == phrase -> 0
         ask.words.any { w -> if (isCjkWord(w)) shown.contains(w) else titleWords.any { it.startsWith(w) } } -> 1

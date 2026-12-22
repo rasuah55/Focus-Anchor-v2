@@ -42,7 +42,8 @@ class SearchLineTest {
     }
 
     @Test fun stopWordsAreNotSearched() {
-        assertEquals(emptyList(), parse("the of about", today).words)
+        assertEquals(listOf("printer"), parse("about the printers", today).words)
+        assertEquals(listOf("may"), parse("may", today).words)
         assertEquals(listOf("cafe"), parse("Café", today).words)
     }
 

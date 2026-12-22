@@ -55,6 +55,18 @@ class SearchBookTest {
         assertEquals(listOf("dec"), book.find("notes about printers last month").map { it.refId })
     }
 
+    @Test fun aPluralInIesFindsBothForms() = runTest {
+        put(Kind.NOTE, "one", "Rent policy")
+        put(Kind.NOTE, "many", "Old policies")
+        assertEquals(setOf("one", "many"), book.find("policies").map { it.refId }.toSet())
+    }
+
+    @Test fun anOldNoteIsStillFoundBehindSixHundredNewerProjects() = runTest {
+        put(Kind.NOTE, "old", "printer", day = LocalDate.of(2026, 3, 3))
+        db.withTransaction { repeat(600) { put(Kind.PROJECT, "p$it", "printer") } }
+        assertEquals(listOf("old"), book.find("notes printer").map { it.refId })
+    }
+
     @Test fun aHundredThousandEntriesAreSearchedInUnder300Ms() = runTest {
         db.withTransaction {
             repeat(100_000) { i -> db.search().add(SearchEntry(kind = Kind.NOTE, refId = "r$i", title = "Entry $i word${i % 500}", body = "text about things $i", at = i.toLong())) }
