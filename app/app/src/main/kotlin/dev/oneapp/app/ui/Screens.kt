@@ -6,6 +6,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.oneapp.app.AppGraph
 import dev.oneapp.app.ui.notes.NotesModel
+import dev.oneapp.app.ui.finetuning.FineTuningModel
+import dev.oneapp.app.ui.finetuning.FineTuningScreen
 import dev.oneapp.app.ui.notes.NotesScreen
 import dev.oneapp.app.ui.parts.Empty
 import dev.oneapp.core.model.Kind
@@ -52,7 +54,7 @@ import dev.oneapp.core.model.Kind
 
         Route.Likes -> Later()
 
-        Route.FineTuning -> Later()
+        Route.FineTuning -> FineTuningHome(graph)
 
         is Route.Study -> Later()
 
@@ -71,6 +73,13 @@ import dev.oneapp.core.model.Kind
     val model = viewModel<NotesModel> { NotesModel(graph) }
     val state by model.state.collectAsStateWithLifecycle()
     NotesScreen(state, model::on)
+}
+
+/** Fine tuning: every setting that sits in the folded list at the end of Log and status. */
+@Composable private fun FineTuningHome(graph: AppGraph) {
+    val model = viewModel<FineTuningModel>(key = "fine-tuning") { FineTuningModel(graph) }
+    val state by model.state.collectAsStateWithLifecycle()
+    FineTuningScreen(state, model::on)
 }
 
 /** The first start, one question per page. Unbuilt until its package lands here. */
