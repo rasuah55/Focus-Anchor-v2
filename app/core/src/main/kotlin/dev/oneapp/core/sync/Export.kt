@@ -5,6 +5,7 @@ import dev.oneapp.core.model.Tables
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.jsonObject
 import java.io.ByteArrayOutputStream
+import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.security.DigestOutputStream
@@ -32,8 +33,8 @@ object Export {
 
     /** The rows of one kept table, exactly as written. Only "\n" ends a line; everything else in a line comes back byte for byte. */
     fun rows(copy: CopyIn, table: String): Sequence<String> = sequence {
-        val path = "data/$table.jsonl"
-        val input = requireNotNull(copy.open(path)) { "$path is missing" }
+        // A copy from an older app has no file for a table that came later. (A file that went missing is caught by check.)
+        val input = copy.open("data/$table.jsonl") ?: return@sequence
         input.buffered().use { bytes ->
             val line = ByteArrayOutputStream()
             while (true) {
@@ -63,10 +64,16 @@ object Export {
         }
         if (manifest.format != FORMAT) return Bad("This copy is in a format this app doesn't know.")
         if (manifest.schema > schema) return Bad("This copy was made by a newer version of the app. Update the app first.")
+        // Every table that was counted has its file, and no table's file is there unhashed.
+        val tables = manifest.counts.keys.map { "data/$it.jsonl" } + copy.paths().filter { it.startsWith("data/") }
+        tables.firstOrNull { it !in manifest.files }?.let { return Bad("$it is missing from manifest.json") }
         for ((path, sha) in manifest.files) {
             if (!CopyPath.safe(path)) return Bad("A file of the copy is outside the copy: $path")
-            val input = copy.open(path) ?: return Bad("$path is missing")
-            val actual = input.use { sha256(it) }
+            val actual = try {
+                (copy.open(path) ?: return Bad("$path is missing")).use { sha256(it) }
+            } catch (e: IOException) {
+                return Bad("$path has changed or was cut off")
+            }
             if (actual != sha) return Bad("$path has changed or was cut off")
         }
         val photos = try {
@@ -121,14 +128,15 @@ class CopyWriter(private val out: CopyOut, private val app: String, private val 
         counts[table] = count
     }
 
-    /** One photo, under its name "<sha>.<ext>". The bytes must hash to that sha; a photo already in the copy is not written twice. */
+    /**
+     * One photo, under its name "<sha>.<ext>"; a photo already in the copy is not written twice. Bytes that no longer hash to the name are
+     * copied as they are: one damaged picture mustn't stop everything else from being saved.
+     */
     fun photo(name: String, input: InputStream) {
         val path = "photos/$name"
         input.use { source ->
             if (path.lowercase() in names) return
-            val hash = write(path) { source.copyTo(it) }
-            require(name.substringBefore('.') == hash) { "$name doesn't match its bytes" }
-            files[path] = hash
+            files[path] = write(path) { source.copyTo(it) }
         }
     }
 

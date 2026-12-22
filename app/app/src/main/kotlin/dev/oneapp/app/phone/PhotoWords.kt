@@ -2,6 +2,7 @@ package dev.oneapp.app.phone
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.media.ExifInterface
 import androidx.room.RoomRawQuery
 import com.google.android.gms.tasks.Task
 import com.google.mlkit.vision.common.InputImage
@@ -70,7 +71,7 @@ class MlKitWordReader : WordReader {
         val bitmap = scaled(file)
         val recognizer = recognizer(script)
         try {
-            recognizer.process(InputImage.fromBitmap(bitmap, 0)).await().text
+            recognizer.process(InputImage.fromBitmap(bitmap, turn(file))).await().text
         } finally {
             recognizer.close()
             bitmap.recycle()
@@ -81,6 +82,15 @@ class MlKitWordReader : WordReader {
         Script.LATIN -> TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
         Script.DEVANAGARI -> TextRecognition.getClient(DevanagariTextRecognizerOptions.Builder().build())
     }
+
+    /** A camera saves the picture as the sensor saw it and notes how far to turn it; unturned words can't be read. */
+    private fun turn(file: File): Int =
+        when (ExifInterface(file).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
+            ExifInterface.ORIENTATION_ROTATE_90 -> 90
+            ExifInterface.ORIENTATION_ROTATE_180 -> 180
+            ExifInterface.ORIENTATION_ROTATE_270 -> 270
+            else -> 0
+        }
 
     private fun scaled(file: File): Bitmap {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }

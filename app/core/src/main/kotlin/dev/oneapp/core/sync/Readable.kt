@@ -37,6 +37,9 @@ class Book(
  */
 object Readable {
     private val UNSAFE = Regex("[\\\\/:*?\"<>|]")
+    private val CONTROL = Regex("\\p{Cntrl}")
+    /** Names Windows keeps for itself; a folder can't be called that where the desktop's copy is read. */
+    private val RESERVED = Regex("(?i)(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(\\..*)?")
 
     /** The file name of a photo in photos/: its sha and extension. */
     fun photoName(photo: Photo): String = if (photo.ext.isEmpty()) photo.sha else "${photo.sha}.${photo.ext}"
@@ -72,12 +75,22 @@ object Readable {
         }
     }
 
+    /** The path of every live note's file, by note id. The same book gives the same paths, so a project can link to them. */
+    fun notePaths(book: Book, zone: ZoneId): Map<String, String> {
+        val taken = HashSet<String>()
+        return book.notes.filter { it.deletedAt == null }.sortedWith(compareBy({ it.createdAt }, { it.id }))
+            .associate { note -> note.id to notePath(note, zone, taken).also { taken.add(it) } }
+    }
+
     /** A project's folder projects/<title>, with its file named after it, decisions.md and findings.md. */
-    fun projectFiles(project: Project, book: Book, zone: ZoneId, taken: Set<String> = emptySet()): Map<String, String> {
-        val folder = free("projects", clean(project.title).ifEmpty { "Untitled" }, "", taken)
+    fun projectFiles(
+        project: Project, book: Book, zone: ZoneId, taken: Set<String> = emptySet(), notes: Map<String, String> = notePaths(book, zone),
+    ): Map<String, String> {
+        val title = clean(project.title).ifEmpty { "Untitled" }
+        val folder = free("projects", if (RESERVED.matches(title)) "_$title" else title, "", taken)
         val name = folder.substringAfterLast('/')
         return linkedMapOf(
-            "$folder/$name.md" to projectText(project, book, zone),
+            "$folder/$name.md" to projectText(project, book, zone, notes),
             "$folder/decisions.md" to decisionsText(project, book, zone),
             "$folder/findings.md" to findingsText(project, book, zone),
         )
@@ -86,17 +99,16 @@ object Readable {
     /** Every readable file of the copy: each live note and each live project. Binned rows are left out. */
     fun files(book: Book, zone: ZoneId): Map<String, String> {
         val out = LinkedHashMap<String, String>()
-        for (note in book.notes.filter { it.deletedAt == null }.sortedWith(compareBy({ it.createdAt }, { it.id }))) {
-            val path = notePath(note, zone, out.keys)
-            out[path] = noteFile(note, book, zone)
-        }
+        val notes = notePaths(book, zone)
+        val byId = book.notes.associateBy { it.id }
+        for ((id, path) in notes) out[path] = noteFile(byId.getValue(id), book, zone)
         for (project in book.projects.filter { it.deletedAt == null }.sortedBy { it.createdAt }) {
-            out.putAll(projectFiles(project, book, zone, out.keys))
+            out.putAll(projectFiles(project, book, zone, out.keys, notes))
         }
         return out
     }
 
-    private fun projectText(p: Project, book: Book, zone: ZoneId): String = buildString {
+    private fun projectText(p: Project, book: Book, zone: ZoneId, paths: Map<String, String>): String = buildString {
         append("# ").append(p.title).append("\n\n")
         p.purpose?.let { append("Purpose: ").append(it).append('\n') }
         append("State: ").append(p.state.name.lowercase()).append(" since ").append(dayOfMillis(p.stateSince, zone)).append('\n')
@@ -111,7 +123,8 @@ object Readable {
         }
         append("\n## Notes\n")
         for (note in linkedNotes(p, book)) {
-            append("- ").append(headOf(note).ifEmpty { "Untitled note" }).append(" · ").append(dayOfMillis(note.createdAt, zone)).append('\n')
+            val name = headOf(note).ifEmpty { "Untitled note" }.replace("[", "(").replace("]", ")")
+            append("- [").append(name).append("](<../../").append(paths[note.id]).append(">) · ").append(dayOfMillis(note.createdAt, zone)).append('\n')
         }
     }
 
@@ -152,11 +165,10 @@ object Readable {
 
     /** dir/stem.ext, or with " 2", " 3"… before the ext, when no name of taken is that path or sits inside it (ignoring case). */
     private fun free(dir: String, stem: String, ext: String, taken: Set<String>): String {
-        val used = taken.map { it.lowercase() }
-        fun clashes(candidate: String): Boolean = used.any { it == candidate || it.startsWith("$candidate/") }
+        fun clashes(candidate: String): Boolean = taken.any { it.equals(candidate, ignoreCase = true) || it.startsWith("$candidate/", ignoreCase = true) }
         var path = "$dir/$stem$ext"
         var n = 2
-        while (clashes(path.lowercase())) {
+        while (clashes(path)) {
             path = "$dir/$stem $n$ext"
             n++
         }
@@ -166,12 +178,13 @@ object Readable {
     /** A name for a file or folder: at most 60 characters, no \ / : * ? " < > |, no ending dots or spaces. */
     private fun clean(text: String): String = text.take(60)
         .let { if (it.isNotEmpty() && it.last().isHighSurrogate()) it.dropLast(1) else it }
+        .replace(CONTROL, " ")
         .replace(UNSAFE, "")
         .trim()
         .trimEnd { it == '.' || it == ' ' }
 
     private fun headOf(note: Note): String =
-        (note.title?.takeIf { it.isNotBlank() } ?: note.text.lineSequence().firstOrNull().orEmpty()).trim()
+        (note.title?.takeIf { it.isNotBlank() } ?: note.text.lineSequence().firstOrNull { it.isNotBlank() }.orEmpty()).trim()
 
     private fun dayOfMillis(at: Long, zone: ZoneId): LocalDate = Instant.ofEpochMilli(at).atZone(zone).toLocalDate()
 }

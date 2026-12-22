@@ -1,5 +1,8 @@
 package dev.oneapp.core.sync
 
+import dev.oneapp.core.model.Kind
+import dev.oneapp.core.model.Link
+import dev.oneapp.core.model.LinkRole
 import dev.oneapp.core.model.Note
 import dev.oneapp.core.model.Photo
 import dev.oneapp.core.model.Project
@@ -165,9 +168,42 @@ class ExportTest {
         assertFailsWith<IllegalArgumentException> { writer.data("note", sequenceOf("a\nb")) }
     }
 
-    @Test fun aPhotoMustHashToItsName() {
-        val writer = CopyWriter(FolderOut(tmp.newFolder("photos")), "0.1.0", 1, 1L)
-        assertFailsWith<IllegalArgumentException> { writer.photo("${sha("other".toByteArray())}.jpg", "x".byteInputStream()) }
+    @Test fun aDamagedPhotoIsStillCopiedAsItIs() {
+        val dir = tmp.newFolder("damaged")
+        val writer = CopyWriter(FolderOut(dir), "0.1.0", 1, 1L)
+        val name = "${sha("other".toByteArray())}.jpg"
+        writer.photo(name, "x".byteInputStream())
+        writer.finish()
+        assertEquals("x", File(dir, "photos/$name").readText())
+        assertTrue(Export.check(FolderIn(dir), schema = 1) is Good)
+    }
+
+    @Test fun aTableFileTheManifestDoesntKnowRefusesTheCopy() {
+        val dir = tmp.newFolder("extra")
+        writeCopy(FolderOut(dir))
+        File(dir, "data/task.jsonl").writeText("{}\n")
+        assertBad(Export.check(FolderIn(dir), schema = 1), "missing from manifest")
+    }
+
+    @Test fun aTableTheCopyNeverHadReadsAsEmpty() {
+        val dir = tmp.newFolder("older")
+        writeCopy(FolderOut(dir))
+        assertEquals(emptyList(), Export.rows(FolderIn(dir), "habit").toList())
+    }
+
+    @Test fun namesNeverBreakTheWritingOfTheCopy() {
+        assertEquals("notes/2027/2027-01-04 a b.md", Readable.notePath(note("n1", "a\u0000b"), zone, emptySet()))
+        assertEquals("notes/2027/2027-01-04 second line.md", Readable.notePath(note("n2", null, text = "\n\nsecond line"), zone, emptySet()))
+        val p = Project(id = "p1", title = "Con", stateSince = 1, lastWorkAt = 1, createdAt = 1, updatedAt = 1)
+        assertTrue("projects/_Con/_Con.md" in Readable.projectFiles(p, book(projects = listOf(p)), zone).keys)
+    }
+
+    @Test fun aProjectLinksToItsNotes() {
+        val p = Project(id = "p1", title = "Photo book", stateSince = 1, lastWorkAt = 1, createdAt = 1, updatedAt = 1)
+        val n = note("n1", "Balcony planters")
+        val link = Link(id = "l", fromKind = Kind.NOTE, fromId = "n1", toKind = Kind.PROJECT, toId = "p1", role = LinkRole.IN, createdAt = 1)
+        val files = Readable.files(book(notes = listOf(n), projects = listOf(p), links = listOf(link)), zone)
+        assertTrue("[Balcony planters](<../../notes/2027/2027-01-04 Balcony planters.md>)" in files.getValue("projects/Photo book/Photo book.md"))
     }
 
     // N3.1, check 1: the note's name and its photo link.
@@ -224,8 +260,9 @@ class ExportTest {
         notes: List<Note> = emptyList(),
         photos: List<Photo> = emptyList(),
         projects: List<Project> = emptyList(),
+        links: List<Link> = emptyList(),
     ) = Book(
-        notes = notes, photos = photos, links = emptyList(), projects = projects, topics = emptyList(),
+        notes = notes, photos = photos, links = links, projects = projects, topics = emptyList(),
         decisions = emptyList(), findings = emptyList(), findingSources = emptyList(), tasks = emptyList(),
     )
 }
