@@ -1,6 +1,8 @@
 package dev.oneapp.app
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import androidx.room.Room
 import dev.oneapp.app.phone.KeyVault
 import dev.oneapp.app.phone.PhotoFiles
@@ -12,6 +14,7 @@ import dev.oneapp.core.model.DigestPart
 import dev.oneapp.core.money.Rates
 import dev.oneapp.core.net.Http
 import dev.oneapp.core.net.Pacer
+import dev.oneapp.data.AiDesk
 import dev.oneapp.data.AppDatabase
 import dev.oneapp.data.MoneyBook
 import dev.oneapp.data.RestStore
@@ -109,15 +112,20 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
 
 
     // ---- assistant
-    val appActions by lazy { AppActions() }
+    val appActions: AppActions by lazy { AppActions(run = { action, by, why -> runner.run(action, by, why) }) }
     val searchBook by lazy { SearchBook(db, clock) }
-    val assistantNight: List<NightStep> by lazy { listOf() }
+    val assistantNight: List<NightStep> by lazy { listOf(NightStep("waiting") { fadeQuestions(store, settings) }) }
 
 
     // ---- money and privacy
     open val keys: KeyVault by lazy { KeyVault(File(context.noBackupFilesDir, "keys")) }   // PK-M2: one encrypted file per key
     val sensitivity by lazy { Sensitivity(db) }
     val moneyBook by lazy { MoneyBook(store, settings, Rates(http)) }
+    open val connected: () -> Boolean = {
+        val net = context.getSystemService(ConnectivityManager::class.java)
+        net.getNetworkCapabilities(net.activeNetwork)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+    }
+    val aiDesk by lazy { AiDesk(http, keys, moneyBook, settings, store, File(context.noBackupFilesDir, "ai"), connected) }
     val moneyNight: List<NightStep> by lazy { listOf() }
 
 
