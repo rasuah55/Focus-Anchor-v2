@@ -5,18 +5,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.PaddingValues
 import dev.oneapp.app.ui.theme.Look
 
 /**
@@ -36,13 +32,8 @@ import dev.oneapp.app.ui.theme.Look
         Text(why, style = Look.type.caption, color = Look.colors.inkMuted)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.m), verticalArrangement = Arrangement.spacedBy(Look.space.xs)) {
             MainButton(yes, onYes)
-            Action(no, onNo)
-            if (third != null) Action(third, onThird)
+            PlainButton(no, onNo)
+            if (third != null) PlainButton(third, onThird)
         }
     }
 }
-
-/** A plain choice that starts on the text's left edge, as in the drawings: no inner padding pushes it in. */
-@Composable private fun Action(text: String, onTap: () -> Unit) = TextButton(
-    onTap, Modifier.defaultMinSize(minHeight = Look.space.touch), contentPadding = PaddingValues(horizontal = 0.dp, vertical = Look.space.s),
-) { Text(text, style = Look.type.label, color = Look.colors.accent) }

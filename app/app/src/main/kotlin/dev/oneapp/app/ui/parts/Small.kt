@@ -3,6 +3,7 @@ package dev.oneapp.app.ui.parts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,8 +31,10 @@ import dev.oneapp.app.ui.theme.Look
 
 /** The likelier answer: filled with the accent. At most one on a screen or sheet. */
 @Composable fun MainButton(text: String, onTap: () -> Unit, modifier: Modifier = Modifier) = Button(onTap, modifier.testTag("filled").defaultMinSize(minHeight = Look.space.touch)) { Text(text, style = Look.type.label) }
-/** Any other choice. */
-@Composable fun PlainButton(text: String, onTap: () -> Unit, modifier: Modifier = Modifier) = TextButton(onTap, modifier.defaultMinSize(minHeight = Look.space.touch)) { Text(text, style = Look.type.label, color = Look.colors.accent) }
+/** Any other choice. Its words start on the text's left edge; the room after them keeps two of these apart. */
+@Composable fun PlainButton(text: String, onTap: () -> Unit, modifier: Modifier = Modifier) = TextButton(
+    onTap, modifier.defaultMinSize(minWidth = Look.space.touch, minHeight = Look.space.touch), contentPadding = PaddingValues(top = Look.space.s, bottom = Look.space.s, end = Look.space.m),
+) { Text(text, style = Look.type.label, color = Look.colors.accent) }
 
 /** A small muted mark, such as "Not sure", "Discussion" or "Written by AI". */
 @Composable fun Tag(text: String, modifier: Modifier = Modifier) = Text(text, modifier.background(Look.colors.surfaceAlt, RoundedCornerShape(Look.space.chipCorner)).padding(horizontal = Look.space.s, vertical = Look.space.xs), style = Look.type.caption, color = Look.colors.inkMuted)
