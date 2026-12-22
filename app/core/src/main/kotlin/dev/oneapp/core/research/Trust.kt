@@ -5,6 +5,8 @@ import dev.oneapp.core.model.*
 /** How much a site is trusted, and whether it is a state-run or paid-for one (R4.1). level 1 = nothing known, 5 = official. */
 data class Trust(val level: Int, val why: String, val stateRun: Boolean = false, val paidBy: String? = null) {
     companion object {
+        private const val CONFIRMED = "Usually confirmed by others"
+        private const val REPORTED = "You reported two of its cards"
         private val OFFICIAL_ENDINGS = listOf(".gov", ".gov.in", ".nic.in", ".gov.uk", ".europa.eu", ".go.jp")
         private val RESEARCH_ENDINGS = listOf(".edu", ".ac.in", ".ac.uk", ".ac.jp")
         private val PERSONAL_PLATFORMS = listOf("wordpress.com", "blogspot.com", "substack.com", "medium.com")
@@ -14,12 +16,10 @@ data class Trust(val level: Int, val why: String, val stateRun: Boolean = false,
          * The grade of a site. A forum is never marked down: "Discussion". Otherwise the starter list by bare domain, then by its parent,
          * then the platforms and endings. A rule of mine: TRUST makes it at least 4 ("You trust it"); BLOCK changes no grade here.
          */
-        fun of(site: String, kind: SourceKind?, known: Map<String, Known>, rule: SourceRule = SourceRule.NONE): Trust {
-            val base = when {
-                kind == SourceKind.FORUM -> Trust(3, "Discussion")
-                else -> lookUp(bare(site), known)
-            }
-            if (rule != SourceRule.TRUST) return base
+        fun of(site: String, kind: SourceKind?, known: Map<String, Known>): Trust {
+            val domain = bare(site)
+            val base = if (kind == SourceKind.FORUM) Trust(3, "Discussion") else lookUp(domain, known)
+            if (known[domain]?.rule != SourceRule.TRUST) return base
             return base.copy(level = maxOf(base.level, 4), why = "You trust it")
         }
 
@@ -50,11 +50,13 @@ data class Trust(val level: Int, val why: String, val stateRun: Boolean = false,
          * down one level when I reported two of its cards as wrong.
          */
         fun learned(s: Source, findings: Int, confirmed: Int, reported: Int): Source {
-            if (s.myRule != SourceRule.NONE) return s
-            var out = s
-            if (findings >= 20 && confirmed >= 12 && s.trust < 4) out = out.copy(trust = s.trust + 1, trustWhy = "Usually confirmed by others", trustBy = By.APP)
-            if (reported >= 2 && out.trust > 1) out = out.copy(trust = out.trust - 1, trustWhy = "You reported two of its cards", trustBy = By.APP)
-            return out
+            // Each step is taken once: these counts are looked at again every night. What I reported outweighs what others confirmed.
+            if (s.myRule != SourceRule.NONE || s.trustWhy == REPORTED) return s
+            if (reported >= 2 && s.trust > 1) return s.copy(trust = s.trust - 1, trustWhy = REPORTED, trustBy = By.APP)
+            if (findings >= 20 && confirmed >= 12 && s.trust < 4 && s.trustWhy != CONFIRMED) {
+                return s.copy(trust = s.trust + 1, trustWhy = CONFIRMED, trustBy = By.APP)
+            }
+            return s
         }
     }
 }

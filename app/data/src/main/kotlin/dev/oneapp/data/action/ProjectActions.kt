@@ -3,6 +3,7 @@ package dev.oneapp.data.action
 import dev.oneapp.core.Ids
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.model.*
+import dev.oneapp.core.research.Trust
 import dev.oneapp.core.text.Facts
 import dev.oneapp.data.Store
 
@@ -62,6 +63,8 @@ class ProjectActions : ActionHandler {
         val line = if (text == null) "Cleared the next step for ${project.title}" else "Next step for ${project.title}: $text"
         val log = ctx.store.write(ctx.by, a, ctx.why) {
             did = line; about = Kind.PROJECT to project.id
+            // The same step again is no news: nothing to log or undo.
+            if (text == project.nextStep) return@write
             put(Tables.project, project.copy(nextStep = text, nextStepAt = if (text == null) null else now, updatedAt = now))
             if (text != null) workedOn(project.id)
         }
@@ -86,6 +89,10 @@ class ProjectActions : ActionHandler {
 
     private suspend fun editDecision(a: Action.EditDecision, ctx: Ctx): Outcome {
         val old = ctx.store.get(Tables.decision, a.decisionId) ?: throw CantDo("That decision is gone.")
+        // A second tap on Replace: it has its successor already.
+        if (a.state == DecisionState.REPLACED && old.state == DecisionState.REPLACED) {
+            return Outcome("Replaced a decision", null, listOfNotNull(old.replacedById, old.id))
+        }
         if (a.state == DecisionState.REPLACED) return replace(a, old, ctx)
         val choice = a.choice?.let { blankToNull(it) ?: throw CantDo("Write what you chose.") } ?: old.choice
         val line = "Changed a decision"
@@ -122,7 +129,7 @@ class ProjectActions : ActionHandler {
      */
     private suspend fun Store.Tx.leansOn(choice: String, reason: String?, rejected: List<String>, noteId: String?): List<String> {
         val pages = noteId?.let { many(Tables.link, "SELECT * FROM link WHERE fromId = ? AND role = 'HAS_PAGE' AND deletedAt IS NULL", it) }.orEmpty()
-            .mapNotNull { any(Tables.page, it.toId) }.map { it.site ?: it.url }
+            .mapNotNull { any(Tables.page, it.toId) }.map { it.site ?: Trust.bare(it.url) }
         // Lower case "uses" keeps the choice's first word from reading as the start of a sentence, which would drop a single name.
         return (Facts.names("uses $choice") + Facts.names(reason.orEmpty()) + pages).filter { it !in rejected }.distinct().take(3)
     }

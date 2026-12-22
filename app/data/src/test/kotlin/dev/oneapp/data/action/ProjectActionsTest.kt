@@ -71,11 +71,23 @@ class ProjectActionsTest {
         assertEquals(id, change.projectId)
     }
 
+    @Test fun replacingTwiceMakesOneNewDecision() = runTest {
+        val id = runner.run(Action.AddProject("Photo book")).ids.single()
+        val old = runner.run(Action.AddDecision(id, choice = "Printly")).ids.single()
+        val replace = Action.EditDecision(old, choice = "Blurb", state = DecisionState.REPLACED)
+        val first = runner.run(replace)
+        val again = runner.run(replace)
+        assertNull(again.logId)
+        assertEquals(first.ids, again.ids)
+        assertEquals(2, db.decision().many(RoomRawQuery("SELECT * FROM decision")).size)
+    }
+
     @Test fun nextStepIsSetAndEmptied() = runTest {
         val id = runner.run(Action.AddProject("Photo book")).ids.single()
         val set = runner.run(Action.SetNextStep(id, "order paper"))
         assertEquals("Next step for Photo book: order paper", set.line)
         assertEquals("order paper", store.get(Tables.project, id)!!.nextStep)
+        assertNull(runner.run(Action.SetNextStep(id, "order paper")).logId)
         runner.run(Action.SetNextStep(id, ""))
         assertNull(store.get(Tables.project, id)!!.nextStep)
     }

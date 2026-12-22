@@ -28,7 +28,8 @@ class TrustTest {
     }
 
     @Test fun myTrustMakesASiteAtLeastFour() {
-        assertEquals(Trust(4, "You trust it"), Trust.of("example.com", null, known, SourceRule.TRUST))
+        val mine = known + ("example.com" to Known(1, "Not judged yet", name = "Mine", rule = SourceRule.TRUST))
+        assertEquals(Trust(4, "You trust it"), Trust.of("example.com", null, mine))
     }
 
     // R4.1, 2: a card from a level 2 site with nothing to confirm it is highlighted; with a second site it isn't.
@@ -45,11 +46,15 @@ class TrustTest {
         assertEquals(3, learned.trust)
         assertEquals("Usually confirmed by others", learned.trustWhy)
         assertEquals(2, Trust.learned(s, findings = 19, confirmed = 12, reported = 0).trust)
+        // The next night sees the same counts: still one level up, not two.
+        assertEquals(3, Trust.learned(learned, findings = 21, confirmed = 13, reported = 0).trust)
     }
 
     @Test fun twoCardsIReportedWrongGoDownOneLevelAndMyRuleWins() {
         val s = Source(id = "s", kind = SourceKind.FEED, title = "Blog", address = "https://blog.example/feed", trust = 3, createdAt = 0)
-        assertEquals(2, Trust.learned(s, findings = 0, confirmed = 0, reported = 2).trust)
+        val down = Trust.learned(s, findings = 20, confirmed = 12, reported = 2)
+        assertEquals(2, down.trust)
+        assertEquals(2, Trust.learned(down, findings = 20, confirmed = 12, reported = 2).trust)
         val mine = s.copy(myRule = SourceRule.TRUST)
         assertEquals(3, Trust.learned(mine, findings = 20, confirmed = 12, reported = 2).trust)
     }

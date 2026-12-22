@@ -41,6 +41,13 @@ class PlannerTest {
         assertEquals(listOf("i"), due.map { it.id })
     }
 
+    @Test fun aTopicIPausedIsLeftAloneAndOneTheAppPausedGetsItsLook() {
+        val now = at("2027-01-05T07:00")
+        val mine = topic("mine", TopicKind.INTEREST, TopicState.PAUSED, nextCheckAt = now).copy(stateBy = By.ME)
+        val quiet = topic("quiet", TopicKind.INTEREST, TopicState.PAUSED, nextCheckAt = now).copy(stateBy = By.APP)
+        assertEquals(listOf("quiet"), Planner.due(listOf(mine, quiet), emptyMap(), now, emptySet()).map { it.id })
+    }
+
     // R1.3, 2: hourly failures: still active on day 6, broken on day 8.
     @Test fun hourlyFailuresBreakASourceAfterAWeekWithoutSuccess() {
         val start = at("2027-01-01T00:00")

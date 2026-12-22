@@ -11,7 +11,6 @@ import java.time.ZoneId
 object Planner {
     private const val MINUTE_MS = 60_000L
     private val CHECKED = setOf(TopicKind.INTEREST, TopicKind.PROJECT_WATCH)
-    private val LOOKED_AT = setOf(TopicState.ACTIVE, TopicState.PAUSED)
 
     /** The day whose night is running or last ran: the latest digest day D whose start (ready time minus lead) has passed. */
     fun night(now: Long, readyAt: LocalTime, lead: Int, zone: ZoneId): LocalDate {
@@ -27,7 +26,8 @@ object Planner {
      */
     fun due(topics: List<Topic>, likes: Map<String, Double>, until: Long, idleWatches: Set<String>): List<Topic> =
         topics.filter { t ->
-            t.kind in CHECKED && t.state in LOOKED_AT && t.nextCheckAt != null && t.nextCheckAt <= until && t.id !in idleWatches
+            t.kind in CHECKED && (t.state == TopicState.ACTIVE || t.state == TopicState.PAUSED && t.stateBy == By.APP) &&
+                t.nextCheckAt != null && t.nextCheckAt <= until && t.id !in idleWatches
         }.sortedByDescending { t -> lateness(t, until) + (likes[t.id] ?: 0.0) }
 
     private fun lateness(t: Topic, until: Long): Double = (until - (t.nextCheckAt ?: until)).toDouble() / DAY_MS / t.everyDays
