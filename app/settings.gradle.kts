@@ -6,4 +6,4 @@ dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
 rootProject.name = "oneapp"
-include(":core", ":data", ":app", ":desktop")
+include(":core", ":data", ":app", ":desktop", ":wake")
