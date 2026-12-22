@@ -1,0 +1,64 @@
+package dev.oneapp.data.query
+
+import androidx.room.RoomRawQuery
+import dev.oneapp.core.model.*
+import dev.oneapp.data.AppDatabase
+
+/**
+ * Whether a thing is sensitive: I tagged it, or the thing it belongs to is tagged. Asked before anything leaves the app.
+ * Nothing is guessed: no tagged place around a thing, no sensitivity. A binned project or topic still counts.
+ */
+class Sensitivity(private val db: AppDatabase) {
+    suspend fun of(kind: Kind, id: String): Boolean = check(kind, id, mutableSetOf())
+
+    private suspend fun check(kind: Kind, id: String, seen: MutableSet<Pair<Kind, String>>): Boolean {
+        if (!seen.add(kind to id)) return false
+        return when (kind) {
+            Kind.NOTE -> note(id, seen)
+            Kind.PROJECT -> row(Tables.project, id)?.sensitive == true
+            Kind.TOPIC -> topic(id, seen)
+            Kind.FINDING -> finding(id, seen)
+            Kind.PHOTO -> row(Tables.photo, id)?.let { check(Kind.NOTE, it.noteId, seen) } == true
+            Kind.PAGE -> links("SELECT * FROM link WHERE toId = ? AND role = 'HAS_PAGE' AND state = 'ACTIVE' AND deletedAt IS NULL", id)
+                .any { check(it.fromKind, it.fromId, seen) }
+            Kind.TASK -> row(Tables.task, id)?.let { task ->
+                task.projectId?.let { check(Kind.PROJECT, it, seen) } == true ||
+                    task.fromKind?.let { k -> task.fromId?.let { check(k, it, seen) } } == true
+            } == true
+            Kind.DECISION -> row(Tables.decision, id)?.let { check(Kind.PROJECT, it.projectId, seen) } == true
+            Kind.TIMER -> row(Tables.timer, id)?.projectId?.let { check(Kind.PROJECT, it, seen) } == true
+            Kind.TIME_ENTRY -> row(Tables.timeEntry, id)?.let { check(Kind.PROJECT, it.projectId, seen) } == true
+            else -> false
+        }
+    }
+
+    /** A note: tagged itself, filed in a tagged project or topic, or my line about a tagged thing. */
+    private suspend fun note(id: String, seen: MutableSet<Pair<Kind, String>>): Boolean {
+        val note = row(Tables.note, id) ?: return false
+        if (note.sensitive) return true
+        val about = note.aboutKind?.let { k -> note.aboutId?.let { k to it } }
+        if (about != null && check(about.first, about.second, seen)) return true
+        return links("SELECT * FROM link WHERE fromId = ? AND role = 'IN' AND state = 'ACTIVE' AND deletedAt IS NULL", id)
+            .any { check(it.toKind, it.toId, seen) }
+    }
+
+    /** A topic: tagged itself, or under a tagged area. */
+    private suspend fun topic(id: String, seen: MutableSet<Pair<Kind, String>>): Boolean {
+        val topic = row(Tables.topic, id) ?: return false
+        return topic.sensitive || topic.parentId?.let { check(Kind.TOPIC, it, seen) } == true
+    }
+
+    /** A finding: from a tagged topic, or one that helps a tagged project. */
+    private suspend fun finding(id: String, seen: MutableSet<Pair<Kind, String>>): Boolean {
+        val finding = row(Tables.finding, id) ?: return false
+        if (finding.topicId?.let { check(Kind.TOPIC, it, seen) } == true) return true
+        return links("SELECT * FROM link WHERE fromId = ? AND role = 'HELPS' AND state = 'ACTIVE' AND deletedAt IS NULL", id)
+            .any { it.toKind == Kind.PROJECT && check(Kind.PROJECT, it.toId, seen) }
+    }
+
+    private suspend fun <T : KeptRow> row(table: Table<T>, id: String): T? =
+        db.daoOf(table).one(RoomRawQuery("SELECT * FROM ${table.name} WHERE id = ?") { it.bindText(1, id) })
+
+    private suspend fun links(sql: String, arg: String): List<Link> =
+        db.daoOf(Tables.link).many(RoomRawQuery(sql) { it.bindText(1, arg) })
+}
