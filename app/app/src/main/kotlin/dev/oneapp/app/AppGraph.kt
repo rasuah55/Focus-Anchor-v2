@@ -57,6 +57,9 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
     val researchActions by lazy { ResearchActions() }
     val researchNight: List<NightStep> by lazy { listOf() }
     val researchFeeds: List<FeedsStep> by lazy { listOf() }
+    val restStore by lazy { dev.oneapp.data.RestStore(status) }
+    val pacer by lazy { dev.oneapp.core.net.Pacer(restStore, clock) { ms -> kotlinx.coroutines.delay(ms) } }
+    val http by lazy { dev.oneapp.core.net.Http(net, pacer) }
 
 
     // ---- topics
