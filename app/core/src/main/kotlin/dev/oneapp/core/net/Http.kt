@@ -78,6 +78,8 @@ class Http(client: OkHttpClient, private val pacer: Pacer) {
             }
             val retryAfterMs = got.headers["retry-after"]?.trim()?.toLongOrNull()?.times(1_000L)
             if (got.code == 429) {
+                // A service I have a key for answers me, not a crowd: the caller asks the next one, and tomorrow this one again.
+                if (headers.keys.any { it.lowercase() in KEYS }) return got
                 if (retryAfterMs != null && retryAfterMs <= 60_000L && !retriedTooMany) {
                     retriedTooMany = true
                     pacer.pause(retryAfterMs)
@@ -136,6 +138,8 @@ class Http(client: OkHttpClient, private val pacer: Pacer) {
     private companion object {
         const val USER_AGENT = "OneApp/1.0 (personal reader)"
         val RETRY_MS = listOf(2_000L, 8_000L)
+
+        val KEYS = setOf("authorization", "x-api-key", "x-subscription-token")
 
         /** The only headers that go on to another host: none of them can hold a key. */
         val SAFE_ELSEWHERE = setOf("accept", "accept-language", "if-none-match", "if-modified-since")
