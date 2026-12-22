@@ -9,7 +9,10 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.IOException
+import java.net.ConnectException
+import java.net.UnknownHostException
 import java.util.concurrent.TimeUnit
+import javax.net.ssl.SSLHandshakeException
 
 /** One answer. `url` is the address after redirects. */
 class Got(val code: Int, val bytes: ByteArray, val headers: Map<String, String>, val url: String) {
@@ -20,6 +23,9 @@ class Got(val code: Int, val bytes: ByteArray, val headers: Map<String, String>,
 
 /** A check for people, a login page or "too many requests". The host rests; it is never worked around. */
 class Blocked(val host: String, val why: String) : IOException("$host: $why")
+
+/** The host was never reached, so nothing was done there and nothing was paid. */
+val IOException.neverSent: Boolean get() = this is ConnectException || this is UnknownHostException || this is SSLHandshakeException
 
 /** Every request in the app goes through this one object. */
 class Http(client: OkHttpClient, private val pacer: Pacer) {
@@ -38,6 +44,7 @@ class Http(client: OkHttpClient, private val pacer: Pacer) {
 
     /**
      * PUT, DELETE, uploads, forms. Only https. Follows up to 5 redirects; retries no answer and 500-504 after 2 s and 8 s.
+     * A POST that got no answer may have been carried out, and paid for: it goes again only if it never reached the host.
      * A redirect to another host takes no key and nothing I send with it.
      */
     suspend fun send(
@@ -63,7 +70,7 @@ class Http(client: OkHttpClient, private val pacer: Pacer) {
             val got = try {
                 exchange(call, verb, at, content, type, sent, maxBytes)
             } catch (e: IOException) {
-                if (pauses < RETRY_MS.size) {
+                if (pauses < RETRY_MS.size && (verb != "POST" || e.neverSent)) {
                     pacer.pause(RETRY_MS[pauses++])
                     continue
                 }
@@ -96,7 +103,7 @@ class Http(client: OkHttpClient, private val pacer: Pacer) {
                 at = next
                 continue
             }
-            if (got.code in 500..504 && pauses < RETRY_MS.size) {
+            if (got.code in 500..504 && verb != "POST" && pauses < RETRY_MS.size) {
                 pacer.pause(RETRY_MS[pauses++])
                 continue
             }

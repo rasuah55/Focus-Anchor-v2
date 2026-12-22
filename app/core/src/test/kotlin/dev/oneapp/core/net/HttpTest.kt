@@ -75,6 +75,30 @@ class HttpTest {
         }
     }
 
+    @Test fun aPostThatMayHaveBeenPaidForIsNeverSentTwice() {
+        runBlocking {
+            val rig = Rig()
+            rig.net.silent = true
+            val silence = assertFailsWith<IOException> { rig.http.post("https://openrouter.ai/api/v1/chat/completions", "{}") }
+            assertFalse(silence.neverSent)
+            rig.net.silent = false
+            rig.net.on("openrouter.ai", "bad gateway", code = 502)
+            assertEquals(502, rig.http.post("https://openrouter.ai/api/v1/chat/completions", "{}").code)
+            assertEquals(2, rig.net.asked.size)
+        }
+    }
+
+    @Test fun aPostThatNeverLeftThePhoneGoesAgain() {
+        runBlocking {
+            val rig = Rig()
+            rig.net.offline = true
+            rig.net.on("api.exa.ai", "{}")
+            rig.afterPause = { rig.net.offline = false }
+            assertEquals(200, rig.http.post("https://api.exa.ai/search", "{}").code)
+            assertEquals(2, rig.net.asked.size)
+        }
+    }
+
     @Test fun a429WithoutRetryAfterRestsTheHostForADayAndNothingIsSent() {
         runBlocking {
             val rig = Rig()
