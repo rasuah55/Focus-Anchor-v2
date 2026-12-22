@@ -3,6 +3,8 @@ package dev.oneapp.app
 import android.content.Context
 import androidx.room.Room
 import dev.oneapp.app.phone.KeyVault
+import dev.oneapp.app.phone.PhotoFiles
+import dev.oneapp.app.phone.PhotoWords
 import java.io.File
 import dev.oneapp.core.AppClock
 import dev.oneapp.core.SystemClock
@@ -44,6 +46,8 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
     // ---- notes
     val noteActions by lazy { NoteActions() }
     val backupActions by lazy { BackupActions() }
+    val photoFiles by lazy { PhotoFiles(File(context.filesDir, "photos")) }
+    val photoWords by lazy { PhotoWords(store, File(context.filesDir, "photos")) }
     val noteNight: List<NightStep> by lazy { listOf() }
 
 
