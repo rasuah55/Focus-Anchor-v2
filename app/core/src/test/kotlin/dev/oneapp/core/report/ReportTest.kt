@@ -45,7 +45,7 @@ class ReportTest {
 
     @Test fun aPartThatNeverWorkedSaysSo() {
         val text = report(facts(Status("ai", ok = false, at = at("2026-12-22T07:00"), lastOkAt = null, detail = "IllegalStateException", fails = 1)), zone)
-        assertEquals(true, text.contains("- ai, never worked, 1 times, IllegalStateException\n"))
+        assertEquals(true, text.contains("- ai, never worked, 1 time, IllegalStateException\n"))
     }
 
     @Test fun secretsAddressesLinksAndTitlesNeverReachTheReport() {
@@ -57,8 +57,8 @@ class ReportTest {
             model = "https://example.com/x",
         ), zone)
         for (secret in listOf("sk-test-SECRET", "someone@example.com", "https://example.com/x", "Balcony garden")) assertFalse(text.contains(secret), secret)
-        assertEquals(true, text.contains("- mail, never worked, 1 times\n"))
-        assertEquals(true, text.contains("- 2026-12-22 08:01, 1 times, unknown at Night.kt:88"))
+        assertEquals(true, text.contains("- mail, never worked, 1 time\n"))
+        assertEquals(true, text.contains("- 2026-12-22 08:01, 1 time, unknown at Night.kt:88"))
     }
 
     @Test fun onlyTheNewestTwentyFaultsAreShown() {

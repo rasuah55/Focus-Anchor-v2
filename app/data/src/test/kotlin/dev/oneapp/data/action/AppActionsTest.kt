@@ -61,6 +61,11 @@ class AppActionsTest {
         fadeQuestions(store, settings)
         assertEquals(AskState.FADED, askNamed("Add the task?").state)
         assertEquals(AskState.HELD, askNamed("Held one").state)
+        // Said once in the log, and Undo brings it back for another round.
+        val line = db.logEntry().many(RoomRawQuery("SELECT * FROM log WHERE did = 'Let 1 question fade'")).single()
+        runner.run(Action.UndoEntry(line.id))
+        fadeQuestions(store, settings)
+        assertEquals(AskState.WAITING, askNamed("Add the task?").state)
     }
 
     @Test fun aHeldQuestionReturnsToWaitingWhenItsProjectWakes() = runTest {
@@ -95,6 +100,15 @@ class AppActionsTest {
         refuse = "That task is gone."
         val id = onlyAsk().id
         assertEquals("That task is gone.", runner.run(Action.AnswerAsk(listOf(id), yes = true)).line)
+        assertEquals(AskState.FADED, onlyAsk().state)
+    }
+
+    /** The real handler refuses from inside its own write: the question must still be faded, not rolled back with it. */
+    @Test fun aRefusalFromARealHandlerStillFadesTheQuestion() = runTest {
+        lateinit var real: ActionRunner
+        real = ActionRunner(store, listOf(CommonActions(), AppActions { action, by, why -> real.run(action, by, why) }))
+        question("Delete the gone task?", Action.Delete(Kind.TASK, "gone"))
+        assertEquals("That's already gone for good.", real.run(Action.AnswerAsk(listOf(onlyAsk().id), yes = true)).line)
         assertEquals(AskState.FADED, onlyAsk().state)
     }
 
