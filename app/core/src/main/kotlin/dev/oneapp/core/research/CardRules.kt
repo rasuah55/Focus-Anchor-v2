@@ -35,7 +35,9 @@ object CardRules {
         val topicWords = listOfNotNull(topic?.title) + hits
         val top = if (joined.isBlank()) emptyList() else Shorten.keySentences(joined, 2, f.title, topicWords, today)
         val base = (listOfNotNull(lead?.takeIf { it.isNotBlank() }) + top).distinct().take(2).joinToString(" ").ifBlank { f.title }
-        val what = listOfNotNull(base, kindLine(f, joined, helps)).joinToString(" ")
+        // A topic that watches a project helps that project, when nothing closer was named.
+        val project = helps ?: topic?.takeIf { it.kind == TopicKind.PROJECT_WATCH && hits.isNotEmpty() }?.title
+        val what = listOfNotNull(base, kindLine(f.kind, f.confirms, joined, project)).joinToString(" ")
         val quotes = if (joined.isBlank()) emptyList() else Shorten.keySentences(joined, 5, f.title, topicWords, today)
         val facts = quotes.filter { s -> Facts.numbers(s).isNotEmpty() || Facts.dates(s, today).isNotEmpty() }
             .map { s -> Fact(text = s, source = texts.indexOfFirst { it.contains(s) }.coerceAtLeast(0) + 1, quote = s) }
@@ -50,28 +52,39 @@ object CardRules {
             joined.isBlank() -> "Only the title could be read."
             else -> null
         }
-        return f.copy(what = what, whyMe = whyMe, unclear = unclear, body = quotes.joinToString("\n\n") { "> $it" }, facts = facts, keep = keepOf(what, f, today))
+        val title = if (money) KindLines.title(f.title, site(f), topic!!.title) else f.title
+        return f.copy(title = title, what = what, whyMe = whyMe, unclear = unclear, body = quotes.joinToString("\n\n") { "> $it" }, facts = facts,
+            keep = keepOf(what, f, today))
     }
 
     /**
      * AI's card, when every check passes; otherwise the rules' card. The facts are the ones whose quote is in the source they name (numbered from 1).
      * A card left with no fact keeps the rules'. A number or date in what or title that no source has makes that field the rules' one.
-     * Length limits cut at a sentence. weight moves the importance by at most 0.15, up or down.
+     * Length limits cut at a sentence. weight moves the importance by at most 0.15, up or down, and is kept as aiWeight.
+     * topic and helps as for [card]: the kind's last sentence ends AI's what too, and a money topic's card loses any advice.
      */
-    fun checked(draft: CardDraft, rules: Finding, texts: List<String>, today: LocalDate): Finding {
-        val facts = draft.facts.filter { valid(it.source, it.quote, texts) }.map { Fact(it.text, it.source, it.quote, it.guess) }
+    fun checked(draft: CardDraft, rules: Finding, texts: List<String>, today: LocalDate, topic: Topic? = null, helps: String? = null): Finding {
+        val money = topic != null && KindLines.isMoney(topic.plan, topic.title)
+        fun clean(s: String) = if (money) KindLines.noAdvice(s) else s
+        val facts = draft.facts.filter { valid(it.source, it.quote, texts) && clean(it.text).isNotBlank() }
+            .map { Fact(clean(it.text), it.source, it.quote, it.guess) }
         if (facts.isEmpty()) return rules
         val all = texts.joinToString(" ")
         fun holds(s: String) = Facts.numbers(s).all { all.contains(it) } && Facts.dates(s, today).all { it in Facts.dates(all, today) }
-        val what = draft.what.takeIf(::holds)?.let { within(it, WHAT_WORDS) } ?: rules.what
-        val title = draft.title.takeIf { holds(it) && it.length <= TITLE_CHARS } ?: rules.title
-        val whyMe = within(draft.whyMe, WHY_WORDS) ?: rules.whyMe
-        val unclear = draft.unclear?.let { within(it, UNCLEAR_WORDS) } ?: rules.unclear
-        val body = if (Words.all(draft.body).size <= BODY_WORDS) draft.body else within(draft.body, BODY_WORDS) ?: rules.body
-        val importance = (rules.importance + draft.weight.coerceIn(-WEIGHT_MOVE, WEIGHT_MOVE)).coerceIn(0.0, 1.0)
+        val project = helps ?: topic?.takeIf { it.kind == TopicKind.PROJECT_WATCH && rules.whyMe != null }?.title
+        val what = draft.what.takeIf(::holds)?.let { within(clean(it), WHAT_WORDS) }
+            ?.let { listOfNotNull(it, kindLine(rules.kind, rules.confirms, clean(all), project)).joinToString(" ") } ?: rules.what
+        val title = draft.title.takeIf { holds(it) && it.length <= TITLE_CHARS }?.let { if (money) KindLines.title(it, site(rules), topic!!.title) else it }
+            ?: rules.title
+        val whyMe = within(clean(draft.whyMe), WHY_WORDS) ?: rules.whyMe
+        val unclear = draft.unclear?.let { within(clean(it), UNCLEAR_WORDS) } ?: rules.unclear
+        // Cleaned paragraph by paragraph, so the paragraphs stay.
+        val written = draft.body.split("\n\n").map(::clean).filter { it.isNotBlank() }.joinToString("\n\n")
+        val body = if (written.isNotBlank() && Words.all(written).size <= BODY_WORDS) written else within(written, BODY_WORDS) ?: rules.body
+        val aiWeight = draft.weight.coerceIn(-WEIGHT_MOVE, WEIGHT_MOVE)
         return rules.copy(
-            title = title, what = what, whyMe = whyMe, unclear = unclear, body = body, facts = facts,
-            keep = keepOf(what, rules, today), importance = importance, by = WroteBy.AI,
+            title = title, what = what, whyMe = whyMe, unclear = unclear, body = body, facts = facts, keep = keepOf(what, rules, today),
+            aiWeight = aiWeight, importance = (rules.importance + aiWeight).coerceIn(0.0, 1.0), by = WroteBy.AI,
         )
     }
 
@@ -83,12 +96,15 @@ object CardRules {
     }
 
     /** The last sentence of a card of some kinds; null for the others, and for a phone when there is no text to read a price from. */
-    private fun kindLine(f: Finding, text: String, helps: String?): String? = when (f.kind) {
+    private fun kindLine(kind: FindingKind, confirms: Int, text: String, helps: String?): String? = when (kind) {
         FindingKind.RELEASE -> KindLines.release(helps)
-        FindingKind.PAPER -> KindLines.technique(f.confirms, helps)
+        FindingKind.PAPER -> KindLines.technique(confirms, helps)
         FindingKind.PHONE -> text.takeIf { it.isNotBlank() }?.let { KindLines.phonePrice(it) }
         else -> null
     }
+
+    /** The host a finding is from, without "www.". */
+    private fun site(f: Finding): String = f.url?.substringAfter("://")?.substringBefore('/')?.removePrefix("www.").orEmpty().ifEmpty { "a source" }
 
     /** Its quote is in the source it names. Source numbers start at 1. */
     private fun valid(source: Int, quote: String, texts: List<String>): Boolean =

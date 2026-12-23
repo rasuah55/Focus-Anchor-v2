@@ -76,10 +76,12 @@ object Videos {
         val tracks = (renderer["captionTracks"] as? JsonArray)?.mapNotNull { it as? JsonObject } ?: return null
         val track = pick(tracks) ?: return null
         val url = str(track, "baseUrl")?.takeIf { it.startsWith("https://$YOUTUBE_HOST/") } ?: return null
-        val timed = http.get(url)
+        // The srv3 form has other elements than the plain one that is read here (research 2a).
+        val timed = http.get(url.replace("&fmt=srv3", ""))
         if (!timed.ok) return null
         return TEXT_ELEMENT.findAll(timed.text)
-            .map { clean(TAG.replace(it.groupValues[1], "")) }
+            // Twice: the XML escapes text that already holds HTML entities.
+            .map { clean(TAG.replace(clean(it.groupValues[1]), "")) }
             .filter { it.isNotEmpty() }
             .joinToString(" ")
             .ifEmpty { null }

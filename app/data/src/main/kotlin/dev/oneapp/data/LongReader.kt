@@ -1,5 +1,6 @@
 package dev.oneapp.data
 
+import androidx.room.RoomRawQuery
 import dev.oneapp.core.AppClock
 import dev.oneapp.core.DAY_MS
 import dev.oneapp.core.ai.AiRequest
@@ -11,6 +12,8 @@ import dev.oneapp.core.model.Finding
 import dev.oneapp.core.model.Kind
 import dev.oneapp.core.model.Tables
 import dev.oneapp.core.model.WroteBy
+import dev.oneapp.core.money.Doing
+import dev.oneapp.core.money.allows
 import dev.oneapp.core.net.Blocked
 import dev.oneapp.core.net.Http
 import dev.oneapp.core.net.RestBook
@@ -22,43 +25,66 @@ import java.io.IOException
 import java.net.URI
 
 /**
- * Reads a long video for one finding (I7.2): its length, and its transcript when relevance + importance is 0.9 or more, or when I asked.
- * With a transcript, AI gives the main points and the worth; without AI, the rules pick the sentences. A block rests its host for a day.
+ * Reads a long video or episode for one finding (I7.2): its length, the line on worth, and its transcript when relevance + importance is 0.9 or more,
+ * or when I asked. With a transcript, AI gives the main points; without AI, the rules pick the sentences. A block rests its host for a day.
+ * `status` `long:<findingId>` says "read" or "none" once a transcript was looked for, so it is paid for once and the card can say there was none.
  */
-class LongReader(private val store: Store, private val http: Http, private val ai: AiDesk, private val rests: RestBook) {
+class LongReader(
+    private val store: Store, private val http: Http, private val ai: AiDesk, private val money: MoneyBook, private val rests: RestBook,
+) {
     private val clock: AppClock get() = store.clock
     private val sensitivity = Sensitivity(store.db)
+    private val status = StatusBook(store.db, clock)
 
-    /** asked = I tapped **Read it for me**. Does nothing for a finding that is gone or is not a YouTube video. */
+    /** asked = I tapped **Read it for me**. Does nothing for a finding that is gone, or is neither a YouTube video nor an episode with a transcript. */
     suspend fun read(findingId: String, asked: Boolean) {
         val row = store.get(Tables.finding, findingId) ?: return
+        if (row.deletedAt != null) return
         val videoId = videoId(row.url)
+        val episode = store.db.item().many(RoomRawQuery(TRANSCRIPT_ITEM) { it.bindText(1, findingId) }).firstOrNull()?.transcriptUrl
+        if (videoId == null && episode == null) return
         val length = if (row.seconds == null && videoId != null) online { lengthOf(videoId) } else null
-        val wanted = asked || row.relevance + row.importance >= WHOLE_FROM
-        val text = if (wanted && videoId != null) online { Videos.captions(http, videoId) }?.let(::cut) else null
-        val reading = text?.let { reading(row, it) }
+
+        val before = status.get("long:$findingId")?.detail
+        val wanted = (asked || row.relevance + row.importance >= WHOLE_FROM) && before != READ && (asked || before == null)
+        var tried = false
+        val text = if (!wanted) null else online {
+            val found = if (episode != null) fileAt(episode) else Videos.captions(http, videoId!!)
+            tried = true
+            found?.takeIf { it.isNotBlank() }
+        }?.let(::cut)
+        val reading = text?.let { reading(row, it, asked) }
+
         store.quiet {
             val now = get(Tables.finding, findingId) ?: return@quiet
-            val next = if (reading == null || text == null) {
-                now.copy(seconds = now.seconds ?: length)
-            } else {
-                now.copy(
-                    seconds = now.seconds ?: length,
-                    worthTime = reading.worth ?: worthByRules(now, text),
-                    body = reading.body,
-                    facts = reading.facts,
-                    by = if (reading.by == WroteBy.AI) WroteBy.AI else now.by,
-                )
+            if (now.deletedAt != null) return@quiet
+            var next = now.copy(seconds = now.seconds ?: length)
+            if (reading != null) {
+                next = next.copy(body = reading.body, facts = reading.facts, by = if (reading.by == WroteBy.AI) WroteBy.AI else now.by)
             }
+            val worth = reading?.worth ?: now.worthTime?.takeIf { reading == null } ?: worthByRules(now, text ?: "${now.title}. ${now.what}")
+            next = next.copy(worthTime = worth)
             if (next != now) put(Tables.finding, next)
         }
+        if (tried) status.ok("long:$findingId", if (text != null) READ else NONE)
+    }
+
+    private suspend fun fileAt(url: String): String? {
+        if (!url.startsWith("https://")) return null
+        val got = http.get(url)
+        if (!got.ok) return null
+        // The server's type first; many send plain text for a file that says what it is by its name.
+        val type = got.headers.entries.firstOrNull { it.key.equals("content-type", ignoreCase = true) }?.value.orEmpty()
+        return Videos.transcript(got.bytes, "$type ${url.substringBefore('?').substringAfterLast('.')}")
     }
 
     private class Reading(val body: String, val facts: List<Fact>, val worth: String?, val by: WroteBy)
 
     /** AI's answer when every check passes; otherwise the rules' version. AI's quotes must be in the text, from source 1. */
-    private suspend fun reading(row: Finding, text: String): Reading {
-        val answer = ai.ask(Jobs.readLong, AiRequest.outside(1, row.title, text), row.id, sensitivity.of(Kind.FINDING, row.id))
+    private suspend fun reading(row: Finding, text: String, asked: Boolean): Reading {
+        // When money is tight, a long one is read by AI only if I ask.
+        val answer = if (!asked && !allows(money.now().level, Doing.AUTO_EXTRA)) null
+        else ai.ask(Jobs.readLong, AiRequest.outside(1, row.title, text), row.id, sensitivity.of(Kind.FINDING, row.id))
         val points = answer?.points.orEmpty().filter { it.source == 1 && AiRequest.quoted(it.quote, text) }
         if (answer == null || points.isEmpty()) return rulesReading(row, text)
         val today = clock.today()
@@ -120,6 +146,9 @@ class LongReader(private val store: Store, private val http: Http, private val a
     }
 
     private companion object {
+        const val TRANSCRIPT_ITEM = "SELECT * FROM item WHERE findingId = ? AND transcriptUrl LIKE 'https://%' LIMIT 1"
+        const val READ = "read"
+        const val NONE = "none"
         const val WHOLE_FROM = 0.9
         const val POINTS = 5
         const val WORD_LIMIT = 24_000

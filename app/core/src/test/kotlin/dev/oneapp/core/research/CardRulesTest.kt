@@ -157,4 +157,41 @@ class CardRulesTest {
         assertTrue(card.facts.isEmpty())
         assertEquals("I couldn't find this on the page any more.", card.what)
     }
+
+    // AI's card gets the same last sentence, loses advice, and its weight is kept
+
+    @Test fun aisWeightIsKeptAndStaysWithinItsLimits() {
+        val texts = listOf("Gold rose 3.2% on Monday.")
+        val facts = listOf(FactDraft("Gold rose.", 1, "Gold rose 3.2% on Monday.", false))
+        val rules = CardRules.card(finding(importance = 0.95), texts, null, emptyList(), today)
+        val up = CardRules.checked(draft(facts = facts, weight = 1.0), rules, texts, today)
+        assertEquals(0.15, up.aiWeight)
+        assertEquals(1.0, up.importance)
+        val down = CardRules.checked(draft(facts = facts, weight = -0.05), rules, texts, today)
+        assertEquals(-0.05, down.aiWeight)
+        assertEquals(0.9, down.importance, 1e-9)
+    }
+
+    @Test fun aisReleaseCardEndsWithTheKindsLine() {
+        val texts = listOf("Version 2 ships with new tools.")
+        val facts = listOf(FactDraft("It ships.", 1, "Version 2 ships", false))
+        val rules = CardRules.card(finding(kind = FindingKind.RELEASE), texts, null, emptyList(), today)
+        val ai = CardRules.checked(draft(what = "Version 2 is out.", facts = facts), rules, texts, today, helps = "Photo book")
+        assertEquals("Version 2 is out. Could change something in Photo book.", ai.what)
+    }
+
+    @Test fun aisAdviceOnMoneyIsLeftOut() {
+        val texts = listOf("Gold rose 3.2% on Monday.")
+        val facts = listOf(FactDraft("Gold rose.", 1, "Gold rose 3.2% on Monday.", false))
+        val gold = topic("Gold", listOf("gold price"))
+        val rules = CardRules.card(finding(), texts, gold, emptyList(), today)
+        val ai = CardRules.checked(
+            draft(what = "Gold rose 3.2%. You should buy gold.", title = "Time to buy gold", whyMe = "Buy now.", body = "Gold rose.\n\nYou should buy.", facts = facts),
+            rules, texts, today, gold,
+        )
+        assertEquals("Gold rose 3.2%.", ai.what)
+        assertEquals("Gold rose.", ai.body)
+        assertEquals("A view from a source on Gold", ai.title)
+        assertEquals(rules.whyMe, ai.whyMe)
+    }
 }

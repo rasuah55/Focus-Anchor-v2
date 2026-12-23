@@ -151,4 +151,10 @@ class VideosTest {
         assertNull(runBlocking { Videos.captions(http, "../etc") })
         assertTrue(net.asked.isEmpty())
     }
+
+    @Test fun anEntityWrittenTwiceOverIsRead() {
+        laidReady(player("OK", track("manual", "en")))
+        net.on("timedtext/manual", "<transcript><text start=\"1\" dur=\"2\">It&amp;#39;s gold.</text></transcript>")
+        assertEquals("It's gold.", runBlocking { Videos.captions(http, video) })
+    }
 }

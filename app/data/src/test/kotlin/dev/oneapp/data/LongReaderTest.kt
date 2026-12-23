@@ -6,6 +6,7 @@ import dev.oneapp.core.TestClock
 import dev.oneapp.core.model.By
 import dev.oneapp.core.model.Finding
 import dev.oneapp.core.model.FindingKind
+import dev.oneapp.core.model.Item
 import dev.oneapp.core.model.Tables
 import dev.oneapp.core.model.Topic
 import dev.oneapp.core.model.TopicKind
@@ -44,7 +45,7 @@ class LongReaderTest {
     /** No AI key: AI is never asked, so the rules' version is what these tests read. */
     private val keys = object : Keys { override fun get(name: KeyName): String? = null }
     private val ai by lazy { AiDesk(http, keys, money, settings, store, folder.root, { true }) }
-    private val reader by lazy { LongReader(store, http, ai, rests) }
+    private val reader by lazy { LongReader(store, http, ai, money, rests) }
 
     private val video = "dQw4w9WgXcQ"
     private val talk = "Gold rose sharply on Monday. Banks bought the dip. Analysts expect more gold buying this year."
@@ -166,5 +167,38 @@ class LongReaderTest {
         store.quiet { bin(Tables.finding, row()) }
         reader.read("f1", asked = true)
         assertFalse(asked("youtube.com/watch"))
+    }
+
+    @Test fun aTranscriptIsFetchedOnceOnly(): Unit = runBlocking {
+        laidReady()
+        finding(relevance = 0.9, importance = 0.1)
+        reader.read("f1", asked = false)
+        reader.read("f1", asked = false)
+        reader.read("f1", asked = true)
+        assertEquals(1, net.asked.count { "timedtext/manual" in it.url.toString() })
+    }
+
+    @Test fun withNoCaptionsItIsNotedAndTheTitleStillGivesTheWorthLine(): Unit = runBlocking {
+        net.on("youtube.com/watch", """{"INNERTUBE_API_KEY":"key-1"}""")
+        net.on("youtubei/v1/player", """{"playabilityStatus":{"status":"OK"}}""")
+        store.write(By.ME, Action.AddProject("What moves gold")) {
+            did = "Started a topic"
+            put(Tables.topic, Topic(id = "t1", kind = TopicKind.INTEREST, title = "What moves gold", sentence = "What moves gold",
+                plan = TopicPlan(must = listOf("gold price")), stateSince = 0, createdAt = 0, updatedAt = 0))
+        }
+        finding(relevance = 0.9, importance = 0.1, topicId = "t1")
+        reader.read("f1", asked = false)
+        assertEquals("Fits What moves gold: gold price.", row().worthTime)
+        assertEquals("none", StatusBook(store.db, clock).get("long:f1")?.detail)
+    }
+
+    @Test fun anEpisodesOwnTranscriptIsRead(): Unit = runBlocking {
+        net.on("pod.example/ep1.srt", "1\n00:00:01,000 --> 00:00:02,000\nGold rose sharply on Monday.\n\n2\n00:00:03,000 --> 00:00:04,000\nBanks bought the dip.\n")
+        finding(url = "https://pod.example/ep1", relevance = 0.9, importance = 0.1)
+        store.db.item().add(Item(id = "i1", url = "https://pod.example/ep1", canonicalUrl = "pod.example/ep1", title = "Episode 1", seenAt = 0,
+            transcriptUrl = "https://pod.example/ep1.srt", findingId = "f1"))
+        reader.read("f1", asked = false)
+        assertEquals(listOf("Gold rose sharply on Monday.", "Banks bought the dip."), row().facts.map { it.quote })
+        assertEquals("read", StatusBook(store.db, clock).get("long:f1")?.detail)
     }
 }
