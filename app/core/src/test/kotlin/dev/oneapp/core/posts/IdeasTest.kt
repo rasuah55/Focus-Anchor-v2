@@ -195,9 +195,29 @@ class IdeasTest {
         )
     }
 
-    @Test fun progressWithoutAProjectNameSaysWhereItStands() {
+    @Test fun progressOfNoProjectIsNoPlainIdea() {
         val progress = mat(Kind.NOTE, "p", MaterialType.NOTE_PROGRESS, "the draft is done", daysAgo = 1, field = null, project = null, projectId = null)
-        assertEquals("Where it stands: the draft is done.", oneOf("plain", listOf(progress)).point)
+        assertTrue(byRules(listOf(progress), today, zone).isEmpty())
+    }
+
+    @Test fun anOlderProgressIsNotWhereTheProjectStandsWhenTheNewestIsAlreadyUsed() {
+        val older = note("p1", MaterialType.NOTE_PROGRESS, "the cover is in review", daysAgo = 3)
+        val newer = note("p2", MaterialType.NOTE_PROGRESS, "the cover is printed and shipped", daysAgo = 1)
+        assertEquals(listOf("finished"), byRules(listOf(older, newer), today, zone).map { it.type })
+    }
+
+    @Test fun eachItemIsInOneJoinAtMost() {
+        val items = listOf("a" to "Research", "b" to "Photo book", "c" to "Garden", "d" to "Tax").map { (id, field) ->
+            mat(Kind.NOTE, id, MaterialType.NOTE_PROBLEM, "the timing was wrong", field = field, projectId = id)
+        }
+        val joins = byRules(items, today, zone).filter { it.type == "join" }
+        assertEquals(2, joins.size)
+        assertEquals(4, joins.flatMap { it.basedOn }.distinct().size)
+    }
+
+    @Test fun aDeadlineThatHasPassedIsNotSaidToClose() {
+        val gone = finding("f", "A grant for photo books", deadline = today.minusDays(1))
+        assertEquals("You saved this on Monday.", byRules(listOf(gone), today, zone).single().whyNow)
     }
 
     @Test fun whyNowForFindingsAndTheRest() {

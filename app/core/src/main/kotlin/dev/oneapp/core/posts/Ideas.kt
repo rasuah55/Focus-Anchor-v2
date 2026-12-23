@@ -103,7 +103,9 @@ fun byRules(material: List<Material>, today: LocalDate, zone: ZoneId = ZoneId.sy
         out += make("old", listOf(m), parts, null, today, zone)
     }
 
+    val joined = HashSet<Int>()
     for (a in items.indices) for (b in a + 1 until items.size) {
+        if (a in joined || b in joined) continue
         val x = items[a]
         val y = items[b]
         val fx = x.field ?: continue
@@ -115,26 +117,27 @@ fun byRules(material: List<Material>, today: LocalDate, zone: ZoneId = ZoneId.sy
         } ?: continue
         val parts = listOf<Any>("\u201C$word\u201D came up in both ", Ins(fx), " and ", Ins(fy), ". What each taught you about it.")
         out += make("join", listOf(x, y), parts, null, today, zone)
+        joined += a
+        joined += b
     }
 
     val plain = mutableListOf<Int>()
     val seen = HashSet<String>()
     for (i in items.indices) {
-        if (used[i]) continue
         when (items[i].type) {
-            MaterialType.FINDING -> plain += i
-            MaterialType.NOTE_PROGRESS -> if (seen.add(items[i].projectId ?: "#$i")) plain += i
+            MaterialType.FINDING -> if (!used[i]) plain += i
+            // Only a project's newest progress: once that is used, an older one isn't where the project stands.
+            MaterialType.NOTE_PROGRESS -> items[i].projectId?.let { if (seen.add(it) && !used[i]) plain += i }
             else -> Unit
         }
     }
-    for (i in plain.sorted()) {
+    for (i in plain) {
         val m = items[i]
         val parts = if (m.type == MaterialType.FINDING) {
             listOf<Any>("You saved ", Ins(firstLine(m.text)), ". What you make of it.")
         } else {
-            val name = m.project ?: m.field
-            if (name != null) listOf<Any>("Where ", Ins(name), " stands: ", Ins(m.text), ".")
-            else listOf<Any>("Where it stands: ", Ins(m.text), ".")
+            val name = m.project ?: m.field ?: continue
+            listOf<Any>("Where ", Ins(name), " stands: ", Ins(m.text), ".")
         }
         out += make("plain", listOf(m), parts, null, today, zone)
     }
@@ -148,8 +151,8 @@ fun traits(draft: Draft, material: List<Material>): Set<String> {
     val reasons = src.mapNotNull { it.reason }
     val traits = mutableSetOf<String>()
     if (Facts.numbers(draft.point).isNotEmpty() || texts.any { Facts.numbers(it).isNotEmpty() }) traits += "number"
-    val numbered = texts.sumOf { t -> t.lines().count { NUMBERED.containsMatchIn(it) } }
-    if (numbered >= 2 || texts.any { FIRST_THEN.containsMatchIn(it) } || src.any { it.type == MaterialType.DECISION && !it.rejected.isNullOrBlank() }) traits += "steps"
+    val numbered = texts.any { t -> t.lines().count { NUMBERED.containsMatchIn(it) } >= 2 }
+    if (numbered || texts.any { FIRST_THEN.containsMatchIn(it) } || src.any { it.type == MaterialType.DECISION && !it.rejected.isNullOrBlank() }) traits += "steps"
     if (draft.type == "solved" || draft.type == "finished" || texts.any { MISTAKE.containsMatchIn(it) }) traits += "story"
     if (src.any { it.photos }) traits += "picture"
     if (draft.type == "decision" || draft.type == "old" || (texts + reasons).any { OPINION.containsMatchIn(it) }) traits += "opinion"
@@ -204,7 +207,7 @@ private fun whyNow(sources: List<Material>, today: LocalDate, zone: ZoneId): Str
     if (sources.any { it.type == MaterialType.OLD_IDEA }) return "From an old note."
     val finding = sources.filter { it.type == MaterialType.FINDING }.maxByOrNull { it.day }
     if (finding != null) {
-        finding.deadline?.let { return "Closes on ${dayText(it, today)}." }
+        finding.deadline?.takeIf { !it.isBefore(today) }?.let { return "Closes on ${dayText(it, today)}." }
         finding.publishedAt?.let { at ->
             val published = Instant.ofEpochMilli(at).atZone(zone).toLocalDate()
             if (ChronoUnit.DAYS.between(published, today) in 0..6) return "In the news this week."
