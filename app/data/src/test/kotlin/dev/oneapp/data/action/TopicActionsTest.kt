@@ -21,7 +21,11 @@ import dev.oneapp.data.SettingsBook
 import dev.oneapp.data.StatusBook
 import dev.oneapp.data.Store
 import dev.oneapp.data.memoryStore
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonPrimitive
+import okhttp3.Interceptor
+import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -141,7 +145,7 @@ class TopicActionsTest {
         assertEquals(TopicState.PAUSED, paused.state)
         assertEquals(By.APP, paused.stateBy)
         assertEquals(reason, paused.stateWhy)
-        assertEquals("Paused Gold price", out.line)
+        assertEquals(reason, out.line)
     }
 
     @Test fun pausingAndResumingEachWriteOneLogLineAboutTheTopic() = runTest {
@@ -190,5 +194,43 @@ class TopicActionsTest {
         val now = store.get(Tables.topic, t.id)!!
         assertEquals(5.0, now.plan.everyDays)
         assertEquals(5.0, now.everyDays)
+    }
+
+    /** A runner whose AI answers this, after what `before` does while the request is on its way. */
+    private fun withAi(answer: String, before: () -> Unit = {}): ActionRunner {
+        val net = FakeNet().on("endpoints/zdr", """{"data":[{"model_id":"deepseek/deepseek-v4.1-flash-1214","provider_name":"p","tag":"p/fp8","status":0,"context_length":64000,
+            "supported_parameters":["structured_outputs"],"pricing":{"prompt":"0.00000005","completion":"0.0000002"}}]}""")
+            .on("chat/completions", """{"choices":[{"message":{"content":${JsonPrimitive(answer)}}}],"usage":{"cost":0.001}}""")
+        val client = OkHttpClient.Builder().addInterceptor(Interceptor { chain ->
+            if ("chat/completions" in chain.request().url.toString()) before()
+            chain.proceed(chain.request())
+        }).addInterceptor(net).build()
+        val web = Http(client, Pacer(RestStore(status), clock) {})
+        val key = object : Keys { override fun get(name: KeyName) = "sk-test".takeIf { name == KeyName.OPENROUTER } }
+        val desk = AiDesk(web, key, MoneyBook(store, settings, Rates(web)), settings, store, java.io.File("build/tmp/ai2"), { true })
+        return ActionRunner(store, listOf(TopicActions(desk)))
+    }
+
+    private val better = """{"title":"Gold","kind":"INTEREST","lookFor":["What moves it"],"queries":[{"text":"gold price drivers","place":"NEWS","language":"en"}],
+        "must":["gold"],"may":[],"not":[],"languages":["en"],"everyDays":null,"depth":"AUTO","untilDate":null,"untilEvent":null,"opp":null,"question":null,"answers":[]}"""
+
+    @Test fun aiPlanReplacesTheRulesAndKeepsMyEndAndTheReadyPlan(): Unit = runBlocking {
+        val id = withAi(better).run(Action.PlanTopic("I want to follow what moves gold until March")).ids.single()
+        val t = store.get(Tables.topic, id)!!
+        assertEquals(listOf("What moves it"), t.plan.lookFor)
+        assertEquals("2027-03-01", t.plan.untilDate)
+        assertEquals("gold-drivers", t.preset)
+    }
+
+    @Test fun aiPlanThatComesAfterTheTopicWasStartedChangesNothing(): Unit = runBlocking {
+        lateinit var id: String
+        val slow = withAi(better) {
+            runBlocking {
+                id = rows(Tables.topic).single().id
+                runner.run(Action.StartTopic(id))
+            }
+        }
+        slow.run(Action.PlanTopic("gold prices"))
+        assertTrue(store.get(Tables.topic, id)!!.plan.lookFor != listOf("What moves it"))
     }
 }

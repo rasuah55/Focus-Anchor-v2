@@ -1,6 +1,7 @@
 package dev.oneapp.app.ui.following
 
 import androidx.compose.ui.test.assertHasClickAction
+import androidx.room.RoomRawQuery
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -9,7 +10,15 @@ import dev.oneapp.app.shot
 import dev.oneapp.app.testGraph
 import dev.oneapp.core.TestClock
 import dev.oneapp.core.model.Depth
+import dev.oneapp.core.model.Tables
+import dev.oneapp.core.model.TopicState
 import dev.oneapp.core.model.TopicPlan
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
@@ -57,7 +66,7 @@ class PlanSheetTest {
         val model = PlanModel(graph, sentence, start = false)
         assertEquals("What moves gold", model.state.value.title)
         assertEquals("Until 1 March 2027", model.state.value.forHowLong.now)
-        assertEquals("Daily", model.state.value.howOften.now)
+        assertEquals("Every day, and I'll adjust", model.state.value.howOften.now)
     }
 
     @Test fun aLateAnswerChangesNothingAfterATouch() {
@@ -74,5 +83,45 @@ class PlanSheetTest {
         model.answered("What moves gold", TopicPlan(everyDays = 7.0, depth = Depth.QUICK))
         assertEquals("Weekly", model.state.value.howOften.now)
         assertEquals("Quick looks only", model.state.value.howDeep.now)
+    }
+
+    private suspend fun topics() = graph.db.daoOf(Tables.topic).many(RoomRawQuery("SELECT * FROM topic WHERE deletedAt IS NULL AND kind != 'AREA'"))
+
+    private fun waitFor(model: PlanModel, what: (PlanState) -> Boolean): PlanState = runBlocking { withTimeout(10_000) { model.state.first(what) } }
+
+    @Test fun followStartsTheTopicWithTheSentenceAsIRewroteIt(): Unit = runBlocking {
+        Dispatchers.setMain(Dispatchers.Unconfined)
+        val model = PlanModel(graph, sentence)
+        model.on(PlanEvent.LookFor(0, "Central banks buying"))
+        model.on(PlanEvent.Follow)
+        waitFor(model) { it.closed }
+        val topic = topics().single()
+        assertEquals(TopicState.ACTIVE, topic.state)
+        assertEquals("Central banks buying", topic.plan.lookFor.first())
+        // The app still decides how often: the ready plan's daily start is kept on the topic, not fixed in the plan.
+        assertEquals(null, topic.plan.everyDays)
+        assertEquals(1.0, topic.everyDays)
+        Dispatchers.resetMain()
+    }
+
+    @Test fun answeringTheQuestionLeavesOneTopic(): Unit = runBlocking {
+        Dispatchers.setMain(Dispatchers.Unconfined)
+        val model = PlanModel(graph, "java")
+        assertEquals(0, topics().size)
+        model.on(PlanEvent.Answer(1))
+        model.on(PlanEvent.Follow)
+        waitFor(model) { it.undo != null }
+        assertEquals("Java island", topics().single().title)
+        Dispatchers.resetMain()
+    }
+
+    @Test fun aTopicIFollowAlreadyIsSaidInTheSheet(): Unit = runBlocking {
+        Dispatchers.setMain(Dispatchers.Unconfined)
+        val first = PlanModel(graph, sentence)
+        first.on(PlanEvent.Follow)
+        waitFor(first) { it.closed }
+        val again = PlanModel(graph, sentence)
+        assertEquals("You already follow What moves gold", waitFor(again) { it.problem != null }.problem)
+        Dispatchers.resetMain()
     }
 }

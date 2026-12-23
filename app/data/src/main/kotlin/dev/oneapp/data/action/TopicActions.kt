@@ -37,8 +37,11 @@ class TopicActions(private val desk: AiDesk) : ActionHandler {
         else -> null
     }
 
-    /** A plan as it is saved: its title, kind, plan, and the ready plan it came from. */
-    private class Made(val title: String, val kind: TopicKind, val plan: TopicPlan, val preset: String?)
+    /**
+     * A plan as it is saved: its title, kind, plan, the ready plan it came from, and how often to look at first. The plan's own
+     * everyDays stays empty unless I ask for a rhythm, so that the app can adjust it.
+     */
+    private class Made(val title: String, val kind: TopicKind, val plan: TopicPlan, val preset: String?, val every: Double = EVERY_DAYS)
 
     /** Saves the rules' plan at once. AI's plan replaces it when it comes within 8 seconds; otherwise the rules' plan stays. */
     private suspend fun plan(a: Action.PlanTopic, ctx: Ctx): Outcome {
@@ -59,21 +62,28 @@ class TopicActions(private val desk: AiDesk) : ActionHandler {
             did = "Planned ${made.title}"; about = Kind.TOPIC to id
             val row = twin ?: Topic(id = id, kind = made.kind, title = made.title, sentence = a.sentence, stateSince = now, createdAt = now, updatedAt = now)
             put(Tables.topic, row.copy(kind = made.kind, title = made.title, sentence = a.sentence, plan = made.plan, parentId = parentId, state = TopicState.PLANNED,
-                stateBy = ctx.by, stateWhy = null, stateSince = now, everyDays = made.plan.everyDays ?: EVERY_DAYS, preset = made.preset, updatedAt = now))
+                stateBy = ctx.by, stateWhy = null, stateSince = now, everyDays = made.every, preset = made.preset, updatedAt = now))
             if (forKind != null && forId != null) link(Kind.TOPIC to id, forKind to forId, LinkRole.FOR, ctx.by)
         }
-        val answer = withTimeoutOrNull(AI_WAIT_MS) {
+        // An area is never searched, so it needs no better plan.
+        val answer = if (made.kind == TopicKind.AREA) null else withTimeoutOrNull(AI_WAIT_MS) {
             desk.ask(Jobs.planTopic, "LINE\n${a.sentence}", group = id, sensitive = Sensitivity(store.db).of(Kind.TOPIC, id))
         }
-        if (answer != null && answer.title.isNotBlank()) {
-            val better = Made(answer.title.trim().take(TITLE_LETTERS), answer.kind, planOf(answer), null)
-            store.write(By.AI, a) {
-                val row = get(Tables.topic, id) ?: return@write
-                did = "Planned ${better.title}"; about = Kind.TOPIC to id
-                put(Tables.topic, row.copy(kind = better.kind, title = better.title, plan = better.plan, everyDays = better.plan.everyDays ?: EVERY_DAYS, updatedAt = now))
-            }
-        }
+        if (answer != null && answer.title.isNotBlank() && answer.lookFor.isNotEmpty()) replace(store, a, id, made, answer)
         return Outcome("Planned ${made.title}", log, listOf(id))
+    }
+
+    /** AI's plan in place of the rules', unless the topic was started or changed in the meantime. A ready plan keeps its sources. */
+    private suspend fun replace(store: Store, a: Action.PlanTopic, id: String, made: Made, draft: PlanDraft) {
+        val title = draft.title.trim().take(TITLE_LETTERS)
+        store.write(By.AI, a) {
+            val row = get(Tables.topic, id) ?: return@write
+            if (row.state != TopicState.PLANNED || row.plan != made.plan) return@write
+            val plan = withDraft(made.plan, draft)
+            val kind = if (a.kind != TopicKind.INTEREST) made.kind else draft.kind
+            did = "Planned $title"; about = Kind.TOPIC to id
+            put(Tables.topic, row.copy(kind = kind, title = title, plan = plan, everyDays = plan.everyDays ?: made.every, updatedAt = now))
+        }
     }
 
     /** The rules' plan, or for an opportunity the plan of OppPlan. */
@@ -85,7 +95,7 @@ class TopicActions(private val desk: AiDesk) : ActionHandler {
         }
         val planned = PlanByRules.plan(a.sentence, First.topics, country(), today)
         val kind = if (a.kind != TopicKind.INTEREST) a.kind else planned.kind
-        return Made(planned.title, kind, planned.plan, planned.preset)
+        return Made(planned.title, kind, planned.plan.copy(everyDays = null), planned.preset, planned.plan.everyDays ?: EVERY_DAYS)
     }
 
     /** Starts following a topic: its plan, its sources, its area when the ready plan has one, and a first look now. */
@@ -104,7 +114,7 @@ class TopicActions(private val desk: AiDesk) : ActionHandler {
             val plan = a.plan ?: t.plan
             line = "Following ${t.title}"; did = line; about = Kind.TOPIC to t.id
             put(Tables.topic, t.copy(state = TopicState.ACTIVE, stateBy = ctx.by, stateWhy = null, stateSince = now, plan = plan, parentId = parentId,
-                everyDays = plan.everyDays ?: EVERY_DAYS, nextCheckAt = now, updatedAt = now))
+                everyDays = plan.everyDays ?: t.everyDays, nextCheckAt = now, updatedAt = now))
             ready?.let { followSources(t.id, it.key, ctx.by) }
         }
         return Outcome(line, log, listOf(a.topicId))
@@ -122,7 +132,8 @@ class TopicActions(private val desk: AiDesk) : ActionHandler {
 
     /** Each source the starter lists for this ready plan: the one at its address, or a new one; linked to the topic. */
     private suspend fun Store.Tx.followSources(topicId: String, key: String, by: By) {
-        for (s in First.sources.filter { key in it.topics && !it.spare }) {
+        // The spare ones too: they are read only once another source of this topic is broken.
+        for (s in First.sources.filter { key in it.topics }) {
             val found = many(Tables.source, "SELECT * FROM source WHERE address = ?", s.address).firstOrNull()
             val source = found ?: Source(id = Ids.new(), kind = s.kind, title = s.title, address = s.address, home = s.home, language = s.language,
                 trust = s.trust, trustWhy = s.trustWhy, stateRun = s.stateRun, paidBy = s.paidBy, createdAt = now).also { put(Tables.source, it) }
@@ -142,7 +153,8 @@ class TopicActions(private val desk: AiDesk) : ActionHandler {
             val base = a.plan ?: t.plan
             val plan = if (a.everyDays != null) base.copy(everyDays = a.everyDays) else base
             val title = a.title?.trim()?.takeIf { it.isNotEmpty() } ?: t.title
-            line = "Changed $title"; did = line; about = Kind.TOPIC to t.id
+            val movedTo = parentId?.takeIf { it != t.parentId }?.let { get(Tables.topic, it) }
+            line = if (movedTo != null) "Moved $title under ${movedTo.title}" else "Changed $title"; did = line; about = Kind.TOPIC to t.id
             put(Tables.topic, t.copy(title = title, plan = plan, parentId = parentId, everyDays = a.everyDays ?: t.everyDays, updatedAt = now))
         }
         return Outcome(line, log, listOf(a.topicId))
@@ -170,9 +182,9 @@ class TopicActions(private val desk: AiDesk) : ActionHandler {
         } else {
             val input = "PLAN\n${t.title}\n${t.plan.lookFor.joinToString("\n")}\nmust: ${t.plan.must.joinToString(", ")}\nmay: ${t.plan.may.joinToString(", ")}\n" +
                 "not: ${t.plan.not.joinToString(", ")}\n\nCORRECTION\n${a.sentence}"
-            val draft = desk.ask(Jobs.planTopic, input, group = t.id, sensitive = t.sensitive) ?: throw CantDo(NO_CORRECTION)
-            // What AI writes keeps the end and the rhythm I already have; the rest is its own.
-            plan = planOf(draft).copy(untilDate = t.plan.untilDate, untilEvent = t.plan.untilEvent, everyDays = t.plan.everyDays, knownDates = t.plan.knownDates)
+            val sensitive = Sensitivity(store.db).of(Kind.TOPIC, t.id)
+            val draft = desk.ask(Jobs.planTopic, input, group = t.id, sensitive = sensitive)?.takeIf { it.lookFor.isNotEmpty() } ?: throw CantDo(NO_CORRECTION)
+            plan = withDraft(t.plan, draft)
             line = "I changed what I look for."; by = By.AI
         }
         val log = store.write(by, a, ctx.why) {
@@ -189,7 +201,8 @@ class TopicActions(private val desk: AiDesk) : ActionHandler {
         val log = ctx.store.write(ctx.by, a, ctx.why) {
             val t = get(Tables.topic, a.topicId) ?: throw CantDo("That topic is gone.")
             if (t.state != TopicState.ACTIVE) throw CantDo("Only a topic I'm following can be paused.")
-            line = "Paused ${t.title}"; did = line; about = Kind.TOPIC to t.id
+            // A pause by the app says why, in the words I'm shown (I6.2).
+            line = a.reason?.takeIf { ctx.by == By.APP } ?: "Paused ${t.title}"; did = line; about = Kind.TOPIC to t.id
             put(Tables.topic, t.copy(state = TopicState.PAUSED, stateBy = ctx.by, stateWhy = a.reason, stateSince = now, resumeOn = a.until, updatedAt = now))
         }
         return Outcome(line, log, listOf(a.topicId))
@@ -221,10 +234,11 @@ class TopicActions(private val desk: AiDesk) : ActionHandler {
         return Outcome(line, log, listOf(a.topicId))
     }
 
-    /** A plan AI wrote, with only the searches the sites in it can take. */
-    private fun planOf(d: PlanDraft): TopicPlan = TopicPlan(
-        lookFor = d.lookFor, queries = d.queries.filter { Outgoing.check(it.text) != null }.take(MAX_QUERIES), must = d.must, may = d.may, not = d.not,
-        languages = d.languages.ifEmpty { listOf("en") }, everyDays = d.everyDays, depth = d.depth, untilDate = d.untilDate, untilEvent = d.untilEvent, opp = d.opp,
+    /** What AI writes, laid over the plan there is: my sites, the decision days, and an end or rhythm it doesn't name stay. */
+    private fun withDraft(old: TopicPlan, d: PlanDraft): TopicPlan = old.copy(
+        lookFor = d.lookFor, queries = d.queries.filter { Outgoing.check(it.text) != null }.take(MAX_QUERIES).ifEmpty { old.queries },
+        must = d.must, may = d.may, not = d.not, languages = d.languages.ifEmpty { old.languages }, everyDays = d.everyDays ?: old.everyDays,
+        depth = d.depth, untilDate = d.untilDate ?: old.untilDate, untilEvent = d.untilEvent ?: old.untilEvent, opp = d.opp ?: old.opp,
     )
 
     /** The country the searches for work and funding are made for: the phone's own. */

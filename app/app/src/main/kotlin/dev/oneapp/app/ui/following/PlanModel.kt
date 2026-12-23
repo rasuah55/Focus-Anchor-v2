@@ -28,7 +28,7 @@ import java.util.Locale
 data class PlanState(
     val title: String = "", val question: PlanQuestion? = null, val lookFor: List<String> = emptyList(), val where: String = "",
     val howOften: Choice = Choice("", emptyList(), -1), val howDeep: Choice = Choice("", emptyList(), -1), val forHowLong: Choice = Choice("", emptyList(), -1),
-    val closed: Boolean = false, val undo: PlanUndo? = null,
+    val closed: Boolean = false, val undo: PlanUndo? = null, val problem: String? = null,
 )
 /** One choice to me, with its two buttons; the first is the one filled in. */
 data class PlanQuestion(val text: String, val answers: List<String>)
@@ -41,6 +41,8 @@ enum class PlanField { HOW_OFTEN, HOW_DEEP, FOR_HOW_LONG }
 sealed interface PlanEvent {
     data class Choose(val field: PlanField, val index: Int) : PlanEvent
     data class Answer(val index: Int) : PlanEvent
+    /** A sentence of "I'll look for" rewritten. An empty one takes it out. */
+    data class LookFor(val index: Int, val text: String) : PlanEvent
     data object Follow : PlanEvent
     data object NotNow : PlanEvent
     data object Undo : PlanEvent
@@ -49,6 +51,7 @@ sealed interface PlanEvent {
 /**
  * The plan sheet's model. The rules' plan shows at once. The saved topic's plan comes back with AI's answer, unless I touched
  * something first: then that answer is late and changes nothing. Follow starts the topic with the plan as I left it.
+ * While a question waits nothing is saved, so that answering it leaves no second topic behind.
  */
 class PlanModel(private val graph: AppGraph, sentence: String, start: Boolean = true) : ViewModel() {
     private val _state = MutableStateFlow(PlanState())
@@ -61,10 +64,12 @@ class PlanModel(private val graph: AppGraph, sentence: String, start: Boolean = 
     private var touched = false
     private var generation = 0
     private var saved: Deferred<String?>? = null
+    /** How often the app looks at first, while it decides that itself. */
+    private var every = 2.0
 
     init {
         showRules()
-        if (start) planSaved()
+        if (start && question == null) planSaved()
     }
 
     fun on(event: PlanEvent) {
@@ -72,7 +77,8 @@ class PlanModel(private val graph: AppGraph, sentence: String, start: Boolean = 
             is PlanEvent.Choose -> choose(event.field, event.index)
             is PlanEvent.Answer -> answer(event.index)
             PlanEvent.Follow -> follow()
-            PlanEvent.NotNow -> _state.update { it.copy(closed = true) }
+            is PlanEvent.LookFor -> lookFor(event.index, event.text)
+            PlanEvent.NotNow -> notNow()
             PlanEvent.Undo -> _state.value.undo?.logId?.let { id -> viewModelScope.launch { graph.runner.run(Action.UndoEntry(id)) } }
         }
     }
@@ -88,20 +94,43 @@ class PlanModel(private val graph: AppGraph, sentence: String, start: Boolean = 
     private fun showRules() {
         val planned = PlanByRules.plan(sentence, First.topics, country(), graph.clock.today())
         title = planned.title
-        plan = planned.plan
+        every = planned.plan.everyDays ?: 2.0
+        plan = planned.plan.copy(everyDays = null)
         question = planned.ask?.let { PlanQuestion(it, planned.answers) }
         show()
     }
 
     /** Saves the topic from the rules within a second; its AI answer comes in the same call, which waits up to 8 seconds for it. */
-    private fun planSaved() {
+    private fun planSaved(): Deferred<String?> {
         val mine = ++generation
-        val job = viewModelScope.async { runCatching { graph.runner.run(Action.PlanTopic(sentence)).ids.singleOrNull() }.getOrNull() }
+        val job = viewModelScope.async {
+            try {
+                graph.runner.run(Action.PlanTopic(sentence)).ids.singleOrNull()
+            } catch (e: CantDo) {
+                _state.update { it.copy(problem = e.message) }
+                null
+            }
+        }
         saved = job
         viewModelScope.launch {
             val id = withTimeoutOrNull(SAVE_WAIT_MS) { job.await() }
             if (id != null && mine == generation) graph.store.get(Tables.topic, id)?.let { answered(it.title, it.plan) }
         }
+        return job
+    }
+
+    /** Closes; the topic waits under "Not started yet". */
+    private fun notNow() {
+        if (saved == null) planSaved()
+        _state.update { it.copy(closed = true) }
+    }
+
+    private fun lookFor(index: Int, text: String) {
+        if (index !in plan.lookFor.indices) return
+        touched = true
+        val words = text.trim()
+        plan = plan.copy(lookFor = plan.lookFor.toMutableList().also { if (words.isEmpty()) it.removeAt(index) else it[index] = words })
+        show()
     }
 
     private fun choose(field: PlanField, index: Int) {
@@ -117,17 +146,22 @@ class PlanModel(private val graph: AppGraph, sentence: String, start: Boolean = 
     /** One of the two buttons of the question: the sentence takes the answer and the plan is made again. */
     private fun answer(index: Int) {
         sentence = PlanByRules.answered(sentence, index, graph.clock.today())
-        touched = false
         showRules()
+        question = null
+        show()
         planSaved()
     }
 
     /** Starts the topic with the plan as it is now, once it is saved. */
     private fun follow() {
+        val job = saved ?: planSaved()
+        // What I approve is what I see: an answer still on its way changes nothing now.
+        val mine = plan
+        touched = true
         viewModelScope.launch {
-            val id = saved?.let { withTimeoutOrNull(SAVE_WAIT_MS) { it.await() } } ?: return@launch
+            val id = job.await() ?: return@launch
             val out = try {
-                graph.runner.run(Action.StartTopic(id, plan)).let { PlanUndo(it.line, it.logId) }
+                graph.runner.run(Action.StartTopic(id, mine)).let { PlanUndo(it.line, it.logId) }
             } catch (e: CantDo) {
                 PlanUndo(e.message.orEmpty(), null)
             }
@@ -140,7 +174,7 @@ class PlanModel(private val graph: AppGraph, sentence: String, start: Boolean = 
             PlanState(
                 title = title, question = question, lookFor = plan.lookFor, where = where(),
                 howOften = howOften(), howDeep = howDeep(), forHowLong = forHowLong(),
-                closed = it.closed, undo = it.undo,
+                closed = it.closed, undo = it.undo, problem = it.problem,
             )
         }
     }
@@ -151,16 +185,19 @@ class PlanModel(private val graph: AppGraph, sentence: String, start: Boolean = 
     }
 
     private fun howOften(): Choice {
-        val every = plan.everyDays
-        val now = when (every) {
-            null -> "Let the app decide"
+        val mine = plan.everyDays
+        val now = when (mine) {
+            null -> "${everyWords(every)}, and I'll adjust"
             1.0 -> "Daily"
             7.0 -> "Weekly"
             30.0 -> "Monthly"
-            else -> "Every ${if (every % 1.0 == 0.0) every.toInt() else every} days, and I'll adjust"
+            else -> everyWords(mine)
         }
-        return Choice(now, EVERY_WORDS, EVERY.indexOf(every))
+        return Choice(now, EVERY_WORDS, EVERY.indexOf(mine))
     }
+
+    private fun everyWords(days: Double): String =
+        if (days == 1.0) "Every day" else "Every ${if (days % 1.0 == 0.0) days.toInt() else days} days"
 
     private fun howDeep(): Choice = Choice(DEPTH_WORDS.getValue(plan.depth), DEPTH_WORDS.values.toList(), DEPTHS.indexOf(plan.depth))
 
