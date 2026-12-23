@@ -14,7 +14,8 @@ data class Deadline(val instant: Long, val day: String, val words: String)
 
 /** Reads the closing date of a page. Rules only: a date with no deadline word is never a deadline. */
 object Deadlines {
-    private const val MONTH = "jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?"
+    private const val MONTH = "jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|" +
+        "aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?"
     private const val YEAR = """(?:20\d{2}|'\s?\d{2})"""
     private const val NEAR = 40
     private val DATE = Regex(
@@ -23,7 +24,8 @@ object Deadlines {
             """|\d{1,2}[/.\-]\d{1,2}[/.\-]20\d{2}|20\d{2}-\d{2}-\d{2})""",
     )
     private val KEYWORD = Regex(
-        """(?i)\b(?:last\s+date(?:\s+(?:to\s+apply|for\s+[a-z ]{0,40}?))?|deadline|closing\s+date|closes?|apply\s+(?:by|before)|applications?\s+(?:will\s+)?(?:close[sd]?|due)|submit\s+by|due\s+(?:by|on))\b""",
+        """(?i)\b(?:last\s+date(?:\s+(?:to\s+apply|for\s+[a-z ]{0,40}?))?|deadline|closing\s+date|closes?|apply\s+(?:by|before)|""" +
+            """applications?\s+(?:will\s+)?(?:close[sd]?|due)|submit\s+by|due\s+(?:by|on))\b""",
     )
     private val ZONE_WORD = Regex("""\b(AoE|ET|PT|UTC|GMT)\b""")
     private val TIME_AM_PM = Regex("""(?i)\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b""")
@@ -37,7 +39,8 @@ object Deadlines {
     private val MONTHS = listOf("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
     private val US = setOf("US", "USA", "UNITED STATES")
 
-    /** The closing moment of the page, or null when no date sits next to a deadline word. [mine] is my zone; the organiser's country sets the zone when the page names none. */
+    /** The closing moment of the page, or null when no date sits next to a deadline word. [mine] is my zone; the organiser's
+     *  country sets the zone when the page names none. */
     fun read(text: String, organiserCountry: String?, mine: ZoneId, now: Long): Deadline? {
         val nowYear = Instant.ofEpochMilli(now).atZone(mine).year
         val keywords = KEYWORD.findAll(text).map { it.range }.toList()

@@ -17,7 +17,8 @@ object Rupees {
         RegexOption.IGNORE_CASE,
     )
     private val FEE = Regex(
-        """(?i)\b(?:application|entry|submission|reading|registration)\s+fee\s*(?:of|is|:)?\s*(?<amt>(?:₹|INR|Rs\.?|US\$|\$|€|£)\s?\d[\d,]*(?:\.\d+)?|\d[\d,]*(?:\.\d+)?\s*(?:US\s+Dollars?|USD|INR|EUR))""",
+        """(?i)\b(?:application|entry|submission|reading|registration)\s+fee\s*(?:of|is|:)?\s*(?<amt>(?:₹|INR|Rs\.?|US\$|\$|€|""" +
+            """£)\s?\d[\d,]*(?:\.\d+)?|\d[\d,]*(?:\.\d+)?\s*(?:US\s+Dollars?|USD|INR|EUR))""",
     )
     private val NUMBER = Regex("""\d[\d,]*(?:\.\d+)?""")
     private val MONEY_WORD = Regex("""(?i)\b(?:stipend|salar|pay|fee|prize|grant|award|rate)""")

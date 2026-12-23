@@ -20,7 +20,9 @@ import kotlin.math.min
 object StillOpen {
     private val KOLKATA = ZoneId.of("Asia/Kolkata")
     private val THEY_SAY_SO = Regex(
-        """(?i)\b(?:applications?\s+(?:are\s+|is\s+|now\s+)*closed|(?:registrations?|submissions?|entries)\s+(?:are\s+|is\s+|have\s+)?closed|no\s+longer\s+(?:accepting|available)|(?:position|role)\s+has\s+been\s+filled|deadline\s+has\s+passed|this\s+(?:job|internship|call|opportunity)\s+(?:has\s+expired|is\s+closed))\b""",
+        """(?i)\b(?:applications?\s+(?:are\s+|is\s+|now\s+)*closed|(?:registrations?|submissions?|entries)\s+(?:are\s+|is\s+|have\s+)?closed|""" +
+            """no\s+longer\s+(?:accepting|available)|(?:position|role)\s+has\s+been\s+filled|deadline\s+has\s+passed|this\s+(?:job|internship|call|""" +
+            """opportunity)\s+(?:has\s+expired|is\s+closed))\b""",
     )
     /** "closed for international journalists" limits the close to one group: that is for a person to check, not a close. */
     private val ONE_GROUP = Regex("""(?i)^\s+for\s+(?!20\d\d\b)""")
