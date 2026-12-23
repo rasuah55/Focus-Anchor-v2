@@ -110,7 +110,7 @@ class TaskActions : ActionHandler {
     }
 
     /**
-     * A tick: the task is done; its countdown stops; a written next step for the same words is cleared; the project counts it as work.
+     * A tick: the task is done; its countdown stops and the time it counted is kept; a written next step for the same words is cleared; the project counts it as work.
      * A repeating task makes its next one, dated from the day it was due. The last sub-step ticks its parent the same way.
      */
     private suspend fun Store.Tx.tick(task: Task, today: LocalDate, clock: AppClock) {
