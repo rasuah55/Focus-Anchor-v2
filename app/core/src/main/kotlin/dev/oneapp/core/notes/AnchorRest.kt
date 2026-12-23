@@ -71,7 +71,7 @@ object AnchorRest {
 
         fun all(): Rest {
             readHabits(); readGoals(); readInterests(); readDevelopments(); readStudy(); readAreasAndAlerts()
-            readProjects(); readTasks(); readActivity(); readAttachments()
+            readMeta(); readProjects(); readTasks(); readActivity(); readAttachments()
             return Rest(habits, habitDays, habitBreaks, goals, milestones, topics, findings, sources, studySubjects, attachments,
                 notes, Apart(projects, links, tasks, times, apartNotes))
         }
@@ -81,13 +81,12 @@ object AnchorRest {
                 val used = mutableSetOf("id", "title", "target_reps", "window_days")
                 val logs = o.strings("logs")
                 val ranges = o.array("pause_ranges")
-                val logsOk = logs == null || logs.all { DAY.matches(it) }
-                val rangesOk = ranges == null || ranges.all { r -> (r as? JsonObject)?.let { it.range() != null } == true }
-                if (o.has("logs") && logsOk) used += "logs"
-                if (o.has("pause_ranges") && rangesOk) used += "pause_ranges"
+                // The good days and breaks come in; a list with a bad entry is also kept whole in the note.
+                if (logs != null && logs.all { DAY.matches(it) }) used += "logs"
+                if (ranges != null && ranges.all { (it as? JsonObject)?.range() != null }) used += "pause_ranges"
                 val habitId = fa("habits", key)
-                val dayList = if (logsOk) logs.orEmpty().distinct().sorted() else emptyList()
-                val breaks = if (rangesOk) ranges.orEmpty().mapIndexedNotNull { i, r -> (r as? JsonObject)?.range()?.let { it to i } } else emptyList()
+                val dayList = logs.orEmpty().filter { DAY.matches(it) }.distinct().sorted()
+                val breaks = ranges.orEmpty().mapIndexedNotNull { i, r -> (r as? JsonObject)?.range()?.let { it to i } }
                 val earliest = (dayList + breaks.map { it.first.first }).minOrNull() ?: day(now)
                 habits += Habit(id = habitId, title = o.text("title") ?: "", times = o.int("target_reps") ?: 4,
                     windowDays = o.int("window_days") ?: 7, createdOn = earliest)
@@ -170,6 +169,23 @@ object AnchorRest {
             }
         }
 
+        /** What the old app kept that has no table here: tag names, research instructions, the thinking document and what I wrote in its chats. */
+        private fun readMeta() {
+            val meta = root["meta"]?.obj() ?: JsonObject(emptyMap())
+            val tags = listOfNotNull(root["tag_registry"], meta["vault_tag_registry"], meta["vault_approved_tags"])
+                .flatMap { (it as? JsonArray).orEmpty() }.mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content }.distinct()
+            keep(notes, "meta", "tags", "FocusAnchor tags", tags.joinToString("\n") { "- $it" }, null)
+            keep(notes, "meta", "instructions", "FocusAnchor research instructions", meta.text("focus_anchor_intel_instructions_v1"), null)
+            val thinking = meta["focus_anchor_pkm_thinking_doc_v1"]?.obj()
+            keep(notes, "meta", "thinking", "FocusAnchor thinking document", null,
+                thinking?.let { leftover(it, setOf("updatedAt", "lastCleanedAt")) })
+            for ((i, t) in (root["chat_threads"] as? JsonArray).orEmpty().withIndex()) {
+                val o = t as? JsonObject ?: continue
+                val mine = o.array("messages").orEmpty().mapNotNull { (it as? JsonObject)?.takeIf { m -> m.text("role") == "user" }?.text("text") }
+                keep(notes, "chat_threads", o.text("id") ?: "#$i", "FocusAnchor chat: ${o.text("title") ?: "untitled"}", mine.joinToString("\n\n"), null)
+            }
+        }
+
         private fun readProjects() {
             for ((key, o) in records("projects")) {
                 val used = mutableSetOf("id", "title")
@@ -211,7 +227,7 @@ object AnchorRest {
                 val parent = o.text("parent_task_id")?.takeIf { it in taskKeys }?.let { fa("tasks", it) }
                 if (parent != null) used += "parent_task_id"
                 val uid = o.text("note_uid")
-                val fromNote = uid?.takeIf { it in vaultUids }?.let { Ids.from(noteKey(it)) }
+                val fromNote = uid?.takeIf { it in vaultUids }?.let { Ids.from(AnchorReader.key(it)) }
                 if (fromNote != null) used += "note_uid"
                 val minutes = o.int("duration_mins")
                 if (minutes != null) used += "duration_mins"
@@ -251,12 +267,6 @@ object AnchorRest {
                 attachments += Attachment(name = o.text("name") ?: "#$i", mime = o.text("mime_type"), bytes = bytes,
                     createdAt = millis(o.text("created_at")))
             }
-        }
-
-        /** The key AnchorReader gives a vault note, so a task's link finds the note it was made from. */
-        private fun noteKey(uid: String): String {
-            val usec = uid.removePrefix("keep-").takeIf { uid.startsWith("keep-") && it.isNotEmpty() && it.all(Char::isDigit) }
-            return if (usec != null) "keep:$usec" else "fa:$uid"
         }
 
         private fun keep(into: MutableList<Incoming>, table: String, key: String, title: String?, body: String?, left: String?) {

@@ -188,6 +188,28 @@ class AnchorRestTest {
         assertNull(rest.attachments[1].bytes)
     }
 
+    @Test fun whatHasNoTableIsKeptInNotes() {
+        val other = AnchorRest.rest("""{"backup_version": 2, "tag_registry": ["area/life", "topic/rust"],
+          "chat_threads": [{"id": "c1", "title": "Intake", "messages": [{"role": "user", "text": "Buy seeds"}, {"role": "assistant", "text": "Done"}]}],
+          "meta": {"vault_approved_tags": ["area/life", "area/work"], "focus_anchor_intel_instructions_v1": "Only primary sources.",
+            "focus_anchor_pkm_thinking_doc_v1": {"openQuestions": [{"question": "Why sleep?"}], "pendingEntries": [], "updatedAt": "x"}}}""", now)
+        fun text(key: String) = other.notes.single { it.key == key }.text
+        assertEquals("- area/life\n- topic/rust\n- area/work", text("fa|meta|tags|note"))
+        assertEquals("Only primary sources.", text("fa|meta|instructions|note"))
+        assertEquals("- openQuestions: [{\"question\":\"Why sleep?\"}]", text("fa|meta|thinking|note"))
+        assertEquals("Buy seeds", text("fa|chat_threads|c1|note"))
+        assertEquals(4, other.notes.size)
+    }
+
+    @Test fun aBadEntryCostsOnlyItself() {
+        val bad = AnchorRest.rest("""{"backup_version": 2, "habits": [{"id": "h", "title": "Walk", "logs": ["2026-12-20", "yesterday"],
+          "pause_ranges": [{"from": "2026-12-01", "until": "2026-12-02"}, {"from": "soon"}]}]}""", now)
+        assertEquals(listOf("2026-12-20"), bad.habitDays.map { it.day })
+        assertEquals(1, bad.habitBreaks.size)
+        val text = bad.notes.single().text
+        assertTrue(text.contains("yesterday") && text.contains("soon"), text)
+    }
+
     @Test fun samplesAndOtherFilesGiveNothing() {
         assertTrue(AnchorRest.rest("""{"backup_version": 1, "habits": [{"id": "x"}]}""", now).habits.isEmpty())
         assertTrue(AnchorRest.rest("{broken", now).habits.isEmpty())
