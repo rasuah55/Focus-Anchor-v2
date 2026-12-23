@@ -69,6 +69,18 @@ private const val DUE = """WITH due(id, day) AS (
     @Query(DUE + "SELECT day FROM due WHERE day <= date(:today, '+7 day') ORDER BY day")
     fun deadlineDays(today: String): Flow<List<String>>
 
+    /** When digests were opened, from :since on (epoch milliseconds). Going turns them into days. */
+    @Query("SELECT openedAt FROM digest WHERE deletedAt IS NULL AND openedAt IS NOT NULL AND openedAt >= :since")
+    suspend fun digestOpenedSince(since: Long): List<Long>
+
+    /** Important findings (importance 0.6 up) whose deadline passed before :today and that were never shown. */
+    @Query("""SELECT COUNT(*) FROM finding WHERE deletedAt IS NULL AND state IN ('NEW', 'READ') AND importance >= 0.6
+        AND deadline < :today AND shown = 0""")
+    suspend fun missedDeadlines(today: String): Int
+
+    /** Questions waiting for my yes. */
+    @Query("SELECT COUNT(*) FROM ask WHERE deletedAt IS NULL AND state = 'WAITING'") suspend fun waitingForYes(): Int
+
     @Query(DUE + """SELECT
             (SELECT COUNT(*) FROM due WHERE day <= date(:today, '+1 day')) AS urgent,
             (SELECT COUNT(*) FROM ask WHERE deletedAt IS NULL AND state = 'WAITING' AND kind = 'LINK')
