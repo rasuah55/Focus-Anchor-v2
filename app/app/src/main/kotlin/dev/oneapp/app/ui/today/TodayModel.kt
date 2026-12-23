@@ -11,6 +11,7 @@ import dev.oneapp.core.model.Digest
 import dev.oneapp.core.model.DigestKind
 import dev.oneapp.core.model.DigestPart
 import dev.oneapp.core.model.Kind
+import dev.oneapp.core.model.Project
 import dev.oneapp.core.model.Status
 import dev.oneapp.core.model.Timer
 import dev.oneapp.core.model.TimerKind
@@ -18,6 +19,7 @@ import dev.oneapp.core.model.TimerState
 import dev.oneapp.core.settings.Settings
 import dev.oneapp.core.status.NoticeFacts
 import dev.oneapp.core.status.notice
+import dev.oneapp.app.ui.tasks.pickNextNow
 import dev.oneapp.core.today
 import dev.oneapp.data.action.CantDo
 import kotlinx.coroutines.delay
@@ -163,9 +165,10 @@ class TodayModel(private val graph: AppGraph, private val run: suspend (Action) 
             else -> standing
         }
 
-        val running = timer?.let { timerView(it, projects.firstOrNull { p -> p.id == it.projectId }?.title, now) }
+        val running = timer?.let { timerViewOf(graph, it, projects, now) }
         val question = asks.firstOrNull { it.kind != AskKind.SLIPPING_TASK }?.let { QuestionView(it.id, it.title, it.why) }
-        val resume = appQ.resumeProject("").first()?.let { ResumeView(it.id, it.title, it.leftOff, it.nextStep) }
+        val nextProject = pickNextNow(graph)?.projectId
+        val resume = appQ.resumeProject(nextProject.orEmpty()).first()?.let { ResumeView(it.id, it.title, it.leftOff, it.nextStep) }
         val digestView = digest?.let { digestView(it, today, if (it.kind == DigestKind.CATCH_UP) catchUpItems else topCount) }
         val lookNow = if (firstDay && activeTopics > 0) LookNowView(if (graph.connected()) "Look now" else "Needs a connection", graph.connected()) else null
 
@@ -208,17 +211,6 @@ class TodayModel(private val graph: AppGraph, private val run: suspend (Action) 
         )
     }
 
-    private fun timerView(t: Timer, project: String?, now: Long): TimerView {
-        val left = when (t.state) {
-            TimerState.RUNNING -> (t.fireAt ?: now) - now
-            else -> t.leftMs ?: 0L
-        }
-        val minutes = ceil(left / 60_000.0).toLong().coerceAtLeast(0)
-        val countdown = if (t.kind == TimerKind.COUNTDOWN) "${minutes} ${if (minutes == 1L) "minute" else "minutes"} left" else null
-        val muted = listOfNotNull(project, countdown).joinToString(" · ")
-        return TimerView(t.id, t.label, muted, paused = t.state == TimerState.PAUSED)
-    }
-
     /** The digest as Today shows it: the top cards, then one line per other section. The top part is the first `count` entries. */
     private fun digestView(d: Digest, today: LocalDate, count: Int): DigestView {
         val top: List<DigestPart> = d.parts.filter { it.key == "top" }
@@ -233,4 +225,28 @@ class TodayModel(private val graph: AppGraph, private val run: suspend (Action) 
             parts = lines,
         )
     }
+}
+
+/**
+ * A running timer as Today and Tasks show it. The title is the task's words, else the project's next step, else the project's name, else the
+ * timer's own label. WORK counts up (leftMs holds what was counted, plus the time since it started while running); a countdown counts down.
+ */
+internal suspend fun timerViewOf(graph: AppGraph, t: Timer, projects: List<Project>, now: Long): TimerView {
+    val task = t.targetId?.takeIf { t.targetKind == Kind.TASK }?.let { graph.db.taskQueries().task(it).first() }
+    val project = projects.firstOrNull { it.id == t.projectId }
+    val title = task?.text ?: project?.nextStep?.takeIf { it.isNotBlank() } ?: project?.title ?: t.label
+    val words = when (t.kind) {
+        TimerKind.WORK -> {
+            val counted = (t.leftMs ?: 0L) + if (t.state == TimerState.RUNNING) now - (t.startedAt ?: now) else 0L
+            "${counted / 60_000L} minutes so far"
+        }
+        TimerKind.COUNTDOWN -> {
+            val left = if (t.state == TimerState.RUNNING) (t.fireAt ?: now) - now else t.leftMs ?: 0L
+            val minutes = ceil(left.coerceAtLeast(0) / 60_000.0).toLong()
+            "$minutes ${if (minutes == 1L) "minute" else "minutes"} left"
+        }
+        else -> null
+    }
+    val muted = listOfNotNull(project?.title?.takeIf { it != title }, words).joinToString(" · ")
+    return TimerView(t.id, title, muted, paused = t.state == TimerState.PAUSED)
 }

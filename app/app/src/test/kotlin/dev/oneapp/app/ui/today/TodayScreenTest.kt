@@ -2,6 +2,9 @@ package dev.oneapp.app.ui.today
 
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.isToggleable
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -20,6 +23,15 @@ import dev.oneapp.core.model.DigestEntry
 import dev.oneapp.core.model.DigestKind
 import dev.oneapp.core.model.DigestPart
 import dev.oneapp.core.model.Form
+import dev.oneapp.core.model.Project
+import dev.oneapp.core.model.ProjectState
+import dev.oneapp.core.model.Task
+import dev.oneapp.core.model.TaskState
+import dev.oneapp.core.model.Timer
+import dev.oneapp.core.model.TimerKind
+import dev.oneapp.core.model.TimerState
+import dev.oneapp.core.settings.Settings
+import kotlinx.serialization.json.Json
 import dev.oneapp.core.model.Kind
 import dev.oneapp.core.model.Tables
 import dev.oneapp.core.model.Topic
@@ -102,6 +114,30 @@ class TodayScreenTest {
         compose.onAllNodesWithText("Start filled").assertCountEquals(0)
         compose.onNodeWithText("All tasks").assertIsDisplayed()
         compose.onNodeWithText("Resume").performClick()
+    }
+
+    @Test fun catchUpEndsWithItsLastLineAndNoPickUpAgain() {
+        val catchUp = morning.copy(catchUp = true, title = "Welcome back. Here's what mattered.", notice = null, resume = null)
+        compose.shot("today-catch-up") { TodayScreen(catchUp, noop, {}) }
+        compose.onNodeWithText("That's all. Today's digest will be here tomorrow morning.").assertIsDisplayed()
+        compose.onAllNodesWithText("Pick up again").assertCountEquals(0)
+        compose.checkRules()
+    }
+
+    @Test fun blocksSheetUpMovesTheDigestAboveNextAndSaysSo() {
+        val calls = mutableListOf<TodayEvent>()
+        compose.setContent { TodayScreen(morning, { calls += it }, {}) }
+        compose.onNodeWithText("Today's digest").performTouchInput { longClick() }
+        compose.onAllNodesWithText("Up")[0].performClick()        // the digest row's Up
+        assertEquals(TodayEvent.SetBlocks(listOf("digest", "next", "resume")), calls.last())
+    }
+
+    @Test fun blocksSheetSwitchHidesTheFirstBlock() {
+        val calls = mutableListOf<TodayEvent>()
+        compose.setContent { TodayScreen(morning, { calls += it }, {}) }
+        compose.onNodeWithText("Today's digest").performTouchInput { longClick() }
+        compose.onAllNodes(isToggleable())[0].performClick()      // Next's switch
+        assertEquals(TodayEvent.SetBlocks(listOf("digest", "resume")), calls.last())
     }
 }
 
@@ -215,5 +251,69 @@ class TodayModelTest {
             m.on(TodayEvent.LookNow)
             assertTrue(calls.isEmpty())
         } finally { offline.db.close() }
+    }
+
+    private fun project(id: String, title: String, lastWork: Long) = Project(id = id, title = title, state = ProjectState.ACTIVE,
+        stateSince = clock.now(), lastWorkAt = lastWork, createdAt = clock.now(), updatedAt = clock.now())
+
+    @Test fun resumeLeavesOutTheProjectThatNextIsOn() {
+        runBlocking {
+            graph.store.write(By.ME, Action.CheckNow()) {
+                did = "Made two projects and a task"
+                put(Tables.project, project("p1", "Photo book", clock.now()))
+                put(Tables.project, project("p2", "Balcony garden", clock.now() - 86_400_000L))
+                put(Tables.task, Task(id = "t1", text = "Order paper", projectId = "p1", createdAt = clock.now(), updatedAt = clock.now()))
+            }
+        }
+        val s = waitFor { it.resume != null }
+        assertEquals("p2", s.resume!!.id)
+    }
+
+    @Test fun aWorkTimerSaysWhatIAmDoingAndMinutesSoFar() {
+        runBlocking {
+            graph.store.write(By.ME, Action.CheckNow()) {
+                did = "Started work on a project"
+                put(Tables.project, project("p1", "Photo book", clock.now()))
+                put(Tables.timer, Timer(id = "w1", kind = TimerKind.WORK, label = "Work", projectId = "p1", state = TimerState.RUNNING,
+                    startedAt = clock.now() - 25 * 60_000L, leftMs = 0L, createdAt = clock.now()))
+            }
+        }
+        val s = waitFor { it.timer != null }
+        assertEquals("Photo book", s.timer!!.label)
+        assertEquals("25 minutes so far", s.timer!!.muted)
+    }
+
+    @Test fun aCountdownOnATaskSaysTheTaskAndMinutesLeft() {
+        runBlocking {
+            graph.store.write(By.ME, Action.CheckNow()) {
+                did = "Started a countdown on a task"
+                put(Tables.project, project("p1", "Photo book", clock.now()))
+                put(Tables.task, Task(id = "t1", text = "Choose 12 photos", projectId = "p1", state = TaskState.STARTED, createdAt = clock.now(), updatedAt = clock.now()))
+                put(Tables.timer, Timer(id = "c1", kind = TimerKind.COUNTDOWN, label = "Choose 12 photos", targetKind = Kind.TASK, targetId = "t1", projectId = "p1",
+                    state = TimerState.RUNNING, startedAt = clock.now(), fireAt = clock.now() + 12 * 60_000L, lengthMs = 12 * 60_000L, createdAt = clock.now()))
+            }
+        }
+        val s = waitFor { it.timer != null }
+        assertEquals("Choose 12 photos", s.timer!!.label)
+        assertEquals("Photo book · 12 minutes left", s.timer!!.muted)
+    }
+
+    @Test fun catchUpShowsTheCatchUpItemsAndItsWelcome() {
+        runBlocking {
+            graph.store.write(By.APP, Action.CheckNow()) {
+                did = "Built the catch-up"
+                put(Tables.digest, Digest(id = "2026-12-23", kind = DigestKind.CATCH_UP, day = "2026-12-23", builtAt = clock.now(), standing = "Welcome back.",
+                    parts = listOf(DigestPart("top", "Top", (1..10).map { DigestEntry(Kind.FINDING, "f$it", Form.FULL, "Story $it") }))))
+            }
+        }
+        val s = waitFor { it.catchUp }
+        assertEquals("Welcome back. Here's what mattered.", s.title)
+        assertEquals(runBlocking { graph.settings.get(Settings.catchUpItems) }, s.digest!!.top.size)
+    }
+
+    @Test fun savingTheBlocksWritesTodayBlocks() {
+        val order = listOf("digest", "next", "resume")
+        model.on(TodayEvent.SetBlocks(order))
+        assertEquals(listOf<Action>(Action.ChangeSetting(Settings.todayBlocks.key, Json.encodeToString(order))), ran)
     }
 }

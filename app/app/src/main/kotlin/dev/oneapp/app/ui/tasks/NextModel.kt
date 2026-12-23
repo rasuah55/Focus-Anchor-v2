@@ -28,9 +28,6 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** The chips under the Next card. Two are about the time a thing takes, two about the energy it needs. */
-enum class ChipKind(val label: String) { FIFTEEN("15 minutes"), HOUR("An hour"), LOW("Low energy"), HIGH("Lots of energy") }
-
 /** The one thing to do now. step = a written next step with no task yet; Start on it counts the time on its project. */
 data class NextCardView(val taskId: String?, val projectId: String?, val text: String, val project: String?, val minutes: Int?, val reason: String)
 
@@ -48,12 +45,6 @@ sealed interface NextEvent {
     data object SomethingElse : NextEvent
     data class ToggleChip(val chip: ChipKind) : NextEvent
 }
-
-/** How many times "Something else" may swap in a day; the sixth press says that's all that fits. */
-const val SWAPS_A_DAY = 5
-
-/** A chip is kept for three hours; swaps are kept for the day. */
-private const val CHIPS_HOURS = 3L
 
 /**
  * The Next card (H4.1). Next.list gives the items, Next.pick chooses the one with the best score that fits the chips and was not swapped away today.

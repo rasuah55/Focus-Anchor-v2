@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.oneapp.app.AppGraph
 import dev.oneapp.app.ui.today.TimerView
+import dev.oneapp.app.ui.today.timerViewOf
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.ai.Jobs
 import dev.oneapp.core.dayOf
@@ -139,7 +140,7 @@ class TasksModel(private val graph: AppGraph, private val run: suspend (Action) 
         }
         return TasksState(
             loading = false,
-            timer = running?.let { timerView(it, projectTitles[it.projectId]?.title, now) },
+            timer = running?.let { timerViewOf(graph, it, projects, now) },
             slipping = slip,
             soon = soon.map { it.row }, started = started.map { it.row }, next = next.map { it.row },
             more = list.more.size,
@@ -238,16 +239,6 @@ class TasksModel(private val graph: AppGraph, private val run: suspend (Action) 
     }
 
     private fun minutesWords(m: Int): String = if (m == 60) "1 hour" else "$m min"
-
-    private fun timerView(t: Timer, project: String?, now: Long): TimerView {
-        val left = when (t.state) {
-            TimerState.RUNNING -> (t.fireAt ?: now) - now
-            else -> t.leftMs ?: 0L
-        }
-        val minutes = (left + 59_999L) / 60_000L
-        val countdown = if (t.kind == dev.oneapp.core.model.TimerKind.COUNTDOWN) "$minutes ${if (minutes == 1L) "minute" else "minutes"} left" else null
-        return TimerView(t.id, t.label, listOfNotNull(project, countdown).joinToString(" · "), paused = t.state == TimerState.PAUSED)
-    }
 }
 
 internal fun Task.toNext(day: (Long) -> LocalDate): NextTask = NextTask(
