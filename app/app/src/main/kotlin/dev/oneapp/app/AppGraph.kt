@@ -7,6 +7,7 @@ import androidx.room.Room
 import dev.oneapp.app.phone.KeyVault
 import dev.oneapp.app.phone.PhotoFiles
 import dev.oneapp.app.phone.PhotoWords
+import dev.oneapp.app.work.SmallJobs
 import java.io.File
 import dev.oneapp.core.AppClock
 import dev.oneapp.core.SystemClock
@@ -34,6 +35,7 @@ import dev.oneapp.data.work.AfterLook
 import dev.oneapp.data.work.FeedsStep
 import dev.oneapp.data.work.FileJob
 import dev.oneapp.data.work.NightStep
+import dev.oneapp.data.work.PageJob
 import dev.oneapp.data.work.Places
 import dev.oneapp.data.work.RepoStep
 import dev.oneapp.data.work.TidyStep
@@ -66,6 +68,8 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
     val updateEffects by lazy { UpdateEffects(store, runner, clock) }
     val places by lazy { Places(store, sensitivity) }
     val fileJob by lazy { FileJob(store, runner, aiDesk, places, sensitivity, taskFromNote, updateEffects, settings) }
+    val pageJob by lazy { PageJob(store, http, connected) }
+    val smallJobs by lazy { SmallJobs(context) }
 
 
     // ---- desktop
