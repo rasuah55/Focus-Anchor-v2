@@ -1,5 +1,6 @@
 package dev.oneapp.core.digest
 
+import dev.oneapp.core.action.Action
 import dev.oneapp.core.model.By
 import dev.oneapp.core.model.Digest
 import dev.oneapp.core.model.DigestEntry
@@ -10,6 +11,7 @@ import dev.oneapp.core.model.FindingState
 import dev.oneapp.core.model.Form
 import dev.oneapp.core.model.Kind
 import dev.oneapp.core.model.LogEntry
+import dev.oneapp.core.model.RowJson
 import dev.oneapp.core.text.Words
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
@@ -38,7 +40,6 @@ private const val CLOSING_MAX = 4
 private const val TOPIC_LINES = 6
 private const val AWAY_LINES = 3
 private const val MOSTLY_MIN = 2
-private val AWAY_ACTIONS = setOf("set_project_state", "resume_topic")
 private const val WELCOME = "Welcome back. Here's what mattered."
 private const val END = "That's all. Today's digest will be here tomorrow morning."
 
@@ -103,9 +104,15 @@ private fun topicLines(rest: List<Finding>, titles: Map<String, String>): List<D
 
 /** At most 3 of the app's own, not undone, lines: projects put to sleep, topics resumed. The newest first. */
 private fun appLines(log: List<LogEntry>): List<DigestEntry> =
-    log.filter { it.by == By.APP && it.action in AWAY_ACTIONS && it.undoneAt == null && it.deletedAt == null }
+    log.filter { it.by == By.APP && tellsOfAway(it) && it.undoneAt == null && it.deletedAt == null }
         .sortedWith(compareByDescending<LogEntry> { it.at }.thenBy { it.id })
         .take(AWAY_LINES)
         .map { DigestEntry(Kind.LOG, it.id, Form.ONE_LINE, it.did) }
+
+/** A project put to sleep or woken, or a topic taken up again. The log keeps each line's action as JSON. */
+private fun tellsOfAway(line: LogEntry): Boolean {
+    val action = runCatching { RowJson.decodeFromString(Action.serializer(), line.action) }.getOrNull()
+    return action is Action.SetProjectState || action is Action.ResumeTopic
+}
 
 private fun days(iso: String, today: LocalDate): Long? = runCatching { today.until(LocalDate.parse(iso), ChronoUnit.DAYS) }.getOrNull()
