@@ -30,14 +30,14 @@ object Fsrs {
     /** The memory of a card after one answer. `prev` = null for a card's first answer. */
     fun next(prev: Memory?, rating: Int, days: Int): Memory {
         require(rating in 1..4) { "rating must be 1 to 4" }
-        require(days >= 0) { "days must not be negative" }
+        val t = days.coerceAtLeast(0)   // the phone's day can fall behind the last answer's (clock set back, travel)
         if (prev == null) return Memory(max(w[rating - 1], MIN_S), clampD(initialD(rating)))
         val s = prev.s
         val d = prev.d
         val newS = when {
-            days == 0 -> sameDay(s, rating)
-            rating >= 2 -> recalled(s, d, retrievability(days, s), rating)
-            else -> forgotten(s, d, retrievability(days, s))
+            t == 0 -> sameDay(s, rating)
+            rating >= 2 -> recalled(s, d, retrievability(t, s), rating)
+            else -> forgotten(s, d, retrievability(t, s))
         }
         val newD = w[7] * initialD(4) + (1 - w[7]) * (d - w[6] * (rating - 3) * (10 - d) / 9)
         return Memory(max(newS, MIN_S), clampD(newD))

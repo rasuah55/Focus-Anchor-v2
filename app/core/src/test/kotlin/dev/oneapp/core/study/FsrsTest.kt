@@ -66,4 +66,8 @@ class FsrsTest {
         assertEquals(1, Fsrs.interval(0.001, 0.99))
         assertEquals(36500, Fsrs.interval(1_000_000.0, 0.1))
     }
+
+    @Test fun `a day earlier than the last answer counts as the same day`() {
+        assertEquals(after(3, days = 0), after(3, days = -1))
+    }
 }
