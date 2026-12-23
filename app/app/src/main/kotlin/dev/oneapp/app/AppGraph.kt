@@ -36,6 +36,8 @@ import dev.oneapp.app.notify.Notifier
 import dev.oneapp.data.query.SearchBook
 import dev.oneapp.data.query.Sensitivity
 import dev.oneapp.data.work.AfterLook
+import dev.oneapp.data.work.BackupJob
+import dev.oneapp.data.work.Folder
 import dev.oneapp.data.work.FeedStep
 import dev.oneapp.data.work.FeedsStep
 import dev.oneapp.data.work.MailStep
@@ -68,7 +70,13 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
 
     // ---- notes
     val noteActions by lazy { NoteActions() }
-    val backupActions by lazy { BackupActions() }
+    val backupActions by lazy { BackupActions { backupJob } }
+    /** The folder I picked for backups; null until there is one (PK-N13 gives it). */
+    open val backupFolder: () -> Folder? = { null }
+    val backupJob by lazy {
+        BackupJob(db, store, backupFolder, { name -> File(context.filesDir, "photos/$name").takeIf { it.isFile }?.inputStream() },
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty(), File(context.filesDir, "backup-index.json"))
+    }
     val photoFiles by lazy { PhotoFiles(File(context.filesDir, "photos")) }
     val photoWords by lazy { PhotoWords(store, File(context.filesDir, "photos")) }
     val noteNight: List<NightStep> by lazy { listOf() }
