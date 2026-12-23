@@ -14,7 +14,7 @@ import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
 
-/** Reads a FocusAnchor backup (backup_version 2): its vault notes, then the old notes that no vault note was copied from. */
+/** Reads a FocusAnchor backup (backup_version 2): its vault notes, then the old notes and breadcrumbs that no vault note was copied from. */
 object AnchorReader {
     private val IST = ZoneId.of("Asia/Kolkata")
     private val EMBED_LINE = Regex("""!\[\[(?:[^\]]*/)?([^\]/]+)]]""")
@@ -37,7 +37,7 @@ object AnchorReader {
         val uid = o.str("uid")?.takeIf { it.isNotBlank() } ?: return null
         val (front, raw) = split(o.str("text") ?: return null)
         if (front.scalars["sample"] == "true") return null
-        val usec = uid.removePrefix("keep-").takeIf { uid.startsWith("keep-") && it.isNotEmpty() && it.all(Char::isDigit) }
+        val usec = usec(uid)
         // A note without a date still comes in: losing it would be worse than a wrong date.
         val created = front.scalars["created"]?.let(::istMillis) ?: usec?.toLongOrNull()?.div(1000)
             ?: front.scalars["updated"]?.let(::istMillis) ?: o.str("updated_at")?.let(::utcMillis) ?: 0L
@@ -46,7 +46,7 @@ object AnchorReader {
         val tags = (front.lists["tags"].orEmpty().filter { it != "source/google-keep" } + front.lists["keep_labels"].orEmpty() +
             KeepReader.flagTags(trashed = front.scalars["keep_trashed"] == "true", archived = front.scalars["keep_archived"] == "true")).distinct()
         val note = Incoming(
-            key = if (usec != null) "keep:$usec" else "fa:$uid",
+            key = key(uid),
             title = front.scalars["title"]?.takeIf { it.isNotBlank() },
             text = text,
             createdAt = created, updatedAt = updated,
@@ -58,11 +58,16 @@ object AnchorReader {
         return Parsed(note, front.scalars["legacy_note_id"])
     }
 
-    /** An old note: only a plain note, not a breadcrumb. Its id is the key, since it has no uid. */
+    /** The key of a vault note: a Keep note's uid carries the time Keep made it, which the zip has too. */
+    internal fun key(uid: String): String = usec(uid)?.let { "keep:$it" } ?: "fa:$uid"
+
+    private fun usec(uid: String): String? = uid.removePrefix("keep-").takeIf { uid.startsWith("keep-") && it.isNotEmpty() && it.all(Char::isDigit) }
+
+    /** An old note or a breadcrumb of a project. Its id is the key, since it has no uid. */
     private fun oldNote(o: JsonObject): Pair<String, Incoming>? {
-        if (o.bool("sample") || o.str("note_type") != "note") return null
+        if (o.bool("sample")) return null
         val id = o.str("id")?.takeIf { it.isNotBlank() } ?: return null
-        val created = o.str("created_at")?.let(::utcMillis) ?: return null
+        val created = o.str("created_at")?.let(::utcMillis) ?: o.str("updated_at")?.let(::utcMillis) ?: 0L
         val note = Incoming(
             key = "fa:$id", title = o.str("title")?.takeIf { it.isNotBlank() }, text = o.str("body_md").orEmpty(),
             createdAt = created, updatedAt = o.str("updated_at")?.let(::utcMillis) ?: created,
