@@ -88,6 +88,6 @@ private fun deadlineDays(f: Finding, today: LocalDate): Long? =
 
 private fun day(at: Long, zone: ZoneId): LocalDate = Instant.ofEpochMilli(at).atZone(zone).toLocalDate()
 
-private val WORDS = listOf("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten")
+internal val WORDS = listOf("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten")
 
-private fun word(n: Int): String = WORDS.getOrNull(n) ?: n.toString()
+internal fun word(n: Int): String = WORDS.getOrNull(n) ?: n.toString()
