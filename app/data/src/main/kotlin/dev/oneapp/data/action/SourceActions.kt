@@ -25,13 +25,18 @@ class SourceActions(private val finder: SourceFinder) : ActionHandler {
         val log = ctx.store.write(ctx.by, a, ctx.why) {
             // Read here, not before: another write could come in between. Following twice is one source, kept once.
             val old = any(Tables.source, id)
-            if (old != null && old.picked && old.state == SourceState.ACTIVE) {
-                line = "You already follow ${old.title}."
+            val followed = old != null && old.deletedAt == null && old.picked && old.state == SourceState.ACTIVE
+            val underTopic = a.topicId?.let { get(Tables.link, linkId(it, id, LinkRole.LOOKS_IN))?.state == LinkState.ACTIVE }
+            if (followed && underTopic != false) {
+                line = "You already follow ${old!!.title}."
                 return@write
             }
             did = line; about = Kind.SOURCE to id
-            put(Tables.source, (old ?: Source(id = id, kind = choice.kind, title = choice.title, address = choice.address, createdAt = now))
-                .copy(picked = true, state = SourceState.ACTIVE))
+            // A followed one that only gets a topic stays as it is; one in the bin comes back.
+            if (!followed) {
+                put(Tables.source, (old ?: Source(id = id, kind = choice.kind, title = choice.title, address = choice.address, createdAt = now))
+                    .copy(picked = true, state = SourceState.ACTIVE, deletedAt = null))
+            }
             a.topicId?.let { link(Kind.TOPIC to it, Kind.SOURCE to id, LinkRole.LOOKS_IN, ctx.by) }
         }
         return Outcome(line, log, listOf(id))

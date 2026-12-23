@@ -111,6 +111,17 @@ class SourceFinderTest {
         assertEquals("https://www.youtube.com/feeds/videos.xml?playlist_id=PL123abc", rig.find("youtube.com/playlist?list=PL123abc").only().address)
     }
 
+    @Test fun aSpotifyLinkThatNamesALanguageIsStillRead() = runBlocking {
+        val rig = Rig()
+        assertEquals("I can follow podcasts there, not music.", rig.find("open.spotify.com/intl-de/track/x").message)
+        assertEquals("I couldn't find this show's open feed. It may be only on Spotify. Paste its RSS link if it has one.",
+            rig.find("open.spotify.com/intl-de/show/x").message)
+    }
+
+    @Test fun anAddressThatCannotBeReadGivesTheMessageAndNoFault() = runBlocking {
+        assertEquals("I couldn't find a feed there.", Rig().find("example.com/a|b").message)
+    }
+
     @Test fun aSpotifyShowFollowsTheFeedWhoseItemHasTheLatestEpisodeTitle() = runBlocking {
         val rig = Rig()
         rig.net.on("/oembed", """{"title":"#2599 - Lucy Biggers","provider_name":"Spotify"}""")

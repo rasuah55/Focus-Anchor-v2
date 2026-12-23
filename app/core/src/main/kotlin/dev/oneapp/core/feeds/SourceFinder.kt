@@ -16,6 +16,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import org.jsoup.Jsoup
 import java.io.IOException
 import java.net.URI
+import java.net.URISyntaxException
 import java.net.URLEncoder
 import java.time.Instant
 
@@ -39,6 +40,8 @@ class SourceFinder(private val http: Http, private val desk: SearchDesk, private
             if (link == null) byName(text) else byLink(link)
         } catch (e: IOException) {
             Found(emptyList(), if (e.neverSent) NO_CONNECTION else NOT_FOUND)
+        } catch (e: URISyntaxException) {
+            Found(emptyList(), NOT_FOUND)
         }
     }
 
@@ -81,7 +84,9 @@ class SourceFinder(private val http: Http, private val desk: SearchDesk, private
         }
     }
 
-    private suspend fun spotify(segs: List<String>): Found {
+    private suspend fun spotify(path: List<String>): Found {
+        // Shared links may name a language first: open.spotify.com/intl-de/show/…
+        val segs = if (path.firstOrNull()?.startsWith("intl-") == true) path.drop(1) else path
         val kind = segs.firstOrNull()
         val id = segs.getOrNull(1)
         if (id == null || (kind != "show" && kind != "episode")) return Found(emptyList(), SPOTIFY_MUSIC)

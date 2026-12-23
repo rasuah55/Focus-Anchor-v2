@@ -122,6 +122,23 @@ class SourceActionsTest {
         assertEquals("That source is gone.", error.message)
     }
 
+    @Test fun followingAgainAfterUndoBringsTheSourceBack() = runTest {
+        fireship()
+        val followed = runner.run(Action.FollowSource(channel))
+        store.undo(assertNotNull(followed.logId))
+        assertNull(store.get(Tables.source, followed.ids.single()))
+        assertEquals("Following Fireship", runner.run(Action.FollowSource(channel)).line)
+        assertEquals(SourceState.ACTIVE, assertNotNull(store.get(Tables.source, followed.ids.single())).state)
+    }
+
+    @Test fun aSourceAlreadyFollowedCanStillGoUnderATopic() = runTest {
+        fireship()
+        val followed = runner.run(Action.FollowSource(channel))
+        assertEquals("Following Fireship", runner.run(Action.FollowSource(channel, topicId = "topic-ai")).line)
+        assertNotNull(store.get(Tables.link, linkId("topic-ai", followed.ids.single(), LinkRole.LOOKS_IN)))
+        assertEquals("You already follow Fireship.", runner.run(Action.FollowSource(channel, topicId = "topic-ai")).line)
+    }
+
     private object NoRests : RestBook {
         override suspend fun until(host: String): Long? = null
         override suspend fun rest(host: String, until: Long) = Unit
