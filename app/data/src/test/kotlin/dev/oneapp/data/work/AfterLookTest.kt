@@ -15,6 +15,7 @@ import dev.oneapp.data.MoneyBook
 import dev.oneapp.data.RestStore
 import dev.oneapp.data.SettingsBook
 import dev.oneapp.data.StatusBook
+import dev.oneapp.data.action.link
 import dev.oneapp.data.memoryStore
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonPrimitive
@@ -241,5 +242,19 @@ class AfterLookTest {
         assertEquals("photo-sorter looks abandoned", news.title)
         assertEquals("Its owner archived it.", news.what)
         assertEquals("Photo book relies on it.", news.whyMe)
+    }
+
+    @Test fun aFindingThatHelpsASensitiveProjectIsNotSentWithTheOthers(): Unit = runBlocking {
+        key = "sk-test"
+        topic()
+        finding("f1", "Central banks bought gold in March.")
+        finding("f2", "A new rule taxes gold.")
+        store.quiet {
+            put(Tables.project, Project(id = "p1", title = "Tax papers", sensitive = true, createdAt = now, updatedAt = now))
+            link(Kind.FINDING to "f2", Kind.PROJECT to "p1", LinkRole.HELPS, By.APP)
+        }
+        after.run("t1")
+        assertTrue(net.asked.none { "chat/completions" in it.url.toString() || "endpoints/zdr" in it.url.toString() }, net.asked.toString())
+        assertEquals(1, made(FindingKind.ACCOUNT).size)
     }
 }

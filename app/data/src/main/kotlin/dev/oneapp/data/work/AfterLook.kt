@@ -118,8 +118,11 @@ class AfterLook(
 
     private suspend fun worded(t: Topic, f: Finding, used: List<Pair<Finding, FindingSource>>): Finding? {
         if (used.isEmpty()) return null
+        // A finding that helps a sensitive project is never sent along with others: then the rules' lines stay.
+        val own = sensitivity.of(Kind.TOPIC, t.id)
+        if (!own && used.any { sensitivity.of(Kind.FINDING, it.first.id) }) return null
         val input = "SUBJECT\n${t.title}\n\n" + used.mapIndexed { i, (finding, source) -> AiRequest.outside(i + 1, source.title, finding.what) }.joinToString("\n")
-        val answer = ai.ask(Jobs.writeAccount, input, group = t.id, sensitive = sensitivity.of(Kind.TOPIC, t.id)) ?: return null
+        val answer = ai.ask(Jobs.writeAccount, input, group = t.id, sensitive = own) ?: return null
         val money = KindLines.isMoney(t.plan, t.title)
         fun clean(text: String) = if (money) KindLines.noAdvice(text) else text
         val short = clean(answer.short)
