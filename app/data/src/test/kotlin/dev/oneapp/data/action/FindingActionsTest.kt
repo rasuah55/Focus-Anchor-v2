@@ -152,12 +152,6 @@ class FindingActionsTest {
         assertEquals(0, notes().size)
     }
 
-    // Build stays with another package
-
-    @Test fun buildDigestIsNotHandledHere() = runTest {
-        assertNull(FindingActions().run(Action.BuildDigest("2027-01-04"), Ctx(store, By.APP, null)))
-    }
-
     // Clearing old digests
 
     @Test fun clearingBinsOnlyEarlierDigestsAndUndoRestoresThem() = runTest {

@@ -4,13 +4,14 @@ import dev.oneapp.core.Ids
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.model.*
 import dev.oneapp.core.text.Urls
+import dev.oneapp.data.DigestBook
 import dev.oneapp.data.Store
 
 /**
- * Opening, saving and dismissing findings, and clearing old digests (D4, L1). Build of a digest is not here: another package writes it.
+ * Opening, saving and dismissing findings, and clearing old digests (D4, L1). Building a digest is DigestBook's work.
  * Opening is quiet: it is counted, not logged. Saving and dismissing are logged, and their signals go back with an undo.
  */
-class FindingActions : ActionHandler {
+class FindingActions(private val book: DigestBook? = null) : ActionHandler {
     override suspend fun run(action: Action, ctx: Ctx): Outcome? = when (action) {
         is Action.OpenFinding -> open(action, ctx)
         is Action.DismissFinding -> dismiss(action, ctx)
@@ -19,7 +20,14 @@ class FindingActions : ActionHandler {
         is Action.MoreLikeThis -> moreOrLess(action, action.kind, action.id, up = true, ctx)
         is Action.LessLikeThis -> moreOrLess(action, action.kind, action.id, up = false, ctx)
         is Action.SetTaste -> setTaste(action, ctx)
+        is Action.BuildDigest -> buildDigest(action, ctx)
         else -> null
+    }
+
+    private suspend fun buildDigest(a: Action.BuildDigest, ctx: Ctx): Outcome {
+        val built = (book ?: DigestBook(ctx.store)).build(a.day)
+        val line = if (built.brought == 0) "The digest is ready" else "Brought back ${built.brought} ${if (built.brought == 1) "thing" else "things"} I'd skipped"
+        return Outcome(line, built.logId)
     }
 
     private suspend fun open(a: Action.OpenFinding, ctx: Ctx): Outcome {
