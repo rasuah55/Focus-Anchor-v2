@@ -17,6 +17,7 @@ import dev.oneapp.core.research.SearchDesk
 import dev.oneapp.core.net.Pacer
 import dev.oneapp.data.AiDesk
 import dev.oneapp.data.AppDatabase
+import dev.oneapp.data.DigestBook
 import dev.oneapp.data.MoneyBook
 import dev.oneapp.data.RestStore
 import dev.oneapp.data.RunBook
@@ -110,7 +111,8 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
 
 
     // ---- digest
-    val findingActions by lazy { FindingActions() }
+    val digestBook by lazy { DigestBook(store, ideasPart, aiDesk) }
+    val findingActions by lazy { FindingActions(digestBook) }
     val digestNight: List<NightStep> by lazy { listOf() }
 
 

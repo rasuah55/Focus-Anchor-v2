@@ -199,6 +199,7 @@ data class Finding(
     val importance: Double = 0.0, val relevance: Double = 0.0, val by: WroteBy = WroteBy.RULES,
     val state: FindingState = FindingState.NEW, val form: Form = Form.FULL, val shown: Int = 0, val lastShownAt: Long? = null,
     val openedAt: Long? = null, val cameBack: Int = 0, val reportedAt: Long? = null, val outsideKey: String? = null,
+    val aiWeight: Double = 0.0,                     // how far AI moved the importance, -0.15 to 0.15; weighing it again keeps this
     override val rev: Long = 0, override val deletedAt: Long? = null) : KeptRow
 
 @Serializable @Entity(tableName = "finding_source", indices = [Index("findingId"), Index("canonicalUrl")])
