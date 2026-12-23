@@ -1,5 +1,6 @@
 package dev.oneapp.app.ui
 
+import android.os.Build
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -11,6 +12,8 @@ import dev.oneapp.app.ui.status.StatusModel
 import dev.oneapp.app.ui.status.StatusScreen
 import dev.oneapp.app.ui.finetuning.FineTuningModel
 import dev.oneapp.app.ui.finetuning.FineTuningScreen
+import dev.oneapp.app.ui.firststart.FirstStartModel
+import dev.oneapp.app.ui.firststart.FirstStartScreen
 import dev.oneapp.app.ui.notes.NotesScreen
 import dev.oneapp.app.ui.note.NoteEvent
 import dev.oneapp.app.ui.note.NoteModel
@@ -66,7 +69,7 @@ import dev.oneapp.core.model.Kind
 
         is Route.BoxScreen -> Later()
 
-        is Route.FirstStart -> FirstStart(route.step)
+        is Route.FirstStart -> FirstStartHome(graph, route.step, nav)
 
         Route.Restore -> Later()
 
@@ -103,9 +106,13 @@ import dev.oneapp.core.model.Kind
     FineTuningScreen(state, model::on)
 }
 
-/** The first start, one question per page. Unbuilt until its package lands here. */
-@Suppress("UNUSED_PARAMETER")
-@Composable fun FirstStart(step: String? = null) = Later()
+/** The first start, one page at a time. step = the page Set it up opened; without it, the next page not answered yet. */
+@Composable private fun FirstStartHome(graph: AppGraph, step: String?, nav: Nav) {
+    val maker = Build.MANUFACTURER.lowercase()
+    val model = viewModel<FirstStartModel>(key = "first-start:${step.orEmpty()}") { FirstStartModel(graph, step, maker) }
+    val state by model.state.collectAsStateWithLifecycle()
+    FirstStartScreen(state, model::on, nav.go)
+}
 
 /** Anything without a screen of its own, opened as one card. One line per kind; later packages replace their line. */
 @Composable private fun OneThing(kind: Kind) {
