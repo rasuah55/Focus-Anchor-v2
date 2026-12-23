@@ -36,7 +36,7 @@ class MoneyBookTest {
 
     @After fun close() = store.db.close()
 
-    private fun moneyBook(store: Store, net: FakeNet) =
+    private fun moneyBook(store: Store, net: FakeNet, clock: TestClock = this.clock) =
         MoneyBook(store, SettingsBook(store), Rates(Http(net.client(), Pacer(RestStore(StatusBook(store.db, clock)), clock) {})))
 
     /** Dollars that cost these rupees at the fallback rate (no rate answers in these tests) and the default fees. */
@@ -155,11 +155,11 @@ class MoneyBookTest {
 
     /** One pass through April (30 days) at this limit. Each day: cards at the level read first, then paid searches (stopping at TIGHT or NONE), a dig at NORMAL, two questions. */
     private suspend fun playMonth(limit: Int): Played {
+        val clock = TestClock("2027-04-01T08:00")
         val own = memoryStore(clock)
         try {
-            clock.set("2027-04-01T08:00")
             setting(own, Settings.monthLimitInr, limit.toString())
-            val book = moneyBook(own, FakeNet())
+            val book = moneyBook(own, FakeNet(), clock)
             val levels = mutableListOf<Level>()
             var overOnDay: Int? = null
             repeat(30) { day ->
@@ -191,29 +191,16 @@ class MoneyBookTest {
         book.book(held, usdFor(inr), 1)
     }
 
-    @Test fun theMonthAt2000IsNormalEveryDayAndSpendsWhatTheTableSays(): Unit = runBlocking {
-        val played = playMonth(2000)
-        assertTrue(played.levels.all { it == Level.NORMAL }, "NORMAL every day: ${played.levels}")
-        assertEquals(438.0, played.spent, 5.0)
-        assertNull(played.overOnDay)
-    }
-
-    @Test fun theMonthAt600SpendsWhatTheTableSaysAndNeverPassesIt(): Unit = runBlocking {
-        val played = playMonth(600)
-        assertNull(played.overOnDay)
-        assertEquals(423.0, played.spent, 5.0)
-    }
-
-    @Test fun theMonthAt300SpendsWhatTheTableSaysAndNeverPassesIt(): Unit = runBlocking {
-        val played = playMonth(300)
-        assertNull(played.overOnDay)
-        assertEquals(278.0, played.spent, 5.0)
-    }
-
-    @Test fun theMonthAt100SpendsWhatTheTableSaysAndNeverPassesIt(): Unit = runBlocking {
-        val played = playMonth(100)
-        assertNull(played.overOnDay)
-        assertEquals(99.0, played.spent, 5.0)
+    /** The four long months are played at once, each with its own database and clock: one after another they took half of all test time. */
+    @Test fun theMonthsAt2000And600And300And100SpendWhatTheTableSaysAndNeverPassTheirLimit(): Unit = runBlocking {
+        val months = mapOf(2000 to 438.0, 600 to 423.0, 300 to 278.0, 100 to 99.0).map { (limit, spent) -> async(Dispatchers.Default) { Triple(limit, spent, playMonth(limit)) } }.awaitAll()
+        assertEquals(4, months.size)
+        for ((limit, spent, played) in months) {
+            assertNull(played.overOnDay, "never over $limit")
+            assertEquals(spent, played.spent, 5.0, "spent at $limit")
+        }
+        val at2000 = months.single { it.first == 2000 }.third
+        assertTrue(at2000.levels.all { it == Level.NORMAL }, "NORMAL every day at 2000: ${at2000.levels}")
     }
 
     @Test fun theMonthAt10PassesAllFourLevelsAndNeverGoesOver(): Unit = runBlocking {
