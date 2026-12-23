@@ -1,8 +1,17 @@
+import java.io.File
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.roborazzi)
+}
+
+// Signing: ONEAPP_KEY is the path of a properties file outside the repository, with storeFile, storePassword, keyAlias and keyPassword.
+// Unset, the release build is unsigned. No key is made or kept here; see docs/releasing.md.
+val releaseKey: Properties? = System.getenv("ONEAPP_KEY")?.let { path ->
+    Properties().apply { File(path).inputStream().use { load(it) } }
 }
 android {
     namespace = "dev.oneapp.app"
@@ -13,6 +22,17 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "0.1.0"
+    }
+    signingConfigs {
+        if (releaseKey != null) create("release") {
+            storeFile = file(releaseKey.getProperty("storeFile"))
+            storePassword = releaseKey.getProperty("storePassword")
+            keyAlias = releaseKey.getProperty("keyAlias")
+            keyPassword = releaseKey.getProperty("keyPassword")
+        }
+    }
+    buildTypes {
+        release { if (releaseKey != null) signingConfig = signingConfigs.getByName("release") }
     }
     buildFeatures { compose = true }
     packaging { resources { excludes += setOf("META-INF/LICENSE.md", "META-INF/NOTICE.md", "META-INF/LICENSE-notice.md", "META-INF/DEPENDENCIES") } }   // both mail libraries carry them
