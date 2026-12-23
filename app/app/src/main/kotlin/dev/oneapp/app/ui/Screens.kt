@@ -1,6 +1,7 @@
 package dev.oneapp.app.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -9,6 +10,9 @@ import dev.oneapp.app.ui.notes.NotesModel
 import dev.oneapp.app.ui.finetuning.FineTuningModel
 import dev.oneapp.app.ui.finetuning.FineTuningScreen
 import dev.oneapp.app.ui.notes.NotesScreen
+import dev.oneapp.app.ui.note.NoteEvent
+import dev.oneapp.app.ui.note.NoteModel
+import dev.oneapp.app.ui.note.NoteScreen
 import dev.oneapp.app.ui.parts.Empty
 import dev.oneapp.app.ui.tasks.TasksModel
 import dev.oneapp.app.ui.tasks.TasksScreen
@@ -48,7 +52,7 @@ import dev.oneapp.core.model.Kind
 
         Route.Opportunities -> Later()
 
-        is Route.NoteOf -> Later()
+        is Route.NoteOf -> NoteOf(graph, route.id, nav)
 
         is Route.OneThing -> OneThing(route.kind)
 
@@ -91,6 +95,14 @@ import dev.oneapp.core.model.Kind
     val model = viewModel<TasksModel>(key = "tasks") { TasksModel(graph) }
     val state by model.state.collectAsStateWithLifecycle()
     TasksScreen(state, model::on)
+}
+
+/** A note: its text, where it's filed, and the sheets over it. Deleting it goes back to where I came from. */
+@Composable private fun NoteOf(graph: AppGraph, id: String, nav: Nav) {
+    val model = viewModel<NoteModel>(key = "note:$id") { NoteModel(graph, id) }
+    val state by model.state.collectAsStateWithLifecycle()
+    LaunchedEffect(state.deleted) { if (state.deleted) { model.on(NoteEvent.Left); nav.back() } }
+    NoteScreen(state, model::on)
 }
 
 /** Fine tuning: every setting that sits in the folded list at the end of Log and status. */

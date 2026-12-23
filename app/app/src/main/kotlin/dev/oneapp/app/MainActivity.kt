@@ -1,5 +1,7 @@
 package dev.oneapp.app
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -20,6 +22,11 @@ import dev.oneapp.app.ui.Screen
 import dev.oneapp.app.ui.Shell
 import dev.oneapp.app.ui.Trail
 import dev.oneapp.app.ui.route
+import dev.oneapp.app.ui.status.UpdateFailed
+import dev.oneapp.app.ui.status.UpdateFailedEvent
+import dev.oneapp.app.ui.status.UpdateFailedState
+import dev.oneapp.app.ui.status.updateReport
+import dev.oneapp.core.SystemClock
 import dev.oneapp.app.ui.theme.OneTheme
 import dev.oneapp.app.ui.toText
 
@@ -31,14 +38,30 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         if (savedInstanceState == null) asked = intent.route()
-        val graph = (application as OneApp).graph
-        setContent { App(graph, asked) { asked = null } }
+        val app = application as OneApp
+        setContent { if (app.updateFailed) FailedUpdate(app) else App(app.graph, asked) { asked = null } }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         asked = intent.route()
+    }
+}
+
+/** An update that didn't work: one screen, and nothing else of the app. */
+@Composable private fun MainActivity.FailedUpdate(app: OneApp) {
+    var state by remember { mutableStateOf(UpdateFailedState()) }
+    OneTheme {
+        UpdateFailed(state) { event ->
+            val report = state.report.orEmpty()
+            when (event) {
+                UpdateFailedEvent.TryAgain -> if (app.start()) recreate()
+                UpdateFailedEvent.MakeReport -> state = UpdateFailedState(updateReport(this, SystemClock))
+                UpdateFailedEvent.Copy -> getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("One app report", report))
+                UpdateFailedEvent.Share -> startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, report), null))
+            }
+        }
     }
 }
 
