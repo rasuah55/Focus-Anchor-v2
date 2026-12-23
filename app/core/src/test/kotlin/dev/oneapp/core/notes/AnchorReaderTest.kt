@@ -62,10 +62,22 @@ class AnchorReaderTest {
         assertEquals(1672628645000, note.createdAt)
     }
 
-    @Test fun samplesDeletedRecordsAndBreadcrumbsAreSkipped() {
+    @Test fun breadcrumbsAndOldNotesWithoutADateComeIn() {
+        val old = """[
+          {"id": "n-3", "title": "Breadcrumb · Book", "body_md": "14:05 — stopped at chapter two", "note_type": "breadcrumb", "project_id": "p-9",
+           "created_at": "2023-01-02T03:04:05.000Z"},
+          {"id": "n-5", "title": "Undated", "body_md": "y", "note_type": "note"}
+        ]"""
+        val notes = AnchorReader.notes(backup("", old))
+        assertEquals(listOf("14:05 — stopped at chapter two", "y"), notes.map { it.text })
+        assertEquals("p-9", notes[0].projectId)
+        assertEquals(1672628645000, notes[0].createdAt)
+        assertEquals(0, notes[1].createdAt)
+    }
+
+    @Test fun samplesAndDeletedRecordsAreSkipped() {
         val sample = weekendSoup.replace("\"deleted\": false", "\"deleted\": true")
         val old = """[
-          {"id": "n-3", "title": "Crumb", "body_md": "x", "note_type": "breadcrumb", "created_at": "2023-01-02T03:04:05.000Z", "updated_at": "2023-01-02T03:04:05.000Z"},
           {"id": "n-4", "title": "Sample", "body_md": "x", "note_type": "note", "sample": true, "created_at": "2023-01-02T03:04:05.000Z", "updated_at": "2023-01-02T03:04:05.000Z"}
         ]"""
         val demo = weekendSoup.replace("keep_pinned: true", "sample: true")
