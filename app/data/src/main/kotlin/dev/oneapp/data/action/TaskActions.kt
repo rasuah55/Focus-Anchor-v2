@@ -91,14 +91,14 @@ class TaskActions : ActionHandler {
             val today = ctx.store.clock.dayOf(now)
             when (a.state) {
                 TaskState.DONE -> {
-                    line = "Finished ${task.text}"; did = line; about = Kind.TASK to task.id
+                    line = "Done: ${task.text}"; did = line; about = Kind.TASK to task.id
                     tick(task, today, ctx.store.clock)
                 }
                 else -> {
                         line = when (a.state) {
-                        TaskState.STARTED -> "Started ${task.text}"
-                        TaskState.DROPPED -> "Let go of ${task.text}"
-                        else -> "Reopened ${task.text}"
+                        TaskState.STARTED -> "Started: ${task.text}"
+                        TaskState.DROPPED -> "Let go: ${task.text}"
+                        else -> "Opened again: ${task.text}"
                     }
                     did = line; about = Kind.TASK to task.id
                     put(Tables.task, task.copy(state = a.state, startedAt = if (a.state == TaskState.STARTED) task.startedAt ?: now else task.startedAt,
