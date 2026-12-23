@@ -3,6 +3,7 @@ package dev.oneapp.core.digest
 import dev.oneapp.core.DAY_MS
 import dev.oneapp.core.model.Finding
 import dev.oneapp.core.model.FindingKind
+import dev.oneapp.core.model.FindingState
 import dev.oneapp.core.model.Kind
 import dev.oneapp.core.model.Signal
 import dev.oneapp.core.model.SignalKind
@@ -49,6 +50,32 @@ class LikesTest {
         val skipped = Weigh.blend(0.5, 0.7, Weigh.engagement(listOf(-1.0)), 1.0)
         val liked = Weigh.blend(0.5, 0.3, Weigh.engagement(listOf(1.0)), 1.0)
         assertTrue(skipped > liked, "$skipped should be above $liked")
+    }
+
+    // L2.1, 1: the played-back month: signals each Monday, read each Sunday, one night after another.
+    @Test fun aPlayedBackMonthGivesTheTable() {
+        val gold = (0 until 4).map { signal(SignalKind.OPENED, n = it) }
+        val policy = (0 until 5).map { signal(SignalKind.LEFT_CLOSED, n = it) }
+        fun month(monday: (week: Int) -> List<Signal>, asksAt: Int = -1): List<Double> {
+            val seen = mutableListOf<Signal>()
+            var weight = 0.0
+            return (0 until 28).mapNotNull { day ->
+                if (day % 7 == 0) seen += monday(day / 7).map { it.copy(at = now + day * DAY_MS) }
+                weight = Likes.nightly(weight, Likes.of(seen, now + day * DAY_MS), asked = day == asksAt)
+                if (day % 7 == 6) weight else null
+            }
+        }
+        val table = listOf(
+            listOf(0.31, 0.46, 0.55, 0.61) to month({ gold }),
+            listOf(-0.19, -0.30, -0.38, -0.44) to month({ policy }),
+            listOf(0.0, 0.41, 0.38, 0.36) to month({ if (it == 1) listOf(signal(SignalKind.MORE)) else emptyList() }, asksAt = 7),
+        )
+        for ((wanted, got) in table) wanted.zip(got).forEach { (w, g) -> assertEquals(w, g, 0.01, "$got") }
+    }
+
+    @Test fun aDismissedCardIsNotAlsoCountedAsLeftClosed() {
+        val entries = opened + finding("gone").copy(state = FindingState.DISMISSED)
+        assertTrue(Seen.leftClosed(entries, seen = setOf("gone"), unfolded = emptySet(), seconds = 60, builtAt = built).isEmpty())
     }
 
     @Test fun theWordsForAWeight() {

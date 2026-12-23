@@ -11,6 +11,12 @@ class ConfirmTest {
         assertEquals("https://thebrowser.example/confirm?t=abc123", Confirm.link("Please confirm your subscription", html))
     }
 
+    @Test fun anIssueThatOnlyMentionsVerifyingIsNoConfirmMail() {
+        val html = """<p>Please verify your email, the scam says.</p><a href="https://thebrowser.example/story">Scientists confirm water</a>"""
+        assertNull(Confirm.link("This week in The Browser", html))
+        assertEquals("https://x.example/c", Confirm.link("Confirm your sign-up", """<a href="https://x.example/c">Yes, subscribe me</a>"""))
+    }
+
     @Test fun onlyAnHttpsLinkCounts() {
         val html = """<a href="http://thebrowser.example/confirm?t=1">Confirm</a>"""
         assertNull(Confirm.link("Please confirm your subscription", html))

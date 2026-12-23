@@ -2,6 +2,7 @@ package dev.oneapp.core.research
 
 import dev.oneapp.core.DAY_MS
 import dev.oneapp.core.model.Finding
+import dev.oneapp.core.model.FindingState
 import dev.oneapp.core.model.Topic
 import dev.oneapp.core.money.inrOf
 import dev.oneapp.core.text.Facts
@@ -14,12 +15,19 @@ object Dig {
     private const val SEARCH_USD = 0.008
     private const val PAGE_FEE_USD = 0.02
     private val SETTLED_AFTER_MS = 7 * DAY_MS
+    private val NOT_A_WORD = Regex("""[^\p{L}\p{M}\p{N}+#.%-]+|\.(?!\p{N})""")
 
-    /** Round 1: the subject; its two heaviest words; the subject with "analysis". A question's third query is its own words. */
+    /** Round 1: the subject; the subject with its two heaviest words; the subject with "analysis". A question's third query is its own words. */
     fun roundOne(subject: String, heavy: List<String>, question: Boolean): List<String> {
-        val third = if (question) Words.of(subject).joinToString(" ") else "$subject analysis"
-        return listOf(subject, heavy.take(2).joinToString(" "), third).map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        val third = if (question) questionWords(subject) else "$subject analysis"
+        val said = Words.all(subject).toSet()
+        val added = heavy.filter { Words.all(it).any { word -> word !in said } }.take(2)
+        return listOf(subject, "$subject ${added.joinToString(" ")}", third).map { it.trim() }.filter { it.isNotEmpty() }.distinct()
     }
+
+    /** The question without its "what", "is", "the": whole words, since a search engine reads them. */
+    private fun questionWords(question: String): String =
+        question.split(NOT_A_WORD).filter { it.isNotEmpty() && Words.plain(it) !in Words.STOP }.joinToString(" ")
 
     /** The names and numbers seen most in the pages that no query has used yet, as the next round's queries. */
     fun nextQueries(pages: List<String>, asked: List<String>): List<String> {
@@ -54,19 +62,14 @@ object Dig {
     }
 
     /**
-     * The finding that gets a dig by itself: the most important one (0.6 or more) with something unclear, whose topic had no dig in the last 7 days.
-     * A finding without a topic has no dig to count, so it qualifies.
+     * The finding that gets a dig by itself: the most important one (0.6 or more) with something unclear, still wanted,
+     * whose topic had no dig in the last 7 days.
      */
     fun byItself(findings: List<Finding>, topics: List<Topic>, now: Long): Finding? {
-        val lastDig = topics.associate { it.id to it.lastDigAt }
+        val settled = topics.filter { topic -> topic.lastDigAt?.let { now - it >= SETTLED_AFTER_MS } != false }.map { it.id }.toSet()
         return findings
-            .filter { f -> f.importance >= Weigh.IMPORTANT && !f.unclear.isNullOrBlank() && digNotRecent(f.topicId, lastDig, now) }
+            .filter { it.state != FindingState.DISMISSED && it.reportedAt == null && it.deletedAt == null }
+            .filter { it.importance >= Weigh.IMPORTANT && !it.unclear.isNullOrBlank() && it.topicId in settled }
             .maxByOrNull { it.importance }
-    }
-
-    private fun digNotRecent(topicId: String?, lastDig: Map<String, Long?>, now: Long): Boolean {
-        if (topicId == null) return true
-        val at = lastDig[topicId] ?: return true
-        return now - at >= SETTLED_AFTER_MS
     }
 }

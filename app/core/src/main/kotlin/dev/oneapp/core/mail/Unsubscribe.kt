@@ -25,7 +25,7 @@ object Unsubscribe {
     /** The first https address of the header; the addresses are in angle brackets, or separated by commas. */
     private fun httpsLink(header: String?): String? {
         if (header.isNullOrBlank()) return null
-        val candidates = ANGLE.findAll(header).map { it.groupValues[1].trim() }.toList().ifEmpty { header.split(',').map { it.trim() } }
+        val candidates = ANGLE.findAll(header).map { it.groupValues[1].filterNot { c -> c.isWhitespace() } }.toList().ifEmpty { header.split(',').map { it.trim() } }
         return candidates.firstOrNull { it.startsWith("https://", ignoreCase = true) }
     }
 }

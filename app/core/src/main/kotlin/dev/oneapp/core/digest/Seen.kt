@@ -1,6 +1,7 @@
 package dev.oneapp.core.digest
 
 import dev.oneapp.core.model.Finding
+import dev.oneapp.core.model.FindingState
 
 /** What I saw and skipped, as opposed to what I had no time for (L1.2). */
 object Seen {
@@ -15,7 +16,7 @@ object Seen {
         if (seconds < MIN_SECONDS) return emptyList()
         if (entries.count { it.openedAt != null && it.openedAt >= builtAt } < MIN_OPENED) return emptyList()
         return entries.filter { f ->
-            f.openedAt == null && (f.id in seen || f.topicId?.let { it in unfolded } == true)
+            f.openedAt == null && f.state == FindingState.NEW && (f.id in seen || f.topicId?.let { it in unfolded } == true)
         }.map { it.id }
     }
 }

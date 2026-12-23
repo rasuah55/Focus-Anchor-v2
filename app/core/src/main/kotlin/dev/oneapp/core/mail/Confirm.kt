@@ -11,12 +11,12 @@ object Confirm {
     )
     private val CONFIRM_WORDS = Regex("""(?i)confirm|verify|activate|yes, subscribe""")
 
-    /** The first https link whose text says confirm, verify, activate or "yes, subscribe", when the subject or the first 800 characters say so. Null when there is none. */
+    /** The first https link whose text says confirm, verify, activate or "yes, subscribe", in a mail whose subject asks for it. Null when there is none. */
     fun link(subject: String, html: String): String? {
+        // "Sign-up" and "sign up" are the same request. The body alone is not enough: any issue may say "verify".
+        val asked = subject.replace('-', ' ')
+        if (SUBJECT_PHRASES.none { asked.contains(it, ignoreCase = true) }) return null
         val doc = Jsoup.parse(html)
-        val opening = doc.text().take(800)
-        val asked = SUBJECT_PHRASES.any { subject.contains(it, ignoreCase = true) } || CONFIRM_WORDS.containsMatchIn(opening)
-        if (!asked) return null
         return doc.select("a[href]").firstOrNull { a ->
             a.attr("href").trim().startsWith("https://", ignoreCase = true) && CONFIRM_WORDS.containsMatchIn(a.text())
         }?.attr("href")?.trim()

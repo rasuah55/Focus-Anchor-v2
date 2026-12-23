@@ -3,6 +3,7 @@ package dev.oneapp.core.research
 import dev.oneapp.core.DAY_MS
 import dev.oneapp.core.model.Finding
 import dev.oneapp.core.model.FindingKind
+import dev.oneapp.core.model.FindingState
 import dev.oneapp.core.model.Topic
 import dev.oneapp.core.model.TopicKind
 import dev.oneapp.core.model.TopicState
@@ -37,7 +38,17 @@ class DigTest {
         val topics = listOf(topic("gold", null))
         assertNull(Dig.byItself(listOf(finding("low", importance = 0.59)), topics, now))
         assertNull(Dig.byItself(listOf(finding("settled", importance = 0.9, unclear = null)), topics, now))
-        assertEquals("most", Dig.byItself(listOf(finding("some", 0.7), finding("most", 0.95, topicId = null)), topics, now)?.id)
+        assertEquals("most", Dig.byItself(listOf(finding("some", 0.7), finding("most", 0.95)), topics, now)?.id)
+    }
+
+    @Test fun aDismissedFindingOrOneWithoutATopicIsNotDug() {
+        val topics = listOf(topic("gold", null))
+        assertNull(Dig.byItself(listOf(finding("no topic", 0.9, topicId = null)), topics, now))
+        assertNull(Dig.byItself(listOf(finding("gone", 0.9).copy(state = FindingState.DISMISSED)), topics, now))
+    }
+
+    @Test fun aQuestionsThirdQueryIsItsOwnWordsWhole() {
+        assertEquals("causes inflation Japan", Dig.roundOne("What causes inflation in Japan?", emptyList(), question = true).last())
     }
 
     // R1.2, 4: 0 free searches, 5 rounds, rate 95, fee 5.5 %, tax 18 %: 16.56 rupees.
@@ -65,7 +76,7 @@ class DigTest {
 
     @Test fun roundOneIsTheSubjectItsHeaviestWordsAndAnalysis() {
         assertEquals(
-            listOf("gold reserves", "reserves central", "gold reserves analysis"),
+            listOf("gold reserves", "gold reserves central banks", "gold reserves analysis"),
             Dig.roundOne("gold reserves", listOf("reserves", "central", "banks"), question = false),
         )
     }

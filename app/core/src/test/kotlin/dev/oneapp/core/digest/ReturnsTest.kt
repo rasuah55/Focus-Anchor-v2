@@ -19,8 +19,8 @@ class ReturnsTest {
     private fun at(local: String) = LocalDateTime.parse(local).atZone(zone).toInstant().toEpochMilli()
 
     private fun finding(
-        id: String = "f", form: Form = Form.RESTED, shownAt: String? = "2026-12-03T09:00", deadline: String? = null,
-        foundAt: String = "2026-12-05T09:00", confirms: Int = 1, importance: Double = 0.0, cameBack: Int = 0,
+        id: String = "f", form: Form = Form.RESTED, shownAt: String? = "2026-12-10T09:00", deadline: String? = null,
+        foundAt: String = "2026-12-09T09:00", confirms: Int = 1, importance: Double = 0.0, cameBack: Int = 0,
         state: FindingState = FindingState.NEW, topicId: String? = null,
     ) = Finding(
         id = id, kind = FindingKind.NEWS, title = "Gold price rule", what = "The rule changed.", foundAt = at(foundAt),
@@ -31,10 +31,10 @@ class ReturnsTest {
     private fun facts(vararg per: Pair<String, FindingFacts>, topics: Map<String, TopicFacts> = emptyMap()) =
         ReturnFacts(zone = zone, perFinding = per.toMap(), perTopic = topics)
 
-    // D2.1, 1: rested, last shown 3 December 2026, deadline 8 January: back because it closes on Friday.
+    // D2.1, 1: rested, found 9 December, last shown 10 December 2026, deadline 8 January: back because it closes on Friday.
     @Test fun aDeadlineSoonBringsBackWithTheDayItWasSkipped() {
         val back = returns(listOf(finding(id = "f", deadline = "2027-01-08")), facts(), today)
-        assertEquals(listOf(Return("f", "Back because it closes on Friday. You skipped it on 3 December 2026.", null)), back)
+        assertEquals(listOf(Return("f", "Back because it closes on Friday. You skipped it on 10 December 2026.", null)), back)
     }
 
     // D2.1, 2: cameBack 2 is not brought back again; a dismissed one is never brought back.
@@ -65,7 +65,7 @@ class ReturnsTest {
     @Test fun twoNewSourcesBringAFourSourceFindingBackWithTheNewest() {
         val f = finding(form = Form.ONE_LINE, confirms = 4, shownAt = shownTenDaysAgo, foundAt = "2026-12-28T09:00")
         assertEquals(
-            listOf(Return("f", "Back because four more sources report it now.", "New: Newest paper")),
+            listOf(Return("f", "Back because two more sources report it now.", "New: Newest paper")),
             returns(listOf(f), facts("f" to FindingFacts(sources = twoNew)), today),
         )
     }

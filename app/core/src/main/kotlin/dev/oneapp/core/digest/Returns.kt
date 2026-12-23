@@ -73,7 +73,7 @@ private fun reason(f: Finding, facts: ReturnFacts, today: LocalDate): Pair<Strin
     mine.project?.takeIf { it.at >= shownAt }?.let { return "Back because it could help ${it.title}." to null }
     val since = mine.sources.filter { it.at >= shownAt }
     if (f.confirms >= MANY_SOURCES && since.size >= NEW_SOURCES) {
-        return "Back because ${word(f.confirms)} more sources report it now." to "New: " + since.maxBy { it.at }.title
+        return "Back because ${word(since.size)} more sources report it now." to "New: " + since.maxBy { it.at }.title
     }
     val topic = f.topicId?.let { facts.perTopic[it] }
     if (topic != null && topic.surge >= BUSY_SURGE && f.importance >= Weigh.IMPORTANT) {

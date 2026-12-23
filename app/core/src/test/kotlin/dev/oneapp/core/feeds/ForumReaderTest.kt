@@ -100,7 +100,7 @@ class ForumReaderTest {
     }
 
     @Test fun theNextCheckOfTheSameFeedListsNone() {
-        val seen = feed.map { it.key }.toSet()
+        val seen = setOf("i12", "i13", "i14")
         assertTrue(NewOnes.of(feed, createdAt, first = false, seen = seen).isEmpty())
     }
 
