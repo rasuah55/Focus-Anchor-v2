@@ -88,7 +88,7 @@ import dev.oneapp.core.notes.blocks
                 }
             }
             if (state.unsure) Tag("Not sure")
-            NoteText(state.text, editing, onEdit = { editing = true }, onType = { on(NoteEvent.Typed(it)) }, onDone = { editing = false; on(NoteEvent.Done) })
+            NoteText(state.text, editing, onEdit = { editing = true }, onType = { on(NoteEvent.Typed(it)) }, onDone = { editing = false; on(NoteEvent.Done) }, onToggle = { on(NoteEvent.ToggleBox(it)) })
             if (state.photos > 0) Row(horizontalArrangement = Arrangement.spacedBy(Look.space.m)) {
                 repeat(state.photos) { i ->
                     Box(Modifier.size(PHOTO.dp).border(1.dp, Look.colors.outline, RoundedCornerShape(Look.space.chipCorner))
@@ -132,43 +132,8 @@ import dev.oneapp.core.notes.blocks
         }
         if (state.filing != null) FilingSheet(state.filing, on)
         if (state.more) MoreSheet(state.sensitive, on)
+        state.earlier?.let { EarlierSheet(it, on) }
     }
-}
-
-/** The text as its blocks; tapped, it turns into an editor, and leaving the editor is Done. */
-@Composable private fun NoteText(text: String, editing: Boolean, onEdit: () -> Unit, onType: (String) -> Unit, onDone: () -> Unit) {
-    if (editing) {
-        val focus = remember { FocusRequester() }
-        var focused by remember { mutableStateOf(false) }
-        LaunchedEffect(Unit) { focus.requestFocus() }
-        BasicTextField(text, onType, Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged { f ->
-            if (f.isFocused) focused = true else if (focused) onDone()
-        }, textStyle = Look.type.reading.copy(color = Look.colors.ink), cursorBrush = SolidColor(Look.colors.accent))
-    } else {
-        Column(Modifier.fillMaxWidth().clickable(onClick = onEdit), verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
-            blocks(text).forEach { block -> BlockText(block) }
-        }
-    }
-}
-
-@Composable private fun BlockText(block: Block) {
-    val words = block.spans.joinToString("") { it.words() }
-    val line = when (block) {
-        is Heading -> words
-        is Bullet -> "•  $words"
-        is Numbered -> "${block.number}.  $words"
-        is Checkbox -> (if (block.done) "☑  " else "☐  ") + words
-        is Para -> words
-    }
-    if (block is Heading) Text(line, style = Look.type.title, color = Look.colors.ink)
-    else Text(line, style = Look.type.reading, color = Look.colors.ink)
-}
-
-private fun Span.words(): String = when (this) {
-    is Plain -> text
-    is Bold -> text
-    is Italic -> text
-    is Hyperlink -> text
 }
 
 private const val PHOTO = 120

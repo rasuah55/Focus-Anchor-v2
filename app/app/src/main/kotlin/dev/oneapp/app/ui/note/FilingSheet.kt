@@ -76,6 +76,7 @@ import dev.oneapp.app.ui.theme.Look
             Switch(sensitive, { on(NoteEvent.Sensitive(it)) })
         }
         Divider()
+        MoreRow("Earlier wording") { on(NoteEvent.ShowEarlier(true)) }
         MoreRow("Make it a task") { on(NoteEvent.MakeTask) }
         MoreRow("Make it a project") { on(NoteEvent.MakeProject) }
         MoreRow("Check back") { on(NoteEvent.CheckBack) }

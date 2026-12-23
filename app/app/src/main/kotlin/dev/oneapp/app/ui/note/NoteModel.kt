@@ -2,12 +2,18 @@ package dev.oneapp.app.ui.note
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.room.RoomRawQuery
 import dev.oneapp.app.AppGraph
+import dev.oneapp.core.DAY_MS
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.dayOf
 import dev.oneapp.core.model.Filing
 import dev.oneapp.core.model.Kind
+import dev.oneapp.core.model.LogChange
+import dev.oneapp.core.model.LogEntry
+import dev.oneapp.core.model.Tables
 import dev.oneapp.core.notes.scores
+import dev.oneapp.core.notes.tick
 import dev.oneapp.core.text.Urls
 import dev.oneapp.core.text.ageWords
 import dev.oneapp.core.today
@@ -29,6 +35,11 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import java.io.File
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -40,6 +51,9 @@ data class LineItem(val id: String, val text: String, val muted: String)
 data class PageView(val title: String?, val text: String?, val why: String?)
 data class NoteUndo(val line: String, val logId: String?)
 
+/** One earlier wording of the note: its text, its first line and how long ago it was. */
+data class EarlierItem(val text: String, val firstLine: String, val muted: String)
+
 /** The filing sheet: three guesses, then every place, folded under "Another place, or several". */
 data class FilingState(val guesses: List<PlaceChip>, val places: List<PlaceChip>, val query: String, val another: Boolean, val ticked: Set<PlaceChip>)
 
@@ -49,14 +63,16 @@ data class NoteState(
     val day: String = "", val text: String = "", val sensitive: Boolean = false, val unsure: Boolean = false,
     val filed: List<PlaceChip> = emptyList(), val nearby: List<PlaceChip> = emptyList(), val photos: Int = 0,
     val page: PageView? = null, val summary: String? = null, val asks: List<TaskAsk> = emptyList(), val lines: List<LineItem> = emptyList(),
-    val filing: FilingState? = null, val more: Boolean = false, val undo: NoteUndo? = null,
+    val filing: FilingState? = null, val more: Boolean = false, val earlier: List<EarlierItem>? = null, val undo: NoteUndo? = null,
 )
 
 sealed interface NoteEvent {
-    /** What I typed so far. It is kept until I leave the text. */
+    /** What I typed so far. It is kept in a draft file after 800 ms, and saved as one change when I leave the text. */
     data class Typed(val text: String) : NoteEvent
     /** I left the text: what was typed is saved as one change. */
     data object Done : NoteEvent
+    /** A tap on a box in the reading view: flips that line's checkbox. */
+    data class ToggleBox(val line: Int) : NoteEvent
     /** A guess or a chip: files the note there, by me. */
     data class FileTo(val place: PlaceChip) : NoteEvent
     data object FileNowhere : NoteEvent
@@ -68,6 +84,9 @@ sealed interface NoteEvent {
     data object FileTicked : NoteEvent
     data class Answer(val askId: String, val yes: Boolean) : NoteEvent
     data class More(val on: Boolean) : NoteEvent
+    data class ShowEarlier(val on: Boolean) : NoteEvent
+    /** Bring this back: that earlier text becomes the note's text. */
+    data class BringBack(val text: String) : NoteEvent
     data class Sensitive(val on: Boolean) : NoteEvent
     data object MakeTask : NoteEvent
     data object MakeProject : NoteEvent
@@ -79,12 +98,14 @@ sealed interface NoteEvent {
 /** The note screen's model: one StateFlow out, one on(event) in. It runs actions and holds no logic of the screen. */
 class NoteModel(private val graph: AppGraph, private val noteId: String) : ViewModel() {
     private data class Ui(val draft: String? = null, val filing: Boolean = false, val another: Boolean = false, val query: String = "",
-        val ticked: Set<PlaceChip> = emptySet(), val more: Boolean = false, val undo: NoteUndo? = null, val deleted: Boolean = false)
+        val ticked: Set<PlaceChip> = emptySet(), val more: Boolean = false, val earlier: List<EarlierItem>? = null, val undo: NoteUndo? = null, val deleted: Boolean = false)
     private data class Core(val detail: NoteDetail?, val filed: List<PlaceLink>, val guesses: List<PlaceChip>, val ui: Ui)
     private data class Extra(val photos: Int, val page: PageLine?, val asks: List<NoteAsk>, val lines: List<NoteLine>, val places: List<PlaceChoice>)
 
     private val ui = MutableStateFlow(Ui())
     private var fading: Job? = null
+    private var draftJob: Job? = null
+    private val drafts = Drafts(File(graph.context.filesDir, "drafts"))
     private val queries get() = graph.db.noteQueries()
 
     private val detail = queries.detail(noteId)
@@ -96,10 +117,24 @@ class NoteModel(private val graph: AppGraph, private val noteId: String) : ViewM
 
     val state: StateFlow<NoteState> = combine(core, extra) { c, e -> build(c, e) }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), NoteState())
 
+    init {
+        // Drafts a killed app left behind are saved first; a draft whose note is gone becomes a new note.
+        viewModelScope.launch { applyLeft() }
+    }
+
     fun on(event: NoteEvent) {
         when (event) {
-            is NoteEvent.Typed -> ui.update { it.copy(draft = event.text) }
-            NoteEvent.Done -> viewModelScope.launch { saveDraft() }
+            is NoteEvent.Typed -> {
+                ui.update { it.copy(draft = event.text) }
+                draftJob?.cancel()
+                draftJob = viewModelScope.launch { delay(DRAFT_MS); drafts.write(noteId, event.text) }
+            }
+            NoteEvent.Done -> viewModelScope.launch { saveDraft(ui.value.draft) }
+            is NoteEvent.ToggleBox -> viewModelScope.launch {
+                val current = ui.value.draft ?: queries.detail(noteId).first()?.text ?: return@launch
+                val next = tick(current, event.line)
+                if (next != current) saveDraft(next)
+            }
             is NoteEvent.FileTo -> file(if (event.place.kind == Kind.PROJECT) listOf(event.place.id) else emptyList(), if (event.place.kind == Kind.TOPIC) listOf(event.place.id) else emptyList())
             NoteEvent.FileNowhere -> file(emptyList(), emptyList())
             is NoteEvent.ShowFiling -> ui.update { if (event.on) it.copy(filing = true) else it.copy(filing = false, another = false, query = "", ticked = emptySet()) }
@@ -109,6 +144,13 @@ class NoteModel(private val graph: AppGraph, private val noteId: String) : ViewM
             NoteEvent.FileTicked -> ui.value.ticked.let { t -> file(t.filter { it.kind == Kind.PROJECT }.map { it.id }, t.filter { it.kind == Kind.TOPIC }.map { it.id }) }
             is NoteEvent.Answer -> run(Action.AnswerAsk(listOf(event.askId), event.yes))
             is NoteEvent.More -> ui.update { it.copy(more = event.on) }
+            is NoteEvent.ShowEarlier -> viewModelScope.launch {
+                ui.update { it.copy(earlier = if (event.on) earlierWording() else null) }
+            }
+            is NoteEvent.BringBack -> {
+                ui.update { it.copy(earlier = null) }
+                viewModelScope.launch { saveDraft(event.text) }
+            }
             is NoteEvent.Sensitive -> run(Action.TagSensitive(Kind.NOTE, noteId, event.on))
             NoteEvent.MakeTask -> run(Action.AddTask(firstLine(state.value.text), fromKind = Kind.NOTE, fromId = noteId))
             NoteEvent.MakeProject -> run(Action.AddProject(firstLine(state.value.text), madeFromKind = Kind.NOTE, madeFromId = noteId))
@@ -118,6 +160,41 @@ class NoteModel(private val graph: AppGraph, private val noteId: String) : ViewM
                 ui.update { it.copy(deleted = true) }
             }
             NoteEvent.Undo -> ui.value.undo?.logId?.let { run(Action.UndoEntry(it)) }
+        }
+    }
+
+    /** Applies every draft left on the phone. Each draft goes to its note as one change; a draft whose note is gone is a new note. */
+    private suspend fun applyLeft() {
+        drafts.left().forEach { (id, text) ->
+            if (queries.detail(id).first() != null) saveText(id, text)
+            else graph.runner.run(Action.AddNote(text))
+            drafts.delete(id)
+        }
+    }
+
+    /** Saves the text of this note, as in [saveText]. */
+    private suspend fun saveDraft(text: String?) {
+        draftJob?.cancel()
+        ui.update { it.copy(draft = null) }
+        saveText(noteId, text)
+    }
+
+    /**
+     * Saves [text] as one change when it differs from what is saved, and removes the draft. Nothing is written when nothing changed.
+     */
+    private suspend fun saveText(id: String, text: String?) {
+        drafts.delete(id)
+        val draft = text ?: return
+        val saved = queries.detail(id).first() ?: return
+        if (draft == saved.text) return
+        val line = try {
+            graph.runner.run(Action.EditNote(id, draft)).let { NoteUndo("Edited a note", it.logId) }
+        } catch (e: CantDo) {
+            NoteUndo(e.message!!, null)
+        }
+        if (id == noteId) {
+            ui.update { it.copy(undo = line) }
+            showUndo()
         }
     }
 
@@ -138,7 +215,7 @@ class NoteModel(private val graph: AppGraph, private val noteId: String) : ViewM
     private fun run(action: Action) {
         viewModelScope.launch {
             val line = try { graph.runner.run(action).let { NoteUndo(it.line, it.logId) } } catch (e: CantDo) { NoteUndo(e.message!!, null) }
-            ui.update { it.copy(undo = line) }
+            ui.update { it.copy(undo = line, earlier = if (action is Action.EditNote) null else it.earlier) }
             showUndo()
         }
     }
@@ -148,12 +225,22 @@ class NoteModel(private val graph: AppGraph, private val noteId: String) : ViewM
         fading = viewModelScope.launch { delay(UNDO_MS); ui.update { it.copy(undo = null) } }
     }
 
-    /** Saves the typed text as one change, when it differs from what is saved. */
-    private suspend fun saveDraft() {
-        val draft = ui.value.draft ?: return
-        ui.update { it.copy(draft = null) }
-        val saved = queries.detail(noteId).first()?.text
-        if (draft != saved) run(Action.EditNote(noteId, draft))
+    /** The texts this note had in the last 30 days, newest first, that differ from the one it has now. */
+    private suspend fun earlierWording(): List<EarlierItem> {
+        val now = graph.clock.now()
+        val current = state.value.text
+        val changes = graph.db.daoOf(Tables.logChange).many(RoomRawQuery(
+            "SELECT c.* FROM log_change c JOIN log l ON l.id = c.logId WHERE c.\"table\" = 'note' AND c.rowId = ? AND c.before IS NOT NULL AND c.deletedAt IS NULL AND l.at >= ? ORDER BY l.at DESC, c.position") {
+            it.bindText(1, noteId)
+            it.bindLong(2, now - EARLIER_DAYS * DAY_MS)
+        })
+        return changes.mapNotNull { c -> earlierOf(c, now) }.filter { it.text != current }.distinctBy { it.text }
+    }
+
+    private suspend fun earlierOf(change: LogChange, now: Long): EarlierItem? {
+        val text = change.before?.let { Json.parseToJsonElement(it).jsonObject["text"]?.jsonPrimitive?.contentOrNull } ?: return null
+        val entry = graph.db.daoOf(Tables.log).one(RoomRawQuery("SELECT * FROM log WHERE id = ?") { it.bindText(1, change.logId) }) ?: return null
+        return EarlierItem(text, firstLine(text), ageWords(entry.at, now, graph.clock.zone()))
     }
 
     /** The three best guesses by the rules, then the last worked-on projects to fill up. */
@@ -179,7 +266,7 @@ class NoteModel(private val graph: AppGraph, private val noteId: String) : ViewM
             asks = e.asks.map { TaskAsk(it.id, it.title, it.why) },
             lines = e.lines.map { LineItem(it.id, firstLine(it.text), ageWords(it.createdAt, graph.clock.now(), graph.clock.zone())) },
             filing = if (u.filing) FilingState(c.guesses.take(GUESSES), shown, u.query, u.another, u.ticked) else null,
-            more = u.more, undo = u.undo,
+            more = u.more, earlier = u.earlier, undo = u.undo,
         )
     }
 
@@ -195,10 +282,12 @@ class NoteModel(private val graph: AppGraph, private val noteId: String) : ViewM
         const val NEARBY = 2
         const val CHECK_BACK_DAYS = 7L
         const val UNDO_MS = 6_000L
+        const val DRAFT_MS = 800L
+        const val EARLIER_DAYS = 30L
         val DAY: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMMM", Locale.ENGLISH)
         val DAY_YEAR: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.ENGLISH)
     }
 }
 
-/** The first line of a note, without its heading marks: what a task or a project is called. */
+/** The first line of a text, without its heading marks: what a task or a project is called. */
 fun firstLine(text: String): String = text.lineSequence().firstOrNull { it.isNotBlank() }?.trim()?.trimStart('#', ' ')?.take(140) ?: "A note"
