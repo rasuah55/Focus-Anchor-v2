@@ -13,12 +13,15 @@ import dev.oneapp.core.SystemClock
 import dev.oneapp.core.model.DigestPart
 import dev.oneapp.core.money.Rates
 import dev.oneapp.core.net.Http
+import dev.oneapp.core.research.SearchDesk
 import dev.oneapp.core.net.Pacer
 import dev.oneapp.data.AiDesk
 import dev.oneapp.data.AppDatabase
 import dev.oneapp.data.MoneyBook
 import dev.oneapp.data.RestStore
 import dev.oneapp.data.RunBook
+import dev.oneapp.data.SearchMemoryStore
+import dev.oneapp.data.SearchMeterStore
 import dev.oneapp.data.SettingsBook
 import dev.oneapp.data.StatusBook
 import dev.oneapp.data.Store
@@ -78,6 +81,9 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
     val researchFeeds: List<FeedsStep> by lazy { listOf() }
     val pacer by lazy { Pacer(RestStore(status), clock) { delay(it) } }
     val http by lazy { Http(net, pacer) }
+    val searchMeter by lazy { SearchMeterStore(store, settings, moneyBook, status, keys) }
+    val searchMemory by lazy { SearchMemoryStore(status) }
+    val searchDesk by lazy { SearchDesk(http, keys, searchMeter, searchMemory, clock) }
 
 
     // ---- topics

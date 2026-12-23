@@ -1,0 +1,124 @@
+package dev.oneapp.data
+
+import androidx.room.RoomRawQuery
+import dev.oneapp.core.AppClock
+import dev.oneapp.core.action.Action
+import dev.oneapp.core.dayOf
+import dev.oneapp.core.model.*
+import dev.oneapp.core.money.Doing
+import dev.oneapp.core.money.Level
+import dev.oneapp.core.money.For
+import dev.oneapp.core.money.allows
+import dev.oneapp.core.money.inrOf
+import dev.oneapp.core.net.KeyName
+import dev.oneapp.core.net.Keys
+import dev.oneapp.core.research.SearchMemory
+import dev.oneapp.core.research.SearchMeter
+import dev.oneapp.core.research.search.Hit
+import dev.oneapp.core.settings.Settings
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import java.security.MessageDigest
+import java.time.YearMonth
+import kotlin.math.floor
+import kotlin.math.max
+import kotlin.math.min
+
+/** Free calls a month that each paid search service gives before it costs anything. Brave has none. */
+private val FREE_MONTH = mapOf("exa" to 2_500, "tavily" to 1_000)
+
+/** The key each paid search service is read with. */
+private val KEY_OF = mapOf("exa" to KeyName.EXA, "tavily" to KeyName.TAVILY, "brave" to KeyName.BRAVE)
+
+private const val JOB = "search"
+private const val FREE_ROWS = "SELECT * FROM spend WHERE deletedAt IS NULL AND service = ? AND month = ? AND usd = 0.0"
+private const val KEPT_HITS = 10
+
+/**
+ * The paid search services' calls and money, in `spend`, and which of them are down, in `status` as `search:<name>`.
+ * A free call is a row of 0; a paid one goes through MoneyBook. The switch of a service writes one line to the log.
+ */
+class SearchMeterStore(
+    private val store: Store,
+    private val settings: SettingsBook,
+    private val money: MoneyBook,
+    private val status: StatusBook,
+    private val keys: Keys,
+) : SearchMeter {
+    private val clock: AppClock get() = store.clock
+
+    /** The free calls left this month, spread over the days left: at most 1.5 times an even share a day. */
+    override suspend fun freeLeftToday(name: String): Int {
+        val allowance = FREE_MONTH[name] ?: return 0
+        val today = clock.dayOf(clock.now())
+        val month = YearMonth.from(today).toString()
+        val free = store.db.daoOf(Tables.spend).many(RoomRawQuery(FREE_ROWS) { it.bindText(1, name); it.bindText(2, month) })
+        val monthLeft = allowance - free.size
+        val daysLeft = YearMonth.from(today).lengthOfMonth() - today.dayOfMonth + 1
+        val dayCap = floor(monthLeft * 1.5 / daysLeft).toInt()
+        val usedToday = free.count { clock.dayOf(it.at) == today }
+        return max(0, min(monthLeft, dayCap) - usedToday)
+    }
+
+    override suspend fun order(): List<String> = settings.get(Settings.searchServices)
+
+    /** A paid call is allowed at NORMAL and CAREFUL; at CAREFUL only while today has used less than half its share. */
+    override suspend fun mayPay(usd: Double): Boolean {
+        val budget = money.now()
+        if (!allows(budget.level, Doing.PAID_SEARCH)) return false
+        if (budget.level == Level.CAREFUL && budget.spentToday + budget.held > budget.dayShare / 2) return false
+        val inr = inrOf(usd, settings.get(Settings.inrPerUsd), settings.get(Settings.feePercent), settings.get(Settings.taxPercent))
+        return budget.may(inr, For.OTHER)
+    }
+
+    /** Counts one call before it is sent. Returns its cost in rupees; 0 when the money was not set aside. */
+    override suspend fun used(name: String, usd: Double): Double {
+        val held = money.hold(usd, name, JOB, For.OTHER) ?: return 0.0
+        money.book(held, usd, 1)
+        return store.get(Tables.spend, held.id)?.inr ?: 0.0
+    }
+
+    /** why = null: the service works again. Otherwise it is down and the next service that has a key takes over, which is logged. */
+    override suspend fun down(name: String, why: String?) {
+        if (why == null) {
+            status.ok(serviceId(name))
+            return
+        }
+        status.bad(serviceId(name), why)
+        val next = order().firstOrNull { it != name && KEY_OF[it]?.let(keys::get) != null && status.get(serviceId(it))?.ok != false } ?: return
+        store.write(By.APP, Action.CheckNow()) {
+            did = "Searching with ${label(next)}: ${label(name)} $why."
+            undo = Undo.NEVER
+        }
+    }
+
+    private fun serviceId(name: String) = "search:$name"
+    private fun label(name: String) = name.replaceFirstChar { it.uppercase() }
+}
+
+/** The hits of recent looks, in `status` as `q:<hash>`, so the same query is not sent again soon. The query itself is never kept. */
+class SearchMemoryStore(private val status: StatusBook) : SearchMemory {
+    override suspend fun get(key: String): Pair<Long, List<Hit>>? {
+        val row = status.get(memoryId(key)) ?: return null
+        val kept = row.detail?.let { runCatching { json.decodeFromString<List<KeptHit>>(it) }.getOrNull() } ?: return null
+        return row.at to kept.map { it.hit() }
+    }
+
+    override suspend fun put(key: String, hits: List<Hit>) {
+        status.ok(memoryId(key), json.encodeToString(hits.take(KEPT_HITS).map { it.kept() }))
+    }
+
+    private fun memoryId(key: String): String =
+        "q:" + MessageDigest.getInstance("SHA-256").digest(key.toByteArray()).take(8).joinToString("") { "%02x".format(it.toInt() and 0xff) }
+}
+
+private val json = Json { ignoreUnknownKeys = true }
+
+@Serializable
+private class KeptHit(
+    val url: String, val title: String, val summary: String?, val site: String, val publishedAt: Long?, val language: String,
+    val points: Int? = null, val comments: Int? = null,
+)
+
+private fun Hit.kept() = KeptHit(url, title, summary, site, publishedAt, language, points, comments)
+private fun KeptHit.hit() = Hit(url, title, summary, site, publishedAt, language, points, comments)
