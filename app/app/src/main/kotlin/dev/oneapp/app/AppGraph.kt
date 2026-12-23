@@ -49,6 +49,7 @@ import dev.oneapp.data.work.PageJob
 import dev.oneapp.data.work.Places
 import dev.oneapp.data.work.RepoStep
 import dev.oneapp.data.work.TidyStep
+import dev.oneapp.data.work.WaitingStep
 import dev.oneapp.data.work.lookedAt
 import kotlinx.coroutines.delay
 import okhttp3.OkHttpClient
@@ -168,7 +169,8 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
     // ---- assistant
     val appActions: AppActions by lazy { AppActions(run = { action, by, why -> runner.run(action, by, why) }) }
     val searchBook by lazy { SearchBook(db, clock) }
-    val assistantNight: List<NightStep> by lazy { listOf(NightStep("waiting") { fadeQuestions(store, settings) }) }
+    val waitingStep by lazy { WaitingStep(store, settings, aiDesk) }
+    val assistantNight: List<NightStep> by lazy { listOf(NightStep("waiting") { waitingStep.run(it.day) }) }
 
 
     // ---- money and privacy
