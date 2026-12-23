@@ -3,6 +3,7 @@ package dev.oneapp.data.query
 import androidx.room.Dao
 import androidx.room.Query
 import dev.oneapp.core.model.Decision
+import dev.oneapp.core.model.Finding
 import dev.oneapp.core.model.Note
 import dev.oneapp.core.model.Project
 import dev.oneapp.core.model.ProjectState
@@ -23,6 +24,15 @@ data class ProjectRow(
 /** The list as the screen shows it: Working on, Asleep, Finished and Dropped. Each has the rows up to the limit and its full count. */
 data class ProjectSection(val rows: List<ProjectRow>, val count: Int)
 data class ProjectSections(val working: ProjectSection, val asleep: ProjectSection, val finished: ProjectSection, val dropped: ProjectSection)
+
+/** How much each folded part of one project's page holds. */
+data class ProjectCounts(
+    val decisions: Int, val oldDecisions: Int, val openTasks: Int, val doneTasks: Int, val notes: Int, val findings: Int, val minutes: Int,
+)
+
+/** A link from a finding that waits for my yes. why = the line kept on the link; what = the finding's own. */
+data class SuggestedLink(val linkId: String, val findingId: String, val projectId: String, val project: String, val title: String,
+    val what: String, val why: String?, val score: Double?)
 
 /** A linked opportunity's title and its deadline as it is stored. */
 data class ClosingRow(val title: String, val deadline: String)
@@ -45,6 +55,55 @@ data class ClosingRow(val title: String, val deadline: String)
 
     @Query("SELECT * FROM project WHERE id = :id AND deletedAt IS NULL")
     suspend fun project(id: String): Project?
+
+    @Query("SELECT * FROM project WHERE id = :id AND deletedAt IS NULL")
+    fun page(id: String): Flow<Project?>
+
+    @Query("""
+        SELECT
+            (SELECT COUNT(*) FROM decision WHERE projectId = :id AND deletedAt IS NULL AND state = 'STANDS') AS decisions,
+            (SELECT COUNT(*) FROM decision WHERE projectId = :id AND deletedAt IS NULL AND state != 'STANDS') AS oldDecisions,
+            (SELECT COUNT(*) FROM task WHERE projectId = :id AND deletedAt IS NULL AND state IN ('OPEN', 'STARTED')) AS openTasks,
+            (SELECT COUNT(*) FROM task WHERE projectId = :id AND deletedAt IS NULL AND state = 'DONE') AS doneTasks,
+            (SELECT COUNT(*) FROM note n JOIN link l ON l.fromId = n.id WHERE l.toId = :id AND l.role = 'IN' AND l.state = 'ACTIVE'
+                AND l.deletedAt IS NULL AND n.deletedAt IS NULL) AS notes,
+            (SELECT COUNT(*) FROM finding f JOIN link l ON l.fromId = f.id WHERE l.toId = :id AND l.role = 'HELPS' AND l.state = 'ACTIVE'
+                AND l.deletedAt IS NULL AND f.deletedAt IS NULL) AS findings,
+            (SELECT COALESCE(SUM(minutes), 0) FROM time_entry WHERE projectId = :id AND deletedAt IS NULL) AS minutes""")
+    fun counts(id: String): Flow<ProjectCounts>
+
+    /** Standing ones first, newest first. */
+    @Query("SELECT * FROM decision WHERE projectId = :id AND deletedAt IS NULL ORDER BY state != 'STANDS', decidedAt DESC, id LIMIT :limit")
+    fun decisionList(id: String, limit: Int): Flow<List<Decision>>
+
+    /** Open ones first, by deadline and then newest; done and dropped ones after them. */
+    @Query("""
+        SELECT * FROM task WHERE projectId = :id AND deletedAt IS NULL
+        ORDER BY state IN ('DONE', 'DROPPED'), dueOn IS NULL, dueOn, createdAt DESC, id LIMIT :limit""")
+    fun taskList(id: String, limit: Int): Flow<List<Task>>
+
+    @Query("""
+        SELECT n.* FROM note n JOIN link l ON l.fromId = n.id WHERE l.toId = :id AND l.role = 'IN' AND l.state = 'ACTIVE'
+            AND l.deletedAt IS NULL AND n.deletedAt IS NULL ORDER BY n.createdAt DESC, n.id LIMIT :limit""")
+    fun noteList(id: String, limit: Int): Flow<List<Note>>
+
+    @Query("""
+        SELECT f.* FROM finding f JOIN link l ON l.fromId = f.id WHERE l.toId = :id AND l.role = 'HELPS' AND l.state = 'ACTIVE'
+            AND l.deletedAt IS NULL AND f.deletedAt IS NULL ORDER BY f.foundAt DESC, f.id LIMIT :limit""")
+    fun findingList(id: String, limit: Int): Flow<List<Finding>>
+
+    @Query("SELECT * FROM time_entry WHERE projectId = :id AND deletedAt IS NULL ORDER BY day DESC, createdAt DESC, id LIMIT :limit")
+    fun timeList(id: String, limit: Int): Flow<List<TimeEntry>>
+
+    /** The findings that wait for a yes, best first: of one project, or of all with null. Finished and dropped projects show none. */
+    @Query("""
+        SELECT l.id AS linkId, f.id AS findingId, p.id AS projectId, p.title AS project, f.title AS title, f.what AS what,
+            l.why AS why, l.score AS score
+        FROM link l JOIN finding f ON f.id = l.fromId JOIN project p ON p.id = l.toId
+        WHERE l.role = 'HELPS' AND l.state = 'SUGGESTED' AND l.deletedAt IS NULL AND f.deletedAt IS NULL AND p.deletedAt IS NULL
+            AND p.state IN ('ACTIVE', 'ASLEEP') AND (:projectId IS NULL OR p.id = :projectId)
+        ORDER BY p.lastWorkAt DESC, p.id, l.score DESC, l.createdAt DESC, l.id""")
+    fun suggestions(projectId: String?): Flow<List<SuggestedLink>>
 
     @Query("SELECT * FROM task WHERE projectId = :id AND deletedAt IS NULL ORDER BY createdAt, id")
     suspend fun tasks(id: String): List<Task>
@@ -79,7 +138,7 @@ data class ClosingRow(val title: String, val deadline: String)
         SELECT f.title AS title, o.deadline AS deadline
         FROM link l JOIN opportunity o ON o.id = l.fromId JOIN finding f ON f.id = o.id
         WHERE l.toId = :id AND l.role = 'HELPS' AND l.state = 'ACTIVE' AND l.deletedAt IS NULL
-            AND o.deadline IS NOT NULL AND o.deletedAt IS NULL AND f.deletedAt IS NULL""")
+            AND o.state IN ('NEW', 'INTERESTED', 'IN_PROGRESS') AND o.deadline IS NOT NULL AND o.deletedAt IS NULL AND f.deletedAt IS NULL""")
     suspend fun closes(id: String): List<ClosingRow>
 
     /** When the project was last checked from outside: the status "outside:<projectId>", its last good run. */

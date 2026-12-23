@@ -152,6 +152,15 @@ class TaskFromNoteTest {
         assertEquals(0, asks().size)
     }
 
+    @Test fun aColonStaysInTheTaskAndTheNotesProjectIsTheTasks() = runTest {
+        project("p1", "Photo book", autoTasks = true)
+        runner.run(Action.AddNote("todo: call: Ravi", projectId = "p1", id = "c1"))
+        fromNote.run("c1", listOf("todo: call: Ravi"))
+        val task = liveTasks().single()
+        assertEquals("call: Ravi", task.text)
+        assertEquals("p1", task.projectId)
+    }
+
     @Test fun aBinnedNoteMakesNothing() = runTest {
         val n = note("n9", "Send the form by 15 January")
         store.write(By.ME, Action.BackUp) { did = "Binned a note"; bin(Tables.note, assertNotNull(any(Tables.note, n))) }

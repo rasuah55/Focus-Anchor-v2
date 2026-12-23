@@ -7,6 +7,7 @@ import dev.oneapp.core.settings.Settings
 import dev.oneapp.core.text.Words
 import dev.oneapp.core.tasks.AutoTask
 import dev.oneapp.core.tasks.ProjectName
+import dev.oneapp.core.tasks.Quick
 import dev.oneapp.core.tasks.QuickLine
 import dev.oneapp.core.today
 import dev.oneapp.data.SettingsBook
@@ -29,19 +30,31 @@ class TaskFromNote(private val runner: ActionRunner, private val store: Store, p
         val projects = store.db.daoOf(Tables.project).many(RoomRawQuery("SELECT * FROM project WHERE deletedAt IS NULL"))
         val names = projects.map { ProjectName(it.id, it.title, it.names) }
         val alone = settings.get(Settings.aloneTasks)
+        // A line typed into a project is that project's task, unless the line names another.
+        val filed = store.db.daoOf(Tables.link).many(RoomRawQuery("SELECT * FROM link WHERE role = 'IN' AND state = 'ACTIVE' AND deletedAt IS NULL " +
+            "AND fromId = ?") { it.bindText(1, noteId) }).map { it.toId }.filter { id -> projects.any { it.id == id } }.singleOrNull()
         for (line in lines) {
-            val q = QuickLine.parse(line, now, names)
+            val q = read(line, now, names)
+            val projectId = q.projectId ?: filed
             val dueOn = q.dueOn?.let(LocalDate::parse)
-            val autoTasks = projects.firstOrNull { it.id == q.projectId }?.autoTasks == true
-            val add = Action.AddTask(q.text, projectId = q.projectId, doOn = q.doOn, dueOn = q.dueOn, dueAt = q.dueAt, minutes = q.minutes,
+            // A day that has passed makes nothing, whether it was a deadline or the day to do it.
+            val date = dueOn ?: q.doOn?.let(LocalDate::parse)?.takeIf { it.isBefore(today) }
+            val autoTasks = projects.firstOrNull { it.id == projectId }?.autoTasks == true
+            val add = Action.AddTask(q.text, projectId = projectId, doOn = q.doOn, dueOn = q.dueOn, dueAt = q.dueAt, minutes = q.minutes,
                 repeat = q.repeat, fromKind = Kind.NOTE, fromId = noteId)
             val why = if (dueOn != null) "Your note has a date: ${dueOn.format(DAY_WORDS)}." else "Your note reads like something to do."
-            when (AutoTask.decide(dueOn, today, autoTasks, alone, note.origin)) {
+            when (AutoTask.decide(date, today, autoTasks, alone, note.origin)) {
                 AutoTask.Result.ADD -> runner.run(add, By.APP, why)
-                AutoTask.Result.OFFER -> offer(note.id, add, q.text, q.projectId, why)
+                AutoTask.Result.OFFER -> offer(note.id, add, q.text, projectId, why)
                 AutoTask.Result.NOTHING -> Unit
             }
         }
+    }
+
+    /** The line without its "todo:". Another colon stays in the task's words: in a note it starts no sub-steps. */
+    private fun read(line: String, now: LocalDateTime, names: List<ProjectName>): Quick {
+        val q = QuickLine.parse(line.replace(TODO, "").replace(": ", "$COLON "), now, names)
+        return q.copy(text = q.text.replace(COLON, ':'))
     }
 
     /** One question for the line. Nothing is asked about a task that was made from this note already. */
@@ -54,6 +67,9 @@ class TaskFromNote(private val runner: ActionRunner, private val store: Store, p
     }
 
     private companion object {
+        val TODO = Regex("^(?:todo|to do)\\s*:\\s*", RegexOption.IGNORE_CASE)
+        const val COLON = '\uFF1A'
+
         val DAY_WORDS: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMMM", Locale.ENGLISH)
     }
 }

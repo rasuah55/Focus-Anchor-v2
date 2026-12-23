@@ -98,6 +98,27 @@ class ProjectQueriesTest {
         assertEquals(listOf("Garden fellowship" to "2027-01-05"), facts.closes.map { it.title to it.day.toString() })
     }
 
+    @Test fun thePageShowsItsPartsAndTheLinksThatWait() = runTest {
+        project("p1")
+        project("p3", ProjectState.FINISHED)
+        store.write(By.ME, Action.BackUp) {
+            did = "Seeded a page"
+            put(Tables.task, Task(id = "done", text = "a", projectId = "p1", state = TaskState.DONE, createdAt = 3, updatedAt = 3))
+            put(Tables.task, Task(id = "later", text = "b", projectId = "p1", createdAt = 2, updatedAt = 2))
+            put(Tables.task, Task(id = "due", text = "c", projectId = "p1", dueOn = "2027-01-09", createdAt = 1, updatedAt = 1))
+            put(Tables.decision, Decision(id = "old", projectId = "p1", choice = "x", state = DecisionState.WITHDRAWN, decidedAt = 9))
+            put(Tables.decision, Decision(id = "new", projectId = "p1", choice = "y", decidedAt = 1))
+            put(Tables.finding, Finding(id = "f", kind = FindingKind.NEWS, title = "Sorting", what = "w", foundAt = 1))
+            link(Kind.FINDING to "f", Kind.PROJECT to "p1", LinkRole.HELPS, By.APP, LinkState.SUGGESTED, "mentions sorting")
+            link(Kind.FINDING to "f", Kind.PROJECT to "p3", LinkRole.HELPS, By.APP, LinkState.SUGGESTED)
+        }
+        assertEquals(listOf("due", "later", "done"), queries.taskList("p1", 50).first().map { it.id })
+        assertEquals(listOf("new", "old"), queries.decisionList("p1", 50).first().map { it.id })
+        assertEquals(ProjectCounts(decisions = 1, oldDecisions = 1, openTasks = 2, doneTasks = 1, notes = 0, findings = 0, minutes = 0),
+            queries.counts("p1").first())
+        assertEquals(listOf("p1" to "mentions sorting"), queries.suggestions(null).first().map { it.projectId to it.why })
+    }
+
     @Test fun aBinnedProjectGivesNoFactsAtAll() = runTest {
         project("p2", deleted = true)
         store.write(By.ME, Action.BackUp) {
