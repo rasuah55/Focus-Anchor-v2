@@ -12,6 +12,8 @@ import dev.oneapp.core.AppClock
 import dev.oneapp.core.SystemClock
 import dev.oneapp.core.model.DigestPart
 import dev.oneapp.core.feeds.SourceFinder
+import dev.oneapp.core.mail.ImapBox
+import dev.oneapp.core.mail.MailBox
 import dev.oneapp.core.money.Rates
 import dev.oneapp.core.net.Http
 import dev.oneapp.core.research.SearchDesk
@@ -34,6 +36,7 @@ import dev.oneapp.data.query.SearchBook
 import dev.oneapp.data.query.Sensitivity
 import dev.oneapp.data.work.AfterLook
 import dev.oneapp.data.work.FeedsStep
+import dev.oneapp.data.work.MailStep
 import dev.oneapp.data.work.FileJob
 import dev.oneapp.data.work.DigestStep
 import dev.oneapp.data.work.LikesStep
@@ -114,8 +117,10 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
     // ---- channels
     val sourceFinder by lazy { SourceFinder(http, searchDesk) }
     val sourceActions by lazy { SourceActions(sourceFinder) }
-    val channelNight: List<NightStep> by lazy { listOf() }
-    val channelFeeds: List<FeedsStep> by lazy { listOf() }
+    open val mailBox: (address: String, password: String) -> MailBox = { address, password -> ImapBox(address, password) }
+    val mailStep by lazy { MailStep(store, status, keys, aiDesk, mailBox) }
+    val channelNight: List<NightStep> by lazy { listOf(NightStep("mail") { mailStep.run(it) }) }
+    val channelFeeds: List<FeedsStep> by lazy { listOf(FeedsStep("mail") { mailStep.run(it) }) }
 
 
     // ---- opportunities
