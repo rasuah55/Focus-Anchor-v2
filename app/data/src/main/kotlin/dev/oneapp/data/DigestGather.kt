@@ -74,17 +74,17 @@ private fun surge(findings: List<Finding>, now: Long): Map<String, Double> =
 /** The last day of an opportunity's "moves up", for OpportunityQueries.urgent. */
 internal fun urgentUntil(today: LocalDate): String = today.plusDays(URGENT_DAYS).toString()
 
-/** How much each NEW finding matters today, with its links and its topic's surge (05-rules, 6). Saved only where it changed. */
+/** How much each NEW finding matters today, with its links and its topic's surge (05-rules, 6), and as far as AI moved it. Saved only where it changed. */
 internal suspend fun Store.Tx.weighAgain(g: Gathered) {
     val links = g.links.groupBy { it.fromId }
     for (f in g.findings.filter { it.state == FindingState.NEW }) {
         val own = links[f.id].orEmpty()
-        val importance = Weigh.importance(
+        val importance = (f.aiWeight + Weigh.importance(
             f, g.today,
             changesDecision = own.any { it.role == LinkRole.CHANGES },
             helpsProject = own.any { it.role == LinkRole.HELPS && g.projects[it.toId]?.state == ProjectState.ACTIVE },
             surge = f.topicId?.let { g.surge[it] } ?: 1.0,
-        )
+        )).coerceIn(0.0, 1.0)
         if (importance != f.importance) put(Tables.finding, f.copy(importance = importance))
     }
 }
