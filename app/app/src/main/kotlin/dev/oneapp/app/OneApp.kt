@@ -1,6 +1,13 @@
 package dev.oneapp.app
 
 import android.app.Application
+import dev.oneapp.app.phone.lastGoodVersion
+import dev.oneapp.app.phone.openSafely
+import dev.oneapp.app.ui.note.applyLeftDrafts
+import dev.oneapp.app.ui.note.drafts
+import dev.oneapp.core.action.Action
+import dev.oneapp.core.model.By
+import dev.oneapp.core.model.Undo
 import dev.oneapp.data.CrashFile
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -13,6 +20,10 @@ class OneApp : Application() {
     val graph by lazy { AppGraph(this) }
     private val crash by lazy { CrashFile(File(noBackupFilesDir, "crash")) }
 
+    /** True when an update didn't work. Then nothing may touch the database: every service, receiver and worker returns at once. */
+    var updateFailed = false
+        private set
+
     override fun onCreate() {
         super.onCreate()
         val before = Thread.getDefaultUncaughtExceptionHandler()
@@ -20,7 +31,30 @@ class OneApp : Application() {
             crash.write(e)
             before?.uncaughtException(thread, e)
         }
-        // The database is opened only when the last run left a crash behind.
-        if (crash.pending) CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { runCatching { crash.recordPending(graph.status) } }
+        start()
+    }
+
+    /** Opens the database, with a copy first after an update (B3.2), and then what a killed run left behind. False when the update didn't work. */
+    fun start(): Boolean {
+        val app = packageManager.getPackageInfo(packageName, 0)
+        val last = lastGoodVersion(this)
+        val code = app.longVersionCode.toInt()
+        updateFailed = openSafely(this, code) { openOnce() } == null
+        if (updateFailed) return false
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        if (last in 1 until code) scope.launch { runCatching { logUpdate(app.versionName.orEmpty()) } }
+        if (crash.pending) scope.launch { runCatching { crash.recordPending(graph.status) } }
+        if (drafts(this).left().isNotEmpty()) scope.launch { runCatching { applyLeftDrafts(graph) } }
+        return true
+    }
+
+    /** Opens and closes: any change to the database's shape happens here, while there is a copy to go back to. */
+    private fun openOnce() {
+        val db = AppGraph.open(this)
+        try { db.openHelper.writableDatabase } finally { db.close() }
+    }
+
+    private suspend fun logUpdate(version: String) {
+        graph.store.write(By.APP, Action.CheckNow()) { did = "Updated to $version"; undo = Undo.NEVER }
     }
 }
