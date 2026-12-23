@@ -144,7 +144,8 @@ class NoteModel(private val graph: AppGraph, private val noteId: String) : ViewM
             is NoteEvent.Answer -> run(Action.AnswerAsk(listOf(event.askId), event.yes))
             is NoteEvent.More -> ui.update { it.copy(more = event.on) }
             is NoteEvent.ShowEarlier -> viewModelScope.launch {
-                ui.update { it.copy(earlier = if (event.on) earlierWording() else null) }
+                val earlier = if (event.on) earlierWording() else null
+                ui.update { it.copy(earlier = earlier, more = it.more && !event.on) }
             }
             is NoteEvent.BringBack -> {
                 ui.update { it.copy(earlier = null) }
@@ -206,7 +207,8 @@ class NoteModel(private val graph: AppGraph, private val noteId: String) : ViewM
     private fun run(action: Action) {
         viewModelScope.launch {
             val line = try { graph.runner.run(action).let { NoteUndo(it.line, it.logId) } } catch (e: CantDo) { NoteUndo(e.message!!, null) }
-            ui.update { it.copy(undo = line, earlier = if (action is Action.EditNote) null else it.earlier) }
+            // The More sheet lies over the Undo line, so it closes; Sensitive stays, its switch shows what happened.
+            ui.update { it.copy(undo = line, more = it.more && action is Action.TagSensitive, earlier = if (action is Action.EditNote) null else it.earlier) }
             showUndo()
         }
     }
