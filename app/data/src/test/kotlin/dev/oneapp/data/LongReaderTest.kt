@@ -1,0 +1,170 @@
+package dev.oneapp.data
+
+import dev.oneapp.core.FakeNet
+import dev.oneapp.core.action.Action
+import dev.oneapp.core.TestClock
+import dev.oneapp.core.model.By
+import dev.oneapp.core.model.Finding
+import dev.oneapp.core.model.FindingKind
+import dev.oneapp.core.model.Tables
+import dev.oneapp.core.model.Topic
+import dev.oneapp.core.model.TopicKind
+import dev.oneapp.core.model.TopicPlan
+import dev.oneapp.core.money.Rates
+import dev.oneapp.core.net.Http
+import dev.oneapp.core.net.KeyName
+import dev.oneapp.core.net.Keys
+import dev.oneapp.core.net.Pacer
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class LongReaderTest {
+    @get:Rule val folder = TemporaryFolder()
+
+    private val clock = TestClock("2027-01-04T07:30")
+    private val store = memoryStore(clock)
+    private val net = FakeNet()
+    private val rests = RestStore(StatusBook(store.db, clock))
+    private val http = Http(net.client(), Pacer(rests, clock) { })
+    private val settings = SettingsBook(store)
+    private val money = MoneyBook(store, settings, Rates(http))
+    /** No AI key: AI is never asked, so the rules' version is what these tests read. */
+    private val keys = object : Keys { override fun get(name: KeyName): String? = null }
+    private val ai by lazy { AiDesk(http, keys, money, settings, store, folder.root, { true }) }
+    private val reader by lazy { LongReader(store, http, ai, rests) }
+
+    private val video = "dQw4w9WgXcQ"
+    private val talk = "Gold rose sharply on Monday. Banks bought the dip. Analysts expect more gold buying this year."
+
+    @After fun close() = store.db.close()
+
+    private suspend fun finding(
+        id: String = "f1", url: String = "https://www.youtube.com/watch?v=$video", relevance: Double, importance: Double,
+        seconds: Int? = null, topicId: String? = null,
+    ) = store.quiet {
+        put(Tables.finding, Finding(id = id, kind = FindingKind.VIDEO, title = "Gold price falls", what = "Gold fell 2% on Monday.", url = url,
+            foundAt = clock.now(), relevance = relevance, importance = importance, seconds = seconds, topicId = topicId))
+    }
+
+    private suspend fun row(id: String = "f1") = store.get(Tables.finding, id)!!
+
+    /** A watch page with a length of 1080 seconds and a key, and a player answer with one manual English track. */
+    private fun laidReady(status: String = "OK") {
+        net.on("youtube.com/watch", """<script>var ytInitialPlayerResponse = {"videoDetails":{"lengthSeconds":"1080"},"playabilityStatus":{"status":"OK"}};</script>{"INNERTUBE_API_KEY":"key-1"}""")
+        net.on(
+            "youtubei/v1/player",
+            """{"playabilityStatus":{"status":"$status"},"captions":{"playerCaptionsTracklistRenderer":{"captionTracks":[
+            {"baseUrl":"https://www.youtube.com/api/timedtext/manual?v=$video","languageCode":"en"}]}}}""",
+        )
+        net.on("timedtext/manual", """<transcript><text start="0" dur="3">$talk</text></transcript>""")
+    }
+
+    private fun asked(part: String) = net.asked.any { part in it.url.toString() }
+
+    // I7.2, 1: the transcript is read only at 0.9 or more, or when asked
+
+    @Test fun relevanceAndImportanceOfHalfAndAThirdFetchesNoTranscript(): Unit = runBlocking {
+        laidReady()
+        finding(relevance = 0.5, importance = 0.3)
+        reader.read("f1", asked = false)
+        assertTrue(asked("youtube.com/watch"))
+        assertFalse(asked("youtubei/v1/player"))
+        assertFalse(asked("timedtext"))
+        assertEquals("", row().body)
+    }
+
+    @Test fun relevanceAndImportanceOfSixTenthsAndAFourTenthsFetchesTheTranscript(): Unit = runBlocking {
+        laidReady()
+        finding(relevance = 0.6, importance = 0.4)
+        reader.read("f1", asked = false)
+        assertTrue(asked("timedtext/manual"))
+        assertTrue(row().body.contains("Gold rose sharply on Monday."))
+    }
+
+    @Test fun exactlyNinetyHundredthsFetchesTheTranscriptAndJustBelowDoesNot(): Unit = runBlocking {
+        laidReady()
+        finding(id = "f1", relevance = 0.5, importance = 0.4)
+        reader.read("f1", asked = false)
+        assertTrue(asked("timedtext/manual"))
+        finding(id = "f2", relevance = 0.5, importance = 0.39)
+        reader.read("f2", asked = false)
+        assertEquals("", row("f2").body)
+        assertEquals(1, net.asked.count { "timedtext/manual" in it.url.toString() })
+    }
+
+    // I7.2: the length is kept from the watch page; without a transcript the card keeps its description
+
+    @Test fun theLengthIsKeptFromTheWatchPage(): Unit = runBlocking {
+        laidReady()
+        finding(relevance = 0.1, importance = 0.1)
+        reader.read("f1", asked = false)
+        assertEquals(1080, row().seconds)
+        assertEquals(null, row().worthTime)
+    }
+
+    @Test fun askingReadsItEvenWhenItScoresLow(): Unit = runBlocking {
+        laidReady()
+        finding(relevance = 0.1, importance = 0.1)
+        reader.read("f1", asked = true)
+        val read = row()
+        assertEquals(listOf("Gold rose sharply on Monday.", "Banks bought the dip.", "Analysts expect more gold buying this year."), read.facts.map { it.quote })
+        assertTrue(read.facts.all { it.source == 1 && !it.guess })
+        assertEquals("- Gold rose sharply on Monday.\n\n- Banks bought the dip.\n\n- Analysts expect more gold buying this year.", read.body)
+    }
+
+    @Test fun aTopicsMustWordInTheTranscriptGivesTheWorthLine(): Unit = runBlocking {
+        laidReady()
+        store.write(By.ME, Action.AddProject("What moves gold")) {
+            did = "Started a topic"
+            put(Tables.topic, Topic(id = "t1", kind = TopicKind.INTEREST, title = "What moves gold", sentence = "What moves gold",
+                plan = TopicPlan(must = listOf("gold price", "gold rose")), stateSince = 0, createdAt = 0, updatedAt = 0))
+        }
+        finding(relevance = 0.9, importance = 0.0, topicId = "t1")
+        reader.read("f1", asked = false)
+        assertEquals("Fits What moves gold: gold rose.", row().worthTime)
+    }
+
+    // I7.2, 3: a sign-in demand gives the description's version and rests the host
+
+    @Test fun aSignInDemandKeepsTheDescriptionAndRestsTheHost(): Unit = runBlocking {
+        laidReady(status = "LOGIN_REQUIRED")
+        finding(relevance = 0.9, importance = 0.1)
+        reader.read("f1", asked = false)
+        val read = row()
+        assertEquals("", read.body)
+        assertTrue(read.facts.isEmpty())
+        assertEquals(1080, read.seconds)
+        assertNotNull(rests.until("www.youtube.com"))
+    }
+
+    // Shorts are not read, and a finding that is gone is not touched
+
+    @Test fun aShortIsNotRead(): Unit = runBlocking {
+        laidReady()
+        finding(url = "https://www.youtube.com/shorts/$video", relevance = 0.9, importance = 0.9)
+        reader.read("f1", asked = true)
+        assertFalse(asked("youtube.com/watch"))
+        assertNull(row().seconds)
+    }
+
+    @Test fun aFindingThatIsGoneIsLeftAlone(): Unit = runBlocking {
+        laidReady()
+        finding(relevance = 0.9, importance = 0.9)
+        store.quiet { bin(Tables.finding, row()) }
+        reader.read("f1", asked = true)
+        assertFalse(asked("youtube.com/watch"))
+    }
+}
