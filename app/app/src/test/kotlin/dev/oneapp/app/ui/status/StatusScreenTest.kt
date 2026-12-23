@@ -1,0 +1,123 @@
+package dev.oneapp.app.ui.status
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import dev.oneapp.app.shot
+import dev.oneapp.app.testGraph
+import dev.oneapp.app.ui.parts.SettingItem
+import dev.oneapp.app.ui.theme.OneTheme
+import dev.oneapp.core.TestClock
+import dev.oneapp.core.action.Action
+import dev.oneapp.core.settings.Settings
+import dev.oneapp.core.status.HealthLine
+import dev.oneapp.app.AppGraph
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withTimeout
+import org.junit.After
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/**
+ * B3.3 and B3.1 on the screen: all good says "Everything is running.", and a tap on the backup line opens its group.
+ * The model test reads the real status rows and settings of a graph with a clock it moves.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "w360dp-h780dp-xxhdpi")
+class StatusScreenTest {
+    @get:Rule val compose = createComposeRule()
+
+    private val allGood = StatusState(
+        loading = false,
+        folded = listOf(
+            HealthLine("search:exa", true, "Searched this morning.", "Services and keys"),
+            HealthLine("digest", true, "Digest ready this morning.", "Phone"),
+            HealthLine("backup", true, "Backed up this morning.", "Backup and desktop"),
+        ),
+        open = listOf(HealthLine("money", true, "₹148 of ₹2,000 this month.", "AI and money")),
+        allRunning = true,
+        going = listOf("Opened on 24 of the last 30 days"),
+        groups = listOf(SettingGroup("Backup and desktop", listOf(SettingItem(Settings.backupFolder, "")))),
+    )
+
+    @Test fun allGoodSaysEverythingIsRunning() {
+        compose.setContent { OneTheme { StatusScreen(allGood, {}, {}) } }
+        compose.onNodeWithText("Everything is running.").assertIsDisplayed()
+        assertTrue(compose.onAllNodesWithText("Backed up this morning.").fetchSemanticsNodes().isEmpty(), "good lines stay folded")
+        compose.onNodeWithText("Everything is running.").performClick()
+        compose.onNodeWithText("Backed up this morning.").assertIsDisplayed()
+    }
+
+    @Test fun aLateLineSaysTheRestIsRunning() {
+        val late = allGood.copy(open = listOf(HealthLine("backup", false, "No backup since Monday.", "Backup and desktop")), allRunning = false)
+        compose.setContent { OneTheme { StatusScreen(late, {}, {}) } }
+        compose.onNodeWithText("The rest is running.").assertIsDisplayed()
+        compose.onNodeWithText("No backup since Monday.").assertIsDisplayed()
+    }
+
+    @Test fun theBackupLineOpensItsGroup() {
+        val late = allGood.copy(open = listOf(HealthLine("backup", false, "No backup since Monday.", "Backup and desktop")), allRunning = false)
+        compose.setContent { OneTheme { StatusScreen(late, {}, {}) } }
+        assertTrue(compose.onAllNodesWithText("Backup folder").fetchSemanticsNodes().isEmpty(), "the group is closed at first")
+        compose.onNodeWithText("No backup since Monday.").performClick()
+        compose.onNodeWithText("Backup folder").assertIsDisplayed()
+    }
+
+    @Test fun pictureLight() = compose.shot("status-light") { OneTheme { StatusScreen(allGood, {}, {}) } }
+    @Test fun pictureDark() = compose.shot("status-dark", dark = true) { OneTheme { StatusScreen(allGood, {}, {}) } }
+    @Test fun pictureAt200() = compose.shot("status-200", textSize = 2f) { OneTheme { StatusScreen(allGood, {}, {}) } }
+}
+
+/** The model reads the real status book and settings of a graph whose clock stands at 09:00. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "w360dp-h780dp-xxhdpi")
+class StatusModelTest {
+    private val clock = TestClock("2027-01-04T09:00")
+    private val graph: AppGraph = testGraph(clock)
+    private val model by lazy { StatusModel(graph) }
+
+    @Before fun open() = Dispatchers.setMain(Dispatchers.Unconfined)
+    @After fun close() { Dispatchers.resetMain(); graph.db.close() }
+
+    private fun settled(): StatusState = runBlocking { withTimeout(10_000) { model.state.first { !it.loading } } }
+
+    @Test fun aBackupMadeThisMorningIsGoodAndFolded() {
+        runBlocking {
+            graph.runner.run(Action.ChangeSetting(Settings.backupFolder.key, Settings.backupFolder.write("Photos")))
+            graph.status.ok("backup")
+        }
+        val state = settled()
+        assertEquals(listOf("Backed up this morning."), state.folded.filter { it.id == "backup" }.map { it.text })
+        assertTrue(state.open.none { it.id == "backup" })
+    }
+}
+
+/** Shares show as a percent; the stored value is still the number. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "w360dp-h780dp-xxhdpi")
+class ShareDisplayTest {
+    @Test fun aShareOfFortyPercentShowsAsPercent() {
+        assertEquals("40%", dev.oneapp.app.ui.parts.shown(Settings.topicShareMax, 0.4))
+        assertEquals("10%", dev.oneapp.app.ui.parts.shown(Settings.outsideShare, 0.1))
+    }
+
+    @Test fun aNumberThatIsNotAShareStaysAsItIs() {
+        assertEquals("8", dev.oneapp.app.ui.parts.shown(Settings.digestTop, 8))
+    }
+}

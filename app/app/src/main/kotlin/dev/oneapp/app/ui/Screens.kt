@@ -7,6 +7,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.oneapp.app.AppGraph
 import dev.oneapp.app.ui.notes.NotesModel
+import dev.oneapp.app.ui.status.StatusModel
+import dev.oneapp.app.ui.status.StatusScreen
 import dev.oneapp.app.ui.finetuning.FineTuningModel
 import dev.oneapp.app.ui.finetuning.FineTuningScreen
 import dev.oneapp.app.ui.notes.NotesScreen
@@ -52,7 +54,7 @@ import dev.oneapp.core.model.Kind
 
         is Route.OneThing -> OneThing(route.kind)
 
-        is Route.LogStatus -> Later()
+        is Route.LogStatus -> StatusHome(graph, route.part, nav)
 
         Route.Profile -> Later()
 
@@ -85,6 +87,13 @@ import dev.oneapp.core.model.Kind
     val state by model.state.collectAsStateWithLifecycle()
     LaunchedEffect(state.deleted) { if (state.deleted) { model.on(NoteEvent.Left); nav.back() } }
     NoteScreen(state, model::on)
+}
+
+/** Log and status: what isn't running, the settings in their groups, Make a report. part = the group a tap opened it at. */
+@Composable private fun StatusHome(graph: AppGraph, part: String?, nav: Nav) {
+    val model = viewModel<StatusModel>(key = "log-status") { StatusModel(graph) }
+    val state by model.state.collectAsStateWithLifecycle()
+    StatusScreen(state, model::on, nav.go, startGroup = part)
 }
 
 /** Fine tuning: every setting that sits in the folded list at the end of Log and status. */

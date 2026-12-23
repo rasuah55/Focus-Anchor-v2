@@ -59,7 +59,7 @@ fun storedValue(setting: Setting<*>, value: Any): String = (setting as Setting<A
                 Text(s.label, style = Look.type.body, color = Look.colors.ink)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = spacedBy(Look.space.m)) {
                     PlainButton("−", { change(nudge(s, item.value, -1)) })
-                    Text(item.value.toString(), style = Look.type.label, color = Look.colors.ink)
+                    Text(shown(s, item.value), style = Look.type.label, color = Look.colors.ink)
                     PlainButton("+", { change(nudge(s, item.value, 1)) })
                 }
             }
@@ -107,6 +107,13 @@ fun storedValue(setting: Setting<*>, value: Any): String = (setting as Setting<A
         value = text, onValueChange = { text = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text(label) },
         keyboardActions = KeyboardActions(onDone = { change(text) }),
     )
+}
+
+/** What a number shows as: a share (a setting whose range lies within 0 to 1) is a percent, "40%", never "0.4". */
+fun shown(s: Setting<*>, value: Any): String {
+    val r = s.range
+    val isShare = r != null && r.start >= 0.0 && r.endInclusive <= 1.0
+    return if (isShare && value is Number) "${Math.round(value.toDouble() * 100)}%" else value.toString()
 }
 
 /** One tap of minus or plus: a round step that suits the range; never outside the range. */

@@ -1,0 +1,158 @@
+package dev.oneapp.app.ui.status
+
+import android.app.ActivityManager
+import android.os.Build
+import android.os.PowerManager
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dev.oneapp.app.AppGraph
+import dev.oneapp.app.ui.parts.SettingItem
+import dev.oneapp.core.action.Action
+import dev.oneapp.core.model.Status
+import dev.oneapp.core.net.KeyName
+import dev.oneapp.core.report.ReportFacts
+import dev.oneapp.core.report.report
+import dev.oneapp.core.settings.Setting
+import dev.oneapp.core.settings.Settings
+import dev.oneapp.core.status.GoingFacts
+import dev.oneapp.core.status.HealthFacts
+import dev.oneapp.core.status.HealthLine
+import dev.oneapp.core.status.going
+import dev.oneapp.core.status.health
+import dev.oneapp.core.today
+import dev.oneapp.data.action.CantDo
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+import kotlin.math.roundToInt
+
+/** A settings group of Log and status: its name, and its rows. */
+data class SettingGroup(val name: String, val items: List<SettingItem>)
+
+/**
+ * Everything Log and status shows. open = the late lines and the money line; folded = the good ones.
+ * allRunning = nothing late, so the folded part says "Everything is running.", otherwise "The rest is running.".
+ */
+data class StatusState(
+    val loading: Boolean = true,
+    val open: List<HealthLine> = emptyList(),
+    val folded: List<HealthLine> = emptyList(),
+    val allRunning: Boolean = false,
+    val going: List<String> = emptyList(),
+    val groups: List<SettingGroup> = emptyList(),
+    val skipped: List<String> = emptyList(),
+    val report: String? = null,
+    val note: String? = null,
+)
+
+sealed interface StatusEvent {
+    data object MakeReport : StatusEvent
+    data class Change(val action: Action.ChangeSetting) : StatusEvent
+}
+
+/** The settings of each group, by the names of 07-screens.md. "Phone" has no setting of its own: its rows are the skipped steps. */
+private val GROUPS: List<Pair<String, List<Setting<*>>>> = listOf(
+    "Digest and notifications" to listOf(Settings.notifyDeadlines, Settings.notifyDigest, Settings.notifyBigNews, Settings.notifyTimers, Settings.quietFrom, Settings.quietUntil),
+    "What it may do alone" to listOf(Settings.aloneFile, Settings.aloneRhythm, Settings.aloneLearn, Settings.aloneSleep, Settings.alonePause, Settings.aloneTasks),
+    "AI and money" to listOf(Settings.monthLimitInr, Settings.askAboveInr, Settings.aiOn, Settings.aiModel, Settings.aiSpareModels, Settings.aiProvidersOff),
+    "Backup and desktop" to listOf(Settings.backupFolder, Settings.desktopOn, Settings.desktopRepo, Settings.wifiOnly),
+    "Services and keys" to listOf(Settings.searchServices),
+    "Phone" to emptyList(),
+)
+
+/**
+ * Reads the status rows, settings, money and the newest digest each time a status changes, and runs each change as an action.
+ * It never writes by itself: a report is made from what is read, and "Set it up" is for the screen's host to open.
+ */
+class StatusModel(private val graph: AppGraph) : ViewModel() {
+    private val note = MutableStateFlow<String?>(null)
+    private val report = MutableStateFlow<String?>(null)
+
+    private val built = graph.status.all().map { build(it) }
+
+    val state: StateFlow<StatusState> = combine(built, report, note) { s, r, n -> s.copy(report = r, note = n) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), StatusState())
+
+    fun on(event: StatusEvent) {
+        when (event) {
+            StatusEvent.MakeReport -> viewModelScope.launch { report.value = makeReport() }
+            is StatusEvent.Change -> viewModelScope.launch {
+                note.value = try { graph.runner.run(event.action); null } catch (e: CantDo) { e.message }
+            }
+        }
+    }
+
+    private suspend fun build(statuses: List<Status>): StatusState {
+        val now = graph.clock.now()
+        val today = graph.clock.today()
+        val lines = health(healthFacts(statuses, now), now, graph.clock.zone())
+        val waiting = graph.db.appQueries().standingCounts(today.toString()).first().let { it.urgent + it.links + it.otherAsks }
+        val going = going(
+            GoingFacts(
+                openedDays = statuses.firstOrNull { it.id == "opened" }?.detail.orEmpty().split(',').mapNotNull { runCatching { LocalDate.parse(it) }.getOrNull() },
+                digestDays = emptyList(), missedDeadlines = null, backMinutes = emptyList(), waitingYes = waiting,
+            ),
+            today,
+        )
+        val groups = GROUPS.map { (name, settings) -> SettingGroup(name, settings.map { s -> SettingItem(s, graph.settings.get(s) as Any) }) }
+        val skipped = statuses.filter { it.id.startsWith("first:") && it.detail == "skipped" && it.id != "first:end" }.map { it.id.removePrefix("first:") }
+        return StatusState(
+            loading = false,
+            open = lines.filter { !it.good || it.id == "money" },
+            folded = lines.filter { it.good && it.id != "money" },
+            allRunning = lines.all { it.good },
+            going = going, groups = groups, skipped = skipped,
+        )
+    }
+
+    private suspend fun healthFacts(statuses: List<Status>, now: Long): HealthFacts {
+        val byId = statuses.associateBy { it.id }
+        val searches = statuses.filter { it.id.startsWith("search:") }
+        val money = graph.moneyBook.now()
+        return HealthFacts(
+            searchOkAt = searches.mapNotNull { it.lastOkAt }.maxOrNull(),
+            searchFailing = searches.any { !it.ok },
+            digestAt = graph.db.appQueries().newestDigest().first()?.builtAt,
+            backupFolder = graph.settings.get(Settings.backupFolder).isNotBlank(),
+            backupOkAt = byId["backup"]?.lastOkAt,
+            desktopOn = graph.settings.get(Settings.desktopOn),
+            desktopOkAt = byId["desktop"]?.lastOkAt,
+            desktopLateDays = graph.settings.get(Settings.desktopLateDays),
+            aiOn = graph.settings.get(Settings.aiOn),
+            aiOkAt = byId["ai"]?.lastOkAt,
+            aiFailing = byId["ai"]?.ok == false,
+            moneyInr = money.spent.roundToInt(),
+            limitInr = money.limit.roundToInt(),
+            level = money.level,
+            mailOn = graph.keys.get(KeyName.MAIL_ADDRESS) != null,
+            mailOkAt = byId["mail"]?.lastOkAt,
+            phoneBackground = phoneCanWorkInBackground(),
+        )
+    }
+
+    /** Read live, each time: the battery setting and the phone's background limits. */
+    private fun phoneCanWorkInBackground(): Boolean {
+        val power = graph.context.getSystemService(PowerManager::class.java)
+        val activity = graph.context.getSystemService(ActivityManager::class.java)
+        return power.isIgnoringBatteryOptimizations(graph.context.packageName) &&
+            !(Build.VERSION.SDK_INT >= 28 && activity.isBackgroundRestricted)
+    }
+
+    private suspend fun makeReport(): String {
+        val info = graph.context.packageManager.getPackageInfo(graph.context.packageName, 0)
+        return report(
+            ReportFacts(
+                madeAt = graph.clock.now(), appVersion = info.versionName.orEmpty(), appCode = info.longVersionCode.toInt(),
+                dataVersion = graph.db.openHelper.readableDatabase.version, phone = "${Build.MANUFACTURER} ${Build.MODEL}", android = Build.VERSION.RELEASE,
+                model = graph.settings.get(Settings.aiModel), statuses = graph.status.all().first(),
+            ),
+            graph.clock.zone(),
+        )
+    }
+}
