@@ -11,6 +11,7 @@ import java.io.File
 import dev.oneapp.core.AppClock
 import dev.oneapp.core.SystemClock
 import dev.oneapp.core.model.DigestPart
+import dev.oneapp.core.feeds.SourceFinder
 import dev.oneapp.core.money.Rates
 import dev.oneapp.core.net.Http
 import dev.oneapp.core.research.SearchDesk
@@ -111,7 +112,8 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
 
 
     // ---- channels
-    val sourceActions by lazy { SourceActions() }
+    val sourceFinder by lazy { SourceFinder(http, searchDesk) }
+    val sourceActions by lazy { SourceActions(sourceFinder) }
     val channelNight: List<NightStep> by lazy { listOf() }
     val channelFeeds: List<FeedsStep> by lazy { listOf() }
 
