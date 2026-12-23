@@ -56,12 +56,18 @@ object PlanByRules {
             val withFirst = Subject(subject.text + " " + ask.options.first().second, subject.untilDate, subject.untilEvent)
             return Planned(titleOf(withFirst.text, sentence), kind, rulesPlan(withFirst, kind, opp, country), null, ask.question, ask.options.map { it.first })
         }
-        val fit = readyFit(subject.text, ready)
+        val fit = if (otherMeaning(subject.text)) null else readyFit(subject.text, ready)
         if (fit != null) {
             val plan = fit.plan.copy(untilDate = subject.untilDate, untilEvent = subject.untilEvent, opp = opp)
             return Planned(fit.title, kind, plan, fit.key, null, emptyList())
         }
         return Planned(titleOf(subject.text, sentence), kind, rulesPlan(subject, kind, opp, country), null, null, emptyList())
+    }
+
+    /** The second meaning of a word, such as "gold mining companies": the ready plans are about the first one. */
+    private fun otherMeaning(subject: String): Boolean {
+        val plain = Words.plain(subject).trim()
+        return TWO_WAYS.any { (word, ask) -> ask.options.drop(1).any { plain == "$word ${it.second}" } }
     }
 
     /** The sentence with the answer I chose to the question of [plan] added, to be planned again. choice = index of the button. */
