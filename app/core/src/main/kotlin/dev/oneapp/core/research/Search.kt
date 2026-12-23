@@ -3,6 +3,7 @@ package dev.oneapp.core.research
 import dev.oneapp.core.AppClock
 import dev.oneapp.core.model.PlanQuery
 import dev.oneapp.core.model.Place
+import dev.oneapp.core.net.Blocked
 import dev.oneapp.core.net.Http
 import dev.oneapp.core.net.KeyName
 import dev.oneapp.core.net.Keys
@@ -13,6 +14,7 @@ import dev.oneapp.core.research.search.EXA_LITE
 import dev.oneapp.core.research.search.Paid
 import dev.oneapp.core.research.search.ServiceDown
 import dev.oneapp.core.research.search.TAVILY_BASIC
+import dev.oneapp.core.research.search.answer
 import dev.oneapp.core.research.search.arxiv
 import dev.oneapp.core.research.search.bingNews
 import dev.oneapp.core.research.search.bluesky
@@ -21,6 +23,8 @@ import dev.oneapp.core.research.search.githubActive
 import dev.oneapp.core.research.search.githubNew
 import dev.oneapp.core.research.search.googleNews
 import dev.oneapp.core.research.search.hackerNews
+import dev.oneapp.core.research.search.itunes
+import dev.oneapp.core.research.search.izzy
 import dev.oneapp.core.research.search.openAlex
 import dev.oneapp.core.research.search.showHn
 import dev.oneapp.core.text.Words
@@ -62,6 +66,9 @@ class SearchDesk(
 ) {
     private val down: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
+    /** IzzyOnDroid's index, 15 MB: fetched once a week at most while the app lives. */
+    private var apps: Pair<Long, String>? = null
+
     /** A new run: every service gets another try. */
     fun newRun() {
         down.clear()
@@ -79,7 +86,7 @@ class SearchDesk(
         val found = mutableListOf<Hit>()
         val failed = mutableListOf<String>()
         for (source in freeSources(query, since)) {
-            if (fitting(found, query) >= ENOUGH) break
+            if (query.place in ONE_IS_ENOUGH && fitting(found, query) >= ENOUGH) break
             try {
                 found += source.call()
             } catch (e: IOException) {
@@ -99,11 +106,14 @@ class SearchDesk(
                 inr += meter.used(name, if (free) 0.0 else service.usd)
                 try {
                     found += service.search(http, apiKey, query, since)
+                    meter.down(name, null)
                     usedPaid = true
                     break
                 } catch (e: ServiceDown) {
-                    down += name
-                    meter.down(name, "answered ${e.code}")
+                    skip(name, if (e.code == 401 || e.code == 403) "didn't accept the key" else "didn't answer")
+                    failed += name
+                } catch (e: Blocked) {
+                    skip(name, "didn't answer")
                     failed += name
                 } catch (e: IOException) {
                     failed += name
@@ -114,6 +124,22 @@ class SearchDesk(
         val items = found.distinctBy { it.url }
         if (failed.isEmpty() && !freeOnly) memory.put(key, items)
         return Looked(items, usedPaid, inr, failed)
+    }
+
+    private suspend fun skip(name: String, why: String) {
+        down += name
+        meter.down(name, why)
+    }
+
+    /** IzzyOnDroid's apps for a query. What was found is remembered for a week, so the index is seldom fetched. */
+    private suspend fun izzyApps(q: PlanQuery, since: Long): List<Hit> {
+        val key = "izzy|${Words.plain(q.text)}"
+        val now = clock.now()
+        memory.get(key)?.let { (at, hits) -> if (now - at < WEEK_MS) return hits }
+        val index = apps?.takeIf { now - it.first < WEEK_MS }?.second
+            ?: answer(http.get("https://apt.izzysoft.de/fdroid/repo/index-v2.json", maxBytes = 20_000_000))
+                .also { apps = now to it }
+        return izzy(index, q.text, since).also { memory.put(key, it) }
     }
 
     /** The free sources of a place, in the order they are tried. */
@@ -131,8 +157,9 @@ class SearchDesk(
                 Source("github-new") { githubNew(http, q, since, now, github) },
                 Source("github-active") { githubActive(http, q, since, now, github) },
             )
-            Place.APPS -> listOf(Source("show-hn") { showHn(http, q, since) })
+            Place.APPS -> listOf(Source("izzy") { izzyApps(q, since) }, Source("show-hn") { showHn(http, q, since) })
             Place.FORUMS -> listOf(Source("hacker-news") { hackerNews(http, q, since) }, Source("bluesky") { bluesky(http, q, since, now) })
+            Place.VIDEOS, Place.PODCASTS -> listOf(Source("itunes") { itunes(http, q, since) })
             else -> emptyList()
         }
     }
@@ -140,10 +167,13 @@ class SearchDesk(
     private class Source(val name: String, val call: suspend () -> List<Hit>)
 
     private companion object {
-        /** A look stops asking free sources once this many hits fit, and asks paid services only below it. */
+        /** Paid services are asked only when fewer than this many hits fit. */
         const val ENOUGH = 3
         const val REUSE_HOURS = 20L
-        val NO_PAID = setOf(Place.PAPERS, Place.REPOS)
+        const val WEEK_MS = 7 * 24 * HOUR_MS
+        /** Where the free sources stand in for each other. Elsewhere each finds different things, so all are asked. */
+        val ONE_IS_ENOUGH = setOf(Place.NEWS, Place.PAPERS)
+        val NO_PAID = setOf(Place.PAPERS, Place.REPOS, Place.PODCASTS)
         val PAID: Map<String, Paid> = listOf(EXA_LITE, TAVILY_BASIC, BRAVE).associateBy { it.name }
     }
 }

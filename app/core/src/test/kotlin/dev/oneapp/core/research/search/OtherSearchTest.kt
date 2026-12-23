@@ -153,17 +153,18 @@ class OtherSearchTest {
     // ---- iTunes ----
 
     private val itunesAnswer = """{"resultCount":2,"results":[
-        {"trackId":1,"trackName":"Kiln Notes","trackViewUrl":"https://apps.apple.com/in/app/kiln-notes/id1?uo=4",
-         "description":"Keep kiln logs.","releaseDate":"2026-12-15T10:00:00Z"},
-        {"trackId":2,"trackName":"No link app","releaseDate":"2026-12-16T10:00:00Z"}]}"""
+        {"collectionName":"Kiln Talk","collectionViewUrl":"https://podcasts.apple.com/in/podcast/kiln-talk/id1?uo=4",
+         "artistName":"Asha","releaseDate":"2026-12-15T10:00:00Z"},
+        {"collectionName":"No link show","releaseDate":"2026-12-16T10:00:00Z"}]}"""
 
-    @Test fun itunesMapsAppNameLinkDescriptionAndReleaseDate() = runBlocking {
+    @Test fun itunesMapsShowNameLinkMakerAndLatestDate() = runBlocking {
         net.on("itunes.apple.com/search", itunesAnswer)
         assertEquals(
-            listOf(Hit("https://apps.apple.com/in/app/kiln-notes/id1?uo=4", "Kiln Notes", "Keep kiln logs.", "apps.apple.com", ms("2026-12-15T10:00:00Z"), "en")),
+            listOf(Hit("https://podcasts.apple.com/in/podcast/kiln-talk/id1?uo=4", "Kiln Talk", "Asha", "podcasts.apple.com", ms("2026-12-15T10:00:00Z"), "en")),
             itunes(http, query("kiln"), since),
         )
         assertTrue("country=IN" in net.asked.single().url.toString())
+        assertTrue("entity=podcast" in net.asked.single().url.toString())
     }
 
     // ---- IzzyOnDroid ----

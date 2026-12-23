@@ -8,19 +8,19 @@ import kotlinx.serialization.json.JsonObject
 
 private val WORD = Regex("[\\p{L}\\p{N}]+")
 
-/** Apps in the Apple store (India) about the query, released lately: releaseDate is the date kept. */
+/** Podcasts in Apple's list (India) about the query. The date kept is the show's latest episode. */
 suspend fun itunes(http: Http, q: PlanQuery, since: Long): List<Hit> {
-    val got = http.get("https://itunes.apple.com/search?term=${enc(q.text)}&country=IN&entity=software&limit=20")
-    return newest(itunesApps(answer(got), q.language), since)
+    val got = http.get("https://itunes.apple.com/search?term=${enc(q.text)}&country=IN&entity=podcast&limit=20")
+    return newest(itunesShows(answer(got), q.language), since)
 }
 
-private fun itunesApps(text: String, language: String): List<Hit> = runCatching {
-    objectsAt(text, "results").mapNotNull { app ->
-        val url = app.field("trackViewUrl") ?: return@mapNotNull null
-        val title = app.field("trackName") ?: return@mapNotNull null
+private fun itunesShows(text: String, language: String): List<Hit> = runCatching {
+    objectsAt(text, "results").mapNotNull { show ->
+        val url = show.field("collectionViewUrl") ?: return@mapNotNull null
+        val title = show.field("collectionName") ?: return@mapNotNull null
         Hit(
-            url = url, title = title, summary = app.field("description"), site = Urls.site(url),
-            publishedAt = app.field("releaseDate")?.let(::isoMillis), language = language,
+            url = url, title = title, summary = show.field("artistName"), site = Urls.site(url),
+            publishedAt = show.field("releaseDate")?.let(::isoMillis), language = language,
         )
     }
 }.getOrDefault(emptyList())

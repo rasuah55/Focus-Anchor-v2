@@ -100,7 +100,7 @@ class SearchTest {
         val first = searches.look(query("kiln"), since)
         assertTrue(first.usedPaid)
         assertEquals(listOf("exa"), first.failed)
-        assertEquals(listOf<Pair<String, String?>>("exa" to "answered 429"), meter.downs)
+        assertEquals(listOf("exa" to "didn't answer", "tavily" to null), meter.downs)
 
         val second = searches.look(query("brick"), since)
         assertTrue(second.usedPaid)
@@ -175,6 +175,44 @@ class SearchTest {
         assertTrue(fits(Hit("https://a.example/1", "Eigenes Thema", null, "a.example", null, "de"), q))
         assertTrue(fits(Hit("https://a.example/2", "Kiln costs", null, "a.example", null, "en"), q))
         assertFalse(fits(Hit("https://a.example/3", "Weather today", null, "a.example", null, "en"), q))
+    }
+
+    @Test fun aRefusedKeyIsNamed() = runBlocking {
+        net.on("news.google.com/rss/search", emptyRss)
+        net.on("bing.com/news/search", emptyRss)
+        net.on("api.exa.ai/search", "{}", code = 401)
+        net.on("api.tavily.com/search", tavilyAnswer)
+        val meter = FakeMeter()
+        desk(meter).look(query(), since)
+        assertEquals("exa" to "didn't accept the key", meter.downs.first())
+    }
+
+    @Test fun reposAsksBothSearchesEvenWhenTheFirstBroughtThree() = runBlocking {
+        val three = (1..3).joinToString(",") { """{"full_name":"a/kiln$it","html_url":"https://github.com/a/kiln$it","created_at":"2027-01-01T00:00:00Z","pushed_at":"2027-01-01T00:00:00Z"}""" }
+        net.on("api.github.com/search/repositories", """{"items":[$three]}""")
+        desk(FakeMeter()).look(query(place = Place.REPOS), since)
+        assertEquals(listOf("stars", "updated"), net.asked.map { it.url.queryParameter("sort") })
+    }
+
+    @Test fun podcastsAskApplesListAndNothingPaid() = runBlocking {
+        net.on("itunes.apple.com/search", """{"results":[]}""")
+        val meter = FakeMeter()
+        desk(meter).look(query(place = Place.PODCASTS), since)
+        assertEquals("podcast", net.asked.single().url.queryParameter("entity"))
+        assertTrue(meter.calls.isEmpty())
+    }
+
+    @Test fun theAppIndexIsFetchedOnceForManyQueriesInAWeek() = runBlocking {
+        net.on("apt.izzysoft.de/fdroid/repo/index-v2.json", """{"packages":{"d.kiln":{"metadata":{"name":"Kiln","summary":"Brick","added":${clock.now()}}}}}""")
+        net.on("hn.algolia.com", """{"hits":[]}""")
+        val searches = desk(FakeMeter(allowPay = false))
+        fun fetched() = net.asked.count { it.url.host == "apt.izzysoft.de" }
+        assertEquals(listOf("Kiln"), searches.look(query(place = Place.APPS), since).items.map { it.title })
+        searches.look(query("brick", Place.APPS), since)
+        assertEquals(1, fetched())
+        clock.forward(hours = 8 * 24)
+        searches.look(query(place = Place.APPS), since)
+        assertEquals(2, fetched())
     }
 
     // ---- fakes ----
