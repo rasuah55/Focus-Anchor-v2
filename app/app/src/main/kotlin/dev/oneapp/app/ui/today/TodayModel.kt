@@ -33,10 +33,16 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
+import java.time.Instant
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import kotlin.math.ceil
+
+/** Still working on it: a work timer that has run this long is asked about, once. */
+private const val STILL_AFTER_MS = 4 * 3_600_000L
+private val HHMM: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
 /** The blocks of Today that can be reordered and hidden, in the order they are offered on the sheet. */
 val TODAY_BLOCKS = listOf("next", "digest", "resume")
@@ -79,6 +85,9 @@ data class TodayState(
     val resume: ResumeView? = null,
     val lookNow: LookNowView? = null,
     val addSomething: Boolean = false,          // first day, nothing followed yet
+    val rung: List<RungView> = emptyList(),     // reminders that rang, waiting for Done
+    val stillWorking: StillView? = null,        // a work timer over four hours, asked once
+    val checkBacks: List<CheckBackView> = emptyList(), // check-backs that are due
 )
 
 sealed interface TodayEvent {
@@ -88,6 +97,12 @@ sealed interface TodayEvent {
     data class Answer(val askId: String, val yes: Boolean) : TodayEvent
     data object LookNow : TodayEvent
     data class SetBlocks(val blocks: List<String>) : TodayEvent
+    /** Done on a rung reminder or a due check-back: the timer ends. */
+    data class Finish(val timerId: String) : TodayEvent
+    /** "Still on it": the question is answered, the timer keeps running, and it is not asked again. */
+    data class Asked(val timerId: String) : TodayEvent
+    /** "Stop" on the still-working question: asked, and the timer stops. */
+    data class StillStop(val timerId: String) : TodayEvent
 }
 
 /**
@@ -113,6 +128,7 @@ class TodayModel(private val graph: AppGraph, private val run: suspend (Action) 
             graph.settings.flow(Settings.backupFolder).map { },
             graph.settings.flow(Settings.desktopOn).map { },
             db.appQueries().activeTopics().map { },
+            db.taskQueries().timers().map { },
         )
         viewModelScope.launch {
             merge(*changes.toTypedArray(), halfMinute()).conflate().collect { _state.value = build() }
@@ -121,16 +137,26 @@ class TodayModel(private val graph: AppGraph, private val run: suspend (Action) 
 
     fun on(event: TodayEvent) {
         if (event == TodayEvent.LookNow && !graph.connected()) return
-        val action = when (event) {
+        val action: Action? = when (event) {
             is TodayEvent.Pause -> Action.PauseTimer(event.timerId)
             is TodayEvent.Resume -> Action.ResumeTimer(event.timerId)
             is TodayEvent.Stop -> Action.StopTimer(event.timerId)
             is TodayEvent.Answer -> Action.AnswerAsk(listOf(event.askId), event.yes)
             TodayEvent.LookNow -> Action.CheckNow()
             is TodayEvent.SetBlocks -> Action.ChangeSetting(Settings.todayBlocks.key, Json.encodeToString(event.blocks))
+            is TodayEvent.Finish -> Action.StopTimer(event.timerId)
+            is TodayEvent.StillStop -> Action.StopTimer(event.timerId)
+            is TodayEvent.Asked -> null
         }
-        viewModelScope.launch { try { run(action) } catch (e: CantDo) { /* shown nowhere yet: the action did not happen */ } }
+        viewModelScope.launch {
+            val asked = when (event) { is TodayEvent.Asked -> event.timerId; is TodayEvent.StillStop -> event.timerId; else -> null }
+            if (asked != null) graph.status.ok("asked:$asked")
+            if (action == null) return@launch
+            try { run(action) } catch (e: CantDo) { /* shown nowhere yet: the action did not happen */ }
+        }
     }
+
+    private fun hhmm(at: Long, zone: ZoneId): String = Instant.ofEpochMilli(at).atZone(zone).toLocalTime().format(HHMM)
 
     private fun halfMinute(): Flow<Unit> = flow { while (true) { emit(Unit); delay(30_000) } }
 
@@ -170,6 +196,15 @@ class TodayModel(private val graph: AppGraph, private val run: suspend (Action) 
         val nextProject = pickNextNow(graph)?.projectId
         val resume = appQ.resumeProject(nextProject.orEmpty()).first()?.let { ResumeView(it.id, it.title, it.leftOff, it.nextStep) }
         val digestView = digest?.let { digestView(it, today, if (it.kind == DigestKind.CATCH_UP) catchUpItems else topCount) }
+        val allTimers = graph.db.taskQueries().timers().first()
+        val rung = allTimers.filter { it.state == TimerState.RANG && it.kind == TimerKind.REMINDER }
+            .map { RungView(it.id, "This was for ${hhmm(it.fireAt ?: now, zone)}: ${it.label}") }
+        val stillWorking = allTimers.firstOrNull { t ->
+            t.kind == TimerKind.WORK && t.state == TimerState.RUNNING && now - (t.startedAt ?: now) >= STILL_AFTER_MS && statuses["asked:${t.id}"] == null
+        }?.let { t -> StillView(t.id, "Still working on ${projects.firstOrNull { it.id == t.projectId }?.title ?: t.label}?") }
+        val checkBacks = allTimers.filter { t ->
+            t.kind == TimerKind.CHECK_BACK && (t.state == TimerState.RANG || (t.state == TimerState.WAITING && (t.fireAt ?: Long.MAX_VALUE) <= now))
+        }.map { CheckBackView(it.id, "Check back: ${it.label}", it.targetKind, it.targetId) }
         val lookNow = if (firstDay && activeTopics > 0) LookNowView(if (graph.connected()) "Look now" else "Needs a connection", graph.connected()) else null
 
         return TodayState(
@@ -185,6 +220,9 @@ class TodayModel(private val graph: AppGraph, private val run: suspend (Action) 
             resume = resume,
             lookNow = lookNow,
             addSomething = firstDay && activeTopics == 0,
+            rung = rung,
+            stillWorking = stillWorking,
+            checkBacks = checkBacks,
         )
     }
 

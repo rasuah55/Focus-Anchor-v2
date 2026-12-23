@@ -5,8 +5,7 @@ import androidx.lifecycle.viewModelScope
 import dev.oneapp.app.AppGraph
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.dayOf
-import dev.oneapp.core.model.Energy
-import dev.oneapp.core.model.TaskState
+import dev.oneapp.core.model.Kind
 import dev.oneapp.core.model.TimeEntry
 import dev.oneapp.core.settings.Settings
 import dev.oneapp.core.tasks.Item
@@ -31,7 +30,10 @@ import java.util.Locale
 /** The one thing to do now. step = a written next step with no task yet; Start on it counts the time on its project. */
 data class NextCardView(val taskId: String?, val projectId: String?, val text: String, val project: String?, val minutes: Int?, val reason: String)
 
-/** Next card: the card, its chips when they are on, and the closing words after the last swap. */
+/**
+ * Next card: the card, its chips when they are on, and the closing words once nothing more fits. closing is derived from the stored swaps,
+ * so it holds after a restart too: the sixth swap key is the one that says that's all.
+ */
 data class NextCardState(
     val loading: Boolean = true,
     val card: NextCardView? = null,
@@ -46,14 +48,17 @@ sealed interface NextEvent {
     data class ToggleChip(val chip: ChipKind) : NextEvent
 }
 
+/** The two time chips exclude each other, and so do the two energy chips. */
+private val TIME_CHIPS = setOf(ChipKind.FIFTEEN, ChipKind.HOUR)
+private val ENERGY_CHIPS = setOf(ChipKind.LOW, ChipKind.HIGH)
+
 /**
  * The Next card (H4.1). Next.list gives the items, Next.pick chooses the one with the best score that fits the chips and was not swapped away today.
- * The swaps are kept in status "next:skipped" as "day|key,key", the chips in "next:chips" as "time|CHIP,CHIP".
+ * The swaps are kept in status "next:skipped" as "day|key,key", the chips in "next:chips" as "time|CHIP,CHIP" (three hours).
  */
 class NextModel(private val graph: AppGraph, private val run: suspend (Action) -> Unit = { graph.runner.run(it) }) : ViewModel() {
     private val _state = MutableStateFlow(NextCardState())
     val state: StateFlow<NextCardState> = _state
-    private var closed = false
 
     init {
         val db = graph.db
@@ -73,17 +78,19 @@ class NextModel(private val graph: AppGraph, private val run: suspend (Action) -
         val projects = graph.db.taskQueries().projects().first()
         val list = Next.list(tasks.map { it.toNext(graph.clock::dayOf) }, projects.map { it.toNext(graph.clock::dayOf) }, today, graph.settings.get(Settings.taskListShort))
         val items = list.shown + list.more
-        val chips = readChips(now)
-        val skipped = readSkipped(today)
-        val pick = Next.pick(items, minutesOf(chips), energyOf(chips), skipped)
+        val chips = readNextChips(graph, now)
+        val skipped = readNextSkipped(graph, today)
+        val closed = skipped.size >= CLOSED_AT
+        val pick = if (closed) null else Next.pick(items, minutesOf(chips), energyOf(chips), skipped)
         val byId = projects.associateBy { it.id }
-        val card = if (closed) null else pick?.let { view(it, byId[it.projectId]?.title, chips) }
+        val card = pick?.let { view(it, byId[it.projectId]?.title, chips) }
+        val closing = closed || (card == null && items.isNotEmpty())
         return NextCardState(
             loading = false,
             card = card,
-            chipsShown = chipsOn(now),
+            chipsShown = skipped.isNotEmpty() || closing || chips.isNotEmpty(),
             chosen = chips,
-            closing = closed || (card == null && items.isNotEmpty() && skipped.isNotEmpty()),
+            closing = closing,
         )
     }
 
@@ -91,26 +98,29 @@ class NextModel(private val graph: AppGraph, private val run: suspend (Action) -
         viewModelScope.launch {
             when (event) {
                 NextEvent.SomethingElse -> somethingElse()
-                is NextEvent.ToggleChip -> {
-                    val now = graph.clock.now()
-                    val chosen = _state.value.chosen.let { if (event.chip in it) it - event.chip else it + event.chip }
-                    graph.status.ok("next:chips", "$now|${chosen.joinToString(",") { it.name }}")
-                }
+                is NextEvent.ToggleChip -> toggleChip(event.chip)
                 NextEvent.Start -> start()
             }
             _state.value = build()
         }
     }
 
-    /** The first press also brings the chips, and keeps them for three hours. The swap itself is not logged. */
+    /** A swap is kept for the day. Five swaps leave a sixth card; the sixth swap is kept too, and that makes it closed. */
     private suspend fun somethingElse() {
         val card = _state.value.card ?: return
         val today = graph.clock.today()
-        val skipped = readSkipped(today)
-        if (skipped.size >= SWAPS_A_DAY) { closed = true; return }
-        val key = itemKey(card)
-        graph.status.ok("next:skipped", "$today|${(skipped + key).joinToString(",")}")
-        if (!chipsOn(graph.clock.now())) graph.status.ok("next:chips", "${graph.clock.now()}|")
+        val skipped = readNextSkipped(graph, today)
+        if (skipped.size >= CLOSED_AT) return
+        graph.status.ok("next:skipped", "$today|${(skipped + itemKey(card)).joinToString(",")}")
+    }
+
+    /** A time chip replaces the other time chip, and an energy chip the other energy chip. Tapping the one on again turns it off. */
+    private suspend fun toggleChip(chip: ChipKind) {
+        val now = graph.clock.now()
+        val chosen = readNextChips(graph, now)
+        val group = if (chip in TIME_CHIPS) TIME_CHIPS else ENERGY_CHIPS
+        val next = if (chip in chosen) chosen - chip else (chosen - group) + chip
+        graph.status.ok("next:chips", "$now|${next.joinToString(",") { it.name }}")
     }
 
     /** Start: the same actions as a task's Start on its row (see startActions). */
@@ -119,36 +129,6 @@ class NextModel(private val graph: AppGraph, private val run: suspend (Action) -
         try {
             for (a in startActions(graph, card.taskId, card.projectId, card.text, card.minutes)) run(a)
         } catch (e: CantDo) { /* the action did not happen; the card stays */ }
-    }
-
-    private suspend fun readChips(now: Long): Set<ChipKind> {
-        val row = graph.status.get("next:chips")?.detail ?: return emptySet()
-        if (!chipsOn(now)) return emptySet()
-        return row.substringAfter('|').split(',').filter { it.isNotBlank() }.mapNotNull { runCatching { ChipKind.valueOf(it) }.getOrNull() }.toSet()
-    }
-
-    private suspend fun chipsOn(now: Long): Boolean {
-        val row = graph.status.get("next:chips")?.detail ?: return false
-        val at = row.substringBefore('|').toLongOrNull() ?: return false
-        return now - at < CHIPS_HOURS * 3_600_000L
-    }
-
-    private suspend fun readSkipped(today: LocalDate): Set<String> {
-        val row = graph.status.get("next:skipped")?.detail ?: return emptySet()
-        if (row.substringBefore('|') != today.toString()) return emptySet()
-        return row.substringAfter('|').split(',').filter { it.isNotBlank() }.toSet()
-    }
-
-    private fun minutesOf(chips: Set<ChipKind>): Int? = when {
-        ChipKind.FIFTEEN in chips -> 15
-        ChipKind.HOUR in chips -> 60
-        else -> null
-    }
-
-    private fun energyOf(chips: Set<ChipKind>): Energy? = when {
-        ChipKind.LOW in chips -> Energy.LOW
-        ChipKind.HIGH in chips -> Energy.HIGH
-        else -> null
     }
 
     private fun itemKey(c: NextCardView): String = c.taskId ?: "step:${c.projectId}"
@@ -163,7 +143,7 @@ class NextModel(private val graph: AppGraph, private val run: suspend (Action) -
 }
 
 /** One line of the Time section: a day and its minutes. */
-data class TimeLine(val id: String, val line: String)
+data class TimeLine(val id: String, val line: String, val minutes: Int = 0)
 
 /** The Time section of a project: what was counted this month and in all, the entries, and how to add time. */
 data class TimeState(val loading: Boolean = true, val totals: String? = null, val entries: List<TimeLine> = emptyList())
@@ -186,7 +166,7 @@ class TimeModel(private val graph: AppGraph, private val projectId: String, priv
         return TimeState(
             loading = false,
             totals = if (rows.isEmpty()) null else TimeWords.spent(inMonth, rows.sumOf { it.minutes }),
-            entries = rows.map { TimeLine(it.id, line(it)) },
+            entries = rows.map { TimeLine(it.id, line(it), it.minutes) },
         )
     }
 
@@ -201,6 +181,8 @@ class TimeModel(private val graph: AppGraph, private val projectId: String, priv
                 when (event) {
                     TimeEvent.StartTiming -> run(Action.StartWork(projectId))
                     is TimeEvent.AddTime -> run(Action.AddTime(projectId, event.minutes, graph.clock.today().toString(), null))
+                    is TimeEvent.Change -> run(Action.EditTime(event.entryId, event.minutes))
+                    is TimeEvent.Delete -> run(Action.Delete(Kind.TIME_ENTRY, event.entryId))
                 }
             } catch (e: CantDo) { /* the action did not happen */ }
             _state.value = build()
@@ -213,4 +195,8 @@ class TimeModel(private val graph: AppGraph, private val projectId: String, priv
 sealed interface TimeEvent {
     data object StartTiming : TimeEvent
     data class AddTime(val minutes: Int) : TimeEvent
+    /** Change an entry's minutes (EditTime; 1 to 1440). */
+    data class Change(val entryId: String, val minutes: Int) : TimeEvent
+    /** Delete an entry: it goes to the bin. */
+    data class Delete(val entryId: String) : TimeEvent
 }

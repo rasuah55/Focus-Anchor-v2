@@ -19,8 +19,11 @@ enum class ChipKind(val label: String) { FIFTEEN("15 minutes"), HOUR("An hour"),
 /** A chip is kept for three hours; swaps are kept for the day. */
 const val CHIPS_HOURS = 3L
 
-/** How many swaps a day may hold: the sixth one (six kept keys) is the one that says that's all that fits. */
+/** Swaps a day: five swaps give five new cards. The sixth stored key closes the card: "That's all that fits." */
 const val SWAPS_A_DAY = 5
+
+/** The stored keys that close the Next card for the day: six. */
+const val CLOSED_AT = SWAPS_A_DAY + 1
 
 /** The minutes a chip of time asks for, or null when no time chip is on. */
 internal fun minutesOf(chips: Set<ChipKind>): Int? = when {

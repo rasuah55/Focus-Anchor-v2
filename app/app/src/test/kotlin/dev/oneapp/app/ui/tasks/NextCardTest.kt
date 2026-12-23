@@ -1,6 +1,7 @@
 package dev.oneapp.app.ui.tasks
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import dev.oneapp.app.checkRules
@@ -24,6 +25,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -48,6 +50,14 @@ class NextCardPictureTest {
     @Test fun timeSectionEmpty() {
         compose.shot("time-empty") { TimeSection(TimeState(loading = false), {}) }
         compose.onNodeWithText("No time counted yet.").assertIsDisplayed()
+    }
+
+    @Test fun timeSectionEntryWithItsActions() {
+        compose.setContent { TimeSection(TimeState(loading = false, totals = "25 min this month, 25 min in all",
+            entries = listOf(TimeLine("e1", "Monday, 4 January · 25 min", 25))), {}) }
+        compose.onNodeWithText("Monday, 4 January · 25 min").performClick()
+        compose.onNodeWithText("Change").assertIsDisplayed()
+        compose.onNodeWithText("Delete").assertIsDisplayed()
     }
 
     @Test fun timeSectionFull() {
@@ -107,6 +117,49 @@ class NextModelTest {
         val back = waitFor { it.card?.text == first }
         assertEquals(first, back.card!!.text)
     }
+
+    @Test fun theTwoTimeChipsExcludeEachOtherAndTheTwoEnergyChipsToo() {
+        run(Action.AddTask(text = "Task A"))
+        waitFor { it.card != null }
+        model.on(NextEvent.ToggleChip(ChipKind.FIFTEEN))
+        model.on(NextEvent.ToggleChip(ChipKind.HOUR))
+        assertEquals(setOf(ChipKind.HOUR), waitFor { it.chosen == setOf(ChipKind.HOUR) }.chosen)
+        model.on(NextEvent.ToggleChip(ChipKind.LOW))
+        model.on(NextEvent.ToggleChip(ChipKind.HIGH))
+        assertEquals(setOf(ChipKind.HOUR, ChipKind.HIGH), waitFor { it.chosen == setOf(ChipKind.HOUR, ChipKind.HIGH) }.chosen)
+    }
+
+    @Test fun theChipsShowForTheWholeDayOnceSomethingElseWasTapped() {
+        listOf("A", "B").forEach { run(Action.AddTask(text = "Task $it")) }
+        waitFor { it.card != null }
+        assertFalse(model.state.value.chipsShown)
+        model.on(NextEvent.SomethingElse)
+        waitFor { it.chipsShown }
+        clock.set("2027-01-04T18:00")
+        assertTrue(waitFor { it.chipsShown }.chipsShown)
+    }
+
+    @Test fun whenNothingFitsTheChipsStayWithTheClosingWords() {
+        run(Action.AddTask(text = "Long job", minutes = 60))
+        waitFor { it.card != null }
+        model.on(NextEvent.ToggleChip(ChipKind.FIFTEEN))
+        val s = waitFor { it.card == null && it.closing }
+        assertTrue(s.chipsShown, "the chips show so they can be untapped")
+    }
+
+    @Test fun theClosingWordsSurviveARestart() {
+        listOf("A", "B", "C", "D", "E", "F").forEach { run(Action.AddTask(text = "Task $it")) }
+        waitFor { it.card != null }
+        repeat(6) {
+            val before = model.state.value.card?.text
+            model.on(NextEvent.SomethingElse)
+            waitFor { it.card?.text != before || it.closing }
+        }
+        val again = NextModel(graph)
+        val s = runBlocking { withTimeout(10_000) { again.state.first { !it.loading } } }
+        assertNull(s.card)
+        assertTrue(s.closing)
+    }
 }
 
 /** The Time section on a real graph: adding time by hand writes one entry for today, and its words are the ones the sheet gives. */
@@ -127,5 +180,18 @@ class TimeModelTest {
         val s = runBlocking { withTimeout(10_000) { model.state.first { !it.loading && it.entries.isNotEmpty() } } }
         assertEquals("Monday, 4 January · 25 min", s.entries.single().line)
         assertEquals("25 min this month, 25 min in all", s.totals)
+    }
+
+    @Test fun anEntryCanBeChangedAndDeleted() {
+        val project = runBlocking { graph.runner.run(Action.AddProject("Photo book")).ids.single() }
+        val model = TimeModel(graph, project)
+        model.on(TimeEvent.AddTime(25))
+        val entry = runBlocking { withTimeout(10_000) { model.state.first { it.entries.isNotEmpty() } } }.entries.single()
+        model.on(TimeEvent.Change(entry.id, 40))
+        val changed = runBlocking { withTimeout(10_000) { model.state.first { it.entries.singleOrNull()?.minutes == 40 } } }
+        assertEquals("Monday, 4 January · 40 min", changed.entries.single().line)
+        model.on(TimeEvent.Delete(entry.id))
+        val gone = runBlocking { withTimeout(10_000) { model.state.first { it.entries.isEmpty() } } }
+        assertTrue(gone.entries.isEmpty())
     }
 }

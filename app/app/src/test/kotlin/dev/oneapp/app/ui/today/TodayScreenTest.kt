@@ -38,6 +38,8 @@ import dev.oneapp.core.model.Topic
 import dev.oneapp.core.model.TopicKind
 import dev.oneapp.core.model.TopicState
 import dev.oneapp.data.AppDatabase
+import java.time.LocalDate
+import java.time.LocalTime
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -138,6 +140,20 @@ class TodayScreenTest {
         compose.onNodeWithText("Today's digest").performTouchInput { longClick() }
         compose.onAllNodes(isToggleable())[0].performClick()      // Next's switch
         assertEquals(TodayEvent.SetBlocks(listOf("digest", "resume")), calls.last())
+    }
+
+    @Test fun waitingCardsSitUnderTheQuestionWithPlainButtons() {
+        val waiting = morning.copy(
+            rung = listOf(RungView("r1", "This was for 14:00: Call the printer")),
+            stillWorking = StillView("w1", "Still working on Photo book?"),
+            checkBacks = listOf(CheckBackView("c1", "Check back: Balcony garden", Kind.PROJECT, "p1")),
+        )
+        compose.shot("today-waiting") { TodayScreen(waiting, noop, {}) }
+        compose.onNodeWithText("This was for 14:00: Call the printer").assertIsDisplayed()
+        compose.onNodeWithText("Still working on Photo book?").assertIsDisplayed()
+        compose.onNodeWithText("Check back: Balcony garden").assertIsDisplayed()
+        compose.onNodeWithText("Still on it").assertIsDisplayed()
+        compose.checkRules()
     }
 }
 
@@ -315,5 +331,46 @@ class TodayModelTest {
         val order = listOf("digest", "next", "resume")
         model.on(TodayEvent.SetBlocks(order))
         assertEquals(listOf<Action>(Action.ChangeSetting(Settings.todayBlocks.key, Json.encodeToString(order))), ran)
+    }
+
+    private fun timerRow(id: String, kind: TimerKind, state: TimerState, label: String, fireAt: Long?, startedAt: Long? = null,
+        targetKind: Kind? = null, targetId: String? = null, projectId: String? = null) = Timer(id = id, kind = kind, label = label, state = state,
+        fireAt = fireAt, startedAt = startedAt, targetKind = targetKind, targetId = targetId, projectId = projectId, createdAt = clock.now())
+
+    private fun putTimer(t: Timer, project: Project? = null) = runBlocking {
+        graph.store.write(By.ME, Action.CheckNow()) {
+            did = "Made a timer for Today"
+            project?.let { put(Tables.project, it) }
+            put(Tables.timer, t)
+        }
+    }
+
+    @Test fun aRungReminderSaysWhenItWasForAndDoneStopsIt() {
+        putTimer(timerRow("r1", TimerKind.REMINDER, TimerState.RANG, "Call the printer", fireAt = LocalDate.parse("2026-12-23").atTime(14, 0).atZone(clock.zone()).toInstant().toEpochMilli()))
+        val s = waitFor { it.rung.isNotEmpty() }
+        assertEquals("This was for 14:00: Call the printer", s.rung.single().text)
+        model.on(TodayEvent.Finish("r1"))
+        assertEquals(listOf<Action>(Action.StopTimer("r1")), ran)
+    }
+
+    @Test fun aWorkTimerOverFourHoursIsAskedOnceAndAnsweredStaysAnswered() {
+        putTimer(
+            timerRow("w1", TimerKind.WORK, TimerState.RUNNING, "Work", fireAt = null, startedAt = clock.now() - 4 * 3_600_000L - 60_000L, projectId = "p1"),
+            project("p1", "Photo book", clock.now()),
+        )
+        val s = waitFor { it.stillWorking != null }
+        assertEquals("Still working on Photo book?", s.stillWorking!!.title)
+        model.on(TodayEvent.Asked("w1"))
+        waitFor { it.stillWorking == null }
+        assertTrue(ran.isEmpty(), "Still on it keeps the timer running")
+    }
+
+    @Test fun aDueCheckBackShowsItsLabelAndDoneEndsIt() {
+        putTimer(timerRow("c1", TimerKind.CHECK_BACK, TimerState.WAITING, "Balcony garden", fireAt = clock.now() - 60_000L,
+            targetKind = Kind.PROJECT, targetId = "p2"))
+        val s = waitFor { it.checkBacks.isNotEmpty() }
+        assertEquals("Check back: Balcony garden", s.checkBacks.single().label)
+        model.on(TodayEvent.Finish("c1"))
+        assertEquals(listOf<Action>(Action.StopTimer("c1")), ran)
     }
 }

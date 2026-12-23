@@ -61,6 +61,9 @@ import dev.oneapp.app.ui.theme.Look
             Question(q.title, q.why, yes = "Yes", no = "Not now", onYes = { on(TodayEvent.Answer(q.id, true)) }, onNo = { on(TodayEvent.Answer(q.id, false)) },
                 yesFilled = state.timer == null)
         }
+        state.rung.forEach { RungCard(it, on) }
+        state.stillWorking?.let { StillWorkingCard(it, on) }
+        state.checkBacks.forEach { CheckBackCard(it, on, go) }
         if (state.catchUp) {
             state.digest?.let { d -> CatchUp(d, openCard, { key -> openCard = if (openCard == key) null else key }, go) }
         } else {
