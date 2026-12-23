@@ -10,6 +10,7 @@ import dev.oneapp.app.ui.notes.NotesModel
 import dev.oneapp.app.ui.finetuning.FineTuningModel
 import dev.oneapp.app.ui.finetuning.FineTuningScreen
 import dev.oneapp.app.ui.notes.NotesScreen
+import dev.oneapp.app.ui.note.NoteEvent
 import dev.oneapp.app.ui.note.NoteModel
 import dev.oneapp.app.ui.note.NoteScreen
 import dev.oneapp.app.ui.parts.Empty
@@ -82,7 +83,7 @@ import dev.oneapp.core.model.Kind
 @Composable private fun NoteOf(graph: AppGraph, id: String, nav: Nav) {
     val model = viewModel<NoteModel>(key = "note:$id") { NoteModel(graph, id) }
     val state by model.state.collectAsStateWithLifecycle()
-    LaunchedEffect(state.deleted) { if (state.deleted) nav.back() }
+    LaunchedEffect(state.deleted) { if (state.deleted) { model.on(NoteEvent.Left); nav.back() } }
     NoteScreen(state, model::on)
 }
 

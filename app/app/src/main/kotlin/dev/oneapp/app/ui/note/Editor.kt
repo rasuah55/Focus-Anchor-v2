@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,6 +35,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import dev.oneapp.app.ui.parts.PlainButton
 import dev.oneapp.app.ui.theme.Look
 import dev.oneapp.core.notes.Block
@@ -67,6 +70,9 @@ import dev.oneapp.core.notes.blocks
     var focused by remember { mutableStateOf(false) }
     var value by remember { mutableStateOf(TextFieldValue(text)) }
     LaunchedEffect(Unit) { focus.requestFocus() }
+    // Back, another screen or leaving the app: the focus may never be "lost", and the text is saved all the same.
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { onDone() }
+    DisposableEffect(Unit) { onDispose { onDone() } }
     fun change(button: Button) {
         val (next, range) = apply(value.text, value.selection.min, value.selection.max, button)
         value = TextFieldValue(next, TextRange(range.first, range.last + 1))

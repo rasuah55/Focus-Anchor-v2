@@ -43,7 +43,7 @@ private val gold = PlaceChip(Kind.PROJECT, "gold", "What moves gold")
 
 private val sure = NoteState(loading = false, day = "3 January", sensitive = false,
     text = "Compared two printers. Printly has better matte paper and is cheaper for five copies. Inkhouse is quicker.\n\nOrder the sample by 15 January.",
-    filed = listOf(photo), photos = 2, page = PageView(null, null, "Couldn't read that page. The link is saved."),
+    filed = listOf(photo), photos = listOf(java.io.File("none-1"), java.io.File("none-2")), page = PageView(null, null, "Couldn't read that page. The link is saved."),
     summary = "Printly is cheaper for five copies and has better matte paper.",
     asks = listOf(TaskAsk("ask1", "Add “Order the sample” as a task?", "Your note has a date: 15 January.")),
     lines = listOf(LineItem("line1", "Asked the printer about the sample", "yesterday")))

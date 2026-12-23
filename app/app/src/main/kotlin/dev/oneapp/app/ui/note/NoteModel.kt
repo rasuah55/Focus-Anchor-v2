@@ -24,6 +24,7 @@ import dev.oneapp.data.query.NoteLine
 import dev.oneapp.data.query.PageLine
 import dev.oneapp.data.query.PlaceChoice
 import dev.oneapp.data.query.PlaceLink
+import dev.oneapp.data.query.PhotoRow
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -61,7 +62,7 @@ data class FilingState(val guesses: List<PlaceChip>, val places: List<PlaceChip>
 data class NoteState(
     val loading: Boolean = true, val gone: Boolean = false, val deleted: Boolean = false,
     val day: String = "", val text: String = "", val sensitive: Boolean = false, val unsure: Boolean = false,
-    val filed: List<PlaceChip> = emptyList(), val nearby: List<PlaceChip> = emptyList(), val photos: Int = 0,
+    val filed: List<PlaceChip> = emptyList(), val nearby: List<PlaceChip> = emptyList(), val photos: List<File> = emptyList(),
     val page: PageView? = null, val summary: String? = null, val asks: List<TaskAsk> = emptyList(), val lines: List<LineItem> = emptyList(),
     val filing: FilingState? = null, val more: Boolean = false, val earlier: List<EarlierItem>? = null, val undo: NoteUndo? = null,
 )
@@ -93,6 +94,8 @@ sealed interface NoteEvent {
     data object CheckBack : NoteEvent
     data object Delete : NoteEvent
     data object Undo : NoteEvent
+    /** The screen has gone back after a delete; a note brought back opens as usual. */
+    data object Left : NoteEvent
 }
 
 /** The note screen's model: one StateFlow out, one on(event) in. It runs actions and holds no logic of the screen. */
@@ -100,34 +103,29 @@ class NoteModel(private val graph: AppGraph, private val noteId: String) : ViewM
     private data class Ui(val draft: String? = null, val filing: Boolean = false, val another: Boolean = false, val query: String = "",
         val ticked: Set<PlaceChip> = emptySet(), val more: Boolean = false, val earlier: List<EarlierItem>? = null, val undo: NoteUndo? = null, val deleted: Boolean = false)
     private data class Core(val detail: NoteDetail?, val filed: List<PlaceLink>, val guesses: List<PlaceChip>, val ui: Ui)
-    private data class Extra(val photos: Int, val page: PageLine?, val asks: List<NoteAsk>, val lines: List<NoteLine>, val places: List<PlaceChoice>)
+    private data class Extra(val photos: List<PhotoRow>, val page: PageLine?, val asks: List<NoteAsk>, val lines: List<NoteLine>, val places: List<PlaceChoice>)
 
     private val ui = MutableStateFlow(Ui())
     private var fading: Job? = null
     private var draftJob: Job? = null
-    private val drafts = Drafts(File(graph.context.filesDir, "drafts"))
+    private val drafts = drafts(graph.context)
     private val queries get() = graph.db.noteQueries()
 
     private val detail = queries.detail(noteId)
     private val guesses = detail.map { d -> d?.let { guessesFor(it.text) }.orEmpty() }
     private val core = combine(detail, queries.filedUnder(noteId), guesses, ui) { d, filed, g, u -> Core(d, filed, g, u) }
     private val extra = combine(queries.photos(noteId), queries.page(noteId), queries.asks(noteId), queries.linesAbout(noteId), queries.places()) { p, pg, a, l, pl ->
-        Extra(p.size, pg, a, l, pl)
+        Extra(p, pg, a, l, pl)
     }
 
     val state: StateFlow<NoteState> = combine(core, extra) { c, e -> build(c, e) }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), NoteState())
-
-    init {
-        // Drafts a killed app left behind are saved first; a draft whose note is gone becomes a new note.
-        viewModelScope.launch { applyLeft() }
-    }
 
     fun on(event: NoteEvent) {
         when (event) {
             is NoteEvent.Typed -> {
                 ui.update { it.copy(draft = event.text) }
-                draftJob?.cancel()
-                draftJob = viewModelScope.launch { delay(DRAFT_MS); drafts.write(noteId, event.text) }
+                // Not restarted by every key: what is typed is never more than 800 ms from the file.
+                if (draftJob?.isActive != true) draftJob = viewModelScope.launch { delay(DRAFT_MS); ui.value.draft?.let { drafts.write(noteId, it) } }
             }
             NoteEvent.Done -> viewModelScope.launch { saveDraft(ui.value.draft) }
             is NoteEvent.ToggleBox -> viewModelScope.launch {
@@ -137,7 +135,8 @@ class NoteModel(private val graph: AppGraph, private val noteId: String) : ViewM
             }
             is NoteEvent.FileTo -> file(if (event.place.kind == Kind.PROJECT) listOf(event.place.id) else emptyList(), if (event.place.kind == Kind.TOPIC) listOf(event.place.id) else emptyList())
             NoteEvent.FileNowhere -> file(emptyList(), emptyList())
-            is NoteEvent.ShowFiling -> ui.update { if (event.on) it.copy(filing = true) else it.copy(filing = false, another = false, query = "", ticked = emptySet()) }
+            // The list of every place starts with where the note is now ticked, so adding one doesn't take the others away.
+            is NoteEvent.ShowFiling -> ui.update { if (event.on) it.copy(filing = true, ticked = state.value.filed.toSet()) else it.copy(filing = false, another = false, query = "", ticked = emptySet()) }
             is NoteEvent.Search -> ui.update { it.copy(query = event.query) }
             is NoteEvent.Tick -> ui.update { it.copy(ticked = if (event.on) it.ticked + event.place else it.ticked - event.place) }
             is NoteEvent.Another -> ui.update { it.copy(another = event.on) }
@@ -159,16 +158,8 @@ class NoteModel(private val graph: AppGraph, private val noteId: String) : ViewM
                 run(Action.Delete(Kind.NOTE, noteId))
                 ui.update { it.copy(deleted = true) }
             }
+            NoteEvent.Left -> ui.update { it.copy(deleted = false) }
             NoteEvent.Undo -> ui.value.undo?.logId?.let { run(Action.UndoEntry(it)) }
-        }
-    }
-
-    /** Applies every draft left on the phone. Each draft goes to its note as one change; a draft whose note is gone is a new note. */
-    private suspend fun applyLeft() {
-        drafts.left().forEach { (id, text) ->
-            if (queries.detail(id).first() != null) saveText(id, text)
-            else graph.runner.run(Action.AddNote(text))
-            drafts.delete(id)
         }
     }
 
@@ -176,26 +167,26 @@ class NoteModel(private val graph: AppGraph, private val noteId: String) : ViewM
     private suspend fun saveDraft(text: String?) {
         draftJob?.cancel()
         ui.update { it.copy(draft = null) }
-        saveText(noteId, text)
+        saveText(text)
     }
 
     /**
-     * Saves [text] as one change when it differs from what is saved, and removes the draft. Nothing is written when nothing changed.
+     * Saves [text] as one change when it differs from what is saved. Nothing is written when nothing changed.
+     * The text is in its draft file until it is saved, so a kill, or a note that can't take it, loses nothing.
      */
-    private suspend fun saveText(id: String, text: String?) {
-        drafts.delete(id)
+    private suspend fun saveText(text: String?) {
         val draft = text ?: return
-        val saved = queries.detail(id).first() ?: return
-        if (draft == saved.text) return
+        val saved = queries.detail(noteId).first()
+        if (draft == saved?.text) return drafts.delete(noteId)
+        drafts.write(noteId, draft)
+        if (saved == null) return
         val line = try {
-            graph.runner.run(Action.EditNote(id, draft)).let { NoteUndo("Edited a note", it.logId) }
+            graph.runner.run(Action.EditNote(noteId, draft)).let { drafts.delete(noteId); NoteUndo("Edited a note", it.logId) }
         } catch (e: CantDo) {
             NoteUndo(e.message!!, null)
         }
-        if (id == noteId) {
-            ui.update { it.copy(undo = line) }
-            showUndo()
-        }
+        ui.update { it.copy(undo = line) }
+        showUndo()
     }
 
     /** Files the note by me: a tapped guess, Nowhere, or the ticked places. Then the note's own update is applied. */
@@ -261,7 +252,7 @@ class NoteModel(private val graph: AppGraph, private val noteId: String) : ViewM
         val shown = e.places.map { PlaceChip(it.kind, it.id, it.title) }.filter { query.isEmpty() || it.title.contains(query, ignoreCase = true) }
         return NoteState(
             loading = false, deleted = u.deleted, day = day(d.createdAt), text = u.draft ?: d.text, sensitive = d.sensitive, unsure = unsure,
-            filed = filed, nearby = if (unsure) c.guesses.filterNot { it in filed }.take(NEARBY) else emptyList(), photos = e.photos,
+            filed = filed, nearby = if (unsure) c.guesses.filterNot { it in filed }.take(NEARBY) else emptyList(), photos = e.photos.map { File(graph.context.filesDir, "photos/${it.sha}.${it.ext}") },
             page = e.page?.let { PageView(it.title, it.text, it.why) }, summary = d.summary?.takeIf { it.isNotBlank() },
             asks = e.asks.map { TaskAsk(it.id, it.title, it.why) },
             lines = e.lines.map { LineItem(it.id, firstLine(it.text), ageWords(it.createdAt, graph.clock.now(), graph.clock.zone())) },
@@ -280,7 +271,7 @@ class NoteModel(private val graph: AppGraph, private val noteId: String) : ViewM
     private companion object {
         const val GUESSES = 3
         const val NEARBY = 2
-        const val CHECK_BACK_DAYS = 7L
+        const val CHECK_BACK_DAYS = 14L
         const val UNDO_MS = 6_000L
         const val DRAFT_MS = 800L
         const val EARLIER_DAYS = 30L

@@ -1,5 +1,7 @@
 package dev.oneapp.app.ui.note
 
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -23,11 +25,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -57,6 +64,9 @@ import dev.oneapp.core.notes.Para
 import dev.oneapp.core.notes.Plain
 import dev.oneapp.core.notes.Span
 import dev.oneapp.core.notes.blocks
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
 
 /**
  * A note (07-screens.md, "A note"). The text is shown as its blocks and edited when tapped; the filing is chips above it.
@@ -89,11 +99,8 @@ import dev.oneapp.core.notes.blocks
             }
             if (state.unsure) Tag("Not sure")
             NoteText(state.text, editing, onEdit = { editing = true }, onType = { on(NoteEvent.Typed(it)) }, onDone = { editing = false; on(NoteEvent.Done) }, onToggle = { on(NoteEvent.ToggleBox(it)) })
-            if (state.photos > 0) Row(horizontalArrangement = Arrangement.spacedBy(Look.space.m)) {
-                repeat(state.photos) { i ->
-                    Box(Modifier.size(PHOTO.dp).border(1.dp, Look.colors.outline, RoundedCornerShape(Look.space.chipCorner))
-                        .semantics { contentDescription = "Photo ${i + 1}" })
-                }
+            if (state.photos.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.m), verticalArrangement = Arrangement.spacedBy(Look.space.m)) {
+                state.photos.forEachIndexed { i, file -> Picture(file, "Photo ${i + 1}") }
             }
             state.page?.let { page ->
                 Section("Saved page", null, pageOpen, { pageOpen = !pageOpen }) {
@@ -136,4 +143,21 @@ import dev.oneapp.core.notes.blocks
     }
 }
 
+/** One photo, made small for the screen. One that can't be read stays an empty frame. */
+@Composable private fun Picture(file: File, words: String) {
+    val bitmap by produceState<ImageBitmap?>(null, file) { value = withContext(Dispatchers.IO) { small(file) } }
+    val frame = Modifier.size(PHOTO.dp).border(1.dp, Look.colors.outline, RoundedCornerShape(Look.space.chipCorner))
+    bitmap?.let { Image(it, words, frame.clip(RoundedCornerShape(Look.space.chipCorner)), contentScale = ContentScale.Crop) }
+        ?: Box(frame.semantics { contentDescription = words })
+}
+
+private fun small(file: File): ImageBitmap? {
+    val size = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeFile(file.path, size)
+    var sample = 1
+    while (minOf(size.outWidth, size.outHeight) / (sample * 2) >= PHOTO_PIXELS) sample *= 2
+    return BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample })?.asImageBitmap()
+}
+
 private const val PHOTO = 120
+private const val PHOTO_PIXELS = 360

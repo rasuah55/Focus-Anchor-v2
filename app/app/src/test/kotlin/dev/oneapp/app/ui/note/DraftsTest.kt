@@ -55,9 +55,45 @@ class DraftsTest {
         runBlocking { withTimeout(10_000) { while (!draft.exists()) delay(50) } }
         runBlocking { delay(1_000) }
         // The app is killed here: the model is dropped without Done. A new start saves the draft.
-        NoteModel(graph, "n1")
-        waitForText("Kept after the kill")
+        runBlocking { applyLeftDrafts(graph) }
+        assertEquals("Kept after the kill", noteText())
         assertEquals(false, draft.exists())
+    }
+
+    @Test fun aDraftWhoseNoteIsGoneBecomesANewNoteOnce() {
+        drafts(graph.context).write("lost", "Typed into a note that is gone")
+        var texts = emptyList<String>()
+        runBlocking {
+            applyLeftDrafts(graph)
+            drafts(graph.context).write("lost", "Typed into a note that is gone")
+            applyLeftDrafts(graph)
+            graph.store.quiet { texts = many(Tables.note, "SELECT * FROM note").map { it.text } }
+        }
+        assertEquals(listOf("Typed into a note that is gone"), texts)
+    }
+
+    @Test fun aSecondDraftReplacesTheFirst() {
+        val drafts = drafts(graph.context)
+        drafts.write("n1", "one")
+        drafts.write("n1", "one two")
+        assertEquals("one two", drafts.read("n1"))
+    }
+
+    @Test fun aTextTheNoteCannotHoldIsKept() {
+        runBlocking { graph.runner.run(Action.AddNote("Short", id = "n1")) }
+        val long = "word ".repeat(50_000)
+        val model = NoteModel(graph, "n1")
+        model.on(NoteEvent.Typed(long))
+        model.on(NoteEvent.Done)
+        val drafts = drafts(graph.context)
+        runBlocking { withTimeout(10_000) { while (drafts.read("n1") != long) delay(50) } }
+        var all = ""
+        runBlocking {
+            applyLeftDrafts(graph)
+            graph.store.quiet { all = many(Tables.note, "SELECT * FROM note WHERE id != 'n1'").joinToString("") { it.text.substringAfter('\n') } }
+        }
+        assertEquals(long, all)
+        assertEquals("Short", noteText())
     }
 
     @Test fun openingAndLeavingWritesNothing() {
