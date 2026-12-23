@@ -258,4 +258,16 @@ class GrowthActionsTest {
         assertNotNull(store.get(Tables.habit, h))
         assertNotNull(store.get(Tables.habitDay, "$h:2026-12-21"))
     }
+
+    @Test fun theSameThingAskedTwiceALittleLaterCountsOnce() = runTest {
+        project("p1", "Photo book")
+        val g = goal("A")
+        val h = habit()
+        runner.run(Action.PutUnderGoal(g, Kind.PROJECT, "p1"))
+        runner.run(Action.BreakHabit(h, "2026-12-22", "2026-12-25"))
+        clock.forward(minutes = 5)
+        assertNull(runner.run(Action.PutUnderGoal(g, Kind.PROJECT, "p1")).logId)
+        assertNull(runner.run(Action.BreakHabit(h, "2026-12-22", "2026-12-25")).logId)
+        assertEquals(1, rows(Tables.habitBreak).size)
+    }
 }

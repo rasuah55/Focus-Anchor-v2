@@ -85,7 +85,8 @@ class GrowthActions : ActionHandler {
         val line = if (a.on) "Put $title under ${goal.title}" else "Took $title out of ${goal.title}"
         val log = ctx.store.write(ctx.by, a, ctx.why) {
             did = line; about = a.kind to a.id
-            if (a.on) putUnderGoal(a.kind to a.id, goal.id, ctx.by) else unlink(a.id, goal.id, LinkRole.UNDER)
+            if (!a.on) unlink(a.id, goal.id, LinkRole.UNDER)
+            else if (get(Tables.link, linkId(a.id, goal.id, LinkRole.UNDER))?.state != LinkState.ACTIVE) putUnderGoal(a.kind to a.id, goal.id, ctx.by)
         }
         return Outcome(line, log, listOf(goal.id))
     }
@@ -145,7 +146,7 @@ class GrowthActions : ActionHandler {
         val habit = ctx.store.get(Tables.habit, a.habitId) ?: throw CantDo("That habit is gone.")
         val from = parseDay(a.fromDay); val until = parseDay(a.untilDay)
         if (until.isBefore(from)) throw CantDo("A break can't end before it starts.")
-        val id = Ids.new()
+        val id = Ids.from("break|${habit.id}|$from|$until")   // the same break tapped twice is one break
         val line = "Break until " + BREAK_DAY.format(until)
         val log = ctx.store.write(ctx.by, a, ctx.why) {
             did = line; about = Kind.HABIT to habit.id
