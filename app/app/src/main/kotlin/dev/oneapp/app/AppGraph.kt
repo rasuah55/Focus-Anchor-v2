@@ -11,15 +11,20 @@ import java.io.File
 import dev.oneapp.core.AppClock
 import dev.oneapp.core.SystemClock
 import dev.oneapp.core.model.DigestPart
+import dev.oneapp.core.feeds.SourceFinder
 import dev.oneapp.core.money.Rates
 import dev.oneapp.core.net.Http
+import dev.oneapp.core.research.SearchDesk
 import dev.oneapp.core.net.Pacer
 import dev.oneapp.data.AiDesk
 import dev.oneapp.data.AppDatabase
 import dev.oneapp.data.DigestBook
+import dev.oneapp.data.DigestOpens
 import dev.oneapp.data.MoneyBook
 import dev.oneapp.data.RestStore
 import dev.oneapp.data.RunBook
+import dev.oneapp.data.SearchMemoryStore
+import dev.oneapp.data.SearchMeterStore
 import dev.oneapp.data.SettingsBook
 import dev.oneapp.data.StatusBook
 import dev.oneapp.data.Store
@@ -29,7 +34,11 @@ import dev.oneapp.data.query.SearchBook
 import dev.oneapp.data.query.Sensitivity
 import dev.oneapp.data.work.AfterLook
 import dev.oneapp.data.work.FeedsStep
+import dev.oneapp.data.work.FileJob
+import dev.oneapp.data.work.DigestStep
+import dev.oneapp.data.work.LikesStep
 import dev.oneapp.data.work.NightStep
+import dev.oneapp.data.work.Places
 import dev.oneapp.data.work.RepoStep
 import dev.oneapp.data.work.TidyStep
 import dev.oneapp.data.work.lookedAt
@@ -57,6 +66,10 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
     val photoFiles by lazy { PhotoFiles(File(context.filesDir, "photos")) }
     val photoWords by lazy { PhotoWords(store, File(context.filesDir, "photos")) }
     val noteNight: List<NightStep> by lazy { listOf() }
+    val taskFromNote by lazy { TaskFromNote(runner, store, settings) }
+    val updateEffects by lazy { UpdateEffects(store, runner, clock) }
+    val places by lazy { Places(store, sensitivity) }
+    val fileJob by lazy { FileJob(store, runner, aiDesk, places, sensitivity, taskFromNote, updateEffects, settings) }
 
 
     // ---- desktop
@@ -82,6 +95,9 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
     val researchFeeds: List<FeedsStep> by lazy { listOf() }
     val pacer by lazy { Pacer(RestStore(status), clock) { delay(it) } }
     val http by lazy { Http(net, pacer) }
+    val searchMeter by lazy { SearchMeterStore(store, settings, moneyBook, status, keys) }
+    val searchMemory by lazy { SearchMemoryStore(status) }
+    val searchDesk by lazy { SearchDesk(http, keys, searchMeter, searchMemory, clock) }
 
 
     // ---- topics
@@ -96,7 +112,8 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
 
 
     // ---- channels
-    val sourceActions by lazy { SourceActions() }
+    val sourceFinder by lazy { SourceFinder(http, searchDesk) }
+    val sourceActions by lazy { SourceActions(sourceFinder) }
     val channelNight: List<NightStep> by lazy { listOf() }
     val channelFeeds: List<FeedsStep> by lazy { listOf() }
 
@@ -116,7 +133,12 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
     // ---- digest
     val digestBook by lazy { DigestBook(store, ideasPart, aiDesk) }
     val findingActions by lazy { FindingActions(digestBook) }
-    val digestNight: List<NightStep> by lazy { listOf() }
+    val digestOpens by lazy { DigestOpens(store) }
+    val digestNight: List<NightStep> by lazy {
+        val bootedAt = { clock.now() - android.os.SystemClock.elapsedRealtime() }
+        listOf(NightStep("likes") { LikesStep(store, settings, status).run(it.day) },
+            NightStep("digest") { DigestStep(store, settings, digestBook, bootedAt).run(it.day) })
+    }
 
 
     // ---- growth
@@ -143,7 +165,7 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
 
 
     // ---- app
-    val appNight: List<NightStep> by lazy { listOf(NightStep("tidy") { TidyStep(store, settings).run() }) }
+    val appNight: List<NightStep> by lazy { listOf(NightStep("tidy") { TidyStep(store, settings).run(); fileJob.lookAgain() }) }
 
 
     companion object { fun open(context: Context): AppDatabase = Room.databaseBuilder(context, AppDatabase::class.java, "one.db").build() }
