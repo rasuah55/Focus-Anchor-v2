@@ -26,9 +26,12 @@ import dev.oneapp.data.action.*
 import dev.oneapp.app.notify.Notifier
 import dev.oneapp.data.query.SearchBook
 import dev.oneapp.data.query.Sensitivity
+import dev.oneapp.data.work.AfterLook
 import dev.oneapp.data.work.FeedsStep
 import dev.oneapp.data.work.NightStep
+import dev.oneapp.data.work.RepoStep
 import dev.oneapp.data.work.TidyStep
+import dev.oneapp.data.work.lookedAt
 import kotlinx.coroutines.delay
 import okhttp3.OkHttpClient
 
@@ -82,7 +85,13 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
 
     // ---- topics
     val topicActions by lazy { TopicActions() }
-    val topicNight: List<NightStep> by lazy { listOf() }
+    val afterLook by lazy { AfterLook(store, status, http, aiDesk) { action, by, why -> runner.run(action, by, why) } }      // research calls it once a look has its cards
+    val topicNight: List<NightStep> by lazy {
+        listOf(NightStep("watched") {
+            for (topicId in lookedAt(db, clock.now() - 12 * 3_600_000L, clock)) if (!it.over()) afterLook.run(topicId)
+            RepoStep(store, status, http, keys).run(it)
+        })
+    }
 
 
     // ---- channels
