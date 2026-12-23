@@ -3,6 +3,12 @@ package dev.oneapp.data
 import androidx.room.RoomRawQuery
 import dev.oneapp.core.FakeNet
 import dev.oneapp.core.TestClock
+import dev.oneapp.core.action.Action
+import dev.oneapp.core.model.By
+import dev.oneapp.core.model.SettingRow
+import dev.oneapp.core.money.For
+import dev.oneapp.core.money.Level
+import dev.oneapp.core.settings.Settings
 import dev.oneapp.core.model.Place
 import dev.oneapp.core.model.PlanQuery
 import dev.oneapp.core.model.Tables
@@ -40,6 +46,10 @@ class SearchStoresTest {
     private val since = clock.now() - 24 * 60 * 60 * 1000L
 
     @After fun close() = store.db.close()
+
+    private suspend fun limit(inr: String) {
+        store.write(By.ME, Action.EditNote("n1", "")) { did = "Changed a setting"; put(Tables.setting, SettingRow(Settings.monthLimitInr.key, inr)) }
+    }
 
     private fun laidFreeNews(exa: String, code: Int = 200) {
         net.on("news.google.com", EMPTY_RSS).on("bing.com/news", EMPTY_RSS).on("api.exa.ai", exa, code = code)
@@ -88,6 +98,33 @@ class SearchStoresTest {
         desk.look(query, since)
         assertEquals(listOf("Searching with Tavily: Exa didn't accept the key."), logLines())
         assertEquals("didn't accept the key", status.get("search:exa")?.detail)
+    }
+
+    @Test fun aServiceThatStaysDownIsSaidOnce(): Unit = runBlocking {
+        keyed += KeyName.TAVILY
+        meter.down("exa", "didn't answer")
+        meter.down("exa", "didn't answer")
+        assertEquals(1, logLines().size)
+    }
+
+    @Test fun aPaidCallIsWrittenDownEvenWhenTheMoneyWentMeanwhile(): Unit = runBlocking {
+        limit("0")
+        assertEquals(false, meter.mayPay(0.004))
+        assertEquals(true, meter.used("brave", 0.004) > 0.0)
+        assertEquals(listOf(0.004), spendRows().map { it.usd })
+    }
+
+    /** ₹310 a month from 1 January: a day's share is about ₹11, of which ₹6.6 is for anything but the digest. */
+    @Test fun atCarefulPaidSearchesGetHalfTheirPart(): Unit = runBlocking {
+        limit("310")
+        money.book(money.hold(1.3, "openrouter:x", "read_note", For.MINE)!!, 1.3, 1)
+        clock.forward(days = 1)
+        assertEquals(Level.CAREFUL, money.now().level)
+        var calls = 0
+        while (calls < 100 && meter.mayPay(0.004)) { meter.used("brave", 0.004); calls++ }
+        val budget = money.now()
+        assertEquals(true, calls > 0)
+        assertEquals(true, budget.otherToday <= budget.dayShare * (1 - budget.digestReserve) / 2 + 0.001)
     }
 
     private companion object {

@@ -9,7 +9,7 @@ import dev.oneapp.core.money.Doing
 import dev.oneapp.core.money.Level
 import dev.oneapp.core.money.For
 import dev.oneapp.core.money.allows
-import dev.oneapp.core.money.inrOf
+import dev.oneapp.core.Ids
 import dev.oneapp.core.net.KeyName
 import dev.oneapp.core.net.Keys
 import dev.oneapp.core.research.SearchMemory
@@ -62,18 +62,19 @@ class SearchMeterStore(
 
     override suspend fun order(): List<String> = settings.get(Settings.searchServices)
 
-    /** A paid call is allowed at NORMAL and CAREFUL; at CAREFUL only while today has used less than half its share. */
+    /** At CAREFUL paid searches get half their usual part of the day (money-privacy: "half the pace"). */
     override suspend fun mayPay(usd: Double): Boolean {
         val budget = money.now()
         if (!allows(budget.level, Doing.PAID_SEARCH)) return false
-        if (budget.level == Level.CAREFUL && budget.spentToday + budget.held > budget.dayShare / 2) return false
-        val inr = inrOf(usd, settings.get(Settings.inrPerUsd), settings.get(Settings.feePercent), settings.get(Settings.taxPercent))
+        val inr = money.inrOfUsd(usd)
+        if (budget.level == Level.CAREFUL && budget.otherToday + budget.held + inr > budget.dayShare * (1 - budget.digestReserve) / 2) return false
         return budget.may(inr, For.OTHER)
     }
 
-    /** Counts one call before it is sent. Returns its cost in rupees; 0 when the money was not set aside. */
+    /** Counts one call before it is sent. Returns its cost in rupees. */
     override suspend fun used(name: String, usd: Double): Double {
-        val held = money.hold(usd, name, JOB, For.OTHER) ?: return 0.0
+        // The call goes out even when something else took the money since mayPay, so it is written down either way.
+        val held = money.hold(usd, name, JOB, For.OTHER) ?: Held(Ids.new(), name, JOB, For.OTHER)
         money.book(held, usd, 1)
         return store.get(Tables.spend, held.id)?.inr ?: 0.0
     }
@@ -84,7 +85,9 @@ class SearchMeterStore(
             status.ok(serviceId(name))
             return
         }
+        val wasDown = status.get(serviceId(name))?.ok == false
         status.bad(serviceId(name), why)
+        if (wasDown) return // said when it happened: a key that stays wrong is not a new switch every two hours
         val next = order().firstOrNull { it != name && KEY_OF[it]?.let(keys::get) != null && status.get(serviceId(it))?.ok != false } ?: return
         store.write(By.APP, Action.CheckNow()) {
             did = "Searching with ${label(next)}: ${label(name)} $why."

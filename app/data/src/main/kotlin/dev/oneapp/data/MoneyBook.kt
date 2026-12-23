@@ -87,7 +87,8 @@ class MoneyBook(private val store: Store, private val settings: SettingsBook, pr
         return Held(id, service, job, what)
     }
 
-    private suspend fun inrOfUsd(usd: Double): Double =
+    /** What a price in dollars costs me, at the rate a hold would use. */
+    internal suspend fun inrOfUsd(usd: Double): Double =
         inrOf(usd, rupeesPerDollar(), settings.get(Settings.feePercent), settings.get(Settings.taxPercent))
 
     /** Fetched at most once a day, kept in status "rate" (detail = the rate). A rate older than 7 days gives way to the setting. */
