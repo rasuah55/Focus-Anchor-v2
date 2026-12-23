@@ -16,7 +16,10 @@ object OppSources {
         OppSource("himalayas", "https://himalayas.app/jobs/api/search?q={word}&country=IN&sort=recent", Shape.HIMALAYAS, OppKind.WORK),
         OppSource("wwr", "https://weworkremotely.com/remote-jobs.rss", Shape.FEED, OppKind.WORK),
         OppSource("hasjob", "https://hasjob.co/feed", Shape.FEED, OppKind.WORK),
-        OppSource("unstop-jobs", "https://unstop.com/api/public/opportunity/search-result?opportunity=jobs&per_page=20&oppstatus=open", Shape.UNSTOP, OppKind.WORK),
+        OppSource(
+            "unstop-jobs", "https://unstop.com/api/public/opportunity/search-result?opportunity=jobs&per_page=20&oppstatus=open",
+            Shape.UNSTOP, OppKind.WORK,
+        ),
         OppSource(
             "unstop-scholarships", "https://unstop.com/api/public/opportunity/search-result?opportunity=scholarships&per_page=20&oppstatus=open",
             Shape.UNSTOP, OppKind.FUNDING,

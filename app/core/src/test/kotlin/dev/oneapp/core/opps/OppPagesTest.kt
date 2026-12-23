@@ -60,7 +60,8 @@ class OppPagesTest {
     }
 
     @Test fun aPageWithNoEventGivesNothing() {
-        assertEquals(emptyList<OppItem>(), OppPages.events("<html><head><title>Hi</title></head><body><p>Nothing here.</p></body></html>", "https://lu.ma/pune", clock))
+        val plain = "<html><head><title>Hi</title></head><body><p>Nothing here.</p></body></html>"
+        assertEquals(emptyList<OppItem>(), OppPages.events(plain, "https://lu.ma/pune", clock))
     }
 
     @Test fun aListPageKeepsOnlyLinksDeeperInTheSameSite() {

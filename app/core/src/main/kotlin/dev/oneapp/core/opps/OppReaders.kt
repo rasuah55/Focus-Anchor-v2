@@ -99,7 +99,8 @@ object OppReaders {
         val url = e.at("url").text() ?: return@mapNotNull null
         val online = e.at("is_online").bool()
         OppItem(
-            url, title, "", OppKind.EVENT, where = if (online == true) "Online" else listOfNotNull(e.at("city").text(), e.at("country").text()).joinToString(", ").ifEmpty { null },
+            url, title, "", OppKind.EVENT,
+            where = if (online == true) "Online" else listOfNotNull(e.at("city").text(), e.at("country").text()).joinToString(", ").ifEmpty { null },
             remote = online, startsOn = e.at("starts_at").text()?.take(10), endsOn = e.at("ends_at").text()?.take(10),
         )
     }

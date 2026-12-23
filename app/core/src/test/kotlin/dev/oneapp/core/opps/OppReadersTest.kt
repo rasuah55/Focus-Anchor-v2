@@ -19,7 +19,8 @@ class OppReadersTest {
     @Test fun jobicyShapeGivesItsFields() {
         val items = read("jobicy", """{"jobs":[
             {"url":"https://jobicy.com/jobs/1","jobTitle":"Writing tutor","companyName":"Acme Learn","jobGeo":"India","pubDate":"2026-12-20T09:00:00+00:00"},
-            {"url":"https://jobicy.com/jobs/2","jobTitle":"Copy editor","companyName":"Bee Press","jobGeo":"Anywhere","pubDate":"2026-12-21T09:00:00+00:00"}]}""")
+            {"url":"https://jobicy.com/jobs/2","jobTitle":"Copy editor","companyName":"Bee Press","jobGeo":"Anywhere",
+             "pubDate":"2026-12-21T09:00:00+00:00"}]}""")
         assertEquals(2, items.size)
         val first = items[0]
         assertEquals("https://jobicy.com/jobs/1", first.url)
