@@ -12,6 +12,7 @@ import dev.oneapp.app.testGraph
 import dev.oneapp.app.ui.today.TimerView
 import dev.oneapp.core.TestClock
 import dev.oneapp.core.action.Action
+import dev.oneapp.core.model.By
 import dev.oneapp.core.model.Kind
 import dev.oneapp.core.model.TaskState
 import kotlinx.coroutines.Dispatchers
@@ -30,8 +31,19 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import dev.oneapp.core.model.Project
+import dev.oneapp.core.model.ProjectState
+import dev.oneapp.core.model.Tables
+import dev.oneapp.core.model.TimerKind
+import dev.oneapp.core.settings.Settings
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneId
+import java.time.LocalTime
 
 private val SMALL = listOf(
     TaskRow("t1", "t1", "p1", "Send the form", "Due tomorrow", "10 min", step = false, red = true),
@@ -79,6 +91,84 @@ class TasksScreenTest {
         compose.setContent { TasksScreen(sheet, noop) }
         THREE_STEPS.forEach { compose.onNodeWithText(it, substring = true).assertIsDisplayed() }
         compose.onNodeWithText("Add these").performClick()
+    }
+
+    private val openRow = FULL.copy(open = "t1", detail = TaskDetail("t1", "Send the form", isStep = false,
+        chips = listOf(DetailChip(TaskField.DAY, "No day"), DetailChip(TaskField.DEADLINE, "No deadline"), DetailChip(TaskField.REPEAT, "No repeat")),
+        steps = listOf(StepView("s1", "Find the box", done = false))))
+
+    @Test fun anOpenedTaskShowsItsChipsStepsAndStartMoveSmaller() {
+        compose.shot("tasks-open") { TasksScreen(openRow, noop) }
+        compose.onNodeWithText("No day").assertIsDisplayed()
+        compose.onNodeWithText("Find the box").assertIsDisplayed()
+        compose.onNodeWithText("Make it smaller").assertIsDisplayed()
+        compose.onNodeWithText("More").performClick()
+        compose.onNodeWithText("Delete").assertIsDisplayed()
+        compose.onNodeWithText("Let it go").assertIsDisplayed()
+        compose.onNodeWithText("Check back").assertIsDisplayed()
+        compose.onNodeWithText("Remind me").assertIsDisplayed()
+        compose.checkRules()
+    }
+
+    @Test fun aSmallStepSaysSoAndOffersNoSmallerSteps() {
+        val step = openRow.copy(open = "t1", detail = TaskDetail("t1", "Find the box", isStep = true, chips = emptyList(), steps = emptyList()))
+        compose.setContent { TasksScreen(step, noop) }
+        compose.onNodeWithText("That's already a small step.").assertIsDisplayed()
+        compose.onAllNodesWithText("Make it smaller").assertCountEquals(0)
+    }
+
+    @Test fun aStepsMakeATaskSitsUnderItsWords() {
+        compose.setContent { TasksScreen(FULL, noop) }
+        val words = compose.onNodeWithText("Order paper").fetchSemanticsNode().boundsInRoot
+        val button = compose.onNodeWithText("Make it a task").fetchSemanticsNode().boundsInRoot
+        assertTrue(button.top >= words.bottom - 1f, "Make it a task should sit under its words")
+    }
+
+    @Test fun nMoreOpensTheRestOfTheList() {
+        val taps = mutableListOf<TasksEvent>()
+        compose.setContent { TasksScreen(FULL, { taps += it }) }
+        compose.onNodeWithText("18 more").performClick()
+        assertEquals(listOf<TasksEvent>(TasksEvent.ShowMore), taps)
+    }
+
+    @Test fun theRestOfTheListShowsWhenItIsOpen() {
+        val more = FULL.copy(showMore = true, moreRows = listOf(TaskRow("t9", "t9", null, "Water the plants", "Due next week", "5 min", step = false, red = false)))
+        compose.setContent { TasksScreen(more, noop) }
+        compose.onNodeWithText("Water the plants").assertIsDisplayed()
+    }
+
+    @Test fun addSheetShowsWhatTheLineWillSet() {
+        compose.setContent { TasksScreen(FULL, noop, readLine = { listOf("Chip alpha", "Chip beta") }) }
+        compose.onNodeWithText("Add a task").performClick()
+        compose.onNodeWithText("Chip alpha").assertIsDisplayed()
+        compose.onNodeWithText("Chip beta").assertIsDisplayed()
+    }
+
+    @Test fun oneTaskShowsItsCardOpen() {
+        val one = TasksState(loading = false, focus = TaskRow("t1", "t1", "p1", "Send the form", "", null, step = false, red = false), open = "t1",
+            detail = openRow.detail)
+        compose.shot("task-one") { OneTaskScreen(one, noop) }
+        compose.onNodeWithText("Find the box").assertIsDisplayed()
+        compose.checkRules()
+    }
+
+    @Test fun remindMeSaysWhenATimeHasPassed() {
+        val zone = ZoneId.of("UTC")
+        val now = LocalDateTime.parse("2027-01-04T10:00").atZone(zone).toInstant().toEpochMilli()
+        compose.setContent { TasksScreen(FULL.copy(nowMs = now, zone = zone, sheet = TaskSheet.Remind("t1")), noop) }
+        compose.onNodeWithText("That time has passed.").assertIsDisplayed()
+        compose.onAllNodesWithText("Remind me").assertCountEquals(1)       // the heading only: no button for a time that has passed
+    }
+
+    @Test fun checkBackHasItsFourChoicesAndOneFilledButton() {
+        val zone = ZoneId.of("UTC")
+        val now = LocalDateTime.parse("2027-01-04T10:00").atZone(zone).toInstant().toEpochMilli()
+        compose.shot("tasks-check-back") { TasksScreen(FULL.copy(nowMs = now, zone = zone, sheet = TaskSheet.CheckBack("t1")), noop) }
+        compose.onNodeWithText("In a week").assertIsDisplayed()
+        compose.onNodeWithText("In two weeks").assertIsDisplayed()
+        compose.onNodeWithText("In a month").assertIsDisplayed()
+        compose.onNodeWithText("Pick a day").assertIsDisplayed()
+        compose.checkRules()
     }
 }
 
@@ -135,5 +225,95 @@ class TasksModelTest {
         val done = runBlocking { graph.db.taskQueries().task(id).first() }
         assertTrue(done == null || done.state == TaskState.DONE)
         assertNotNull(entries.single().timerId)
+    }
+
+    @Test fun startOnARowStartsACountdownAndSetsStarted() {
+        val id = addTask("Sort the photos")
+        waitFor { it.soon.isNotEmpty() || it.next.isNotEmpty() || it.started.isNotEmpty() }
+        model.on(TasksEvent.Start(id))
+        val timer = runBlocking { withTimeout(10_000) { graph.db.taskQueries().timers().first { ts -> ts.any { it.targetId == id } } } }.single { it.targetId == id }
+        assertEquals(TimerKind.COUNTDOWN, timer.kind)
+        assertEquals(TaskState.STARTED, runBlocking { graph.db.taskQueries().task(id).first()!!.state })
+    }
+
+    @Test fun moreRowsShowTheRestWhenTapped() {
+        (1..8).forEach { addTask("Task $it") }
+        val before = waitFor { it.more > 0 }
+        model.on(TasksEvent.ShowMore)
+        val s = waitFor { it.showMore && it.moreRows.size == before.more }
+        assertEquals(before.more, s.moreRows.size)
+    }
+
+    @Test fun anOpenedTaskGivesItsChipsAndItsSteps() {
+        val id = addTask("Sort the photos")
+        runBlocking { graph.runner.run(Action.AddTask(text = "Find the box", parentId = id)) }
+        waitFor { it.soon.isNotEmpty() || it.next.isNotEmpty() || it.started.isNotEmpty() }
+        model.on(TasksEvent.OpenRow(id))
+        val s = waitFor { it.detail?.taskId == id }
+        assertEquals(listOf("No project", "No day", "No deadline", "No length", "No energy", "No repeat"), s.detail!!.chips.map { it.label })
+        assertEquals(listOf("Find the box"), s.detail!!.steps.map { it.text })
+    }
+
+    @Test fun aSmallStepCannotBeMadeSmallerAgain() {
+        val id = addTask("Sort the photos")
+        val step = runBlocking { graph.runner.run(Action.AddTask(text = "Find the box", parentId = id)).ids.single() }
+        waitFor { true }
+        model.on(TasksEvent.OpenSmaller(step))
+        waitFor { true }
+        assertNull(model.state.value.smaller)
+    }
+
+    @Test fun aSensitiveTaskGivesTheThreeStepsAndUseAiGivesTheAiSteps() {
+        runBlocking { graph.runner.run(Action.ChangeSetting("ai.on", "true")) }
+        runBlocking {
+            graph.store.write(By.ME, Action.CheckNow()) {
+                did = "Made a sensitive project"
+                put(Tables.project, Project(id = "p9", title = "Secret project", state = ProjectState.ACTIVE, stateSince = clock.now(),
+                    lastWorkAt = clock.now(), sensitive = true, createdAt = clock.now(), updatedAt = clock.now()))
+            }
+        }
+        val id = addTask("Renew the passport", projectId = "p9")
+        waitFor { it.soon.isNotEmpty() || it.next.isNotEmpty() || it.started.isNotEmpty() }
+        model.on(TasksEvent.OpenSmaller(id))
+        val s = waitFor { it.smaller != null }
+        assertEquals(THREE_STEPS, s.smaller!!.steps)
+        assertTrue(s.smaller!!.sensitive)
+        val seen = mutableListOf<String>()
+        val ai = TasksModel(graph, askAi = { input, _, _ -> seen += input; listOf("Find the form", "Book the slot") }) { }
+        ai.on(TasksEvent.UseAi(id))
+        val withAi = runBlocking { withTimeout(10_000) { ai.state.first { it.smaller?.steps == listOf("Find the form", "Book the slot") } } }
+        assertEquals(listOf("Find the form", "Book the slot"), withAi.smaller!!.steps)
+        assertFalse(seen.single().contains("Secret project"), "a sensitive project's name is never sent")
+    }
+
+    @Test fun saveChangesTheWordsOfATask() {
+        val id = addTask("Sort the photos")
+        model.on(TasksEvent.Save(id, TaskField.TEXT, "Sort all photos"))
+        runBlocking { withTimeout(10_000) { graph.db.taskQueries().task(id).first { it?.text == "Sort all photos" } } }
+    }
+
+    @Test fun letGoDropsTheTaskAndRemindMeAndCheckBackMakeTheirTimers() {
+        val id = addTask("Call the printer")
+        model.on(TasksEvent.Remind(id, LocalDate.parse("2027-01-05"), LocalTime.of(9, 0)))
+        model.on(TasksEvent.CheckBackOn(id, LocalDate.parse("2027-01-18")))
+        val timers = runBlocking { withTimeout(10_000) { graph.db.taskQueries().timers().first { it.size >= 2 } } }
+        assertTrue(timers.any { it.kind == TimerKind.REMINDER && it.targetId == id })
+        assertTrue(timers.any { it.kind == TimerKind.CHECK_BACK && it.targetId == id })
+        model.on(TasksEvent.LetGo(id))
+        assertEquals(TaskState.DROPPED, runBlocking { withTimeout(10_000) { graph.db.taskQueries().task(id).first { it?.state == TaskState.DROPPED } } }!!.state)
+    }
+
+    @Test fun theAddLineShowsWhatItWillSet() {
+        val chips = model.chipsFor("call dentist tomorrow 15m")
+        assertTrue("15 min" in chips, chips.toString())
+        assertTrue("Tomorrow" in chips, chips.toString())
+    }
+
+    @Test fun oneThingOpensTheTaskItself() {
+        val id = addTask("Sort the photos")
+        val one = TasksModel(graph, focus = id) { }
+        val s = runBlocking { withTimeout(10_000) { one.state.first { !it.loading && it.focus != null } } }
+        assertEquals(id, s.focus!!.taskId)
+        assertEquals(id, s.open)
     }
 }

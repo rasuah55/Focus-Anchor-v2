@@ -15,6 +15,7 @@ import dev.oneapp.app.ui.note.NoteModel
 import dev.oneapp.app.ui.note.NoteScreen
 import dev.oneapp.app.ui.parts.Empty
 import dev.oneapp.app.ui.tasks.TasksModel
+import dev.oneapp.app.ui.tasks.OneTaskScreen
 import dev.oneapp.app.ui.tasks.TasksScreen
 import dev.oneapp.app.ui.today.TodayModel
 import dev.oneapp.app.ui.today.TodayScreen
@@ -54,7 +55,7 @@ import dev.oneapp.core.model.Kind
 
         is Route.NoteOf -> NoteOf(graph, route.id, nav)
 
-        is Route.OneThing -> OneThing(route.kind)
+        is Route.OneThing -> OneThing(graph, route.kind, route.id)
 
         is Route.LogStatus -> Later()
 
@@ -94,7 +95,14 @@ import dev.oneapp.core.model.Kind
 @Composable private fun TasksHome(graph: AppGraph) {
     val model = viewModel<TasksModel>(key = "tasks") { TasksModel(graph) }
     val state by model.state.collectAsStateWithLifecycle()
-    TasksScreen(state, model::on)
+    TasksScreen(state, model::on, model::chipsFor)
+}
+
+/** One task on its own, opened from a card or a notice: its card, open, and its sheets. */
+@Composable private fun OneTaskHome(graph: AppGraph, id: String) {
+    val model = viewModel<TasksModel>(key = "task:$id") { TasksModel(graph, focus = id) }
+    val state by model.state.collectAsStateWithLifecycle()
+    OneTaskScreen(state, model::on)
 }
 
 /** A note: its text, where it's filed, and the sheets over it. Deleting it goes back to where I came from. */
@@ -117,14 +125,14 @@ import dev.oneapp.core.model.Kind
 @Composable fun FirstStart(step: String? = null) = Later()
 
 /** Anything without a screen of its own, opened as one card. One line per kind; later packages replace their line. */
-@Composable private fun OneThing(kind: Kind) {
+@Composable private fun OneThing(graph: AppGraph, kind: Kind, id: String) {
     when (kind) {
         Kind.NOTE -> Later()
         Kind.PHOTO -> Later()
         Kind.PAGE -> Later()
         Kind.PROJECT -> Later()
         Kind.DECISION -> Later()
-        Kind.TASK -> Later()
+        Kind.TASK -> OneTaskHome(graph, id)
         Kind.TIMER -> Later()
         Kind.TIME_ENTRY -> Later()
         Kind.GOAL -> Later()

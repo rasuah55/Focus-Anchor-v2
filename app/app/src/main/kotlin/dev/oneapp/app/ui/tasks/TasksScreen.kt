@@ -3,8 +3,6 @@ package dev.oneapp.app.ui.tasks
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -22,9 +21,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import dev.oneapp.app.ui.parts.Chip
 import dev.oneapp.app.ui.parts.Empty
 import dev.oneapp.app.ui.parts.MainButton
 import dev.oneapp.app.ui.parts.PlainButton
@@ -32,13 +33,14 @@ import dev.oneapp.app.ui.parts.Question
 import dev.oneapp.app.ui.parts.Sheet
 import dev.oneapp.app.ui.today.TimerView
 import dev.oneapp.app.ui.theme.Look
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 
 /**
  * Tasks (07-screens: "Tasks: what needs doing?"). Running timer first, then the question about a task that keeps slipping,
- * then Soon, Started and Next steps. "Add a task" at the bottom opens a sheet. Opened task rows and sheets never show more than one filled button.
+ * then Soon, Started and Next steps. "N more" opens the rest. "Add a task" at the bottom opens a sheet that shows what the line will set.
  */
-@Composable fun TasksScreen(state: TasksState, on: (TasksEvent) -> Unit) {
-    var openRow by rememberSaveable { mutableStateOf<String?>(null) }
+@Composable fun TasksScreen(state: TasksState, on: (TasksEvent) -> Unit, readLine: (String) -> List<String> = { emptyList() }) {
     var adding by rememberSaveable { mutableStateOf(false) }
     Column(
         Modifier.fillMaxSize().background(Look.colors.bg).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = Look.space.side, vertical = Look.space.xl),
@@ -56,21 +58,47 @@ import dev.oneapp.app.ui.theme.Look
             )
         }
         if (state.empty) Empty("Nothing to do right now.")
-        Group("Soon", state.soon, openRow, { openRow = if (openRow == it) null else it }, on, startFilled = state.slipping == null)
-        Group("Started", state.started, openRow, { openRow = if (openRow == it) null else it }, on, startFilled = state.slipping == null)
-        Group("Next steps", state.next, openRow, { openRow = if (openRow == it) null else it }, on, startFilled = state.slipping == null)
-        if (state.more > 0) Text("${state.more} more", Modifier.padding(vertical = Look.space.s), style = Look.type.body, color = Look.colors.inkMuted)
+        val startFilled = state.slipping == null
+        Group("Soon", state.soon, state, on, startFilled)
+        Group("Started", state.started, state, on, startFilled)
+        Group("Next steps", state.next, state, on, startFilled)
+        if (state.more > 0) {
+            Text(
+                if (state.showMore) "Show fewer" else "${state.more} more",
+                Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = { on(TasksEvent.ShowMore) }).padding(vertical = Look.space.s),
+                style = Look.type.body, color = Look.colors.inkMuted,
+            )
+        }
+        if (state.showMore) Group("More", state.moreRows, state, on, startFilled = false)
         Text("Add a task", Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = { adding = true }).padding(vertical = Look.space.s), style = Look.type.body, color = Look.colors.accent)
     }
-    if (adding) AddSheet(on) { adding = false }
-    state.moving?.let { id -> MoveSheet(id, on) }
-    state.smaller?.let { s -> SmallerSheet(s, on) }
+    if (adding) AddSheet(on, readLine) { adding = false }
+    TaskSheets(state, on)
 }
 
-@Composable private fun Group(title: String, rows: List<TaskRow>, openRow: String?, onTap: (String) -> Unit, on: (TasksEvent) -> Unit, startFilled: Boolean) {
+/** One task on its own (OneThing): its card, open, with the same sheets as the list. */
+@Composable fun OneTaskScreen(state: TasksState, on: (TasksEvent) -> Unit) {
+    Column(
+        Modifier.fillMaxSize().background(Look.colors.bg).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = Look.space.side, vertical = Look.space.xl),
+        verticalArrangement = Arrangement.spacedBy(Look.space.m),
+    ) {
+        if (state.loading) return@Column
+        val row = state.focus
+        if (row == null) Empty("That task is gone.")
+        else TaskCard(row, open = true, detail = state.detail, on = on, onTap = { }, startFilled = true)
+    }
+    TaskSheets(state, on)
+}
+
+@Composable private fun Group(title: String, rows: List<TaskRow>, state: TasksState, on: (TasksEvent) -> Unit, startFilled: Boolean) {
     if (rows.isEmpty()) return
     Text(title, Modifier.padding(top = Look.space.s), style = Look.type.label, color = Look.colors.inkMuted)
-    rows.forEach { row -> TaskCard(row, open = openRow == row.key, onTap = { onTap(row.key) }, on = on, startFilled = startFilled) }
+    rows.forEach { row ->
+        val id = row.taskId
+        val open = id != null && state.open == id
+        TaskCard(row, open = open, detail = state.detail, on = on,
+            onTap = { if (id != null) on(if (open) TasksEvent.CloseRow else TasksEvent.OpenRow(id)) }, startFilled = startFilled)
+    }
 }
 
 @Composable private fun TimerLine(t: TimerView, on: (TasksEvent) -> Unit) {
@@ -84,12 +112,16 @@ import dev.oneapp.app.ui.theme.Look
     }
 }
 
-/** "What needs doing?": one typed line, read by QuickLine. Add is the one filled button here. */
-@Composable private fun AddSheet(on: (TasksEvent) -> Unit, onDone: () -> Unit) {
+/** "What needs doing?": one typed line, read by QuickLine. Under the field, the chips show what the line will set. Add is the one filled button. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable private fun AddSheet(on: (TasksEvent) -> Unit, readLine: (String) -> List<String>, onDone: () -> Unit) {
     var line by remember { mutableStateOf("") }
     Sheet(onDone) {
         Text("What needs doing?", Modifier.padding(vertical = Look.space.m).semantics { heading() }, style = Look.type.title, color = Look.colors.ink)
         OutlinedTextField(line, { line = it }, Modifier.fillMaxWidth(), placeholder = { Text("buy milk tomorrow 3pm 15m") })
+        FlowRow(Modifier.padding(top = Look.space.s), horizontalArrangement = Arrangement.spacedBy(Look.space.s), verticalArrangement = Arrangement.spacedBy(Look.space.xs)) {
+            readLine(line).forEach { words -> Chip(words, {}) }
+        }
         MainButton("Add", onTap = {
             if (line.isNotBlank()) on(TasksEvent.Add(line.trim()))
             onDone()
@@ -97,21 +129,11 @@ import dev.oneapp.app.ui.theme.Look
     }
 }
 
-/** Move: three days, each a button that moves the task and closes the sheet. Swiping it away changes nothing. */
-@Composable private fun MoveSheet(taskId: String, on: (TasksEvent) -> Unit) {
-    Sheet({ on(TasksEvent.CloseMove) }) {
-        Text("Move", Modifier.padding(vertical = Look.space.m).semantics { heading() }, style = Look.type.title, color = Look.colors.ink)
-        PlainButton("Tomorrow", { on(TasksEvent.MoveTask(taskId, MoveTo.TOMORROW)); on(TasksEvent.CloseMove) })
-        PlainButton("This weekend", { on(TasksEvent.MoveTask(taskId, MoveTo.THIS_WEEKEND)); on(TasksEvent.CloseMove) })
-        PlainButton("Next week", { on(TasksEvent.MoveTask(taskId, MoveTo.NEXT_WEEK)); on(TasksEvent.CloseMove) })
-    }
-}
-
 /**
  * Smaller steps: the steps as the AI or the three fixed ones gave them, editable. Add these is the one filled button.
  * A sensitive task shows Use AI for this, which is the yes that lets the AI see it.
  */
-@Composable private fun SmallerSheet(s: SmallerView, on: (TasksEvent) -> Unit) {
+@Composable internal fun SmallerSheet(s: SmallerView, on: (TasksEvent) -> Unit) {
     val steps = remember(s) { mutableStateOf(s.steps) }
     Sheet({ on(TasksEvent.CloseSmaller) }) {
         Text("Smaller steps", Modifier.padding(vertical = Look.space.m).semantics { heading() }, style = Look.type.title, color = Look.colors.ink)

@@ -1,6 +1,10 @@
 package dev.oneapp.app.ui.tasks
 
 import dev.oneapp.app.AppGraph
+import dev.oneapp.core.action.Action
+import dev.oneapp.core.model.Kind
+import dev.oneapp.core.model.TaskState
+import dev.oneapp.core.settings.Settings
 import dev.oneapp.core.dayOf
 import dev.oneapp.core.model.Energy
 import dev.oneapp.core.tasks.Item
@@ -61,3 +65,15 @@ internal suspend fun pickNextNow(graph: AppGraph): Item? {
     val chips = readNextChips(graph, now)
     return Next.pick(list.shown + list.more, minutesOf(chips), energyOf(chips), readNextSkipped(graph, today))
 }
+
+/**
+ * Start, for a task or a written step. A task gets a countdown of its own minutes (else the usual length) and is started; a step counts its
+ * time on its project. Start on the Next card and Start on a row both use this, so they do the same thing.
+ */
+internal suspend fun startActions(graph: AppGraph, taskId: String?, projectId: String?, text: String, minutes: Int?): List<Action> =
+    if (taskId != null) {
+        listOf(
+            Action.StartCountdown(minutes ?: graph.settings.get(Settings.countdownMinutes), label = text, targetKind = Kind.TASK, targetId = taskId),
+            Action.SetTaskState(taskId, TaskState.STARTED),
+        )
+    } else listOfNotNull(projectId?.let { Action.StartWork(it) })

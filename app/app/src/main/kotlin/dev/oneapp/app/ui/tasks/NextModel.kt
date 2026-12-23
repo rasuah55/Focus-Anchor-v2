@@ -113,16 +113,11 @@ class NextModel(private val graph: AppGraph, private val run: suspend (Action) -
         if (!chipsOn(graph.clock.now())) graph.status.ok("next:chips", "${graph.clock.now()}|")
     }
 
-    /** Start: a countdown of the task's minutes (else the usual length), and the task is started. A step counts its time on its project. */
+    /** Start: the same actions as a task's Start on its row (see startActions). */
     private suspend fun start() {
         val card = _state.value.card ?: return
         try {
-            val id = card.taskId
-            if (id != null) {
-                run(Action.StartCountdown(minutes = card.minutes ?: graph.settings.get(Settings.countdownMinutes), label = card.text,
-                    targetKind = dev.oneapp.core.model.Kind.TASK, targetId = id))
-                run(Action.SetTaskState(id, TaskState.STARTED))
-            } else card.projectId?.let { run(Action.StartWork(it)) }
+            for (a in startActions(graph, card.taskId, card.projectId, card.text, card.minutes)) run(a)
         } catch (e: CantDo) { /* the action did not happen; the card stays */ }
     }
 
