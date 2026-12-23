@@ -1,0 +1,152 @@
+package dev.oneapp.app.notify
+
+import android.app.Notification
+import androidx.core.app.NotificationCompat
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import dev.oneapp.app.notify.Words.Lead
+import dev.oneapp.app.ui.Route
+import dev.oneapp.app.ui.openIntent
+import dev.oneapp.core.AppClock
+import dev.oneapp.core.digest.Quiet
+import dev.oneapp.core.model.Kind
+import dev.oneapp.core.settings.Settings
+import dev.oneapp.core.today
+import dev.oneapp.data.SettingsBook
+import dev.oneapp.data.StatusBook
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.temporal.ChronoUnit
+
+/** A task or an opportunity with a date I can be reminded of. [setOn] = the day the date was set; [madeIntoTask] = a task is announcing it. */
+data class Due(val kind: DueKind, val id: String, val title: String, val day: LocalDate, val sensitive: Boolean = false,
+    val setOn: LocalDate? = null, val madeIntoTask: Boolean = false)
+
+enum class DueKind { TASK, OPPORTUNITY }
+
+/**
+ * Every notification the app shows, and nothing else does. Each kind checks its own switch first.
+ * Deadlines, the digest and big news wait during quiet hours; timers, reminders, habits and study come through.
+ */
+class Notifier(private val context: Context, private val settings: SettingsBook, private val status: StatusBook, private val clock: AppClock) {
+    private val manager = context.getSystemService(NotificationManager::class.java)
+
+    init {
+        Channel.entries.forEach { c -> manager.createNotificationChannel(NotificationChannel(c.id, c.label, c.importance)) }
+    }
+
+    /** Posts what is due today: a week before (or late, if the phone was off) and the day before, once each. Returns the number posted. */
+    suspend fun deadlines(items: List<Due>): Int {
+        if (!settings.get(Settings.notifyDeadlines) || inQuiet()) return 0
+        val today = clock.today()
+        val picks = items.filterNot { it.kind == DueKind.OPPORTUNITY && it.madeIntoTask }
+            .mapNotNull { d -> lead(d, today)?.let { d to it } }
+            .filter { (d, lead) -> status.get(mark(d, lead)) == null }
+        if (picks.isEmpty()) return 0
+        if (picks.size == 1) {
+            val (d, lead) = picks.single()
+            val title = if (d.sensitive) Words.SENSITIVE_TITLE else Words.dueTitle(d.kind == DueKind.OPPORTUNITY, lead)
+            val text = if (d.sensitive) null else "${d.title} · ${Words.date(d.day)}"
+            post(Channel.DEADLINES, "due:${d.kind}:${d.id}", title, text, Route.OneThing(kindOf(d), d.id))
+        } else {
+            val names = picks.map { (d, _) -> if (d.sensitive) Words.SENSITIVE_IN_LIST else d.title }
+            val route = if (picks.all { it.first.kind == DueKind.OPPORTUNITY }) Route.Opportunities else Route.Tasks
+            post(Channel.DEADLINES, "dates", Words.many(picks.size), Words.names(names), route)
+        }
+        picks.forEach { (d, lead) -> status.ok(mark(d, lead), today.toString()) }
+        return 1
+    }
+
+    /** Today's digest is ready, with its standing line. */
+    suspend fun digest(day: LocalDate, standing: String) {
+        if (!settings.get(Settings.notifyDigest) || inQuiet()) return
+        post(Channel.DIGEST, "digest:$day", Words.DIGEST_TITLE, standing, Route.DigestOf(day.toString()))
+    }
+
+    /** One big-news finding: its topic, then its line. */
+    suspend fun bigNews(findingId: String, topic: String, line: String, sensitive: Boolean) {
+        if (!settings.get(Settings.notifyBigNews) || inQuiet()) return
+        if (sensitive) post(Channel.BIG_NEWS, "news:$findingId", Words.SENSITIVE_BIG_NEWS, null, Route.OneThing(Kind.FINDING, findingId))
+        else post(Channel.BIG_NEWS, "news:$findingId", topic, line, Route.OneThing(Kind.FINDING, findingId))
+    }
+
+    /** A countdown or reminder that rings: its label, then "Time's up" or "Reminder". */
+    suspend fun ringing(timerId: String, label: String, countdown: Boolean, sensitive: Boolean) {
+        if (!settings.get(Settings.notifyTimers)) return
+        if (sensitive) post(Channel.TIMERS, "ring:$timerId", Words.SENSITIVE_TITLE, null, Route.OneThing(Kind.TIMER, timerId))
+        else post(Channel.TIMERS, "ring:$timerId", label, if (countdown) Words.TIMES_UP else Words.REMINDER, Route.OneThing(Kind.TIMER, timerId))
+    }
+
+    /** A timer that was for an hour ago or more, up to a day: said without sound. [at] = when it was for. */
+    suspend fun missed(timerId: String, label: String, at: Long, sensitive: Boolean) {
+        if (!settings.get(Settings.notifyTimers)) return
+        val route = Route.OneThing(Kind.TIMER, timerId)
+        if (sensitive) return post(Channel.TIMERS, "ring:$timerId", Words.SENSITIVE_TITLE, null, route, silent = true)
+        val forWhen = LocalDateTime.ofInstant(Instant.ofEpochMilli(at), clock.zone())
+        post(Channel.TIMERS, "ring:$timerId", label, Words.missed(forWhen, clock.today()), route, silent = true)
+    }
+
+    /** A habit's reminder: no sound, it opens Today. */
+    suspend fun habit(habitId: String, title: String, sensitive: Boolean) {
+        if (!settings.get(Settings.notifyTimers)) return
+        if (sensitive) post(Channel.TIMERS, "habit:$habitId", Words.SENSITIVE_TITLE, null, Route.Today, silent = true)
+        else post(Channel.TIMERS, "habit:$habitId", title, Words.HABIT_TEXT, Route.Today, silent = true)
+    }
+
+    /** A study subject's reminder: "3 study questions", then the subject. No sound. */
+    suspend fun study(subjectId: String, subject: String, count: Int, sensitive: Boolean) {
+        if (!settings.get(Settings.notifyTimers)) return
+        if (sensitive) post(Channel.TIMERS, "study:$subjectId", Words.SENSITIVE_TITLE, null, Route.Study(subjectId), silent = true)
+        else post(Channel.TIMERS, "study:$subjectId", Words.studyTitle(count), subject, Route.Study(subjectId), silent = true)
+    }
+
+    /** The lead a date is due for today, if one is still to be posted: a week before (not if it was set under a week ahead), or the day before. */
+    private fun lead(d: Due, today: LocalDate): Lead? {
+        val left = ChronoUnit.DAYS.between(today, d.day)
+        val setShort = d.setOn != null && ChronoUnit.DAYS.between(d.setOn, d.day) < 7
+        return when {
+            left == 1L -> Lead.TOMORROW
+            left in 2..7 && !setShort -> Lead.WEEK
+            else -> null
+        }
+    }
+
+    // The day is part of the mark: a moved date is announced again.
+    private fun mark(d: Due, lead: Lead): String = "notice:due:${d.kind}:${d.id}:${d.day}:$lead"
+
+    private fun kindOf(d: Due): Kind = if (d.kind == DueKind.TASK) Kind.TASK else Kind.FINDING
+
+    private suspend fun inQuiet(): Boolean {
+        val from = LocalTime.parse(settings.get(Settings.quietFrom))
+        val until = LocalTime.parse(settings.get(Settings.quietUntil))
+        val now = LocalDateTime.ofInstant(Instant.ofEpochMilli(clock.now()), clock.zone())
+        return Quiet.until(now, from, until) != null
+    }
+
+    private fun post(channel: Channel, tag: String, title: String, text: String?, route: Route, silent: Boolean = false) {
+        val open = PendingIntent.getActivity(context, tag.hashCode(), openIntent(context, route),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val note = NotificationCompat.Builder(context, channel.id)
+            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setSilent(silent)
+            .build()
+        manager.notify(tag, 0, note)
+    }
+
+    private enum class Channel(val id: String, val label: String, val importance: Int) {
+        DEADLINES("deadlines", "Deadlines", NotificationManager.IMPORTANCE_DEFAULT),
+        DIGEST("digest", "Digest", NotificationManager.IMPORTANCE_DEFAULT),
+        BIG_NEWS("bignews", "Big news", NotificationManager.IMPORTANCE_DEFAULT),
+        TIMERS("timers", "Timers and reminders", NotificationManager.IMPORTANCE_HIGH),
+        WORK("work", "Work in the background", NotificationManager.IMPORTANCE_LOW),
+    }
+}
