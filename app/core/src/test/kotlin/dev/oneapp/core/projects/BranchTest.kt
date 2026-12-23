@@ -23,6 +23,7 @@ class BranchTest {
     @Test fun twentyFourOfSixtyNotesWithEightRecentMakeABranch() {
         val got = branch(project, notes(drip = 24, recent = 8), splitNotes = 20, now = now)
         assertEquals("drip irrigation", got?.phrase)
+        assertEquals("Drip irrigation", got?.words)
         assertEquals(24, got?.noteIds?.size)
     }
 

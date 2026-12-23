@@ -2,9 +2,11 @@ package dev.oneapp.core.projects
 
 import dev.oneapp.core.model.Decision
 import dev.oneapp.core.model.Note
+import dev.oneapp.core.model.NoteOrigin
 import dev.oneapp.core.model.Project
 import dev.oneapp.core.model.Task
 import dev.oneapp.core.model.TaskState
+import dev.oneapp.core.model.TimeEntry
 import org.junit.Test
 import java.time.LocalDate
 import java.time.ZoneId
@@ -125,8 +127,53 @@ class ReturnTest {
         assertEquals("over a year ago", ago(400))
     }
 
-    @Test fun noNextStepIsSaidPlainly() {
-        assertNull(summary(facts(project("2026-12-21")), today, zone).next)
-        assertEquals(listOf("No next step written."), summary(facts(project("2026-12-21")), today, zone).lines)
+    private fun note(id: String, text: String, day: String, aboutId: String? = null, origin: NoteOrigin = NoteOrigin.TYPED) =
+        Note(id = id, text = text, createdAt = at(day), updatedAt = 0, aboutId = aboutId, origin = origin)
+
+    @Test fun aProjectWithOnlyItsNameOrOneNoteSaysSo() {
+        val bare = summary(facts(project("2026-12-21")), today, zone)
+        assertNull(bare.next)
+        assertEquals(listOf("All I have is the name.", "No next step or decisions written."), bare.lines)
+        val one = facts(project("2026-07-24"), notes = listOf(note("n", "Basil is fine", "2026-07-24")))
+        assertEquals(listOf("All I have is the name and one note from 24 July.", "No next step or decisions written."), summary(one, today, zone).lines)
+        val listed = project("2026-12-21").copy(outsideKey = "notion:p3", createdAt = at("2026-01-02"))
+        assertEquals(listOf("Added from your list on 2 January. Nothing else yet."), summary(facts(listed), today, zone).lines)
+    }
+
+    @Test fun openProblemsAreTheTwoNewestAndTheRestAreCounted() {
+        val f = facts(project("2026-12-21", nextStep = "order pots", nextAt = "2026-12-21"), notes = listOf(
+            note("a", "finished the intro, stuck on the chart", "2026-12-20"),
+            note("b", "the pump is broken", "2026-12-19"),
+            note("c", "blocked by the printer", "2026-12-18"),
+            note("d", "the timer fails", "2026-12-17"),
+            note("e", "soil is stuck", "2026-12-16"),
+            note("s", "Solved: soil is stuck", "2026-12-17", aboutId = "e"),
+        ))
+        val got = summary(f, today, zone)
+        assertEquals(listOf("Next: order pots", "Open problem: stuck on the chart", "Open problem: the pump is broken", "2 more"), got.lines)
+        assertEquals(listOf(OpenProblem("a", "stuck on the chart"), OpenProblem("b", "the pump is broken")), got.problems)
+    }
+
+    @Test fun whatWasLeftOffCanBeSomethingSavedOrTimeWorked() {
+        val tasks = listOf(task("a"), task("b"))
+        val saved = facts(project("2026-12-01", nextStep = "x", nextAt = "2026-12-01"), tasks = tasks,
+            notes = listOf(note("f", "body", "2026-12-01", origin = NoteOrigin.FINDING).copy(title = "Pot guide")))
+        assertTrue("You saved: Pot guide" in summary(saved, today, zone).lines)
+        val timed = saved.copy(notes = emptyList(), times = listOf(50, 30).mapIndexed { i, m ->
+            TimeEntry(id = "t$i", projectId = "p", day = "2026-12-01", minutes = m, createdAt = at("2026-12-01"))
+        })
+        assertTrue("You worked on it for 1 h 20 minutes" in summary(timed, today, zone).lines)
+    }
+
+    @Test fun aClosingOpportunityShowsWhenItIsNearest() {
+        val f = facts(project("2026-12-16", nextStep = "x", nextAt = "2026-12-16"), tasks = listOf(task("Order soil", dueOn = "2026-12-29")))
+            .copy(closes = listOf(Closing("Writers' fellowship", LocalDate.of(2026, 12, 28))))
+        assertEquals("Closes 28 December: Writers' fellowship", summary(f, today, zone).lines.last())
+    }
+
+    @Test fun nothingIsSaidAboutChangesThatWereNeverCheckedFor() {
+        val p = project("2026-07-24", nextStep = "x", nextAt = "2026-12-21")
+        assertTrue(summary(facts(p), today, zone).lines.none { "changed" in it })
+        assertTrue("Nothing you rely on changed. Checked 20 December." in summary(facts(p, checkedAt = "2026-12-20"), today, zone).lines)
     }
 }

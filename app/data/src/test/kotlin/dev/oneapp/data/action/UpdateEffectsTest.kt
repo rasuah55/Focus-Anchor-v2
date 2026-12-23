@@ -5,7 +5,9 @@ import androidx.room.RoomRawQuery
 import androidx.test.core.app.ApplicationProvider
 import dev.oneapp.core.TestClock
 import dev.oneapp.core.action.Action
+import dev.oneapp.core.ai.FoundDecision
 import dev.oneapp.core.model.Decision
+import dev.oneapp.core.model.NoteOrigin
 import dev.oneapp.core.model.Tables
 import dev.oneapp.data.AppDatabase
 import dev.oneapp.data.Store
@@ -74,6 +76,38 @@ class UpdateEffectsTest {
         runner.run(Action.AddNote("next time: order more clay", projectId = project, id = "n4"))
         effects.applyUpdate("n4")
         assertEquals("order more clay", store.get(Tables.project, project)?.nextStep)
+    }
+
+    @Test fun aDecisionIUndidDoesNotComeBack() = runTest {
+        val project = newProject()
+        runner.run(Action.AddNote("going with matte paper", projectId = project, id = "u1"))
+        val written = effects.applyUpdate("u1").outcomes.single()
+        store.undo(written.logId!!)
+        effects.applyUpdate("u1")
+        assertEquals(emptyList(), decisions())
+    }
+
+    @Test fun whatTheAiFindsReplacesTheRulesDecision() = runTest {
+        val project = newProject()
+        runner.run(Action.AddNote("going with matte", projectId = project, id = "a1"))
+        effects.applyUpdate("a1")
+        effects.applyUpdate("a1", FoundDecision("Matte paper", listOf("gloss"), "it hides marks"))
+        assertEquals("Matte paper", decisions().single().choice)
+    }
+
+    @Test fun aStepIWroteLaterStays() = runTest {
+        val project = newProject()
+        runner.run(Action.AddNote("next: order clay", projectId = project, id = "s1"))
+        clock.forward(minutes = 5)
+        runner.run(Action.SetNextStep(project, "paint the rail"))
+        effects.applyUpdate("s1")
+        assertEquals("paint the rail", store.get(Tables.project, project)?.nextStep)
+    }
+
+    @Test fun aSavedFindingSetsNothingOff() = runTest {
+        val project = newProject()
+        runner.run(Action.AddNote("going with matte paper", projectId = project, origin = NoteOrigin.FINDING, id = "f1"))
+        assertTrue(effects.applyUpdate("f1").outcomes.isEmpty())
     }
 
     // Limits: a note over two days old is never acted on.

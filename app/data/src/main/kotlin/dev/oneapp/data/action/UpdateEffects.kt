@@ -8,7 +8,7 @@ import dev.oneapp.core.model.*
 import dev.oneapp.core.notes.decisionFrom
 import dev.oneapp.core.notes.kindsOf
 import dev.oneapp.core.notes.looksFinished
-import dev.oneapp.core.text.Words
+import dev.oneapp.core.projects.solves
 import dev.oneapp.data.Store
 
 /** What one note sets off. openProblems and looksFinished are shown on screen only; outcomes are the writes, one log line each. */
@@ -23,34 +23,45 @@ class UpdateEffects(private val store: Store, private val runner: ActionRunner, 
     suspend fun applyUpdate(noteId: String, ai: FoundDecision? = null): Effects {
         val none = Effects(emptyList(), emptyList(), emptyList())
         val note = store.get(Tables.note, noteId) ?: return none
-        // Imports and notes older than two days are never acted on: an old line is not news.
-        if (note.origin in IMPORTED || note.createdAt < clock.now() - LIMIT_DAYS * DAY_MS) return none
+        // Imports, text that isn't mine and notes older than two days are never acted on.
+        if (note.origin in NEVER || note.createdAt < clock.now() - LIMIT_DAYS * DAY_MS) return none
         val parts = kindsOf(note.text)
         val projectId = singleProject(noteId)
         val writes = mutableListOf<Outcome>()
         if (projectId != null && (note.filing == Filing.SURE || note.filing == Filing.BY_ME)) {
             writes += decisionWrites(note, parts, ai, projectId)
-            nextStepWrite(parts, projectId)?.let { writes += it }
+            nextStepWrite(note, parts, projectId)?.let { writes += it }
         }
         val tasks = read(Tables.task, "SELECT * FROM task WHERE projectId = ? AND deletedAt IS NULL", projectId.orEmpty())
         val about = read(Tables.note, "SELECT * FROM note WHERE aboutId = ? AND deletedAt IS NULL", noteId)
-        val problems = parts.filter { it.first == UpdateKind.PROBLEM }.map { it.second }
+        // A "Solved: …" line holds the problem's words; it is not a problem itself.
+        val problems = parts.takeIf { note.aboutId == null }.orEmpty().filter { it.first == UpdateKind.PROBLEM }.map { it.second }
             .filterNot { problem -> about.any { solves(problem, it.text) } }
         val finished = parts.filter { it.first == UpdateKind.PROGRESS }.mapNotNull { looksFinished(it.second, tasks) }.distinctBy { it.id }
         return Effects(problems, finished, writes)
     }
 
-    /** The decision the AI found replaces the rule's; a decision with the same choice already on this note is not added again. */
+    /**
+     * A decision is added once for a note, also when I undid it. What the AI found replaces what the rules wrote before it.
+     */
     private suspend fun decisionWrites(note: Note, parts: List<Pair<UpdateKind, String>>, ai: FoundDecision?, projectId: String): List<Outcome> {
+        val existing = read(Tables.decision, "SELECT * FROM decision WHERE noteId = ?", note.id)
+        if (ai != null && existing.isNotEmpty()) {
+            val old = existing.singleOrNull { it.deletedAt == null && it.state == DecisionState.STANDS && it.choice != ai.choice }
+                ?: return emptyList()
+            return listOf(runner.run(Action.EditDecision(old.id, ai.choice, ai.rejected, ai.reason), By.APP))
+        }
         val found = ai?.let { listOf(it) } ?: parts.filter { it.first == UpdateKind.DECISION }.mapNotNull { decisionFrom(it.second) }
-        val existing = read(Tables.decision, "SELECT * FROM decision WHERE noteId = ? AND deletedAt IS NULL", note.id).map { it.choice }
-        return found.filterNot { it.choice in existing }.map { d ->
+        return found.filterNot { d -> existing.any { it.choice == d.choice } }.map { d ->
             runner.run(Action.AddDecision(projectId, d.choice, d.rejected, d.reason, noteId = note.id), By.APP)
         }
     }
 
-    private suspend fun nextStepWrite(parts: List<Pair<UpdateKind, String>>, projectId: String): Outcome? {
+    /** A step written since this note, or the same one, stays as it is. */
+    private suspend fun nextStepWrite(note: Note, parts: List<Pair<UpdateKind, String>>, projectId: String): Outcome? {
         val text = parts.filter { it.first == UpdateKind.NEXT_STEP }.map { stripStep(it.second) }.firstOrNull { it.isNotEmpty() } ?: return null
+        val project = store.get(Tables.project, projectId) ?: return null
+        if (project.nextStep == text || (project.nextStepAt ?: 0L) > note.createdAt) return null
         return runner.run(Action.SetNextStep(projectId, text), By.APP)
     }
 
@@ -68,18 +79,11 @@ class UpdateEffects(private val store: Store, private val runner: ActionRunner, 
 
     private companion object {
         const val LIMIT_DAYS = 2L
-        val IMPORTED = setOf(NoteOrigin.KEEP, NoteOrigin.FOCUSANCHOR, NoteOrigin.FILE)
+        val NEVER = setOf(NoteOrigin.KEEP, NoteOrigin.FOCUSANCHOR, NoteOrigin.FILE,
+            NoteOrigin.ANSWER, NoteOrigin.FINDING, NoteOrigin.POST_IDEA)
         val STEP_WORDS = Regex("^(?:next step|next time|then i['\u2019]ll|next)(?![\\p{L}\\p{N}])[\\s:,.\\-]*", RegexOption.IGNORE_CASE)
 
         /** "next time: order more clay" is the step "order more clay". */
         fun stripStep(part: String): String = STEP_WORDS.replace(part, "").trim()
-
-        /** A note about a problem that says it is solved: "Solved: <part>", or "Solved"/"Fixed" alone. */
-        fun solves(problem: String, text: String): Boolean {
-            val t = text.trim()
-            val word = listOf("solved", "fixed").firstOrNull { t.startsWith(it, ignoreCase = true) } ?: return false
-            val rest = t.substring(word.length).trim(' ', ':', '.', '-')
-            return Words.of(rest).isEmpty() || Words.has(Words.of(rest).toSet(), problem)
-        }
     }
 }
