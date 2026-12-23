@@ -1,5 +1,6 @@
 package dev.oneapp.app.ui.parts
 
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -25,7 +26,7 @@ import dev.oneapp.app.ui.theme.Look
         horizontalArrangement = Arrangement.spacedBy(Look.space.m), verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(text, Modifier.weight(1f), style = Look.type.body, color = Look.colors.ink)
-        if (end != null) Text(end, style = Look.type.caption, color = Look.colors.inkMuted)
+        if (end != null) Text(end, Modifier.widthIn(max = Look.space.xxl * 3), style = Look.type.caption, color = Look.colors.inkMuted)
         Text(if (open == true) "⌃" else if (open == false) "⌄" else "›", Modifier.clearAndSetSemantics {}, style = Look.type.label, color = Look.colors.accent)
     }
 }
