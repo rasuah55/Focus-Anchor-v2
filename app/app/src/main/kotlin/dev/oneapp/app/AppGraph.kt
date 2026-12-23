@@ -18,6 +18,7 @@ import dev.oneapp.core.net.Pacer
 import dev.oneapp.data.AiDesk
 import dev.oneapp.data.AppDatabase
 import dev.oneapp.data.DigestBook
+import dev.oneapp.data.DigestOpens
 import dev.oneapp.data.MoneyBook
 import dev.oneapp.data.RestStore
 import dev.oneapp.data.RunBook
@@ -33,6 +34,8 @@ import dev.oneapp.data.query.Sensitivity
 import dev.oneapp.data.work.AfterLook
 import dev.oneapp.data.work.FeedsStep
 import dev.oneapp.data.work.FileJob
+import dev.oneapp.data.work.DigestStep
+import dev.oneapp.data.work.LikesStep
 import dev.oneapp.data.work.NightStep
 import dev.oneapp.data.work.Places
 import dev.oneapp.data.work.RepoStep
@@ -128,7 +131,12 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
     // ---- digest
     val digestBook by lazy { DigestBook(store, ideasPart, aiDesk) }
     val findingActions by lazy { FindingActions(digestBook) }
-    val digestNight: List<NightStep> by lazy { listOf() }
+    val digestOpens by lazy { DigestOpens(store) }
+    val digestNight: List<NightStep> by lazy {
+        val bootedAt = { clock.now() - android.os.SystemClock.elapsedRealtime() }
+        listOf(NightStep("likes") { LikesStep(store, settings, status).run(it.day) },
+            NightStep("digest") { DigestStep(store, settings, digestBook, bootedAt).run(it.day) })
+    }
 
 
     // ---- growth
