@@ -1,0 +1,94 @@
+package dev.oneapp.app.ui.note
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import dev.oneapp.app.ui.parts.MainButton
+import dev.oneapp.app.ui.parts.PlainButton
+import dev.oneapp.app.ui.parts.Section
+import dev.oneapp.app.ui.parts.Sheet
+import dev.oneapp.app.ui.theme.Look
+
+/** Where does this belong: the sheet over a note. Swiping it away is "not now". */
+@Composable fun FilingSheet(state: FilingState, on: (NoteEvent) -> Unit) {
+    Sheet(onDismiss = { on(NoteEvent.ShowFiling(false)) }) { FilingContent(state, on) }
+}
+
+/** The filing sheet's words and buttons, without the sheet around them (so a picture can show them). */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable fun FilingContent(state: FilingState, on: (NoteEvent) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(Look.space.m)) {
+        Text("Where does this belong?", Modifier.semantics { heading() }, style = Look.type.title, color = Look.colors.ink)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s), verticalArrangement = Arrangement.spacedBy(Look.space.xs)) {
+            state.guesses.forEachIndexed { i, place ->
+                if (i == 0) MainButton(place.title, { on(NoteEvent.FileTo(place)) }) else PlainButton(place.title, { on(NoteEvent.FileTo(place)) })
+            }
+            PlainButton("Nowhere", { on(NoteEvent.FileNowhere) })
+        }
+        Section("Another place, or several", null, state.another, { on(NoteEvent.Another(!state.another)) }) {
+            Column(verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
+                OutlinedTextField(state.query, { on(NoteEvent.Search(it)) }, Modifier.fillMaxWidth(), singleLine = true,
+                    placeholder = { Text("Search projects and topics") })
+                state.places.forEach { place ->
+                    val ticked = place in state.ticked
+                    Row(Modifier.fillMaxWidth().clickable(role = Role.Checkbox) { on(NoteEvent.Tick(place, !ticked)) }.heightIn(min = Look.space.touch),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(ticked, { on(NoteEvent.Tick(place, it)) })
+                        Text(place.title, style = Look.type.body, color = Look.colors.ink)
+                    }
+                    Divider()
+                }
+                PlainButton("Done", { on(NoteEvent.FileTicked) })
+            }
+        }
+    }
+}
+
+/** More on a note: Sensitive, make it a task or a project, check back, delete. The rest comes later. */
+@Composable fun MoreSheet(sensitive: Boolean, on: (NoteEvent) -> Unit) {
+    Sheet(onDismiss = { on(NoteEvent.More(false)) }) { MoreContent(sensitive, on) }
+}
+
+@Composable fun MoreContent(sensitive: Boolean, on: (NoteEvent) -> Unit) {
+    Column {
+        Row(Modifier.fillMaxWidth().heightIn(min = Look.space.row), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text("Sensitive", style = Look.type.body, color = Look.colors.ink)
+            Switch(sensitive, { on(NoteEvent.Sensitive(it)) })
+        }
+        Divider()
+        MoreRow("Make it a task") { on(NoteEvent.MakeTask) }
+        MoreRow("Make it a project") { on(NoteEvent.MakeProject) }
+        MoreRow("Check back") { on(NoteEvent.CheckBack) }
+        MoreRow("Delete") { on(NoteEvent.Delete) }
+    }
+}
+
+@Composable private fun MoreRow(text: String, onTap: () -> Unit) {
+    Column {
+        Text(text, Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onTap).heightIn(min = Look.space.row).padding(vertical = Look.space.s),
+            style = Look.type.body, color = Look.colors.ink)
+        Divider()
+    }
+}
+
+@Composable private fun Divider() = Box(Modifier.fillMaxWidth().height(1.dp).background(Look.colors.divider))
