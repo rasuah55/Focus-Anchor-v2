@@ -177,10 +177,10 @@ class NoteModel(private val graph: AppGraph, private val noteId: String) : ViewM
      */
     private suspend fun saveText(text: String?) {
         val draft = text ?: return
-        val saved = queries.detail(noteId).first()
-        if (draft == saved?.text) return drafts.delete(noteId)
+        // Written before anything waits: leaving the screen can end this at the first wait.
         drafts.write(noteId, draft)
-        if (saved == null) return
+        val saved = queries.detail(noteId).first() ?: return
+        if (draft == saved.text) return drafts.delete(noteId)
         val line = try {
             graph.runner.run(Action.EditNote(noteId, draft)).let { drafts.delete(noteId); NoteUndo("Edited a note", it.logId) }
         } catch (e: CantDo) {
