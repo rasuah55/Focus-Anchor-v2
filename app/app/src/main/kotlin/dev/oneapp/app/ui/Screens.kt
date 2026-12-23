@@ -9,6 +9,8 @@ import dev.oneapp.app.AppGraph
 import dev.oneapp.app.ui.notes.NotesModel
 import dev.oneapp.app.ui.opps.OpportunitiesModel
 import dev.oneapp.app.ui.opps.OpportunitiesScreen
+import dev.oneapp.app.ui.opps.ProfileModel
+import dev.oneapp.app.ui.opps.ProfileScreen
 import dev.oneapp.app.ui.finetuning.FineTuningModel
 import dev.oneapp.app.ui.finetuning.FineTuningScreen
 import dev.oneapp.app.ui.notes.NotesScreen
@@ -56,7 +58,7 @@ import dev.oneapp.core.model.Kind
 
         is Route.LogStatus -> Later()
 
-        Route.Profile -> Later()
+        Route.Profile -> ProfileHome(graph)
 
         Route.Likes -> Later()
 
@@ -94,6 +96,13 @@ import dev.oneapp.core.model.Kind
     val model = viewModel<FineTuningModel>(key = "fine-tuning") { FineTuningModel(graph) }
     val state by model.state.collectAsStateWithLifecycle()
     FineTuningScreen(state, model::on)
+}
+
+/** My profile: the lines I gave the app, and the ones not filled in. */
+@Composable private fun ProfileHome(graph: AppGraph) {
+    val model = viewModel<ProfileModel>(key = "profile") { ProfileModel(graph) }
+    val state by model.state.collectAsStateWithLifecycle()
+    ProfileScreen(state, model::on)
 }
 
 /** The list of opportunities: chips, the filter, then the groups. */
