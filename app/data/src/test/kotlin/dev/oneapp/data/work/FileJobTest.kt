@@ -10,6 +10,7 @@ import dev.oneapp.core.net.KeyName
 import dev.oneapp.core.net.Keys
 import dev.oneapp.core.net.Pacer
 import dev.oneapp.core.notes.scores
+import dev.oneapp.core.settings.Settings
 import dev.oneapp.data.AiDesk
 import dev.oneapp.data.MoneyBook
 import dev.oneapp.data.RestStore
@@ -59,7 +60,7 @@ class FileJobTest {
     private val ai by lazy { AiDesk(http, keys, money, settings, store, folder.root, { true }) }
     private val runner = ActionRunner(store, listOf(NoteActions(), CommonActions(), TaskActions()))
     private val sensitivity = Sensitivity(store.db)
-    private val job by lazy { FileJob(store, runner, ai, Places(store, sensitivity), sensitivity, TaskFromNote(runner, store, settings), UpdateEffects(store, runner, clock)) }
+    private val job by lazy { FileJob(store, runner, ai, Places(store, sensitivity), sensitivity, TaskFromNote(runner, store, settings), UpdateEffects(store, runner, clock), settings) }
 
     @After fun close() = store.db.close()
 
@@ -166,6 +167,38 @@ class FileJobTest {
         val places = Places(store, sensitivity).all().map { it.place }
         val ranked = scores("Compared two printers, the cheaper one is fine", emptyList(), places, clock.now())
         assertEquals(listOf("photo"), ranked.map { it.id })
+    }
+
+    @Test fun withFilingOffNothingIsFiledAndNothingIsSent() = runTest {
+        project("photo", "Photo book")
+        setup { put(Tables.setting, SettingRow(Settings.aloneFile.key, Settings.aloneFile.write("off"))) }
+        note("n1", "Paper for the photo book: 170 g, matte")
+        job.run("n1")
+        assertEquals(Filing.NOWHERE, noteRow("n1").filing)
+        assertEquals(emptyList(), activeLinks("n1"))
+        assertEquals(0, aiCalls())
+    }
+
+    @Test fun theSameTaskInTheAisSpellingIsNotAskedTwice() = runTest {
+        net.on(CHAT, reply(answer(tasks = "[{\"text\":\"Order the paper.\",\"doOn\":null,\"dueOn\":null}]")))
+        note("n1", "Todo: order the paper")
+        job.run("n1")
+        val tasks = read(Tables.task, "SELECT * FROM task WHERE deletedAt IS NULL")
+        val asks = read(Tables.ask, "SELECT * FROM ask WHERE kind = ?", AskKind.ADD_TASK.name)
+        assertEquals(1, tasks.size + asks.size)
+    }
+
+    @Test fun lookAgainLeavesANoteTheNewPlaceHasNothingToDoWith() = runTest {
+        project("photo", "Photo book")
+        note("n1", "Paper for the photo book: 170 g, matte")
+        val row = noteRow("n1")
+        setup { put(Tables.note, row.copy(filing = Filing.UNSURE)) }
+        store.db.run().add(Run(id = "r1", kind = RunKind.NIGHT, day = "2027-01-04", startedAt = clock.now() + 1, finishedAt = clock.now() + 2))
+        clock.forward(minutes = 60)
+        topic("kilns", "Kilns")
+        job.lookAgain()
+        assertEquals(Filing.UNSURE, noteRow("n1").filing)
+        assertEquals(emptyList(), activeLinks("n1"))
     }
 
     @Test fun lookAgainMovesAnOpenNoteAndLeavesOneIFiledAlone() = runTest {

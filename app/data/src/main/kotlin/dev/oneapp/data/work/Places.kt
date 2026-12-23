@@ -29,7 +29,9 @@ class Places(private val store: Store, private val sensitivity: Sensitivity) {
             val own = decisions.filter { it.projectId == p.id }.map { "${it.choice} ${it.reason.orEmpty()}" }
             Candidate(Kind.PROJECT, p.id, p.title, p.names, p.purpose, own, p.lastWorkAt, setOfNotNull(p.repoUrl?.let(Urls::canonical)), p.sensitive)
         } + topics.map { t ->
-            Candidate(Kind.TOPIC, t.id, t.title, emptyList(), t.sentence, t.plan.lookFor, t.lastDigAt ?: 0L, emptySet(), t.sensitive)
+            // A topic's work is what I put there; a dig is the app's doing.
+            val mine = filedHere[Kind.TOPIC to t.id].orEmpty().filter { it.filing == Filing.BY_ME }.maxOfOrNull { it.createdAt }
+            Candidate(Kind.TOPIC, t.id, t.title, emptyList(), t.sentence, t.plan.lookFor, mine ?: 0L, emptySet(), t.sensitive)
         }
         val texts = candidates.map { c ->
             val own = listOf(c.title to 3) + c.names.map { it to 3 } + listOfNotNull(c.purpose?.let { it to 2 }) + c.texts.map { it to 2 }
