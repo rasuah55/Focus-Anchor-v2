@@ -42,13 +42,18 @@ object Deadlines {
     /** The closing moment of the page, or null when no date sits next to a deadline word. [mine] is my zone; the organiser's
      *  country sets the zone when the page names none. */
     fun read(text: String, organiserCountry: String?, mine: ZoneId, now: Long): Deadline? {
+        val all = all(text, organiserCountry, mine, now)
+        return all.filter { it.instant > now }.minByOrNull { it.instant } ?: all.maxByOrNull { it.instant }
+    }
+
+    /** Every date that sits next to a deadline word, in the page's order. A round-up page has several. */
+    fun all(text: String, organiserCountry: String?, mine: ZoneId, now: Long): List<Deadline> {
         val nowYear = Instant.ofEpochMilli(now).atZone(mine).year
         val keywords = KEYWORD.findAll(text).map { it.range }.toList()
-        val found = DATE.findAll(text)
+        return DATE.findAll(text)
             .filter { m -> keywords.any { k -> near(k, m.range) } }
             .mapNotNull { m -> candidate(text, m, organiserCountry, mine, now, nowYear) }
             .toList()
-        return found.filter { it.instant > now }.minByOrNull { it.instant } ?: found.maxByOrNull { it.instant }
     }
 
     private fun near(keyword: IntRange, date: IntRange): Boolean = date.first - keyword.last in 1..NEAR || keyword.first - date.last in 1..NEAR
