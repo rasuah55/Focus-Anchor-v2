@@ -1,6 +1,8 @@
 package dev.oneapp.app
 
 import android.app.Application
+import dev.oneapp.app.ui.note.applyLeftDrafts
+import dev.oneapp.app.ui.note.drafts
 import dev.oneapp.data.CrashFile
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -20,7 +22,9 @@ class OneApp : Application() {
             crash.write(e)
             before?.uncaughtException(thread, e)
         }
-        // The database is opened only when the last run left a crash behind.
-        if (crash.pending) CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { runCatching { crash.recordPending(graph.status) } }
+        // The database is opened only when the last run left a crash or an unsaved text behind.
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        if (crash.pending) scope.launch { runCatching { crash.recordPending(graph.status) } }
+        if (drafts(this).left().isNotEmpty()) scope.launch { runCatching { applyLeftDrafts(graph) } }
     }
 }
