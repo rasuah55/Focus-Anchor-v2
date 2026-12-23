@@ -85,7 +85,7 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
 
 
     // ---- topics
-    val topicActions by lazy { TopicActions() }
+    val topicActions by lazy { TopicActions(aiDesk) }
     val afterLook by lazy { AfterLook(store, status, http, aiDesk) { action, by, why -> runner.run(action, by, why) } }      // research calls it once a look has its cards
     val topicNight: List<NightStep> by lazy {
         listOf(NightStep("watched") {
