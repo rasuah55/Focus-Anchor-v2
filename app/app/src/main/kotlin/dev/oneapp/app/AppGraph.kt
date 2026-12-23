@@ -38,6 +38,7 @@ import dev.oneapp.data.query.Sensitivity
 import dev.oneapp.data.work.AfterLook
 import dev.oneapp.data.work.BackupJob
 import dev.oneapp.data.work.Folder
+import dev.oneapp.data.work.FeedStep
 import dev.oneapp.data.work.FeedsStep
 import dev.oneapp.data.work.MailStep
 import dev.oneapp.data.work.FileJob
@@ -106,8 +107,9 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
 
     // ---- research
     val researchActions by lazy { ResearchActions() }
-    val researchNight: List<NightStep> by lazy { listOf() }
-    val researchFeeds: List<FeedsStep> by lazy { listOf() }
+    val researchNight: List<NightStep> by lazy { listOf(NightStep("feeds") { feedStep.run(it) }) }
+    val researchFeeds: List<FeedsStep> by lazy { listOf(FeedsStep("picked") { feedStep.run(it) }) }
+    val feedStep by lazy { FeedStep(store, http, clock) }
     val pacer by lazy { Pacer(RestStore(status), clock) { delay(it) } }
     val http by lazy { Http(net, pacer) }
     val searchMeter by lazy { SearchMeterStore(store, settings, moneyBook, status, keys) }
