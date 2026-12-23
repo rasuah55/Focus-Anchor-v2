@@ -23,6 +23,7 @@ import dev.oneapp.data.SettingsBook
 import dev.oneapp.data.StatusBook
 import dev.oneapp.data.Store
 import dev.oneapp.data.action.*
+import dev.oneapp.app.notify.Notifier
 import dev.oneapp.data.query.SearchBook
 import dev.oneapp.data.query.Sensitivity
 import dev.oneapp.data.work.FeedsStep
@@ -68,6 +69,7 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
     // ---- tasks
     val taskActions by lazy { TaskActions() }
     val taskNight: List<NightStep> by lazy { listOf() }
+    val notifier by lazy { Notifier(context, settings, status, clock) }
 
 
     // ---- research
