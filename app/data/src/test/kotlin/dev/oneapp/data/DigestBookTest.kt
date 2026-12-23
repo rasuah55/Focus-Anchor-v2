@@ -194,6 +194,16 @@ class DigestBookTest {
         assertEquals(0.25, get("a").importance, 0.001)      // 0.15, 0.20 for the project, -0.10 for a trust of 1
     }
 
+    @Test fun weighingAgainKeepsHowFarAiMovedIt() = runTest {
+        finding("up"); finding("down")
+        store.quiet { put(Tables.finding, get(Tables.finding, "up")!!.copy(aiWeight = 0.15)); put(Tables.finding, get(Tables.finding, "down")!!.copy(aiWeight = -0.15)) }
+        for (day in listOf("2027-01-04", "2027-01-05")) {      // the second night doesn't add it once more
+            book.build(day)
+            assertEquals(0.20, get("up").importance, 0.001)     // 0.15, -0.10 for a trust of 1, and AI's 0.15
+            assertEquals(0.0, get("down").importance, 0.001)    // never below 0
+        }
+    }
+
     // S1.2, passes when 1: opened 4 January, three days: no catch-up on the 6th, one on the 7th.
     @Test fun aCatchUpIsBuiltAfterThreeDaysAway() = runTest {
         finding("a")
