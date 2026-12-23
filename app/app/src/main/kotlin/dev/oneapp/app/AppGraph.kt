@@ -27,7 +27,9 @@ import dev.oneapp.app.notify.Notifier
 import dev.oneapp.data.query.SearchBook
 import dev.oneapp.data.query.Sensitivity
 import dev.oneapp.data.work.FeedsStep
+import dev.oneapp.data.work.FileJob
 import dev.oneapp.data.work.NightStep
+import dev.oneapp.data.work.Places
 import dev.oneapp.data.work.TidyStep
 import kotlinx.coroutines.delay
 import okhttp3.OkHttpClient
@@ -53,6 +55,10 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
     val photoFiles by lazy { PhotoFiles(File(context.filesDir, "photos")) }
     val photoWords by lazy { PhotoWords(store, File(context.filesDir, "photos")) }
     val noteNight: List<NightStep> by lazy { listOf() }
+    val taskFromNote by lazy { TaskFromNote(runner, store, settings) }
+    val updateEffects by lazy { UpdateEffects(store, runner, clock) }
+    val places by lazy { Places(store, sensitivity) }
+    val fileJob by lazy { FileJob(store, runner, aiDesk, places, sensitivity, taskFromNote, updateEffects) }
 
 
     // ---- desktop
@@ -132,7 +138,7 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
 
 
     // ---- app
-    val appNight: List<NightStep> by lazy { listOf(NightStep("tidy") { TidyStep(store, settings).run() }) }
+    val appNight: List<NightStep> by lazy { listOf(NightStep("tidy") { TidyStep(store, settings).run(); fileJob.lookAgain() }) }
 
 
     companion object { fun open(context: Context): AppDatabase = Room.databaseBuilder(context, AppDatabase::class.java, "one.db").build() }
