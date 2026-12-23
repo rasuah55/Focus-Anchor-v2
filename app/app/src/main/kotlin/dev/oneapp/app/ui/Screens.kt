@@ -10,6 +10,8 @@ import dev.oneapp.app.ui.finetuning.FineTuningModel
 import dev.oneapp.app.ui.finetuning.FineTuningScreen
 import dev.oneapp.app.ui.notes.NotesScreen
 import dev.oneapp.app.ui.parts.Empty
+import dev.oneapp.app.ui.tasks.TasksModel
+import dev.oneapp.app.ui.tasks.TasksScreen
 import dev.oneapp.app.ui.today.TodayModel
 import dev.oneapp.app.ui.today.TodayScreen
 import dev.oneapp.core.model.Kind
@@ -28,7 +30,7 @@ import dev.oneapp.core.model.Kind
 
         Route.Notes -> NotesHome(graph)
 
-        Route.Tasks -> Later()
+        Route.Tasks -> TasksHome(graph)
 
         is Route.DigestOf -> Later()
 
@@ -82,6 +84,13 @@ import dev.oneapp.core.model.Kind
     val model = viewModel<TodayModel>(key = "today") { TodayModel(graph) }
     val state by model.state.collectAsStateWithLifecycle()
     TodayScreen(state, model::on, nav.go)
+}
+
+/** Tasks: what needs doing, one short list across all projects. */
+@Composable private fun TasksHome(graph: AppGraph) {
+    val model = viewModel<TasksModel>(key = "tasks") { TasksModel(graph) }
+    val state by model.state.collectAsStateWithLifecycle()
+    TasksScreen(state, model::on)
 }
 
 /** Fine tuning: every setting that sits in the folded list at the end of Log and status. */
