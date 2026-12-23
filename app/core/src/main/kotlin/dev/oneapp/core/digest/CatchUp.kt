@@ -61,10 +61,10 @@ fun catchUp(input: CatchUpInput): Digest {
         DigestPart("mattered", "What mattered", mattered.map { DigestEntry(Kind.FINDING, it.id, Form.ONE_LINE, it.title) }),
         DigestPart("topics", "The rest, by topic", topics),
         DigestPart("away", "While you were away", away),
-    ).filter { it.entries.isNotEmpty() }
+    ).filter { it.entries.isNotEmpty() } + DigestPart("end", END, emptyList(), folded = false)
     return Digest(
         id = "back-${input.today}", kind = DigestKind.CATCH_UP, day = input.today.toString(), builtAt = input.now,
-        standing = WELCOME, notice = END, parts = parts,
+        standing = WELCOME, notice = null, parts = parts,
     )
 }
 

@@ -47,8 +47,9 @@ class CatchUpTest {
         assertEquals(DigestKind.CATCH_UP, digest.kind)
         assertEquals("2027-01-07", digest.day)
         assertEquals("Welcome back. Here's what mattered.", digest.standing)
-        assertEquals("That's all. Today's digest will be here tomorrow morning.", digest.notice)
-        assertEquals(emptyList(), digest.parts)
+        assertEquals(null, digest.notice)
+        assertEquals(listOf("end"), digest.parts.map { it.key })
+        assertEquals("That's all. Today's digest will be here tomorrow morning.", digest.parts.single().title)
     }
 
     // S1.2, passes when 2: 400 findings and 17 topics: closing plus what mattered is at most catchUp.items, and the rest is one line per topic, six then "And 11 quieter topics".
