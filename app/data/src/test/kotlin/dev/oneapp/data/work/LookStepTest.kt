@@ -168,6 +168,31 @@ class LookStepTest {
         assertTrue(lastRun[0].contains("epsilon") && lastRun[2].contains("alpha"))
     }
 
+    /** Six cards shown on topic t1, none opened. */
+    private suspend fun sixShownNoneOpened() = repeat(6) { n ->
+        store.db.daoOf(Tables.finding).add(Finding(id = "f$n", kind = FindingKind.NEWS, title = "Kiln", what = "Kiln", topicId = "t1",
+            foundAt = clock.now(), lastShownAt = clock.now(), trust = 3, importance = 0.5, relevance = 0.5))
+    }
+
+    @Test fun whatIDidNotOpenSlowsATopic() = runTest {
+        topic()
+        sixShownNoneOpened()
+        net.on("news.google.com", news("Kiln prices rise", "Kiln sales slow", "Kiln demand grows"))
+        dueNow()
+        assertEquals(2.6, topicNow().everyDays, 0.001)
+    }
+
+    @Test fun whileIAmAwayWhatIDidNotOpenDoesNotCount() = runTest {
+        topic()
+        sixShownNoneOpened()
+        val longAgo = clock.now() - 30 * DAY_MS
+        store.db.daoOf(Tables.digest).add(Digest(id = clock.today().minusDays(30).toString(), kind = DigestKind.DAILY,
+            day = clock.today().minusDays(30).toString(), builtAt = longAgo, openedAt = longAgo, standing = ""))
+        net.on("news.google.com", news("Kiln prices rise", "Kiln sales slow", "Kiln demand grows"))
+        dueNow()
+        assertEquals(2.0, topicNow().everyDays, 0.001)
+    }
+
     @Test fun offlineLooksAtNothing() = runTest {
         topic()
         net.on("news.google.com", news("Kiln prices rise"))

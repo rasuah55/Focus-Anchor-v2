@@ -5,6 +5,7 @@ import dev.oneapp.core.AppClock
 import dev.oneapp.core.DAY_MS
 import dev.oneapp.core.HOUR_MS
 import dev.oneapp.core.Ids
+import dev.oneapp.core.digest.away
 import dev.oneapp.core.model.*
 import dev.oneapp.core.research.Planner
 import dev.oneapp.core.research.Rhythm
@@ -13,10 +14,13 @@ import dev.oneapp.core.research.TopicRules
 import dev.oneapp.core.research.search.Hit
 import dev.oneapp.core.settings.Settings
 import dev.oneapp.core.text.Urls
+import dev.oneapp.core.today
 import dev.oneapp.data.RunBook
 import dev.oneapp.data.SettingsBook
 import dev.oneapp.data.StatusBook
 import dev.oneapp.data.Store
+import dev.oneapp.data.awaySince
+import java.time.LocalDate
 
 /** When a look whose searches all failed is tried again. The topic's lastCheckedAt stays where it was. */
 internal const val LOOK_RETRY_MS = 3 * HOUR_MS
@@ -53,13 +57,15 @@ class LookStep(
             t.kind == TopicKind.PROJECT_WATCH && projects.none { it.id == t.parentId && it.state == ProjectState.ACTIVE }
         }.map { it.id }.toSet()
         val likes = taste.filter { it.id.startsWith("topic:") }.associate { it.id.removePrefix("topic:") to it.weight }
+        // While I'm away nothing counts as not opened.
+        val away = away()
         for (topic in Planner.due(topics, likes, until, idle)) {
             if (c.over()) return
-            runs.run(RunKind.ONCE, topic.id) { look(topic, this) }
+            runs.run(RunKind.ONCE, topic.id) { look(topic, away, this) }
         }
     }
 
-    private suspend fun look(t: Topic, one: RunBook.OneRun) {
+    private suspend fun look(t: Topic, away: Boolean, one: RunBook.OneRun) {
         val now = clock.now()
         val queries = t.plan.queries
         if (queries.isEmpty()) {
@@ -70,20 +76,22 @@ class LookStep(
         val turn = Planner.turn(queries, from, settings.get(Settings.quickQueries))
         // The first look reaches back to when the topic was made; later ones to the last look.
         val since = t.lastCheckedAt ?: t.createdAt
-        var kept = 0
+        val hits = mutableListOf<Hit>()
         var answered = false
         for (query in turn) {
             val looked = desk.look(query, since)
             one.found += looked.items.size
             one.inr += looked.inr
-            kept += keep(t, looked.items, now)
+            hits += looked.items
             // A query answered when no source failed, or when it brought something.
             if (looked.failed.isEmpty() || looked.items.isNotEmpty()) answered = true
         }
-        one.kept = kept
-        status.ok(lookPosition(t.id), Math.floorMod(from + turn.size, queries.size).toString())
-        val share = openedShare(t.id, now)
+        val share = openedShare(t.id, now, away)
+        // Items and the topic's times are saved together: a look that is cut off leaves nothing half done, and run again still counts what is new.
         store.quiet {
+            status.ok(lookPosition(t.id), Math.floorMod(from + turn.size, queries.size).toString())
+            val kept = keep(t, hits, now)
+            one.kept = kept
             val cur = get(Tables.topic, t.id) ?: return@quiet
             if (!answered) {
                 put(Tables.topic, cur.copy(nextCheckAt = now + LOOK_RETRY_MS))
@@ -96,6 +104,13 @@ class LookStep(
                 everyDays = gap, nextCheckAt = now + wait,
             ))
         }
+    }
+
+    private suspend fun away(): Boolean {
+        var since: LocalDate? = null
+        store.quiet { since = awaySince(clock.zone())?.first }
+        val after = settings.get(Settings.catchUpAfterDays)
+        return since?.let { away(it, clock.today(), after) } == true
     }
 
     /** Writes the hits as items not yet known, and moves the seen time of those that are. Returns how many were new. */
@@ -121,11 +136,11 @@ class LookStep(
     }
 
     /** The share of what was shown on this topic in the last 14 days that I opened. */
-    private suspend fun openedShare(topicId: String, now: Long): Double? {
+    private suspend fun openedShare(topicId: String, now: Long, away: Boolean): Double? {
         val since = now - 14 * DAY_MS
         val shown = store.db.daoOf(Tables.finding)
             .many(RoomRawQuery("SELECT * FROM finding WHERE topicId = ? AND deletedAt IS NULL") { it.bindText(1, topicId) })
             .filter { (it.lastShownAt ?: Long.MIN_VALUE) >= since }
-        return TopicRules.openedShare(shown.size, shown.count { it.openedAt != null }, away = false)
+        return TopicRules.openedShare(shown.size, shown.count { it.openedAt != null }, away)
     }
 }
