@@ -250,12 +250,12 @@ class TasksModel(private val graph: AppGraph, private val run: suspend (Action) 
     }
 }
 
-private fun Task.toNext(day: (Long) -> LocalDate): NextTask = NextTask(
+internal fun Task.toNext(day: (Long) -> LocalDate): NextTask = NextTask(
     id = id, text = text, projectId = projectId, parentId = parentId, position = position, state = state,
     doOn = doOn?.let(LocalDate::parse), dueOn = dueOn?.let(LocalDate::parse), minutes = minutes, energy = energy,
     startedOn = startedAt?.let(day), createdOn = day(createdAt), createdAt = createdAt,
 )
 
-private fun Project.toNext(day: (Long) -> LocalDate): NextProject = NextProject(
+internal fun Project.toNext(day: (Long) -> LocalDate): NextProject = NextProject(
     id = id, title = title, state = state, nextStep = nextStep, nextStepOn = nextStepAt?.let(day), nextStepAt = nextStepAt ?: lastWorkAt,
 )
