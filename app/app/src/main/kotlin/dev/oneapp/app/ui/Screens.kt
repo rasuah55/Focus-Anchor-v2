@@ -7,6 +7,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.oneapp.app.AppGraph
 import dev.oneapp.app.ui.notes.NotesModel
+import dev.oneapp.app.ui.opps.OpportunitiesModel
+import dev.oneapp.app.ui.opps.OpportunitiesScreen
 import dev.oneapp.app.ui.finetuning.FineTuningModel
 import dev.oneapp.app.ui.finetuning.FineTuningScreen
 import dev.oneapp.app.ui.notes.NotesScreen
@@ -46,7 +48,7 @@ import dev.oneapp.core.model.Kind
 
         is Route.Findings -> Later()
 
-        Route.Opportunities -> Later()
+        Route.Opportunities -> OpportunitiesHome(graph)
 
         is Route.NoteOf -> NoteOf(graph, route.id, nav)
 
@@ -92,6 +94,13 @@ import dev.oneapp.core.model.Kind
     val model = viewModel<FineTuningModel>(key = "fine-tuning") { FineTuningModel(graph) }
     val state by model.state.collectAsStateWithLifecycle()
     FineTuningScreen(state, model::on)
+}
+
+/** The list of opportunities: chips, the filter, then the groups. */
+@Composable private fun OpportunitiesHome(graph: AppGraph) {
+    val model = viewModel<OpportunitiesModel>(key = "opportunities") { OpportunitiesModel(graph) }
+    val state by model.state.collectAsStateWithLifecycle()
+    OpportunitiesScreen(state, model::on)
 }
 
 /** The first start, one question per page. Unbuilt until its package lands here. */
