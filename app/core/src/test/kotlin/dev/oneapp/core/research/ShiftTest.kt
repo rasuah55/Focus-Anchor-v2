@@ -24,7 +24,7 @@ class ShiftTest {
             finding("nov", "Late payments were 3.2% in November."),
         )
         assertEquals(
-            ShiftLine("US card late payments", listOf("Late payments were 3.2% in November.", "Late payments reached 3.5% in December.")),
+            ShiftLine("US card late payments: 3.2% in November, 3.5% in December", listOf("Late payments were 3.2% in November.", "Late payments reached 3.5% in December.")),
             Shift.find("US card late payments", findings, today, clock),
         )
     }
@@ -62,5 +62,12 @@ class ShiftTest {
             finding("dec", "Late payments reached 3.5% in December."),
         )
         assertNull(Shift.find("US card late payments", findings, LocalDate.of(2026, 11, 30), clock))
+    }
+
+    @Test fun aCountWithoutAUnitAndAnotherUnitAreNoShift() {
+        val counts = listOf(finding("nov", "Late payments rose for 12 jobs in November."), finding("dec", "Late payments rose for 15 jobs in December."))
+        assertNull(Shift.find("US card late payments", counts, today, clock))
+        val units = listOf(finding("nov", "Late payments were 3.2% in November."), finding("dec", "Late payments were $5 bn in December."))
+        assertNull(Shift.find("US card late payments", units, today, clock))
     }
 }

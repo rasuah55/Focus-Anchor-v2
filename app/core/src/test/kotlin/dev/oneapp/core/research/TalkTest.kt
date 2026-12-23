@@ -21,8 +21,14 @@ class TalkTest {
         assertEquals("https://news.ycombinator.com/item?id=0", picked[0].url)
     }
 
-    @Test fun aSideAloneGivesNoQuotes() {
-        assertTrue(Talk.voices(comments(3, 0)).isEmpty())
+    @Test fun atMostThreeQuotesAndNoneWithoutASide() {
+        assertEquals(3, Talk.voices(comments(5, 0)).size)
+        assertTrue(Talk.voices(comments(0, 0, 4)).isEmpty())
+    }
+
+    @Test fun theQuoteIsTheSentenceThatTakesTheSide() {
+        val quote = Talk.voices(listOf(Comment("I tried it on Monday. It is broken on Android. Shame.", "u"))).single()
+        assertEquals("It is broken on Android.", quote.text)
     }
 
     @Test fun aQuoteIsCutToTwentyFiveWords() {
@@ -47,8 +53,8 @@ class TalkTest {
     }
 
     @Test fun twiceAsManyCommentsWithTheSameToneIsDoubled() {
-        val before = Window(threads = 4, comments = comments(26, 14))
-        val now = Window(threads = 8, comments = comments(52, 28))
+        val before = Window(threads = 5, comments = comments(3, 2))
+        val now = Window(threads = 10, comments = comments(6, 4))
         assertEquals("On Hacker News, talk on small models doubled: 4 weeks against the 4 before.", Talk.shift("small models", before, now))
     }
 

@@ -22,8 +22,9 @@ object Account {
         val lines = findings.asSequence().filter { it.deletedAt == null }
             .map { clock.dayOf(it.publishedAt ?: it.foundAt) to it }
             .filter { (day, _) -> !day.isBefore(from) && !day.isAfter(to) }
-            .sortedBy { it.first }
+            .sortedByDescending { it.second.importance }
             .take(MAX_LINES)
+            .sortedBy { it.first }
             .map { (day, f) -> "${dayAndMonth(day)}: ${f.what}" }
             .toList()
         return AccountText(

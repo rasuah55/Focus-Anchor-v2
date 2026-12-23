@@ -7,6 +7,7 @@ import dev.oneapp.core.at
 import dev.oneapp.core.dayOf
 import dev.oneapp.core.model.Topic
 import dev.oneapp.core.model.TopicKind
+import dev.oneapp.core.model.TopicState
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.temporal.ChronoUnit
@@ -30,7 +31,7 @@ object TopicRules {
      * The no-news pause means the caller sets nextCheckAt to now + 30 days; the other waits for me.
      */
     fun pause(t: Topic, f: PauseFacts, now: Long): String? {
-        if (t.kind != TopicKind.INTEREST) return null
+        if (t.kind != TopicKind.INTEREST || t.state != TopicState.ACTIVE) return null
         if (now - t.createdAt < YOUNG_DAYS * DAY_MS) return null
         if (f.emptyLooks >= NO_NEWS_LOOKS && f.quietDays >= NO_NEWS_DAYS) return "Paused: nothing new for six weeks"
         if (f.idleDays >= IDLE_DAYS && f.digestsOpened >= DIGESTS_OPENED && f.shown >= SHOWN_FOR_IDLE) {
@@ -49,14 +50,14 @@ object TopicRules {
     }
 
     /**
-     * Ended when its untilDate has passed, the day after. Without a date, or with an event, it ends when no finding came for 21 days.
-     * An OPPORTUNITY is never ended by the app.
+     * Ended the day after its untilDate; with an untilEvent, when no finding came for 21 days. A topic with neither never ends by itself,
+     * and an OPPORTUNITY is never ended by the app.
      */
     fun ends(t: Topic, today: LocalDate, clock: AppClock = SystemClock): Boolean {
-        if (t.kind == TopicKind.OPPORTUNITY) return false
+        if (t.kind == TopicKind.OPPORTUNITY || (t.state != TopicState.ACTIVE && t.state != TopicState.PAUSED)) return false
         val until = t.plan.untilDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
         if (until != null && today.isAfter(until)) return true
-        if (until != null && t.plan.untilEvent == null) return false
+        if (t.plan.untilEvent == null) return false
         val lastFound = clock.dayOf(t.lastFoundAt ?: t.createdAt)
         return ChronoUnit.DAYS.between(lastFound, today) >= ENDED_AFTER_QUIET_DAYS
     }

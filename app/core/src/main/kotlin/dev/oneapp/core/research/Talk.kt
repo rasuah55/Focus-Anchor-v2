@@ -1,5 +1,7 @@
 package dev.oneapp.core.research
 
+import dev.oneapp.core.text.Words
+
 /** One comment on a discussion, with its link. */
 data class Comment(val text: String, val url: String)
 
@@ -14,31 +16,30 @@ object Talk {
     private val AGAINST_WORDS = AGAINST.map(::phrase)
     private const val QUOTE_WORDS = 25
     private const val MOVED = 0.15
+    private const val ENOUGH = 30
+    private const val MANY_THREADS = 10
 
-    /** One For quote and one Against quote, each at most 25 words, For first. Empty when a side is missing. */
+    /** Up to 3 exact quotes: a For one and an Against one first when both are there. Each is the sentence that takes the side, 25 words at most. */
     fun voices(comments: List<Comment>): List<Comment> {
-        val sides = comments.mapNotNull { c -> side(c.text)?.let { it to c } }
-        val forOne = sides.firstOrNull { it.first }?.second ?: return emptyList()
-        val againstOne = sides.firstOrNull { !it.first }?.second ?: return emptyList()
-        return listOf(forOne, againstOne).map { it.copy(text = clip(it.text)) }
-    }
-
-    /** The line for a shift on a topic, or null when neither the tone nor the volume moved enough. Both windows need the comments. */
-    fun shift(topic: String, before: Window, now: Window): String? {
-        if (!enough(before) || !enough(now)) return null
-        val moved = net(now) - net(before)
-        val line = "On Hacker News, talk on $topic"
-        val tail = ": 4 weeks against the 4 before."
-        return when {
-            moved <= -MOVED + 1e-9 -> "$line turned more doubtful$tail"
-            moved >= MOVED - 1e-9 -> "$line turned more positive$tail"
-            now.comments.size >= 2 * before.comments.size -> "$line doubled$tail"
-            else -> null
+        val sided = comments.mapNotNull { c ->
+            val sentence = Words.sentences(c.text).firstOrNull { side(it) != null } ?: return@mapNotNull null
+            side(sentence)!! to Comment(clip(sentence), c.url)
         }
+        val pair = listOfNotNull(sided.firstOrNull { it.first }, sided.firstOrNull { !it.first })
+        return (pair + sided.filter { it !in pair }).take(3).map { it.second }
     }
 
-    /** 30 comments, or 10 threads with twice that many comments. */
-    private fun enough(w: Window): Boolean = w.comments.size >= 30 || (w.threads >= 10 && w.comments.size >= 60)
+    /** The line for a shift: the tone moved (30 comments in each window), or the threads doubled to 10 or more. Null when neither. */
+    fun shift(topic: String, before: Window, now: Window): String? {
+        val moved = if (before.comments.size >= ENOUGH && now.comments.size >= ENOUGH) net(now) - net(before) else 0.0
+        val change = when {
+            moved <= -MOVED + 1e-9 -> "turned more doubtful"
+            moved >= MOVED - 1e-9 -> "turned more positive"
+            now.threads >= MANY_THREADS && before.threads > 0 && now.threads >= 2 * before.threads -> "doubled"
+            else -> return null
+        }
+        return "On Hacker News, talk on $topic $change: 4 weeks against the 4 before."
+    }
 
     /** Share For minus share Against. */
     private fun net(w: Window): Double {
@@ -47,7 +48,7 @@ object Talk {
     }
 
     /** true = For, false = Against, null = neither or both. */
-    private fun side(text: String): Boolean? {
+    fun side(text: String): Boolean? {
         val lower = text.lowercase().replace('’', '\'')
         val forHits = FOR_WORDS.count { it.containsMatchIn(lower) }
         val againstHits = AGAINST_WORDS.count { it.containsMatchIn(lower) }

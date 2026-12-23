@@ -71,4 +71,13 @@ class RepoWatchTest {
     @Test fun aRecentlyChangedRepositoryIsNotAbandoned() {
         assertNull(RepoWatch.judge(repo(created = "2024-01-01", pushed = "2026-03-02"), emptyList(), today))
     }
+
+    @Test fun aFixForTheOldLineDoesNotHideTheBigRelease() {
+        val releases = listOf(release("v1.9.1", "2026-12-18"), release("v2.0.0", "2026-12-15"), release("v1.9.0", "2026-06-01"))
+        assertEquals("release|ggml-org/llama.cpp|v2.0.0", RepoWatch.judge(repo(), releases, today)?.key)
+    }
+
+    @Test fun aBuildNumberIsNoFirstNumber() {
+        assertNull(RepoWatch.judge(repo(), listOf(release("b4501", "2026-12-18"), release("b4500", "2026-12-15")), today))
+    }
 }

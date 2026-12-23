@@ -9,7 +9,7 @@ data class Found(val phrase: String, val count: Int)
 /** Suggests one new area now and then, from what I wrote and read (I5.1). */
 object Suggest {
     private const val MIN_THINGS = 5
-    private val WORD = Regex("""[\p{L}\p{N}]+""")
+    private val WORD = Regex("""[\p{L}\p{M}\p{N}]+""")
 
     /** A phrase of 2 or 3 words with no stop word, in at least 5 things, fitting no topic (a stopped one too) and not asked before. */
     fun of(things: List<String>, topics: List<Topic>, asked: List<String>): Found? {

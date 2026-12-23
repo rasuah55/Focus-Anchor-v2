@@ -9,26 +9,24 @@ import dev.oneapp.core.text.Words
 /** The plan of a project's watch: what to search for in code, apps and news (I1.1). */
 object ProjectWatch {
     private val WORD = Regex("""\p{L}[\p{L}\p{N}]*""")
-    private val SHAPE = listOf(Place.REPOS to 2, Place.REPOS to 2, Place.APPS to 1, Place.NEWS to 1)
+    private val ADDRESS = Regex("""\S+@\S+|https?://\S+""")
+    /** Which of the six words each search takes: never one word alone, which would find anything. */
+    private val SHAPE = listOf(Place.REPOS to listOf(0, 1), Place.REPOS to listOf(2, 3), Place.APPS to listOf(0, 4), Place.NEWS to listOf(1, 5))
 
     /**
-     * The six commonest words of the project's own texts that are not stop words, as four searches: two code searches of two words,
-     * one for apps, one for news. A word of the title or a name is never used. It is refreshed weekly until I edit it.
+     * The six commonest words of the project's own texts that are not stop words, as four searches: two for code, one for apps,
+     * one for news. The six are also what raises an item's relevance. A word of the title or a name is never used. It is refreshed weekly until I edit it.
      */
     fun plan(title: String, names: List<String>, texts: List<String>): TopicPlan {
         val taboo = (listOf(title) + names + texts.flatMap { Facts.names(it) }).flatMap(::tokens).toSet()
         val counts = LinkedHashMap<String, Int>()
-        texts.flatMap(::tokens).filter { it.length > 1 && it !in Words.STOP && it !in taboo }.forEach { counts[it] = (counts[it] ?: 0) + 1 }
+        texts.map { it.replace(ADDRESS, " ") }.flatMap(::tokens).filter { it.length > 1 && it !in Words.STOP && it !in taboo }.forEach { counts[it] = (counts[it] ?: 0) + 1 }
         val top = counts.entries.sortedByDescending { it.value }.map { it.key }.take(6)
-        val queries = mutableListOf<PlanQuery>()
-        var from = 0
-        for ((place, size) in SHAPE) {
-            val words = top.drop(from).take(size)
-            if (words.isEmpty()) break
-            queries += PlanQuery(words.joinToString(" "), place)
-            from += size
+        val queries = SHAPE.mapNotNull { (place, picks) ->
+            val words = picks.mapNotNull(top::getOrNull)
+            if (words.isEmpty()) null else PlanQuery(words.joinToString(" "), place)
         }
-        return TopicPlan(queries = queries, everyDays = 7.0)
+        return TopicPlan(queries = queries.distinctBy { it.text to it.place }, may = top, everyDays = 7.0)
     }
 
     /** Lower-case words as written, so "photos" stays "photos" and is not cut to "photo". */

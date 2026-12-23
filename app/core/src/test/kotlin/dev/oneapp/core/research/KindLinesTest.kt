@@ -34,7 +34,7 @@ class KindLinesTest {
 
     @Test fun aPaperSaysHowItIsProvedAndWhetherItHelps() {
         assertEquals("Tried only by its authors so far. Could help Photo book.", KindLines.technique(0, "Photo book"))
-        assertEquals("1 source reports it working. No use for your projects that I can see.", KindLines.technique(1, null))
+        assertEquals("Tried only by its authors so far. No use for your projects that I can see.", KindLines.technique(1, null))
         assertEquals("3 sources report it working. Could help Photo book.", KindLines.technique(3, "Photo book"))
     }
 
@@ -55,8 +55,8 @@ class KindLinesTest {
     }
 
     @Test fun aMoneyTitleWithAdviceBecomesAViewOfTheSite() {
-        assertEquals("A view from reuters.com on What moves gold", KindLines.title("It is time to buy gold. What moves gold", "reuters.com"))
-        assertEquals("What moves gold", KindLines.title("What moves gold", "reuters.com"))
+        assertEquals("A view from reuters.com on What moves gold", KindLines.title("Why it is time to BUY gold", "reuters.com", "What moves gold"))
+        assertEquals("What moves gold", KindLines.title("What moves gold", "reuters.com", "Gold"))
     }
 
     @Test fun aPlanIsMoneyWhenItsTitleOrQueriesSpeakOfMoney() {

@@ -10,9 +10,10 @@ object KindLines {
         "you should buy", "you should sell", "investors should", "buy now", "sell now", "time to buy", "time to sell", "worth buying",
         "buy the dip", "book profits", "strong buy", "buy rating", "sell rating", "we recommend",
     ).map { Regex("""\b${Regex.escape(it)}\b""", RegexOption.IGNORE_CASE) }
-    private val MONEY_WORDS = listOf("gold", "stock", "share", "fund", "market", "bank", "debt", "invest", "equity", "bond", "rupee", "rate")
+    private val MONEY_WORDS = setOf("gold", "stock", "share", "fund", "market", "bank", "banking", "debt", "invest", "investing", "investment",
+        "investor", "equity", "bond", "rupee", "rate")
     private val PHONE_NEWS = setOf("launch", "unveil", "unveiled", "price")
-    private val NOT_PHONE_NEWS = setOf("deal", "leak", "rumour", "rumor", "discount")
+    private val NOT_PHONE_NEWS = setOf("deal", "leak", "leaked", "rumour", "rumor", "rumoured", "discount")
     private val AMOUNT = Regex("""(?:₹|\bRs\.?)\s?(\d{1,3}(?:,\d{2,3})+|\d+)(?:\.\d+)?""")
     private val PRICE_WORDS = Regex("""(?i)\b(?:price|priced|starts|starting|launched)\b""")
 
@@ -30,18 +31,14 @@ object KindLines {
     /** True when the title or the plan speaks of money: gold, stock, share, fund, market, bank, debt, invest, equity, bond, rupee or rate. */
     fun isMoney(plan: TopicPlan, title: String): Boolean =
         (listOf(title) + plan.lookFor + plan.queries.map { it.text }).any { text ->
-            Words.all(text).any { word -> MONEY_WORDS.any { word.startsWith(it) } }
+            Words.all(text).any { it in MONEY_WORDS }
         }
 
     /** The text without the sentences that tell me what to buy or sell, in any capitals. Empty when nothing is left. */
     fun noAdvice(text: String): String = Words.sentences(text).filter { s -> ADVICE.none { it.containsMatchIn(s) } }.joinToString(" ")
 
-    /** A money title that gives advice becomes "A view from <site> on <what is left>". Any other title stays as it is. */
-    fun title(title: String, site: String): String {
-        val kept = noAdvice(title)
-        if (kept == title.trim()) return title
-        return if (kept.isEmpty()) "A view from $site" else "A view from $site on $kept"
-    }
+    /** A money title that gives advice becomes "A view from <site> on <topic>". Any other title stays as it is. */
+    fun title(title: String, site: String, topic: String): String = if (ADVICE.none { it.containsMatchIn(title) }) title else "A view from $site on $topic"
 
     /** The first line of a release card, for a release that is not a big one: what it could change in a project. */
     fun release(helps: String?): String = helps?.let { "Could change something in $it." } ?: "Nothing in your projects seems to change."
@@ -49,8 +46,8 @@ object KindLines {
     /** A paper's two lines: how many sources report it working, then its use for my projects. */
     fun technique(confirms: Int, helps: String?): String {
         val proof = when (confirms) {
-            0 -> "Tried only by its authors so far."
-            1 -> "1 source reports it working."
+            // one source is the paper itself
+            0, 1 -> "Tried only by its authors so far."
             else -> "$confirms sources report it working."
         }
         val use = helps?.let { "Could help $it." } ?: "No use for your projects that I can see."

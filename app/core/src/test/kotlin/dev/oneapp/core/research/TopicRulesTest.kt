@@ -18,7 +18,7 @@ import kotlin.test.assertTrue
 class TopicRulesTest {
     private fun topic(
         kind: TopicKind = TopicKind.INTEREST, title: String = "Phones", sentence: String = title, createdAt: Long = 0,
-        state: TopicState = TopicState.PLANNED, plan: TopicPlan = TopicPlan(), lastFoundAt: Long? = null,
+        state: TopicState = TopicState.ACTIVE, plan: TopicPlan = TopicPlan(), lastFoundAt: Long? = null,
     ) = Topic(
         id = title, kind = kind, title = title, sentence = sentence, plan = plan, state = state, stateSince = createdAt,
         createdAt = createdAt, updatedAt = createdAt, lastFoundAt = lastFoundAt,
@@ -70,12 +70,14 @@ class TopicRulesTest {
         assertTrue(TopicRules.ends(topic(plan = plan), LocalDate.of(2027, 3, 2), clock))
     }
 
-    @Test fun withoutADateItEndsAfterTwentyOneQuietDays() {
+    @Test fun waitingForAnEventItEndsAfterTwentyOneQuietDaysAndOtherwiseNever() {
         val now = LocalDateTime.parse("2027-03-10T07:00").atZone(java.time.ZoneId.of("Asia/Kolkata")).toInstant().toEpochMilli()
         val clock = TestClock("2027-03-10T07:00")
         val lastFound = now - 21 * DAY_MS
-        assertTrue(TopicRules.ends(topic(lastFoundAt = lastFound), LocalDate.of(2027, 3, 10), clock))
-        assertFalse(TopicRules.ends(topic(lastFoundAt = now - 20 * DAY_MS), LocalDate.of(2027, 3, 10), clock))
+        val budget = TopicPlan(untilEvent = "the budget is passed")
+        assertTrue(TopicRules.ends(topic(plan = budget, lastFoundAt = lastFound), LocalDate.of(2027, 3, 10), clock))
+        assertFalse(TopicRules.ends(topic(plan = budget, lastFoundAt = now - 20 * DAY_MS), LocalDate.of(2027, 3, 10), clock))
+        assertFalse(TopicRules.ends(topic(lastFoundAt = now - 90 * DAY_MS), LocalDate.of(2027, 3, 10), clock))
     }
 
     @Test fun anOpportunityIsNeverEnded() {
