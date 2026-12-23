@@ -106,6 +106,21 @@ class FindingActionsTest {
         assertEquals(1, signals(SignalKind.SAVED).size)
     }
 
+    @Test fun savingAgainAfterAnUndoBringsTheNoteBack() = runTest {
+        finding("f1")
+        runner.run(Action.UndoEntry(runner.run(Action.SaveFinding("f1")).logId!!))
+        assertEquals(0, notes().size)
+        assertEquals("Saved", runner.run(Action.SaveFinding("f1")).line)
+        assertEquals(1, notes().size)
+    }
+
+    @Test fun dismissingTwiceCountsOnce() = runTest {
+        finding("f1")
+        runner.run(Action.DismissFinding("f1"))
+        assertNull(runner.run(Action.DismissFinding("f1")).logId)
+        assertEquals(1, signals(SignalKind.DISMISSED).size)
+    }
+
     @Test fun theSavedNoteHoldsTitleWhatAndUrlAndIsFromTheFinding() = runTest {
         finding("f1")
         runner.run(Action.SaveFinding("f1"))

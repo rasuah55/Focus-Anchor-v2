@@ -13,6 +13,7 @@ import java.time.ZoneId
 data class FindingRow(
     val id: String, val title: String, val what: String, val kind: FindingKind, val topicId: String?,
     val foundAt: Long, val openedAt: Long?, val state: FindingState, val deadline: String?, val trust: Int, val confirms: Int,
+    val relevance: Double, val importance: Double,          // what the sorts need (Filters.sort)
 )
 
 /** One month of older digests, with how many there are. month = "2027-01". */
@@ -21,7 +22,7 @@ data class DigestMonth(val month: String, val count: Int)
 /** The findings that match a filter, newest first. Every value of the filter is bound, never written into the SQL. */
 fun findingsQuery(filter: Filter, today: LocalDate, zone: ZoneId, limit: Int): RoomRawQuery {
     val part = Filters.where(filter, Listing.FINDINGS, today, zone)
-    val sql = """SELECT f.id, f.title, f.what, f.kind, f.topicId, f.foundAt, f.openedAt, f.state, f.deadline, f.trust, f.confirms
+    val sql = """SELECT f.id, f.title, f.what, f.kind, f.topicId, f.foundAt, f.openedAt, f.state, f.deadline, f.trust, f.confirms, f.relevance, f.importance
         FROM finding f WHERE ${part.sql} ORDER BY f.foundAt DESC, f.id LIMIT ?"""
     return RoomRawQuery(sql) { s ->
         part.args.forEachIndexed { i, a -> s.bindText(i + 1, a) }

@@ -59,5 +59,9 @@ suspend fun Store.Tx.stepRhythm(topicId: String, up: Boolean) {
     put(Tables.topic, topic.copy(everyDays = (topic.everyDays * (if (up) 0.67 else 1.5)).coerceIn(low, high), updatedAt = now))
 }
 
-/** The weight the app computes for a taste row now, from its signals. */
-suspend fun Store.Tx.computedWeight(tasteId: String): Double = Likes.of(signalsOf(tasteId), now)
+private const val SIGNALS_NEEDED = 5
+
+/** The weight the app computes for a taste row now, from its signals. With fewer than 5 signals in all, every weight is 0 (05-rules, 9). */
+suspend fun Store.Tx.computedWeight(tasteId: String): Double =
+    if (many(Tables.signal, "SELECT * FROM signal WHERE deletedAt IS NULL LIMIT $SIGNALS_NEEDED").size < SIGNALS_NEEDED) 0.0
+    else Likes.of(signalsOf(tasteId), now)

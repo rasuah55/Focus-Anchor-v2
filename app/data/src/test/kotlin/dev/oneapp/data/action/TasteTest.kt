@@ -89,7 +89,7 @@ class TasteTest {
     @Test fun moreOnAFindingStepsItsThreeWeightsByMe() = runTest {
         topic("t1", title = "Gold"); source("s1", title = "Mint"); finding("f1"); findingSource("f1", "s1")
         val out = runner.run(Action.MoreLikeThis(Kind.FINDING, "f1"))
-        assertEquals("Set Gold to More", out.line)
+        assertEquals("More like this from now on", out.line)
         for (id in listOf("topic:t1", "source:s1", "kind:NEWS")) {
             val row = assertNotNull(taste(id))
             assertEquals(0.4, row.weight, 0.0001)
@@ -130,6 +130,10 @@ class TasteTest {
     @Test fun letTheAppDecideStoresAppAndTheComputedWeight() = runTest {
         topic("t1", title = "Gold")
         store.quiet { put(Tables.signal, Signal(id = "open", at = clock.now(), kind = SignalKind.OPENED, itemKind = Kind.FINDING, itemId = "f1", topicId = "t1")) }
+        // Under 5 signals in all every weight is 0.
+        runner.run(Action.SetTaste("topic:t1", null))
+        assertEquals(0.0, taste("topic:t1")!!.weight, 0.0001)
+        (1..4).forEach { n -> store.quiet { put(Tables.signal, Signal(id = "other$n", at = clock.now(), kind = SignalKind.OPENED, itemKind = Kind.FINDING, itemId = "f$n")) } }
         runner.run(Action.SetTaste("topic:t1", -0.8))
         runner.run(Action.SetTaste("topic:t1", null))
         val row = assertNotNull(taste("topic:t1"))

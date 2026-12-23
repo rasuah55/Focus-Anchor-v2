@@ -37,6 +37,7 @@ class FindingActions : ActionHandler {
     private suspend fun dismiss(a: Action.DismissFinding, ctx: Ctx): Outcome {
         val log = ctx.store.write(ctx.by, a, ctx.why) {
             val f = get(Tables.finding, a.findingId) ?: throw CantDo("That finding is gone.")
+            if (f.state == FindingState.DISMISSED) return@write
             did = "Dismissed a finding"; about = Kind.FINDING to a.findingId
             put(Tables.finding, f.copy(state = FindingState.DISMISSED))
             signal(SignalKind.DISMISSED, Kind.FINDING to a.findingId, topicId = f.topicId, sourceId = sourceOf(a.findingId))
@@ -49,13 +50,14 @@ class FindingActions : ActionHandler {
         var twice = false
         val log = ctx.store.write(ctx.by, a, ctx.why) {
             val f = get(Tables.finding, a.findingId) ?: throw CantDo("That finding is gone.")
-            // Saved before, also when the note is in the bin since: nothing is made again.
-            if (any(Tables.note, noteId) != null) { twice = true; return@write }
+            val old = any(Tables.note, noteId)
+            if (old != null && old.deletedAt == null) { twice = true; return@write }
             did = "Saved a finding as a note"; about = Kind.NOTE to noteId
             val projects = many(Tables.link, "SELECT * FROM link WHERE fromId = ? AND role = ? AND state = ? AND toKind = ? AND deletedAt IS NULL",
                 a.findingId, LinkRole.HELPS.name, LinkState.ACTIVE.name, Kind.PROJECT.name).map { it.toId }
-            put(Tables.note, Note(id = noteId, text = listOfNotNull(f.what, f.url).joinToString("\n\n"), title = f.title, origin = NoteOrigin.FINDING,
-                filing = if (projects.isEmpty()) Filing.WAITING else Filing.BY_ME, createdAt = now, updatedAt = now))
+            // A saved note that went to the bin since comes back as it was left, with whatever I wrote in it.
+            put(Tables.note, old?.copy(deletedAt = null) ?: Note(id = noteId, text = listOfNotNull(f.what, f.url).joinToString("\n\n"), title = f.title,
+                origin = NoteOrigin.FINDING, filing = if (projects.isEmpty()) Filing.WAITING else Filing.BY_ME, createdAt = now, updatedAt = now))
             projects.forEach { projectId ->
                 link(Kind.NOTE to noteId, Kind.PROJECT to projectId, LinkRole.IN, ctx.by)
                 workedOn(projectId)
@@ -101,12 +103,13 @@ class FindingActions : ActionHandler {
                 Kind.TOPIC -> listOf("topic:$id")
                 else -> listOf("source:$id")
             }
-            line = "Set ${tasteLabel(tasteIds.first()) ?: "this"} to ${if (up) "More" else "Less"}"
+            line = if (up) "More like this from now on" else "Less of this from now on"
             did = line; about = kind to id
             signal(if (up) SignalKind.MORE else SignalKind.LESS, kind to id, topicId = topicId, sourceId = sourceId)
             for (tasteId in tasteIds) {
                 val label = tasteLabel(tasteId) ?: continue
-                val stepped = nextStep(any(Tables.taste, tasteId)?.weight ?: 0.0, up)
+                // A row in the bin was undone: its weight no longer counts.
+                val stepped = nextStep(get(Tables.taste, tasteId)?.takeIf { it.deletedAt == null }?.weight ?: 0.0, up)
                 writeTaste(tasteId, label, stepped, By.ME)
             }
             if (kind == Kind.FINDING) topicId?.let { stepRhythm(it, up) }
