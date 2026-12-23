@@ -22,7 +22,7 @@ import dev.oneapp.app.ui.theme.Look
 @OptIn(ExperimentalLayoutApi::class)
 @Composable fun Question(
     text: String, why: String, yes: String, no: String, onYes: () -> Unit, onNo: () -> Unit,
-    third: String? = null, onThird: () -> Unit = {}, modifier: Modifier = Modifier,
+    third: String? = null, onThird: () -> Unit = {}, yesFilled: Boolean = true, modifier: Modifier = Modifier,
 ) {
     Column(
         modifier.testTag("question").fillMaxWidth().clip(RoundedCornerShape(Look.space.cardCorner)).background(Look.colors.surface).padding(Look.space.l),
@@ -31,7 +31,8 @@ import dev.oneapp.app.ui.theme.Look
         Text(text, style = Look.type.title, color = Look.colors.ink)
         Text(why, style = Look.type.caption, color = Look.colors.inkMuted)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.m), verticalArrangement = Arrangement.spacedBy(Look.space.xs)) {
-            MainButton(yes, onYes)
+            // yesFilled = false while a timer runs above it: the screen then has no filled button of its own.
+            if (yesFilled) MainButton(yes, onYes) else PlainButton(yes, onYes)
             PlainButton(no, onNo)
             if (third != null) PlainButton(third, onThird)
         }

@@ -10,6 +10,8 @@ import dev.oneapp.app.ui.finetuning.FineTuningModel
 import dev.oneapp.app.ui.finetuning.FineTuningScreen
 import dev.oneapp.app.ui.notes.NotesScreen
 import dev.oneapp.app.ui.parts.Empty
+import dev.oneapp.app.ui.today.TodayModel
+import dev.oneapp.app.ui.today.TodayScreen
 import dev.oneapp.core.model.Kind
 
 /**
@@ -18,7 +20,7 @@ import dev.oneapp.core.model.Kind
  */
 @Composable fun Screen(route: Route, graph: AppGraph, nav: Nav) {
     when (route) {
-        Route.Today -> Later()
+        Route.Today -> TodayHome(graph, nav)
 
         Route.Projects -> Later()
 
@@ -73,6 +75,13 @@ import dev.oneapp.core.model.Kind
     val model = viewModel<NotesModel> { NotesModel(graph) }
     val state by model.state.collectAsStateWithLifecycle()
     NotesScreen(state, model::on)
+}
+
+/** Today: where things stand, what is next, the digest. The Next card is not placed yet; its package puts it in the slot. */
+@Composable private fun TodayHome(graph: AppGraph, nav: Nav) {
+    val model = viewModel<TodayModel>(key = "today") { TodayModel(graph) }
+    val state by model.state.collectAsStateWithLifecycle()
+    TodayScreen(state, model::on, nav.go)
 }
 
 /** Fine tuning: every setting that sits in the folded list at the end of Log and status. */
