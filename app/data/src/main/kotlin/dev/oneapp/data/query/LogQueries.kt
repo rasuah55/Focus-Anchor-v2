@@ -1,0 +1,31 @@
+package dev.oneapp.data.query
+
+import androidx.room.Dao
+import androidx.room.Query
+import dev.oneapp.core.model.By
+import dev.oneapp.core.model.LogEntry
+import kotlinx.coroutines.flow.Flow
+
+/** The diary and the bin: what the log holds, newest first. Binned log lines never show. */
+@Dao interface LogQueries {
+    /** The log, by one of me or the app (by null = all), where what or why has the search words in it; search '' = all. */
+    @Query("""
+        SELECT * FROM log WHERE deletedAt IS NULL AND (:by IS NULL OR by = :by)
+            AND (:search = '' OR did LIKE '%' || :search || '%' OR why LIKE '%' || :search || '%')
+        ORDER BY at DESC, rev DESC LIMIT :limit""")
+    fun page(search: String, by: By?, limit: Int): Flow<List<LogEntry>>
+
+    /**
+     * Deletes since [since] whose thing is still in the bin: a note, project, topic, task, decision or goal. One line per thing,
+     * the latest delete of it. A thing brought back again is not listed.
+     */
+    @Query("""
+        SELECT * FROM log l WHERE l.deletedAt IS NULL AND l.at >= :since AND l.action LIKE '{"type":"delete"%' AND l.aboutId IS NOT NULL
+            AND EXISTS (SELECT 1 FROM (SELECT id, deletedAt FROM note UNION ALL SELECT id, deletedAt FROM project UNION ALL SELECT id, deletedAt FROM topic
+                UNION ALL SELECT id, deletedAt FROM task UNION ALL SELECT id, deletedAt FROM decision UNION ALL SELECT id, deletedAt FROM goal) r
+                WHERE r.id = l.aboutId AND r.deletedAt IS NOT NULL)
+            AND NOT EXISTS (SELECT 1 FROM log n WHERE n.aboutId = l.aboutId AND n.action LIKE '{"type":"delete"%'
+                AND (n.at > l.at OR (n.at = l.at AND n.rev > l.rev)))
+        ORDER BY l.at DESC, l.rev DESC""")
+    fun deleted(since: Long): Flow<List<LogEntry>>
+}

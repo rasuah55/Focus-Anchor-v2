@@ -10,7 +10,10 @@ class CommonActions : ActionHandler {
     override suspend fun run(action: Action, ctx: Ctx): Outcome? = when (action) {
         is Action.Delete -> move(ctx, action, action.kind, action.id, toBin = true)
         is Action.BringBack -> move(ctx, action, action.kind, action.id, toBin = false)
-        is Action.UndoEntry -> ctx.store.undo(action.logId).let { Outcome(if (it.restored == 0) "That can't be undone any more" else if (it.full) "Undone" else "Undone, except what changed since") }
+        is Action.UndoEntry -> ctx.store.undo(action.logId).let { result ->
+            if (result.restored > 0) afterUndo(action.logId, ctx)
+            Outcome(if (result.restored == 0) "That can't be undone any more" else if (result.full) "Undone" else "Undone, except what changed since")
+        }
         is Action.TagSensitive -> tag(action, ctx)
         is Action.ChangeSetting -> setting(action, ctx)
         else -> null
