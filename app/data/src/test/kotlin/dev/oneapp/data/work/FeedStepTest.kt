@@ -160,4 +160,16 @@ class FeedStepTest {
         step.run(ctx())
         assertTrue(net.asked.any { it.url.toString().startsWith(spare.address) }, "spare not asked after its topic broke")
     }
+
+    @Test fun aForumThatGivesAFeedIsReadAsOne() = runTest {
+        addSource(kind = SourceKind.FORUM)
+        net.on(address, rss(post(1)))
+        step.run(ctx())
+        assertEquals("Post 1", items().single().title)
+        assertEquals(clock.now(), source().lastNewAt)
+        val first = source().lastNewAt
+        clock.forward(hours = 7)
+        step.run(ctx())
+        assertEquals(first, source().lastNewAt)
+    }
 }

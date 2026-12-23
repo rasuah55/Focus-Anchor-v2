@@ -2,10 +2,12 @@ package dev.oneapp.core.projects
 
 import dev.oneapp.core.DAY_MS
 import dev.oneapp.core.TestClock
+import dev.oneapp.core.model.Fact
 import dev.oneapp.core.model.Kind
 import dev.oneapp.core.notes.Place
 import org.junit.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class LinkGuessTest {
@@ -39,5 +41,11 @@ class LinkGuessTest {
         val finding = FindingForGuess("f1", "Printly launches matte paper sizes", emptyList(), topicId = null)
         val candidates = listOf(LinkCandidate(photo, leansOn = listOf("Printly"), planTopics = emptySet()))
         assertTrue(LinkGuess.suggest(finding, candidates, skip = setOf("p1"), now = now).isEmpty())
+    }
+
+    @Test fun theMatchedFactIsTheOneThatNamesSomethingOfTheProject() {
+        val facts = listOf(Fact("Paper got dearer.", 0, "q"), Fact("Printly adds matte sizes.", 0, "q"))
+        assertEquals("Printly adds matte sizes.", LinkGuess.matchedFact(facts, listOf("Photo book", "Printly")))
+        assertNull(LinkGuess.matchedFact(facts, listOf("Balcony")))
     }
 }

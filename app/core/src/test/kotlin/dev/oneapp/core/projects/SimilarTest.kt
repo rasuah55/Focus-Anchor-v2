@@ -46,4 +46,9 @@ class SimilarTest {
         val lessons = Similar.lessons(mine, listOf(past), now, zone)
         assertEquals("Balcony garden, last spring: chose clay pots because plastic cracked.", Similar.line(lessons.single(), now, zone))
     }
+
+    @Test fun aNoteIsQuotedWithTheMonthAfterAYear() {
+        val at = TestClock("2025-03-05T10:00").now()
+        assertEquals("Tax papers, in March 2025: “Scanning first worked.”", Similar.line(Lesson("Tax papers", at, "Scanning first worked.", true, 1.0), now, zone))
+    }
 }

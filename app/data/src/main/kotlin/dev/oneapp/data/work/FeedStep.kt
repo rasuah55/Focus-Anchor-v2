@@ -37,7 +37,8 @@ class FeedStep(private val store: Store, private val http: Http, private val clo
     private suspend fun due(now: Long): List<Source> {
         val sources = store.db.daoOf(Tables.source).many(RoomRawQuery("SELECT * FROM source WHERE deletedAt IS NULL") { })
         val looks = store.db.daoOf(Tables.link).many(RoomRawQuery("SELECT * FROM link WHERE role = 'LOOKS_IN' AND deletedAt IS NULL") { })
-        return sources.filter { s ->
+        // The longest waiting first, so what a time limit leaves out goes first next time.
+        return sources.sortedBy { it.nextCheckAt ?: 0L }.filter { s ->
             s.kind != SourceKind.NEWSLETTER && s.state != SourceState.STOPPED && (s.nextCheckAt ?: 0L) <= now &&
                 (!isSpare(s) || anotherTopicBroken(s, sources, looks))
         }
@@ -56,8 +57,9 @@ class FeedStep(private val store: Store, private val http: Http, private val clo
         val entries = fetch(listed)?.let { read(listed, it) }
         store.quiet {
             val s = get(Tables.source, listed.id) ?: return@quiet
-            if (entries != null) keep(s, entries, now)
-            put(Tables.source, Planner.sourceAfter(s, ok = entries != null, now = now))
+            val new = if (entries != null) keep(s, entries, now) else 0
+            val after = Planner.sourceAfter(s, ok = entries != null, now = now)
+            put(Tables.source, if (new > 0) after.copy(lastNewAt = now) else after)
         }
     }
 
@@ -77,17 +79,22 @@ class FeedStep(private val store: Store, private val http: Http, private val clo
         if (!got.ok) return null
         return try {
             when (s.kind) {
-                SourceKind.FORUM -> ForumReader.read(got.bytes, got.url).map { Entry(it.item, it.points, it.comments) }
+                // A forum's address may give JSON or a feed.
+                SourceKind.FORUM -> if (isJson(got)) ForumReader.read(got.bytes, got.url).map { Entry(it.item, it.points, it.comments) } else feed(got)
                 SourceKind.API, SourceKind.PAGE_LIST -> ListReader.read(got.bytes, got.url, s.title, clock.today()).items.map { Entry(it, null, null) }
-                else -> FeedReader.read(got.bytes, got.url, clock).items.map { Entry(it, null, null) }
+                else -> feed(got)
             }
         } catch (e: NotAFeed) {
             null
         }
     }
 
-    /** Writes the new entries as items. Entries already known get their seenAt moved on, so they are not forgotten. */
-    private suspend fun keep(s: Source, entries: List<Entry>, now: Long) {
+    private fun feed(got: Got) = FeedReader.read(got.bytes, got.url, clock).items.map { Entry(it, null, null) }
+
+    private fun isJson(got: Got) = got.text.trimStart().let { it.startsWith("{") || it.startsWith("[") }
+
+    /** Writes the new entries as items and returns how many. Entries already known get their seenAt moved on, so they are not forgotten. */
+    private suspend fun keep(s: Source, entries: List<Entry>, now: Long): Int {
         val byKey = entries.distinctBy { it.item.key }.associateBy { it.item.key }
         val items = store.db.item()
         val known = items.many(RoomRawQuery("SELECT * FROM item WHERE sourceId = ?") { it.bindText(1, s.id) }).associateBy { it.id }
@@ -103,6 +110,7 @@ class FeedStep(private val store: Store, private val http: Http, private val clo
                 first -> items.add(row(s, id, e, now, ItemState.DROPPED, DropReason.OLD))
             }
         }
+        return listed.count { idOf(s, it) !in known }
     }
 
     private fun row(s: Source, id: String, e: Entry, now: Long, state: ItemState, why: DropReason?) = Item(

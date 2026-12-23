@@ -61,7 +61,7 @@ object Similar {
     /** "Balcony garden, last spring: chose clay pots because plastic cracked." A note's sentence is quoted instead. */
     fun line(l: Lesson, now: Long, zone: ZoneId): String {
         val whenWords = whenWords(l.at, now, zone)
-        return if (l.fromNote) "${l.projectTitle}, $whenWords: \"${l.text}\""
+        return if (l.fromNote) "${l.projectTitle}, $whenWords: “${l.text}”"
         else "${l.projectTitle}, $whenWords: ${l.text.trimEnd('.')}."
     }
 

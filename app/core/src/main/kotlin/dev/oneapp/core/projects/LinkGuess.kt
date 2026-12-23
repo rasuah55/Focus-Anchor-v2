@@ -1,5 +1,6 @@
 package dev.oneapp.core.projects
 
+import dev.oneapp.core.model.Fact
 import dev.oneapp.core.notes.Place
 import dev.oneapp.core.notes.guess
 import dev.oneapp.core.text.Words
@@ -38,6 +39,10 @@ object LinkGuess {
         }
         return LinkSuggestion(c.place.id, score, why)
     }
+
+    /** The first fact that holds one of these names (the project's title, its other names, what it leans on), for the row under why. */
+    fun matchedFact(facts: List<Fact>, names: List<String>): String? =
+        facts.firstOrNull { fact -> names.any { name -> Words.all(name).let { it.isNotEmpty() && containsRun(Words.all(fact.text), it) } } }?.text
 
     /** The name stands in the finding's text word for word and in order, or one of its links contains the name. */
     private fun leansOnHit(name: String, f: FindingForGuess): Boolean {
