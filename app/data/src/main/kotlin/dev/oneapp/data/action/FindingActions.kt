@@ -16,6 +16,9 @@ class FindingActions : ActionHandler {
         is Action.DismissFinding -> dismiss(action, ctx)
         is Action.SaveFinding -> save(action, ctx)
         is Action.ClearDigests -> clear(action, ctx)
+        is Action.MoreLikeThis -> moreOrLess(action, action.kind, action.id, up = true, ctx)
+        is Action.LessLikeThis -> moreOrLess(action, action.kind, action.id, up = false, ctx)
+        is Action.SetTaste -> setTaste(action, ctx)
         else -> null
     }
 
@@ -80,8 +83,55 @@ class FindingActions : ActionHandler {
         return Outcome(line, log)
     }
 
-    /** The source of the finding's main article, for the signals. Null when it has none. */
-    private suspend fun Store.Tx.sourceOf(findingId: String): String? =
-        many(Tables.findingSource, "SELECT * FROM finding_source WHERE findingId = ? AND role = ? AND deletedAt IS NULL ORDER BY position LIMIT 1",
-            findingId, SourceRole.MAIN.name).firstOrNull()?.sourceId
+    /**
+     * More or Less on a finding, a topic or a source. A finding moves the weights of its topic, source and kind one step each, and its topic's rhythm;
+     * a topic or a source moves only its own weight. My tap counts at once, so the weights are set by me.
+     */
+    private suspend fun moreOrLess(a: Action, kind: Kind, id: String, up: Boolean, ctx: Ctx): Outcome {
+        var line = ""
+        val log = ctx.store.write(ctx.by, a, ctx.why) {
+            val finding = if (kind == Kind.FINDING) get(Tables.finding, id) ?: throw CantDo("That finding is gone.") else null
+            val topicId = when (kind) { Kind.FINDING -> finding?.topicId; Kind.TOPIC -> id; else -> null }
+            val sourceId = when (kind) { Kind.FINDING -> sourceOf(id); Kind.SOURCE -> id; else -> null }
+            if (kind == Kind.TOPIC && get(Tables.topic, id) == null) throw CantDo("That topic is gone.")
+            if (kind == Kind.SOURCE && get(Tables.source, id) == null) throw CantDo("That source is gone.")
+            if (kind !in setOf(Kind.FINDING, Kind.TOPIC, Kind.SOURCE)) throw CantDo("Only a finding, a topic or a source can be liked or not.")
+            val tasteIds = when (kind) {
+                Kind.FINDING -> listOfNotNull(topicId?.let { "topic:$it" }, sourceId?.let { "source:$it" }, "kind:${finding!!.kind.name}")
+                Kind.TOPIC -> listOf("topic:$id")
+                else -> listOf("source:$id")
+            }
+            line = "Set ${tasteLabel(tasteIds.first()) ?: "this"} to ${if (up) "More" else "Less"}"
+            did = line; about = kind to id
+            signal(if (up) SignalKind.MORE else SignalKind.LESS, kind to id, topicId = topicId, sourceId = sourceId)
+            for (tasteId in tasteIds) {
+                val label = tasteLabel(tasteId) ?: continue
+                val stepped = nextStep(any(Tables.taste, tasteId)?.weight ?: 0.0, up)
+                writeTaste(tasteId, label, stepped, By.ME)
+            }
+            if (kind == Kind.FINDING) topicId?.let { stepRhythm(it, up) }
+            if (kind == Kind.TOPIC) stepRhythm(id, up)
+        }
+        return Outcome(line, log, listOf(id))
+    }
+
+    /** A taste row set to one of the five steps by me, or handed back to the app. */
+    private suspend fun setTaste(a: Action.SetTaste, ctx: Ctx): Outcome {
+        val weight = a.weight
+        if (weight != null && weight !in TASTE_STEPS) throw CantDo("That isn't one of the five steps.")
+        var line = ""
+        val log = ctx.store.write(ctx.by, a, ctx.why) {
+            val label = tasteLabel(a.tasteId) ?: throw CantDo("That's gone.")
+            line = if (weight == null) "Let the app decide for $label" else "Set $label to ${tasteWord(weight)}"
+            did = line
+            if (weight == null) writeTaste(a.tasteId, label, computedWeight(a.tasteId), By.APP)
+            else writeTaste(a.tasteId, label, weight, By.ME)
+        }
+        return Outcome(line, log, listOf(a.tasteId))
+    }
 }
+
+/** The source of the finding's main article, for the signals. Null when it has none. */
+internal suspend fun Store.Tx.sourceOf(findingId: String): String? =
+    many(Tables.findingSource, "SELECT * FROM finding_source WHERE findingId = ? AND role = ? AND deletedAt IS NULL ORDER BY position LIMIT 1",
+        findingId, SourceRole.MAIN.name).firstOrNull()?.sourceId
