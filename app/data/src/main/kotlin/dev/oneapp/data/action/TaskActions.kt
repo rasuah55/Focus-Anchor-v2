@@ -1,5 +1,6 @@
 package dev.oneapp.data.action
 
+import dev.oneapp.core.AppClock
 import dev.oneapp.core.Ids
 import dev.oneapp.core.dayOf
 import dev.oneapp.core.action.Action
@@ -11,12 +12,14 @@ import java.time.LocalDate
 
 /** Adding, editing, finishing and splitting tasks (T1). A tick is the one action with side effects: see [tick]. */
 class TaskActions : ActionHandler {
+    private val timers = TimerActions()
+
     override suspend fun run(action: Action, ctx: Ctx): Outcome? = when (action) {
         is Action.AddTask -> add(action, ctx)
         is Action.EditTask -> edit(action, ctx)
         is Action.SetTaskState -> setState(action, ctx)
         is Action.SplitTask -> split(action, ctx)
-        else -> null
+        else -> timers.run(action, ctx)
     }
 
     /** The same task twice does nothing: the same thing from the same note, or the same text in the same project within five seconds. */
@@ -88,14 +91,14 @@ class TaskActions : ActionHandler {
             val today = ctx.store.clock.dayOf(now)
             when (a.state) {
                 TaskState.DONE -> {
-                    line = "Finished ${task.text}"; did = line; about = Kind.TASK to task.id
-                    tick(task, today)
+                    line = "Done: ${task.text}"; did = line; about = Kind.TASK to task.id
+                    tick(task, today, ctx.store.clock)
                 }
                 else -> {
                         line = when (a.state) {
-                        TaskState.STARTED -> "Started ${task.text}"
-                        TaskState.DROPPED -> "Let go of ${task.text}"
-                        else -> "Reopened ${task.text}"
+                        TaskState.STARTED -> "Started: ${task.text}"
+                        TaskState.DROPPED -> "Let go: ${task.text}"
+                        else -> "Opened again: ${task.text}"
                     }
                     did = line; about = Kind.TASK to task.id
                     put(Tables.task, task.copy(state = a.state, startedAt = if (a.state == TaskState.STARTED) task.startedAt ?: now else task.startedAt,
@@ -107,13 +110,13 @@ class TaskActions : ActionHandler {
     }
 
     /**
-     * A tick: the task is done; its countdown stops; a written next step for the same words is cleared; the project counts it as work.
+     * A tick: the task is done; its countdown stops and the time it counted is kept; a written next step for the same words is cleared; the project counts it as work.
      * A repeating task makes its next one, dated from the day it was due. The last sub-step ticks its parent the same way.
      */
-    private suspend fun Store.Tx.tick(task: Task, today: LocalDate) {
+    private suspend fun Store.Tx.tick(task: Task, today: LocalDate, clock: AppClock) {
         put(Tables.task, task.copy(state = TaskState.DONE, doneAt = now, updatedAt = now))
         many(Tables.timer, "SELECT * FROM timer WHERE targetKind = 'TASK' AND targetId = ? AND kind = 'COUNTDOWN' " +
-            "AND state IN ('WAITING', 'RUNNING', 'PAUSED') AND deletedAt IS NULL", task.id).forEach { put(Tables.timer, it.copy(state = TimerState.CANCELLED)) }
+            "AND state IN ('WAITING', 'RUNNING', 'PAUSED') AND deletedAt IS NULL", task.id).forEach { endTimer(it, clock, TimerState.CANCELLED) }
         task.projectId?.let { projectId ->
             get(Tables.project, projectId)?.let { p ->
                 val sameWords = p.nextStep?.let { Words.plain(it) == Words.plain(task.text) } == true
@@ -130,7 +133,7 @@ class TaskActions : ActionHandler {
         task.parentId?.let { parentId ->
             val siblings = many(Tables.task, "SELECT * FROM task WHERE parentId = ? AND deletedAt IS NULL", parentId)
             val parent = get(Tables.task, parentId)
-            if (parent != null && parent.state != TaskState.DONE && siblings.all { it.state == TaskState.DONE || it.state == TaskState.DROPPED }) tick(parent, today)
+            if (parent != null && parent.state != TaskState.DONE && siblings.all { it.state == TaskState.DONE || it.state == TaskState.DROPPED }) tick(parent, today, clock)
         }
     }
 
