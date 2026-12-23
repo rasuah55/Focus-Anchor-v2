@@ -97,7 +97,7 @@ class SplitIssueTest {
         assertTrue(all.contains("[Full market report](https://news.example/markets) has the sector numbers."))
         assertTrue(all.contains("[Compare fares](https://travel.example/flights) before you book a ticket for the spring."))
         assertTrue(all.contains("![Chart](https://img.example/chart.png)"), "picture kept as its address")
-        assertTrue(all.contains("You can unsubscribe at any time."), "a short line in the first third is merged, not lost")
+        assertTrue(blocks.any { it.text == "You can unsubscribe at any time." }, "a short line stays in the issue, though it is no item")
         assertFalse(all.contains("View this email"), "view in browser is dropped")
         assertFalse(all.contains("travel.example/unsub"), "footer from the last third is cut")
         assertFalse(all.contains("manage your preferences"), "footer from the last third is cut")
@@ -154,5 +154,32 @@ class SplitIssueTest {
         val parts = split("<p>Only one plain paragraph of text with a link <a href=\"https://x.example/a\">here</a> in the middle of it all.</p>")
         assertEquals(1, parts.size)
         assertEquals("https://x.example/a", parts[0].link)
+    }
+
+    private val long = (1..4).joinToString("") { "<p>Paragraph $it of a long letter that goes on about one thing only, at some length.</p>" }
+
+    @Test fun oneHeadingInTheMiddleOfALetterDoesNotCutIt() {
+        val part = split("$long<h2>And one more thought</h2>$long").single()
+        assertTrue(part.text.startsWith("Paragraph 1") && part.text.contains("And one more thought"))
+    }
+
+    @Test fun oneLinkedParagraphInALetterDoesNotCutIt() {
+        val linked = "<p><a href=\"https://x.example/1\">This book</a> is the one that I have been reading for all of the last month or so.</p>"
+        assertEquals(1, split(long + linked + long).size)
+    }
+
+    @Test fun aWholeIssueIsNeverSponsored() {
+        assertFalse(split("<p>This issue is sponsored by a bank.</p>$long").single().sponsored)
+    }
+
+    @Test fun aMastheadAndALabelAreNoItemsButTheLabelMarksTheOneBelow() {
+        val story = "<p>The central bank bought more gold this month, the second time in a year.</p>"
+        val parts = split("<h1>The Daily</h1><h2>Gold climbs</h2>$story<h2>Sponsored</h2><h2>A new card</h2>$story")
+        assertEquals(listOf("Gold climbs" to false, "A new card" to true), parts.map { it.title to it.sponsored })
+    }
+
+    @Test fun headingsInsideAWrapperAreStillHeadings() {
+        val story = "<p>The central bank bought more gold this month, the second time in a year.</p>"
+        assertEquals(listOf("One", "Two"), split("<font><h2>One</h2>$story<h2>Two</h2>$story</font>").map { it.title })
     }
 }

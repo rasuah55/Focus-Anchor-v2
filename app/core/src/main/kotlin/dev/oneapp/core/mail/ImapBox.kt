@@ -1,6 +1,7 @@
 package dev.oneapp.core.mail
 
 import com.sun.mail.imap.IMAPFolder
+import com.sun.mail.imap.IMAPMessage
 import java.io.ByteArrayOutputStream
 import java.io.Closeable
 import java.io.InputStream
@@ -10,6 +11,7 @@ import java.util.Date
 import java.util.Properties
 import javax.mail.FetchProfile
 import javax.mail.Folder
+import javax.mail.Message
 import javax.mail.Store
 import javax.mail.UIDFolder
 import javax.mail.internet.MimeMessage
@@ -22,8 +24,9 @@ import javax.mail.Session
  * BODY.PEEK is on, so a fetch never sets \Seen; every folder is opened read-only and closed so that nothing is removed.
  * A wrong password comes out as the mail library's AuthenticationFailedException.
  */
-class ImapBox(private val address: String, private val password: String) : MailBox, Closeable {
-    private val host = hostFor(address) ?: throw IllegalArgumentException("No IMAP server is known for this address")
+class ImapBox internal constructor(private val connect: () -> Store) : MailBox, Closeable {
+    constructor(address: String, password: String) : this({ connected(address, password) })
+
     private var connection: Store? = null
 
     override fun folders(): List<String> =
@@ -40,7 +43,28 @@ class ImapBox(private val address: String, private val password: String) : MailB
         val messages = found.filterNotNull().filter { f.getUID(it) > uid }.sortedBy { f.getUID(it) }
         if (messages.isEmpty()) return@reading emptyList()
         f.fetch(messages.toTypedArray(), FetchProfile().apply { add(FetchProfile.Item.SIZE) })
-        messages.mapNotNull { m -> capped(m.size.toLong(), maxBytes) { (m as MimeMessage).rawInputStream }?.let { Mail(f.getUID(m), it) } }
+        upTo(messages, f, maxBytes)
+    }
+
+    /**
+     * Mails in order until maxBytes is full; the rest is for the next run. It stops there instead of passing over one, since the caller
+     * goes on from the last UID it was given. Only a mail that is larger than maxBytes by itself is passed over.
+     */
+    private fun upTo(messages: List<Message>, folder: IMAPFolder, maxBytes: Long): List<Mail> {
+        val mails = mutableListOf<Mail>()
+        var left = maxBytes
+        for (m in messages) {
+            val size = m.size.toLong()
+            if (size > maxBytes) continue
+            if (size > left) break
+            // Not rawInputStream: over IMAP that is the body without its headers.
+            val raw = capped(size, left) { (m as IMAPMessage).mimeStream }
+            if (raw == null && mails.isNotEmpty()) break
+            if (raw == null) continue
+            left -= raw.size
+            mails += Mail(folder.getUID(m), raw)
+        }
+        return mails
     }
 
     override fun close() {
@@ -48,10 +72,7 @@ class ImapBox(private val address: String, private val password: String) : MailB
         connection = null
     }
 
-    private fun store(): Store = connection ?: Session.getInstance(properties(host)).getStore("imaps").also {
-        it.connect(host, PORT, address.trim(), password)
-        connection = it
-    }
+    private fun store(): Store = connection ?: connect().also { connection = it }
 
     /** Opens a folder read-only, runs the block, and closes it again. */
     private fun <T> reading(name: String, block: (IMAPFolder) -> T): T {
@@ -79,6 +100,11 @@ class ImapBox(private val address: String, private val password: String) : MailB
             "zoho.com" -> "imap.zoho.com"
             "zoho.in" -> "imap.zoho.in"
             else -> null
+        }
+
+        private fun connected(address: String, password: String): Store {
+            val host = requireNotNull(hostFor(address)) { "No IMAP server is known for this address" }
+            return Session.getInstance(properties(host)).getStore("imaps").apply { connect(host, PORT, address.trim(), password) }
         }
 
         /** Port 993 over TLS, and BODY.PEEK for every fetch. */

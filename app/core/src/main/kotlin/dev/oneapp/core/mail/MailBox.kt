@@ -15,7 +15,8 @@ interface MailBox {
 
     /**
      * The mails of a folder with a UID above `uid`, oldest first. With uid 0 (a first read) the mails received since `since`.
-     * A mail over maxBytes is left out, never cut.
+     * At most maxBytes in all, oldest first; the rest comes with the next call. A mail over maxBytes by itself is left out, never cut,
+     * so pass the run's limit, not what is left of it.
      */
     fun newAfter(folder: String, uid: Long, since: LocalDate, maxBytes: Long): List<Mail>
 }

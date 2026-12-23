@@ -50,15 +50,41 @@ object SplitIssue {
     }
 
     /**
-     * The items of an issue, in order. Cut before headings; if that leaves fewer than 2 parts, at rules; if still fewer,
-     * before each list line or paragraph that starts with a link and has 15 words or more. A part under 12 words with no link
-     * joins its neighbour, so no text is lost.
+     * The items of an issue, in order. Cut before headings; if that leaves fewer than 2 parts, at rules; if still fewer, before each list
+     * line or paragraph that starts with a link and has 15 words or more. A single heading or a single such line is no sign of items.
+     * An issue that can't be cut stays one part with everything in it. In a cut issue, a part under 12 words with no link is no item
+     * (the page keeps the whole issue).
      */
     fun split(blocks: List<Block>): List<IssuePart> {
-        var groups = cutBefore(blocks) { it.kind == Block.Kind.HEADING }
-        if (groups.size < 2) groups = cutAtRules(blocks)
-        if (groups.size < 2) groups = cutBefore(blocks) { it.startsWithLink && it.kind in ITEM_KINDS && words(it.text) >= 15 }
-        return merge(groups.map { g -> g.filterNot { it.kind == Block.Kind.RULE } }.filter { it.isNotEmpty() }).map(::part)
+        val ways = sequenceOf(
+            { if (blocks.count { it.kind == Block.Kind.HEADING } < 2) emptyList() else cutBefore(blocks) { it.kind == Block.Kind.HEADING } },
+            { cutAtRules(blocks) },
+            { if (blocks.count(::startsItem) < 2) emptyList() else cutBefore(blocks, ::startsItem) },
+        )
+        val groups = ways.map { way -> way().map { g -> g.filterNot { it.kind == Block.Kind.RULE } }.filter { it.isNotEmpty() } }
+            .firstOrNull { cut -> cut.count { !small(it) } >= 2 }
+        if (groups != null) return parts(groups)
+        val all = blocks.filterNot { it.kind == Block.Kind.RULE }
+        // Never "sponsored": that would leave a whole issue without a card because one sponsor is thanked in it.
+        return if (all.isEmpty()) emptyList() else listOf(part(all, sponsored = false))
+    }
+
+    private fun startsItem(b: Block) = b.startsWithLink && b.kind in ITEM_KINDS && words(b.text) >= 15
+
+    /** A short "Sponsored" label above an item is no item of its own, but it still marks the one below it. */
+    private fun parts(groups: List<List<Block>>): List<IssuePart> {
+        var labelled = false
+        return groups.mapNotNull { g ->
+            val top = g.first()
+            val body = g.firstOrNull { it.kind != Block.Kind.HEADING }
+            val says = listOfNotNull(top, body).any { SPONSORED.containsMatchIn(visible(it.text)) }
+            if (small(g)) {
+                labelled = labelled || says
+                null
+            } else {
+                part(g, sponsored = says || labelled).also { labelled = false }
+            }
+        }
     }
 
     private fun cutBefore(blocks: List<Block>, starts: (Block) -> Boolean): List<List<Block>> {
@@ -82,23 +108,12 @@ object SplitIssue {
         return groups.filter { it.isNotEmpty() }
     }
 
-    private fun merge(groups: List<List<Block>>): List<List<Block>> {
-        val out = mutableListOf<List<Block>>()
-        for (g in groups) if (out.isNotEmpty() && small(g)) out[out.lastIndex] = out.last() + g else out.add(g)
-        while (out.size > 1 && small(out[0])) {
-            out[1] = out[0] + out[1]
-            out.removeAt(0)
-        }
-        return out
-    }
-
     private fun small(g: List<Block>) = linkOf(g) == null && g.sumOf { words(it.text) } < 12
 
-    private fun part(g: List<Block>): IssuePart {
+    private fun part(g: List<Block>, sponsored: Boolean): IssuePart {
         val text = g.joinToString("\n\n") { it.text }
         val heading = g.firstOrNull { it.kind == Block.Kind.HEADING }
         val title = heading?.let { visible(it.text) } ?: visible(text).take(90).trim()
-        val sponsored = SPONSORED.containsMatchIn(title) || SPONSORED.containsMatchIn(visible(g[0].text))
         return IssuePart(title, text, linkOf(g), sponsored)
     }
 
@@ -135,7 +150,7 @@ object SplitIssue {
     private fun walk(parent: Element, out: MutableList<Block>) {
         val run = mutableListOf<Node>()
         for (node in parent.childNodes()) {
-            if (node !is Element || node.tagName() !in BLOCK_TAGS) {
+            if (node !is Element || !holdsBlocks(node)) {
                 run += node
                 continue
             }
@@ -149,6 +164,9 @@ object SplitIssue {
         }
         add(run, null, out)
     }
+
+    /** A block, or a wrapper such as <font> or <span> around blocks. A link around blocks stays one, so its address isn't lost. */
+    private fun holdsBlocks(e: Element) = e.tagName() in BLOCK_TAGS || (e.tagName() != "a" && e.select(BLOCK_SELECTOR).isNotEmpty())
 
     private fun forced(tag: String): Block.Kind? = when (tag) {
         in HEADING_TAGS -> Block.Kind.HEADING
