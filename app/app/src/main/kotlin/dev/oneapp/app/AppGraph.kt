@@ -12,6 +12,7 @@ import java.io.File
 import dev.oneapp.core.AppClock
 import dev.oneapp.core.SystemClock
 import dev.oneapp.core.model.DigestPart
+import dev.oneapp.core.feeds.SourceFinder
 import dev.oneapp.core.money.Rates
 import dev.oneapp.core.net.Http
 import dev.oneapp.core.research.SearchDesk
@@ -19,6 +20,7 @@ import dev.oneapp.core.net.Pacer
 import dev.oneapp.data.AiDesk
 import dev.oneapp.data.AppDatabase
 import dev.oneapp.data.DigestBook
+import dev.oneapp.data.DigestOpens
 import dev.oneapp.data.MoneyBook
 import dev.oneapp.data.RestStore
 import dev.oneapp.data.RunBook
@@ -34,6 +36,8 @@ import dev.oneapp.data.query.Sensitivity
 import dev.oneapp.data.work.AfterLook
 import dev.oneapp.data.work.FeedsStep
 import dev.oneapp.data.work.FileJob
+import dev.oneapp.data.work.DigestStep
+import dev.oneapp.data.work.LikesStep
 import dev.oneapp.data.work.NightStep
 import dev.oneapp.data.work.PageJob
 import dev.oneapp.data.work.Places
@@ -112,7 +116,8 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
 
 
     // ---- channels
-    val sourceActions by lazy { SourceActions() }
+    val sourceFinder by lazy { SourceFinder(http, searchDesk) }
+    val sourceActions by lazy { SourceActions(sourceFinder) }
     val channelNight: List<NightStep> by lazy { listOf() }
     val channelFeeds: List<FeedsStep> by lazy { listOf() }
 
@@ -132,7 +137,12 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
     // ---- digest
     val digestBook by lazy { DigestBook(store, ideasPart, aiDesk) }
     val findingActions by lazy { FindingActions(digestBook) }
-    val digestNight: List<NightStep> by lazy { listOf() }
+    val digestOpens by lazy { DigestOpens(store) }
+    val digestNight: List<NightStep> by lazy {
+        val bootedAt = { clock.now() - android.os.SystemClock.elapsedRealtime() }
+        listOf(NightStep("likes") { LikesStep(store, settings, status).run(it.day) },
+            NightStep("digest") { DigestStep(store, settings, digestBook, bootedAt).run(it.day) })
+    }
 
 
     // ---- growth
