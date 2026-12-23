@@ -5,6 +5,7 @@ import dev.oneapp.core.digest.Carry
 import dev.oneapp.core.digest.Seen
 import dev.oneapp.core.model.*
 import dev.oneapp.data.action.sourceOf
+import java.time.LocalDate
 
 /**
  * Opening a digest or a catch-up, and leaving one (D1.1, S1.2, L1.2). Both are quiet and idempotent: a digest that was opened
@@ -27,7 +28,7 @@ class DigestOpens(private val store: Store) {
                 val f = get(Tables.finding, findingId) ?: continue
                 put(Tables.finding, Carry.after(f, opened = true).copy(lastShownAt = now))
             }
-            val startOfDay = java.time.LocalDate.parse(digest.day).atStartOfDay(store.clock.zone()).toInstant().toEpochMilli()
+            val startOfDay = LocalDate.parse(digest.day).atStartOfDay(store.clock.zone()).toInstant().toEpochMilli()
             val unread = many(Tables.finding, "SELECT * FROM finding WHERE state = ? AND deletedAt IS NULL", FindingState.NEW.name)
             for (f in unread) if (f.id !in inIt && f.foundAt < startOfDay && f.form != Form.RESTED) put(Tables.finding, f.copy(form = Form.RESTED))
         }
