@@ -2,6 +2,7 @@ package dev.oneapp.core.research
 
 import dev.oneapp.core.model.*
 import dev.oneapp.core.net.Outgoing
+import dev.oneapp.core.text.DateReader
 import dev.oneapp.core.text.Words
 import java.time.LocalDate
 
@@ -16,14 +17,15 @@ object PlanByRules {
     private const val FIRST_WORDS = 6
     private const val EVERY_DAYS = 2.0
     private val LEAD_INS = listOf("I want to follow", "keep up with", "news about", "find me", "anything on", "track")
-    private val MOVING = setOf("move", "go", "going", "happen", "change", "grow", "new", "latest")
+    private val MOVING = setOf("move", "moves", "moving", "go", "goes", "going", "happens", "happening", "changing", "growing", "new", "latest")
     private val NUMBERS = mapOf("a" to 1, "an" to 1, "one" to 1, "two" to 2, "three" to 3, "four" to 4, "five" to 5, "six" to 6,
         "seven" to 7, "eight" to 8, "nine" to 9, "ten" to 10, "twelve" to 12)
     private val MONTHS = (1..12).associate { java.time.Month.of(it).name.lowercase() to java.time.Month.of(it) }
     private val UNTIL = Regex("""\s+(?:until|till)\s+(.+)$""", RegexOption.IGNORE_CASE)
     private val FOR_SPAN = Regex("""\s+for\s+(\w+)\s+(day|days|week|weeks|month|months)$""", RegexOption.IGNORE_CASE)
     private val QUESTION = Regex("""^(who|what|when|where|why|how|is|are|does|can)\b""", RegexOption.IGNORE_CASE)
-    private val TOKEN = Regex("""[\p{L}\p{N}]+""")
+    private val TOKEN = Regex("""[\p{L}\p{M}\p{N}]+""")
+    private val LATIN_LETTER = Regex("[a-z]")
     private val WORK = setOf("job", "gig", "freelance", "internship", "client")
     private val FUNDING = setOf("fellowship", "grant", "scholarship", "course", "funding", "residency")
     private val EVENT = setOf("event", "meetup", "conference", "workshop", "hackathon", "festival", "community")
@@ -56,7 +58,7 @@ object PlanByRules {
         }
         val fit = readyFit(subject.text, ready)
         if (fit != null) {
-            val plan = fit.plan.copy(untilDate = subject.untilDate, untilEvent = subject.untilEvent)
+            val plan = fit.plan.copy(untilDate = subject.untilDate, untilEvent = subject.untilEvent, opp = opp)
             return Planned(fit.title, kind, plan, fit.key, null, emptyList())
         }
         return Planned(titleOf(subject.text, sentence), kind, rulesPlan(subject, kind, opp, country), null, null, emptyList())
@@ -64,8 +66,9 @@ object PlanByRules {
 
     /** The sentence with the answer I chose to the question of [plan] added, to be planned again. choice = index of the button. */
     fun answered(sentence: String, choice: Int, today: LocalDate): String {
-        val ask = TWO_WAYS[Words.plain(subjectOf(sentence, today).text).trim()] ?: return sentence
-        return sentence.trim().trimEnd('?', '.', '!') + " " + ask.options[choice].second
+        val subject = subjectOf(sentence, today).text
+        val ask = TWO_WAYS[Words.plain(subject).trim()] ?: return sentence
+        return sentence.trim().trimEnd('?', '.', '!').replaceFirst(subject, subject + " " + ask.options[choice].second)
     }
 
     private fun subjectOf(sentence: String, today: LocalDate): Subject {
@@ -85,11 +88,8 @@ object PlanByRules {
             s = s.substring(0, span.range.first)
         } else if (until != null) {
             val target = until.groupValues[1].trim().trimEnd('.')
-            val month = MONTHS[target.lowercase()]
-            if (month != null) {
-                val first = LocalDate.of(today.year, month, 1)
-                untilDate = (if (first.isAfter(today)) first else first.plusYears(1)).toString()
-            } else untilEvent = target
+            untilDate = untilDay(target, today)?.toString()
+            if (untilDate == null) untilEvent = target
             s = s.substring(0, until.range.first)
         }
         var changed = true
@@ -100,6 +100,13 @@ object PlanByRules {
             }
         }
         return Subject(s.trim(), untilDate, untilEvent)
+    }
+
+    /** The day "until …" names: a month is its first day, the next time it comes; otherwise a date in the words. null = an event, not a day. */
+    internal fun untilDay(target: String, today: LocalDate): LocalDate? {
+        val month = MONTHS[target.lowercase()] ?: return DateReader.find(target, today.atStartOfDay()).firstOrNull()?.day
+        val first = LocalDate.of(today.year, month, 1)
+        return if (first.isAfter(today)) first else first.plusYears(1)
     }
 
     internal fun kindOf(text: String): Pair<TopicKind, OppKind?> {
@@ -124,8 +131,8 @@ object PlanByRules {
         val runs = mutableListOf<List<String>>()
         var run = mutableListOf<String>()
         for (token in TOKEN.findAll(Words.plain(subject)).map { it.value }) {
-            val stem = Words.stem(token)
-            if (stem in Words.STOP || stem in MOVING) {
+            // "s" and "t" are what is left of "what's" and "don't"
+            if (Words.stem(token) in Words.STOP || token in MOVING || token == "s" || token == "t") {
                 if (run.isNotEmpty()) { runs += run; run = mutableListOf() }
             } else run += token
         }
@@ -135,8 +142,9 @@ object PlanByRules {
     }
 
     private fun rulesPlan(subject: Subject, kind: TopicKind, opp: OppKind?, country: String): TopicPlan {
-        val (must, may) = termsOf(subject.text)
         val plain = Words.plain(subject.text)
+        // Hindi, Japanese and the like have no word the rules know: one news query of the first words, no must.
+        val (must, may) = if (LATIN_LETTER.containsMatchIn(plain)) termsOf(subject.text) else null to emptyList()
         val places = placesOf(plain, kind)
         val languages = listOf("en") + LANGUAGE_WORDS.filterKeys { key -> TOKEN.findAll(plain).any { it.value == key } }.values.distinct()
         val lookFor = listOf(

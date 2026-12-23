@@ -38,7 +38,7 @@ object OppPlan {
             when (kind) {
                 OppKind.WORK -> listOf(PlanQuery("$subject freelance $country", Place.JOBS))
                 OppKind.FUNDING -> listOf(PlanQuery("$subject fellowship deadline $country", Place.FUNDING))
-                OppKind.GAP -> listOf(PlanQuery("is there an app $subject", Place.FORUMS))
+                OppKind.GAP -> listOf(PlanQuery("\"is there an app\" $subject", Place.FORUMS))
                 OppKind.EVENT -> listOf(PlanQuery("$subject meetup ${city ?: country}", Place.EVENTS), PlanQuery("$subject online event free", Place.EVENTS))
             }
         }

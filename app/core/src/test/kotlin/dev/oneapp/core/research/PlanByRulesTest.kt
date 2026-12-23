@@ -29,6 +29,24 @@ class PlanByRulesTest {
         assertNull(PlanByRules.plan("gold price", emptyList(), "IN", today).ask)
     }
 
+    @Test fun movementWordsAreNoTermsButASubjectStaysWhole() {
+        val p = PlanByRules.plan("private equity moving into new niches", emptyList(), "IN", today)
+        assertEquals(listOf("private equity"), p.plan.must)
+        assertEquals(listOf("niches"), p.plan.may)
+        assertEquals(listOf("climate change"), PlanByRules.plan("climate change", emptyList(), "IN", today).plan.must)
+    }
+
+    @Test fun untilADayIsADateAndTheAnswerJoinsTheSubject() {
+        assertEquals("2027-03-15", PlanByRules.plan("solar pumps until 15 March", emptyList(), "IN", today).plan.untilDate)
+        assertEquals("gold mining companies until March", PlanByRules.answered("gold until March", 1, today))
+    }
+
+    @Test fun hindiGivesOneNewsQueryOfTheFirstSixWords() {
+        val p = PlanByRules.plan("भारत में सोने की कीमत आज क्या है", emptyList(), "IN", today)
+        assertEquals("भारत में सोने की कीमत आज", p.plan.queries.single().text)
+        assertTrue(p.plan.must.isEmpty())
+    }
+
     @Test fun aQuestionIsAQuestion() {
         assertEquals(TopicKind.QUESTION, PlanByRules.plan("Who runs the central bank?", emptyList(), "IN", today).kind)
     }

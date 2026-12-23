@@ -37,4 +37,9 @@ class OppPlanTest {
         )
         assertEquals(0.875, OppFit.score(input), 1e-9)
     }
+
+    @Test fun aGapSearchAsksWithTheWordsInQuotes() {
+        val plan = OppPlan.make("Balcony garden", setOf(OppKind.GAP), "IN", null)
+        assertEquals("\"is there an app\" Balcony garden", plan.queries.single().text)
+    }
 }

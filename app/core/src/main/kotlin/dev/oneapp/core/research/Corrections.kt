@@ -1,7 +1,6 @@
 package dev.oneapp.core.research
 
 import dev.oneapp.core.model.*
-import dev.oneapp.core.text.DateReader
 import dev.oneapp.core.text.Words
 import java.time.LocalDateTime
 
@@ -49,7 +48,9 @@ object Corrections {
         }
         ONLY.matchEntire(s)?.let { m ->
             val word = m.groupValues[1]
-            return Corrected(plan.copy(must = listOf(word), queries = plan.queries + PlanQuery("$title $word")), "I'll only look for “$word”.")
+            // "Only" narrows the searches themselves, in the same places and languages.
+            val queries = plan.queries.map { it.copy(text = "$title $word") }.distinct().ifEmpty { listOf(PlanQuery("$title $word")) }
+            return Corrected(plan.copy(must = listOf(word), queries = queries), "I'll only look for “$word”.")
         }
         EVERY.matchEntire(s)?.let { m -> return every(m.groupValues[1].toIntOrNull(), plan) }
         RHYTHM_WORDS[s]?.let { return every(it, plan) }
@@ -64,11 +65,12 @@ object Corrections {
     }
 
     private fun until(rest: String, plan: TopicPlan, now: LocalDateTime): Corrected {
-        val hit = DateReader.find(rest, now).firstOrNull()
-        if (hit == null) return Corrected(plan.copy(untilEvent = rest), "I'll follow this until $rest.")
-        val month = hit.day.month.name.lowercase().replaceFirstChar { it.uppercase() }
-        val words = "${hit.day.dayOfMonth} $month" + if (hit.day.year != now.year) " ${hit.day.year}" else ""
-        return Corrected(plan.copy(untilDate = hit.day.toString()), "I'll follow this until $words.")
+        val today = now.toLocalDate()
+        val day = PlanByRules.untilDay(rest, today) ?: return Corrected(plan.copy(untilEvent = rest, untilDate = null), "I'll follow this until $rest.")
+        val month = day.month.name.lowercase().replaceFirstChar { it.uppercase() }
+        // The year is said only when the day alone would be read as another one.
+        val words = "${day.dayOfMonth} $month" + if (day.isBefore(today.plusYears(1))) "" else " ${day.year}"
+        return Corrected(plan.copy(untilDate = day.toString(), untilEvent = null), "I'll follow this until $words.")
     }
 
     /** Every part of the sentence is a known language, optionally after "in" or "also": "in Japanese, also Hindi". */

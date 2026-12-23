@@ -29,7 +29,6 @@ object OppFit {
         val subject = share(words, listOf(input.topicWords.joinToString(" ")), SUBJECT_SHARE)
         val skills = share(words, listOfNotNull(input.profile["skills"], input.profile["field"]), PAIR_SHARE)
         val wants = share(words, listOfNotNull(input.profile["wants"], input.profile["workKinds"]), PAIR_SHARE)
-        if (subject == null && skills == null && wants == null) return NEUTRAL
         var score = SUBJECT_WEIGHT * (subject ?: NEUTRAL) + SKILLS_WEIGHT * (skills ?: NEUTRAL) + WANTS_WEIGHT * (wants ?: NEUTRAL) +
             PLACE_WEIGHT * place(input) + MONEY_WEIGHT * money(input)
         if (input.declined.any { Words.of(it).toSet().intersect(Words.of(input.title).toSet()).size >= 2 }) score -= DECLINED_PENALTY
@@ -58,7 +57,7 @@ object OppFit {
 
     /** No fee: 1. A fee within what I can put in: 0.8. Above it: 0.2. */
     private fun money(input: FitInput): Double {
-        val fee = input.fee ?: return 1.0
+        val fee = input.fee?.takeIf { it > 0 } ?: return 1.0
         val money = input.profile["money"]?.toDoubleOrNull() ?: return NEUTRAL
         return if (fee <= money) 0.8 else 0.2
     }
