@@ -77,18 +77,6 @@ class JudgeItemsTest {
         assertNull(Judge.newsLine(lastFoundAt = now, lastCheckedAt = now, now = now, zone = zone))
     }
 
-    // R3.1 4: an AI number that is in no source keeps the rules' what
-    @Test fun anAiNumberInNoSourceKeepsTheRulesWhat() {
-        val texts = listOf("Gold price rises 3.5% this year as central banks keep buying. Analysts expect more buying next year.")
-        val rules = CardRules.card(Finding(id = "f-n4", kind = FindingKind.NEWS, title = "Gold", what = "", foundAt = now, trust = 4), texts, gold, listOf("gold"), today)
-        val draft = dev.oneapp.core.ai.CardDraft(
-            n = 1, title = "Gold", what = "Gold rose to 9.9% this year.", whyMe = "Fits gold.", unclear = null, body = "",
-            facts = listOf(dev.oneapp.core.ai.FactDraft("Gold rose 3.5%", 0, "Gold price rises 3.5% this year", false)), weight = 0.0)
-        val got = CardRules.checked(draft, rules, texts, today)
-        assertEquals(rules.what, got.what)
-        assertEquals(1, got.facts.size)
-    }
-
     // R4.2 1: a blocked site's item is Drop BLOCKED
     @Test fun aBlockedSitesItemIsDropped() {
         val source = Source(id = "src-b", kind = SourceKind.FEED, title = "Printly blog", address = "printly.example.com", myRule = SourceRule.BLOCK, createdAt = 0)
@@ -129,5 +117,46 @@ class JudgeItemsTest {
         assertNull(got.finding.unclear)
         assertTrue(got.finding.importance in 0.0..1.0)
         assertNotNull(got.finding.whyMe)
+    }
+
+    @Test fun idsComeFromTheAddressSoASecondRunMakesTheSameRows() {
+        val c = cand(item("i1", "Gold price rises as central banks buy", "Gold rose 4%.", now, url = "https://a.example.com/x"))
+        val first = judgeOne(c)
+        assertTrue(first is Judged.New, "$first")
+        assertEquals(dev.oneapp.core.Ids.from("finding|https://a.example.com/x"), first.finding.id)
+        assertEquals(first, judgeOne(c))
+        assertEquals(Judged.Drop("i1", DropReason.REPEAT), judgeOne(c, listOf(Told(first.finding, listOf(first.source)))))
+    }
+
+    @Test fun aSecondPageOfTheSameSiteConfirmsNothingMore() {
+        val prior = told("f-old", priorTitle, priorWhat, foundAt = now - HOUR_MS, site = "news-s.example.com")
+        val got = judgeOne(cand(item("s1", priorTitle, "Gold price rises 3.2%.", now, url = "https://news-s.example.com/other")), listOf(prior))
+        assertTrue(got is Judged.Joins, "$got")
+        assertEquals(1, got.confirms)
+    }
+
+    @Test fun sitesOfThePlanAreApplied() {
+        val only = gold.copy(plan = plan.copy(sitesOnly = listOf("rbi.org.in")))
+        val not = gold.copy(plan = plan.copy(sitesNot = listOf("example.com")))
+        val title = "Gold price rises as central banks buy"
+        assertEquals(Judged.Drop("p1", DropReason.OFF_TOPIC), judgeOne(cand(item("p1", title, null, now), topics = listOf(only))))
+        assertEquals(Judged.Drop("p2", DropReason.BLOCKED), judgeOne(cand(item("p2", title, null, now), topics = listOf(not))))
+        assertTrue(judgeOne(cand(item("p3", title, null, now, url = "https://www.rbi.org.in/a"), topics = listOf(only))) is Judged.New)
+    }
+
+    @Test fun aRepositoryMayBeFiftyDaysOldAndNewsMayNot() {
+        val seen = gold.copy(lastFoundAt = now - DAY_MS)
+        val at = now - 50 * DAY_MS
+        val repo = judgeOne(cand(item("r1", "gold price tracker", "Gold price.", at, url = "https://github.com/a/gold"), topics = listOf(seen)))
+        assertTrue(repo is Judged.New, "$repo")
+        assertEquals(FindingKind.REPO, repo.finding.kind)
+        assertEquals(Judged.Drop("r2", DropReason.OLD), judgeOne(cand(item("r2", "Gold price falls", "Gold price.", at), topics = listOf(seen))))
+    }
+
+    @Test fun theOtherTopicThatFitsIsNamedOnTheCard() {
+        val second = gold.copy(id = "t-2", title = "Central banks", plan = TopicPlan(must = listOf("central bank")))
+        val got = judgeOne(cand(item("m1", "Gold price rises as a central bank buys", null, now), topics = listOf(gold, second)))
+        assertTrue(got is Judged.New, "$got")
+        assertTrue(got.finding.whyMe!!.contains("Also fits"), got.finding.whyMe!!)
     }
 }

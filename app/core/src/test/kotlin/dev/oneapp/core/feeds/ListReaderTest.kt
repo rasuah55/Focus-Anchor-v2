@@ -98,6 +98,19 @@ class ListReaderTest {
         assertNull(feed.items[1].publishedAt)
     }
 
+    @Test fun aPageWithoutAMainPartSkipsItsMenusAndStopsAtFortyLinks() {
+        val links = (1..50).joinToString("") { "<p><a href=\"/list/story-$it\">A story with number $it here</a></p>" }
+        val feed = read("<html><body><nav><a href=\"/list/menu\">Menu link with many words</a></nav>$links</body></html>", "https://example.org/list", "L")
+        assertEquals(40, feed.items.size)
+        assertEquals("https://example.org/list/story-1", feed.items.first().url)
+    }
+
+    @Test fun anAppleListTakesTheNameFromItsLabelAndTheAddressFromTheId() {
+        val item = read("""{"feed":{"entry":[{"im:name":{"label":"Kiln"},"id":{"label":"https://apps.apple.com/in/app/kiln/id1"}}]}}""", "https://itunes.apple.com/in/rss", "Apps").items.single()
+        assertEquals("Kiln", item.title)
+        assertEquals("https://apps.apple.com/in/app/kiln/id1", item.url)
+    }
+
     // Nothing usable: NotAFeed, never another fault
 
     @Test fun nothingUsableIsNotAFeed() {

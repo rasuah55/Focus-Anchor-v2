@@ -31,7 +31,7 @@ object ListReader {
     private val EPOCH_NUMBER = Regex("""^\d{9,13}(\.\d+)?$""")
     private const val TITLE_CHARS = 120
     private const val MIN_WORDS = 4
-    private const val MAX_WORDS = 40
+    private const val MAX_LINKS = 40
 
     /** [title] is the name the list was added under. [today] keeps a date from the far future out. */
     fun read(bytes: ByteArray, url: String, title: String, today: LocalDate): Feed {
@@ -86,6 +86,7 @@ object ListReader {
         val address = ADDRESS_KEYS.firstNotNullOfOrNull { text(it) }?.let { absolute(url, it) }
             ?: text("doi")?.let { if (it.startsWith("http")) it else "https://doi.org/$it" }
             ?: id?.let { modelPage(host, it) }
+            ?: text("id.label")?.takeIf { it.startsWith("http") }
             ?: ""
         if (title.isEmpty() && address.isEmpty()) return null
         val summary = TEXT_KEYS.firstNotNullOfOrNull { text(it)?.let(::plain)?.ifEmpty { null } }
@@ -153,13 +154,13 @@ object ListReader {
     private fun pageFeed(html: String, url: String, title: String, today: LocalDate): Feed {
         val doc = Jsoup.parse(html, url)
         val host = hostOf(url)
-        val main = doc.select("main, [role=main]").firstOrNull() ?: doc.body()
+        val main = doc.select("main, [role=main]").firstOrNull() ?: doc.body().also { it.select("nav, header, footer, aside").remove() }
         val items = main.select("a[href]").mapNotNull { a ->
             val link = a.absUrl("href")
             val words = a.text().trim().split(Regex("\\s+")).count { it.isNotEmpty() }
-            if (link.isEmpty() || hostOf(link) != host || link.length <= url.length || words !in MIN_WORDS..MAX_WORDS) return@mapNotNull null
+            if (link.isEmpty() || hostOf(link) != host || link.length <= url.length || words < MIN_WORDS) return@mapNotNull null
             FeedItem(key = link, url = link, title = a.text().trim(), summary = null, author = null, publishedAt = dayNear(a, today))
-        }.distinctBy { it.url }
+        }.distinctBy { it.url }.take(MAX_LINKS)
         val language = doc.select("html").attr("lang").substringBefore('-').lowercase().ifEmpty { null }
         return feed(title.ifBlank { doc.title() }, url, language, items)
     }
