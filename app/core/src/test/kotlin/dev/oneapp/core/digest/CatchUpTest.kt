@@ -1,6 +1,9 @@
 package dev.oneapp.core.digest
 
+import dev.oneapp.core.action.Action
 import dev.oneapp.core.model.By
+import dev.oneapp.core.model.ProjectState
+import dev.oneapp.core.model.RowJson
 import dev.oneapp.core.model.DigestKind
 import dev.oneapp.core.model.Finding
 import dev.oneapp.core.model.FindingKind
@@ -104,11 +107,12 @@ class CatchUpTest {
 
     @Test fun whatTheAppDidIsAtMostThreeNewestLinesOfItsOwn() {
         val today = LocalDate.parse("2027-01-07")
-        fun line(id: String, at: Long, by: By = By.APP, action: String = "set_project_state", did: String = "Put $id to sleep", undone: Long? = null) =
-            LogEntry(id = id, at = lastOpenedAt + at, by = by, did = did, action = action, undoneAt = undone)
+        val sleep: Action = Action.SetProjectState("p", ProjectState.ASLEEP)
+        fun line(id: String, at: Long, by: By = By.APP, action: Action = sleep, did: String = "Put $id to sleep", undone: Long? = null) =
+            LogEntry(id = id, at = lastOpenedAt + at, by = by, did = did, action = RowJson.encodeToString(Action.serializer(), action), undoneAt = undone)
         val log = listOf(
-            line("a", 1), line("b", 2, action = "resume_topic", did = "Gold came back"), line("c", 3, did = "Balcony garden to sleep"),
-            line("d", 4, by = By.ME), line("e", 5, action = "add_note"), line("f", 6, undone = 7), line("before", -1),
+            line("a", 1), line("b", 2, action = Action.ResumeTopic("t"), did = "Gold came back"), line("c", 3, did = "Balcony garden to sleep"),
+            line("d", 4, by = By.ME), line("e", 5, action = Action.AddNote("hello")), line("f", 6, undone = 7), line("before", -1),
         )
         val away = catchUp(input(today, log = log)).parts.single { it.key == "away" }.entries
         assertEquals(listOf("Balcony garden to sleep", "Gold came back", "Put a to sleep"), away.map { it.line })
