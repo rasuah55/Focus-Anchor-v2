@@ -1,6 +1,6 @@
 package dev.oneapp.core.digest
 
-import dev.oneapp.core.model.DigestEntry
+import dev.oneapp.core.model.DigestPart
 import dev.oneapp.core.model.Finding
 import dev.oneapp.core.model.Kind
 import dev.oneapp.core.settings.Settings
@@ -45,7 +45,7 @@ data class DayItem(val kind: Kind, val id: String, val label: DayLabel, val text
 
 /**
  * What the night gathers for one day's digest. day = its date and id; now = when it is built (builtAt); zone = the phone's zone, for days.
- * urgentOpportunities = finding ids of OpportunityQueries.urgent: they move up in "Opportunities". posts = the ideas for posts, already in their form.
+ * urgentOpportunities = finding ids of OpportunityQueries.urgent: they move up in "Opportunities". posts = the section "Ideas for posts" as the posts area made it.
  * links and asks = how many links and other things wait for a yes.
  */
 data class DigestInput(
@@ -56,7 +56,7 @@ data class DigestInput(
     val topics: Map<String, DigestTopic>,
     val urgentOpportunities: Set<String> = emptySet(),
     val dayItems: List<DayItem> = emptyList(),
-    val posts: List<DigestEntry> = emptyList(),
+    val posts: DigestPart? = null,
     val links: Int = 0,
     val asks: Int = 0,
     val settings: DigestSettings = DigestSettings(),

@@ -30,7 +30,7 @@ private const val END_LINE = "That's everything for today."
  */
 fun build(input: DigestInput): Digest {
     val today = input.day
-    val live = input.candidates.filter { isLive(it) }
+    val live = input.candidates.filter { isLive(it, input) }
     val ordered = live.sortedWith(BEST)
     val shown = ordered.filter { isShownToday(it, input) }
     val top = pickTop(shown, input)
@@ -50,24 +50,29 @@ fun build(input: DigestInput): Digest {
     }
     return Digest(
         id = today.toString(), kind = DigestKind.DAILY, day = today.toString(), builtAt = input.now,
-        standing = standing(input), parts = parts,
+        standing = standing(live, input), parts = parts,
     )
 }
 
 /** Blend first, then id: the order everything is arranged by. */
 private val BEST: Comparator<DigestCandidate> = compareByDescending<DigestCandidate> { it.blend }.thenBy { it.finding.id }
 
-/** NEW, not deleted or reported, and not rested; a finding that comes back is in digests again, whatever its form. */
-private fun isLive(c: DigestCandidate): Boolean {
+/**
+ * NEW, not deleted or reported, and not rested. A finding that comes back is in digests again, whatever its form,
+ * and an urgent opportunity moves up read or not.
+ */
+private fun isLive(c: DigestCandidate, input: DigestInput): Boolean {
     val f = c.finding
-    return f.state == FindingState.NEW && f.deletedAt == null && f.reportedAt == null && (f.form != Form.RESTED || c.returnLine != null)
+    if (f.deletedAt != null || f.reportedAt != null) return false
+    if (f.id in input.urgentOpportunities) return f.state != FindingState.DISMISSED
+    return f.state == FindingState.NEW && (f.form != Form.RESTED || c.returnLine != null)
 }
 
 /** Shown today, or held back for its slower rhythm (05-rules, 10, step 2). */
 private fun isShownToday(c: DigestCandidate, input: DigestInput): Boolean {
     val f = c.finding
     val today = input.day
-    if (c.returnLine != null || c.firstOfTopic) return true
+    if (c.returnLine != null || c.firstOfTopic || f.id in input.urgentOpportunities) return true
     val days = daysTo(f, today)
     if (f.importance >= Weigh.IMPORTANT || (days != null && days in 0..SOON_DAYS)) return true
     val topic = f.topicId?.let { input.topics[it] } ?: return true
@@ -81,35 +86,37 @@ private fun isShownToday(c: DigestCandidate, input: DigestInput): Boolean {
 
 /** A weekly thing waits for the topic's weekday after it was found, and at most 7 days. */
 private fun releasedOn(found: LocalDate, weekday: java.time.DayOfWeek, today: LocalDate): Boolean {
-    var release = found.plusDays(DAY_BEFORE)
+    var release = found      // found in the night of that weekday: that morning's digest carries it
     while (release.dayOfWeek != weekday) release = release.plusDays(DAY_BEFORE)
     val latest = found.plusDays(WEEKLY_DAYS.toLong())
     return !today.isBefore(minOf(release, latest))
 }
 
-/** Top: the deadlines within 3 days first, then in order; at most `digest.top` more; no third of one source, nor a section over its share. */
+/**
+ * Top: every deadline within 3 days, then in order until there are `digest.top`; no third of one source, nor a section over its share.
+ * The deadlines are never skipped, so there can be more than `digest.top`.
+ */
 private fun pickTop(shown: List<DigestCandidate>, input: DigestInput): List<DigestCandidate> {
     val top = input.settings.top
     val perSection = max(1, floor(input.settings.topicShareMax * top).toInt())
-    val soon = shown.filter { c -> daysTo(c.finding, input.day)?.let { it in 0..TOP_SOON_DAYS } == true }
-    val candidates = soon + shown.filter { it !in soon }
-    val chosen = mutableListOf<DigestCandidate>()
+    val chosen = shown.filter { c -> daysTo(c.finding, input.day)?.let { it in 0..TOP_SOON_DAYS } == true }.toMutableList()
     val bySource = HashMap<String, Int>()
     val bySection = HashMap<String, Int>()
-    var plain = 0
-    for (c in candidates) {
-        val isSoon = c in soon
-        if (!isSoon && (plain >= top || (c.finding.form == Form.ONE_LINE && c.returnLine == null))) continue
-        val source = c.sourceId
-        if (source != null && (bySource[source] ?: 0) >= SOURCE_TOP_MAX) continue
-        val section = placementKey(c, input, emptySet())
-        if ((bySection[section] ?: 0) >= perSection) continue
-        chosen += c
-        if (!isSoon) plain++
-        if (source != null) bySource.merge(source, 1, Int::plus)
-        bySection.merge(section, 1, Int::plus)
+    fun count(c: DigestCandidate) {
+        c.sourceId?.let { bySource.merge(it, 1, Int::plus) }
+        bySection.merge(placementKey(c, input, emptySet()), 1, Int::plus)
     }
-    return chosen.sortedWith(BEST)
+    chosen.forEach(::count)
+    val soon = chosen.toSet()
+    for (c in shown) {
+        if (chosen.size >= top) break
+        if (c in soon || effective(c) == Form.ONE_LINE) continue
+        if (c.sourceId?.let { (bySource[it] ?: 0) >= SOURCE_TOP_MAX } == true) continue
+        if ((bySection[placementKey(c, input, emptySet())] ?: 0) >= perSection) continue
+        chosen += c
+        count(c)
+    }
+    return chosen
 }
 
 /** Outside my usual reading: round(share × entries), and at least one from ten. The first unfitted stories, then the best of each topic I usually skip. */
@@ -140,15 +147,15 @@ private fun placementKey(c: DigestCandidate, input: DigestInput, marked: Set<Str
 private fun sectionOrder(weights: Map<String, List<DigestCandidate>>, input: DigestInput): List<String> {
     val sums = weights.mapValues { (_, members) -> members.map { it.blend }.sortedDescending().take(3).sum() }
     val main = sums.keys.filter { it != OTHER }.sortedWith(compareByDescending<String> { sums.getValue(it) }.thenBy { it })
-    val app = main + listOfNotNull(if (input.posts.isNotEmpty()) POSTS else null) + listOfNotNull(if (sums.containsKey(OTHER)) OTHER else null)
+    val app = main + listOfNotNull(if (input.posts != null) POSTS else null) + listOfNotNull(if (sums.containsKey(OTHER)) OTHER else null)
     val listed = input.settings.sectionOrder.filter { it in app }.distinct()
     val out = app.toMutableList()
     app.indices.filter { app[it] in listed }.zip(listed).forEach { (slot, key) -> out[slot] = key }
     return out
 }
 
-private fun postsPart(input: DigestInput): DigestPart =
-    DigestPart(POSTS, "Ideas for posts · ${input.posts.sumOf { 1 + it.groupIds.size }}", input.posts, folded = POSTS !in input.settings.sectionsOpen)
+/** The ideas for posts, as their area made them; only whether it starts open is mine to set. */
+private fun postsPart(input: DigestInput): DigestPart? = input.posts?.copy(folded = POSTS !in input.settings.sectionsOpen)
 
 private const val POSTS = "posts"
 private const val OTHER = "other"
@@ -168,14 +175,15 @@ private fun sectionEntries(members: List<DigestCandidate>, input: DigestInput, m
     val full = members.filter { effective(it) == Form.FULL }
     val two = members.filter { effective(it) == Form.TWO_LINES }
     val ones = members.filter { effective(it) == Form.ONE_LINE }
-    val byTopic = ones.filter { it.finding.topicId != null }.groupBy { it.finding.topicId!! }
+    // A deadline is never folded into a group line, and a marked outside pick keeps its own line and mark.
+    val byTopic = ones.filter { groupable(it, marked) }.groupBy { it.finding.topicId!! }
     val out = mutableListOf<DigestEntry>()
     full.forEach { out += entry(it, today, it.returnLine ?: outsideWhy(it, marked)) }
     two.forEach { out += entry(it, today, outsideWhy(it, marked)) }
     val grouped = mutableSetOf<String>()
     for (c in ones) {
         val topic = c.finding.topicId
-        val group = topic?.let { byTopic[it] }?.takeIf { it.size >= 2 }
+        val group = topic?.takeIf { groupable(c, marked) }?.let { byTopic[it] }?.takeIf { it.size >= 2 }
         when {
             group == null -> out += entry(c, today, outsideWhy(c, marked))
             grouped.add(topic!!) -> out += groupEntry(group, input.topics[topic], topic)
@@ -183,6 +191,9 @@ private fun sectionEntries(members: List<DigestCandidate>, input: DigestInput, m
     }
     return out
 }
+
+private fun groupable(c: DigestCandidate, marked: Set<String>): Boolean =
+    c.finding.topicId != null && c.finding.deadline == null && c.finding.id !in marked
 
 /** A group's first finding is the entry; the others are its groupIds. The line is "Six more on gold, mostly about …". */
 private fun groupEntry(group: List<DigestCandidate>, topic: DigestTopic?, topicId: String): DigestEntry {
@@ -193,8 +204,12 @@ private fun groupEntry(group: List<DigestCandidate>, topic: DigestTopic?, topicI
     )
 }
 
-/** What a finding shows: a skipped one that comes back is in full; the rest as the form says. */
-private fun effective(c: DigestCandidate): Form = if (c.returnLine != null) Form.FULL else c.finding.form
+/** What a finding shows: a skipped one that comes back is in full; a rested one that moves up again in one line; the rest as the form says. */
+private fun effective(c: DigestCandidate): Form = when {
+    c.returnLine != null -> Form.FULL
+    c.finding.form == Form.RESTED -> Form.ONE_LINE
+    else -> c.finding.form
+}
 
 private fun entry(c: DigestCandidate, today: LocalDate, why: String?): DigestEntry {
     val form = effective(c)
@@ -204,11 +219,7 @@ private fun entry(c: DigestCandidate, today: LocalDate, why: String?): DigestEnt
 /** "Your day": the next steps in one line, then the due, planned, reminder, check-back and running ones. Left out when empty. */
 private fun dayPart(items: List<DayItem>): DigestPart? {
     if (items.isEmpty()) return null
-    val next = items.filter { it.label == DayLabel.NEXT }
-    val lines = buildList {
-        if (next.isNotEmpty()) add(DigestEntry(next[0].kind, next[0].id, Form.ONE_LINE, "Next: " + next.joinToString(" · ") { it.text }, groupIds = next.drop(1).map { it.id }))
-        items.filter { it.label != DayLabel.NEXT }.forEach { add(DigestEntry(it.kind, it.id, Form.ONE_LINE, dayLine(it))) }
-    }
+    val lines = items.map { DigestEntry(it.kind, it.id, Form.ONE_LINE, dayLine(it)) }
     return DigestPart("today", "Your day", lines, folded = false)
 }
 
@@ -229,10 +240,9 @@ private fun sectionName(key: String, input: DigestInput): String = when (key) {
     else -> input.topics[key]?.title ?: key
 }
 
-/** Deadlines of all new findings, as they are now: urgent = today or tomorrow. Carry writes the three sentences. */
-private fun standing(input: DigestInput): String {
-    val open = input.candidates.map { it.finding }.filter { it.state == FindingState.NEW && it.deletedAt == null }
-    val days = open.mapNotNull { f -> daysTo(f, input.day)?.toInt() }
+/** Deadlines of the findings this digest is made from, as they are now: urgent = today or tomorrow. Carry writes the three sentences. */
+private fun standing(live: List<DigestCandidate>, input: DigestInput): String {
+    val days = live.mapNotNull { c -> daysTo(c.finding, input.day)?.toInt() }
     val urgent = days.count { it in 0..1 }
     return Carry.standing(urgent, days, input.links, input.asks, input.day)
 }

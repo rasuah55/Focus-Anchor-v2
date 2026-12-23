@@ -52,10 +52,11 @@ fun away(lastOpened: LocalDate, today: LocalDate, after: Int): Boolean = ChronoU
 fun catchUp(input: CatchUpInput): Digest {
     val closing = closing(input)
     val news = input.findings.filter { it.state == FindingState.NEW && it.deletedAt == null && it.reportedAt == null && it.foundAt >= input.lastOpenedAt }
-    val mattered = mattered(news, input, (input.items - closing.size).coerceAtLeast(0))
+    val closingIds = closing.map { it.id }.toSet()
+    val mattered = mattered(news.filter { it.id !in closingIds }, input, (input.items - closing.size).coerceAtLeast(0))
     val matteredIds = mattered.map { it.id }.toSet()
-    val topics = topicLines(news.filter { it.id !in matteredIds }, input.topics)
-    val away = appLines(input.log)
+    val topics = topicLines(news.filter { it.id !in matteredIds && it.id !in closingIds }, input.topics)
+    val away = appLines(input.log.filter { it.at >= input.lastOpenedAt })
     val parts = listOf(
         DigestPart("closing", "Closing soon", closing),
         DigestPart("mattered", "What mattered", mattered.map { DigestEntry(Kind.FINDING, it.id, Form.ONE_LINE, it.title) }),

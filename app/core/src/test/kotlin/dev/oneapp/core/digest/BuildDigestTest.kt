@@ -4,6 +4,7 @@ import dev.oneapp.core.model.Digest
 import dev.oneapp.core.model.DigestEntry
 import dev.oneapp.core.model.Finding
 import dev.oneapp.core.model.FindingKind
+import dev.oneapp.core.model.FindingState
 import dev.oneapp.core.model.Form
 import dev.oneapp.core.model.Kind
 import java.time.LocalDate
@@ -57,7 +58,7 @@ class BuildDigestTest {
     private fun busy(): DigestInput {
         val cands = mutableListOf<DigestCandidate>()
         for (i in 0 until 72) {
-            val deadline = listOf(50 to "2027-01-08", 51 to "2027-01-09", 52 to "2027-01-10").firstOrNull { it.first == i }?.second
+            val deadline = listOf(0 to "2027-01-05", 50 to "2027-01-08", 51 to "2027-01-09", 52 to "2027-01-10").firstOrNull { it.first == i }?.second
             cands += cand("m$i", if (i % 2 == 0) "gold" else "rates", blend = if (i < 2) 0.95 else 0.9, source = "src-m$i", deadline = deadline)
         }
         for (i in 0 until 43) cands += cand("l$i", "slm", blend = if (i < 2) 0.85 else 0.8)
@@ -86,7 +87,7 @@ class BuildDigestTest {
         assertEquals(5, part(digest, "top").entries.size)
         val sections = digest.parts.filter { it.key !in setOf("top", "end", "today") }
         assertEquals(listOf("Markets · 70", "Small language models · 41", "Picked by you · 15", "Opportunities · 6", "Everything else · 3"), sections.map { it.title })
-        assertEquals("Nothing urgent. Three deadlines this week. Two links are waiting for a yes.", digest.standing)
+        assertEquals("One thing is urgent. Three deadlines this week. Two links are waiting for a yes.", digest.standing)
         assertEquals("That's everything for today.", part(digest, "end").title)
     }
 
@@ -108,10 +109,27 @@ class BuildDigestTest {
         assertEquals(listOf("c"), part(digest, "slm").entries.map { it.id })
     }
 
-    @Test fun deadlinesWithinThreeDaysGoOnTopEvenPastTheCount() {
+    @Test fun deadlinesWithinThreeDaysGoOnTopFirstAndAreNeverSkipped() {
         val cands = listOf(cand("soon", null, 0.1, deadline = "2027-01-06"), cand("a", "slm", 0.9), cand("b", "slm", 0.8))
         val digest = build(input(cands, topics = listOf(topic("slm", "Small language models")), settings = DigestSettings(top = 1)))
-        assertEquals(listOf("a", "soon"), part(digest, "top").entries.map { it.id })
+        assertEquals(listOf("soon"), part(digest, "top").entries.map { it.id })
+        val three = (1..3).map { cand("d$it", null, 0.5, source = "same", deadline = "2027-01-06") }
+        assertEquals(listOf("d1", "d2", "d3"), part(build(input(three, settings = DigestSettings(top = 1))), "top").entries.map { it.id })
+    }
+
+    @Test fun aDeadlineIsNeverInsideAGroupLine() {
+        val cands = listOf("g1" to null, "g2" to null, "g3" to "2027-02-01").map { (id, d) -> cand(id, "gold", 0.4, form = Form.ONE_LINE, deadline = d) }
+        val entries = part(build(input(cands, listOf(topic("gold", "Gold")))), "gold").entries
+        assertEquals(listOf(listOf("g2"), emptyList()), entries.map { it.groupIds })
+        assertEquals("g3", entries.last().id)
+    }
+
+    // O2.3: an urgent opportunity moves up, read or not, rested or not.
+    @Test fun anUrgentOpportunityIsShownReadOrRested() {
+        val read = cand("read", null, 0.5, deadline = "2027-01-09").let { it.copy(finding = it.finding.copy(state = FindingState.READ)) }
+        val rested = cand("rest", null, 0.4, form = Form.RESTED, deadline = "2027-01-09")
+        val digest = build(input(listOf(read, rested), urgent = setOf("read", "rest"), settings = DigestSettings(top = 0)))
+        assertEquals(listOf("read", "rest"), part(digest, "opportunities").entries.map { it.id })
     }
 
     @Test fun aRestedFindingIsNotInAnyDigest() {

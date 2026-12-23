@@ -105,10 +105,10 @@ class CatchUpTest {
     @Test fun whatTheAppDidIsAtMostThreeNewestLinesOfItsOwn() {
         val today = LocalDate.parse("2027-01-07")
         fun line(id: String, at: Long, by: By = By.APP, action: String = "set_project_state", did: String = "Put $id to sleep", undone: Long? = null) =
-            LogEntry(id = id, at = at, by = by, did = did, action = action, undoneAt = undone)
+            LogEntry(id = id, at = lastOpenedAt + at, by = by, did = did, action = action, undoneAt = undone)
         val log = listOf(
             line("a", 1), line("b", 2, action = "resume_topic", did = "Gold came back"), line("c", 3, did = "Balcony garden to sleep"),
-            line("d", 4, by = By.ME), line("e", 5, action = "add_note"), line("f", 6, undone = 7),
+            line("d", 4, by = By.ME), line("e", 5, action = "add_note"), line("f", 6, undone = 7), line("before", -1),
         )
         val away = catchUp(input(today, log = log)).parts.single { it.key == "away" }.entries
         assertEquals(listOf("Balcony garden to sleep", "Gold came back", "Put a to sleep"), away.map { it.line })
