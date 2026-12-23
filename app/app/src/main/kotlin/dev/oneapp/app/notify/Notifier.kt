@@ -81,6 +81,15 @@ class Notifier(private val context: Context, private val settings: SettingsBook,
         else post(Channel.TIMERS, "ring:$timerId", label, if (countdown) Words.TIMES_UP else Words.REMINDER, Route.OneThing(Kind.TIMER, timerId))
     }
 
+    /** A timer that was for an hour ago or more, up to a day: said without sound. [at] = when it was for. */
+    suspend fun missed(timerId: String, label: String, at: Long, sensitive: Boolean) {
+        if (!settings.get(Settings.notifyTimers)) return
+        val route = Route.OneThing(Kind.TIMER, timerId)
+        if (sensitive) return post(Channel.TIMERS, "ring:$timerId", Words.SENSITIVE_TITLE, null, route, silent = true)
+        val forWhen = LocalDateTime.ofInstant(Instant.ofEpochMilli(at), clock.zone())
+        post(Channel.TIMERS, "ring:$timerId", label, Words.missed(forWhen, clock.today()), route, silent = true)
+    }
+
     /** A habit's reminder: no sound, it opens Today. */
     suspend fun habit(habitId: String, title: String, sensitive: Boolean) {
         if (!settings.get(Settings.notifyTimers)) return
@@ -91,7 +100,7 @@ class Notifier(private val context: Context, private val settings: SettingsBook,
     /** A study subject's reminder: "3 study questions", then the subject. No sound. */
     suspend fun study(subjectId: String, subject: String, count: Int, sensitive: Boolean) {
         if (!settings.get(Settings.notifyTimers)) return
-        if (sensitive) post(Channel.TIMERS, "study:$subjectId", Words.studyTitle(count), Words.SENSITIVE_IN_LIST, Route.Study(subjectId), silent = true)
+        if (sensitive) post(Channel.TIMERS, "study:$subjectId", Words.SENSITIVE_TITLE, null, Route.Study(subjectId), silent = true)
         else post(Channel.TIMERS, "study:$subjectId", Words.studyTitle(count), subject, Route.Study(subjectId), silent = true)
     }
 
@@ -106,7 +115,8 @@ class Notifier(private val context: Context, private val settings: SettingsBook,
         }
     }
 
-    private fun mark(d: Due, lead: Lead): String = "notice:due:${d.kind}:${d.id}:$lead"
+    // The day is part of the mark: a moved date is announced again.
+    private fun mark(d: Due, lead: Lead): String = "notice:due:${d.kind}:${d.id}:${d.day}:$lead"
 
     private fun kindOf(d: Due): Kind = if (d.kind == DueKind.TASK) Kind.TASK else Kind.FINDING
 

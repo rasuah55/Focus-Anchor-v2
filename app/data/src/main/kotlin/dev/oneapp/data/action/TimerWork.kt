@@ -8,8 +8,12 @@ import dev.oneapp.core.today
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.model.*
 import dev.oneapp.data.Store
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
+import java.util.Locale
 
 /** Countdowns, work time, reminders, check backs and the time they count (T2). */
 class TimerActions : ActionHandler {
@@ -29,7 +33,7 @@ class TimerActions : ActionHandler {
     private suspend fun startCountdown(a: Action.StartCountdown, ctx: Ctx): Outcome {
         if (a.minutes !in 1..MAX_MINUTES) throw CantDo("A countdown is 1 to 1440 minutes.")
         val id = Ids.new()
-        val line = "Started a ${a.minutes}-minute countdown: ${a.label}"
+        val line = "Started ${minutesWords(a.minutes)} on ${a.label}"
         val log = ctx.store.write(ctx.by, a, ctx.why) {
             did = line
             val task = if (a.targetKind == Kind.TASK) a.targetId?.let { get(Tables.task, it) ?: throw CantDo("That task is gone.") } else null
@@ -48,9 +52,9 @@ class TimerActions : ActionHandler {
         var line = ""
         val log = ctx.store.write(ctx.by, a, ctx.why) {
             val p = get(Tables.project, a.projectId) ?: throw CantDo("That project is gone.")
-            val counting = many(Tables.timer, "SELECT * FROM timer WHERE kind = 'WORK' AND state = 'RUNNING' AND projectId = ? AND deletedAt IS NULL", a.projectId)
+            val counting = many(Tables.timer, "SELECT * FROM timer WHERE kind = 'WORK' AND state IN ('RUNNING', 'PAUSED') AND projectId = ? AND deletedAt IS NULL", a.projectId)
             if (counting.isNotEmpty()) throw CantDo("Already counting.")
-            line = "Started counting time on ${p.title}"; did = line; about = Kind.PROJECT to p.id
+            line = "Started timing ${p.title}"; did = line; about = Kind.PROJECT to p.id
             put(Tables.timer, Timer(id = id, kind = TimerKind.WORK, label = p.title, targetKind = Kind.PROJECT, targetId = p.id, projectId = p.id,
                 state = TimerState.RUNNING, startedAt = now, leftMs = 0, by = ctx.by, createdAt = now))
         }
@@ -60,7 +64,10 @@ class TimerActions : ActionHandler {
     private suspend fun setReminder(a: Action.SetReminder, ctx: Ctx): Outcome {
         if (a.at <= ctx.store.clock.now()) throw CantDo("That time has passed.")
         val id = Ids.new()
-        val line = "Set a reminder: ${a.label}"
+        val clock = ctx.store.clock
+        val time = Instant.ofEpochMilli(a.at).atZone(clock.zone())
+        val near = ChronoUnit.DAYS.between(clock.today(), time.toLocalDate()) < 7
+        val line = "Reminder set for ${time.format(if (near) WEEKDAY else DATE_TIME)}"
         val log = ctx.store.write(ctx.by, a, ctx.why) {
             did = line
             about = aboutOf(a.targetKind, a.targetId)
@@ -74,7 +81,7 @@ class TimerActions : ActionHandler {
     private suspend fun checkBack(a: Action.CheckBack, ctx: Ctx): Outcome {
         val fireAt = ctx.store.clock.at(LocalDate.parse(a.day), NOON)
         var shown = ""
-        val line = "Check back on ${a.day}"
+        val line = "Check back on ${LocalDate.parse(a.day).format(DATE)}"
         val log = ctx.store.write(ctx.by, a, ctx.why) {
             did = line; about = aboutOf(a.targetKind, a.targetId)
             val waiting = many(Tables.timer, "SELECT * FROM timer WHERE kind = 'CHECK_BACK' AND state = 'WAITING' AND targetKind = ? AND targetId = ? AND deletedAt IS NULL",
@@ -88,39 +95,44 @@ class TimerActions : ActionHandler {
         return Outcome(line, log, listOf(shown))
     }
 
+    /** A countdown keeps what is left, a work timer what it has counted. Paused twice changes nothing. */
     private suspend fun pause(a: Action.PauseTimer, ctx: Ctx): Outcome {
-        var line = ""
+        val line = "Paused"
         val log = ctx.store.write(ctx.by, a, ctx.why) {
             val t = get(Tables.timer, a.timerId) ?: throw CantDo("That timer is gone.")
-            if (t.kind != TimerKind.COUNTDOWN || t.state != TimerState.RUNNING) throw CantDo("Only a running countdown can pause.")
-            line = "Paused ${t.label}"; did = line
-            put(Tables.timer, t.copy(state = TimerState.PAUSED, leftMs = ((t.fireAt ?: now) - now).coerceAtLeast(0), fireAt = null))
+            if (t.state != TimerState.RUNNING) return@write
+            did = line; about = aboutOf(t.targetKind, t.targetId)
+            val paused = if (t.kind == TimerKind.WORK) t.copy(state = TimerState.PAUSED, leftMs = countedMs(t, now), startedAt = null)
+                else t.copy(state = TimerState.PAUSED, leftMs = ((t.fireAt ?: now) - now).coerceAtLeast(0), fireAt = null)
+            put(Tables.timer, paused)
         }
         return Outcome(line, log, listOf(a.timerId))
     }
 
     private suspend fun resume(a: Action.ResumeTimer, ctx: Ctx): Outcome {
-        var line = ""
+        val line = "Going again"
         val log = ctx.store.write(ctx.by, a, ctx.why) {
             val t = get(Tables.timer, a.timerId) ?: throw CantDo("That timer is gone.")
-            if (t.kind != TimerKind.COUNTDOWN || t.state != TimerState.PAUSED) throw CantDo("Only a paused countdown can resume.")
-            line = "Resumed ${t.label}"; did = line
-            put(Tables.timer, t.copy(state = TimerState.RUNNING, fireAt = now + (t.leftMs ?: 0), leftMs = null))
+            if (t.state != TimerState.PAUSED) return@write
+            did = line; about = aboutOf(t.targetKind, t.targetId)
+            val running = if (t.kind == TimerKind.WORK) t.copy(state = TimerState.RUNNING, startedAt = now)
+                else t.copy(state = TimerState.RUNNING, fireAt = now + (t.leftMs ?: 0), leftMs = null)
+            put(Tables.timer, running)
         }
         return Outcome(line, log, listOf(a.timerId))
     }
 
     /**
-     * Stop, by me: DONE. The app's own stop of a countdown that has run out: RANG, which can't be undone.
+     * Stop, by me: DONE, also for one that has rung ("Done" on Today). The app's own stop of a countdown that has run out: RANG, which can't be undone.
      * A countdown or work timer that is still counting ends with its time kept as a TimeEntry.
      */
     private suspend fun stop(a: Action.StopTimer, ctx: Ctx): Outcome {
         val byApp = ctx.by == By.APP
         val ends = if (byApp) TimerState.RANG else TimerState.DONE
-        var line = "Already stopped"
+        var line = "Stopped"
         val log = ctx.store.write(ctx.by, a, ctx.why) {
             val t = get(Tables.timer, a.timerId) ?: throw CantDo("That timer is gone.")
-            if (t.state in ENDED) return@write
+            if (t.state in ENDED && (byApp || t.state != TimerState.RANG)) return@write
             if (byApp) undo = Undo.NEVER
             val entry = if (t.state in LIVE && (t.kind == TimerKind.COUNTDOWN || t.kind == TimerKind.WORK)) endTimer(t, ctx.store.clock, ends)
                 else { put(Tables.timer, t.copy(state = ends)); null }
@@ -143,7 +155,7 @@ class TimerActions : ActionHandler {
         var line = ""
         val log = ctx.store.write(ctx.by, a, ctx.why) {
             val p = get(Tables.project, a.projectId) ?: throw CantDo("That project is gone.")
-            line = "Added ${minutesWords(a.minutes)} on ${p.title}"; did = line; about = Kind.PROJECT to p.id
+            line = "Added ${minutesWords(a.minutes)} to ${p.title}"; did = line; about = Kind.PROJECT to p.id
             put(Tables.timeEntry, TimeEntry(id = id, projectId = p.id, day = day.toString(), minutes = a.minutes, note = a.note, byHand = true, createdAt = now))
             workedOn(p.id)
         }
@@ -154,7 +166,7 @@ class TimerActions : ActionHandler {
         if (a.minutes !in 1..MAX_MINUTES) throw CantDo("By hand, 1 to 1440 minutes.")
         val day = a.day?.let(LocalDate::parse)
         if (day != null && day.isAfter(ctx.store.clock.today())) throw CantDo("That day hasn't come yet.")
-        val line = "Changed a time entry"
+        val line = "Changed time to ${minutesWords(a.minutes)}"
         val log = ctx.store.write(ctx.by, a, ctx.why) {
             val old = get(Tables.timeEntry, a.timeEntryId) ?: throw CantDo("That time is gone.")
             did = line; about = Kind.TIME_ENTRY to old.id
@@ -169,6 +181,9 @@ class TimerActions : ActionHandler {
         /** Under a minute of counting is not kept. */
         const val MIN_KEPT_MS = 60_000L
         val NOON: LocalTime = LocalTime.NOON
+        val DATE: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMMM", Locale.ENGLISH)
+        val DATE_TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMMM, HH:mm", Locale.ENGLISH)
+        val WEEKDAY: DateTimeFormatter = DateTimeFormatter.ofPattern("EEEE, HH:mm", Locale.ENGLISH)
         val LIVE = setOf(TimerState.WAITING, TimerState.RUNNING, TimerState.PAUSED)
         val ENDED = setOf(TimerState.DONE, TimerState.RANG, TimerState.CANCELLED)
 

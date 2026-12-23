@@ -1,6 +1,7 @@
 package dev.oneapp.app.notify
 
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -24,6 +25,16 @@ object Words {
         else -> "Due tomorrow"
     }
 
+    /** "This was for 14:00.", "This was for yesterday, 14:00.", or with the date. */
+    fun missed(at: LocalDateTime, today: LocalDate): String {
+        val day = when (at.toLocalDate()) {
+            today -> ""
+            today.minusDays(1) -> "yesterday, "
+            else -> "${date(at.toLocalDate())}, "
+        }
+        return "This was for $day${at.format(TIME)}."
+    }
+
     fun date(day: LocalDate): String = day.format(DATE)
 
     fun many(count: Int): String = "$count dates are coming up"
@@ -36,5 +47,6 @@ object Words {
 
     fun studyTitle(count: Int): String = if (count == 1) "1 study question" else "$count study questions"
 
+    private val TIME = DateTimeFormatter.ofPattern("HH:mm", Locale.ENGLISH)
     private val DATE = DateTimeFormatter.ofPattern("d MMMM", Locale.ENGLISH)
 }

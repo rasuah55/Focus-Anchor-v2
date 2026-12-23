@@ -100,6 +100,17 @@ class NotifierTest {
         assertEquals(1, notifier.deadlines(listOf(due("t1", "Send the form"))))
     }
 
+    @Test fun aMissedReminderSaysWhenItWasForAndAMovedDateIsAnnouncedAgain() = runTest {
+        clock.set("2027-01-08T15:05")
+        notifier.missed("tm", "Call the printer", clock.now() - 65 * 60_000L, sensitive = false)
+        assertEquals("This was for 14:00.", text(shown().single()))
+        notifier.missed("tm", "Call the printer", clock.now() - 25 * 3_600_000L - 5 * 60_000L, sensitive = false)
+        assertEquals("This was for yesterday, 14:00.", text(shown().single()))
+
+        assertEquals(1, notifier.deadlines(listOf(due("t1", "Send the form"))))
+        assertEquals(1, notifier.deadlines(listOf(due("t1", "Send the form").copy(day = LocalDate.of(2027, 1, 12)))))
+    }
+
     @Test fun bigNewsShowsItsTopicOrNothingOfItWhenSensitive() = runTest {
         notifier.bigNews("f1", "Gold", "Central banks buy more", sensitive = false)
         assertEquals("Gold", title(shadowOf(manager).getNotification("news:f1", 0)))
