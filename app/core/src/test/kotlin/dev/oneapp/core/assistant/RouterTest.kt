@@ -156,7 +156,7 @@ class RouterTest {
 
     @Test fun aNameThatMatchesNothingGoesOn() {
         assertTrue(read("pause knitting").needsAi)
-        assertEquals(LineKind.NOTE, read("wake up early was the plan").kind)
+        assertTrue(read("wake up early was the plan").needsAi)
         assertTrue(read("delete this").needsAi)
         assertEquals(LineKind.NOTE, read("less about mining companies").kind)
     }
