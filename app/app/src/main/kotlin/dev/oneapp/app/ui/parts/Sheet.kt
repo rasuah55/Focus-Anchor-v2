@@ -28,14 +28,16 @@ import dev.oneapp.app.ui.theme.Look
     val corners = RoundedCornerShape(topStart = Look.space.sheetCorner, topEnd = Look.space.sheetCorner)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        modifier = modifier.heightIn(max = tallest),
-        sheetState = rememberModalBottomSheetState(),
+        modifier = modifier,
+        // Opens at its full height: a half-open sheet would hide its buttons.
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         shape = corners,
         containerColor = Look.colors.surface,
         dragHandle = { BottomSheetDefaults.DragHandle() },
     ) {
         Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = Look.space.side).padding(bottom = Look.space.xl),
+            // The limit is on what is inside: on the sheet itself it would lift it off the bottom edge. 48 dp is the drag handle.
+            Modifier.fillMaxWidth().heightIn(max = tallest - 48.dp).verticalScroll(rememberScrollState()).padding(horizontal = Look.space.side).padding(bottom = Look.space.xl),
             content = content,
         )
     }
