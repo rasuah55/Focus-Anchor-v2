@@ -9,6 +9,8 @@ import dev.oneapp.app.AppGraph
 import dev.oneapp.app.ui.notes.NotesModel
 import dev.oneapp.app.ui.finetuning.FineTuningModel
 import dev.oneapp.app.ui.finetuning.FineTuningScreen
+import dev.oneapp.app.ui.likes.LikesModel
+import dev.oneapp.app.ui.likes.LikesScreen
 import dev.oneapp.app.ui.notes.NotesScreen
 import dev.oneapp.app.ui.note.NoteEvent
 import dev.oneapp.app.ui.note.NoteModel
@@ -56,7 +58,7 @@ import dev.oneapp.core.model.Kind
 
         Route.Profile -> Later()
 
-        Route.Likes -> Later()
+        Route.Likes -> LikesHome(graph)
 
         Route.FineTuning -> FineTuningHome(graph)
 
@@ -92,6 +94,13 @@ import dev.oneapp.core.model.Kind
     val model = viewModel<FineTuningModel>(key = "fine-tuning") { FineTuningModel(graph) }
     val state by model.state.collectAsStateWithLifecycle()
     FineTuningScreen(state, model::on)
+}
+
+/** What it thinks I like: topics, sources and kinds, each with a choice of weight. */
+@Composable private fun LikesHome(graph: AppGraph) {
+    val model = viewModel<LikesModel>(key = "likes") { LikesModel(graph) }
+    val state by model.state.collectAsStateWithLifecycle()
+    LikesScreen(state, model::on)
 }
 
 /** The first start, one question per page. Unbuilt until its package lands here. */

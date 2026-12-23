@@ -78,6 +78,9 @@ private const val DUE = """WITH due(id, day) AS (
         AND deadline < :today AND shown = 0""")
     suspend fun missedDeadlines(today: String): Int
 
+    /** Every taste row not binned, by its label: what the app thinks I like (topics, sources, kinds). */
+    @Query("SELECT * FROM taste WHERE deletedAt IS NULL ORDER BY label") fun tastes(): Flow<List<Taste>>
+
     /** Questions waiting for my yes. */
     @Query("SELECT COUNT(*) FROM ask WHERE deletedAt IS NULL AND state = 'WAITING'") suspend fun waitingForYes(): Int
 
