@@ -13,6 +13,7 @@ import dev.oneapp.core.SystemClock
 import dev.oneapp.core.model.DigestPart
 import dev.oneapp.core.money.Rates
 import dev.oneapp.core.net.Http
+import dev.oneapp.core.research.SearchDesk
 import dev.oneapp.core.net.Pacer
 import dev.oneapp.data.AiDesk
 import dev.oneapp.data.AppDatabase
@@ -20,6 +21,8 @@ import dev.oneapp.data.DigestBook
 import dev.oneapp.data.MoneyBook
 import dev.oneapp.data.RestStore
 import dev.oneapp.data.RunBook
+import dev.oneapp.data.SearchMemoryStore
+import dev.oneapp.data.SearchMeterStore
 import dev.oneapp.data.SettingsBook
 import dev.oneapp.data.StatusBook
 import dev.oneapp.data.Store
@@ -27,11 +30,14 @@ import dev.oneapp.data.action.*
 import dev.oneapp.app.notify.Notifier
 import dev.oneapp.data.query.SearchBook
 import dev.oneapp.data.query.Sensitivity
+import dev.oneapp.data.work.AfterLook
 import dev.oneapp.data.work.FeedsStep
 import dev.oneapp.data.work.FileJob
 import dev.oneapp.data.work.NightStep
 import dev.oneapp.data.work.Places
+import dev.oneapp.data.work.RepoStep
 import dev.oneapp.data.work.TidyStep
+import dev.oneapp.data.work.lookedAt
 import kotlinx.coroutines.delay
 import okhttp3.OkHttpClient
 
@@ -85,11 +91,20 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
     val researchFeeds: List<FeedsStep> by lazy { listOf() }
     val pacer by lazy { Pacer(RestStore(status), clock) { delay(it) } }
     val http by lazy { Http(net, pacer) }
+    val searchMeter by lazy { SearchMeterStore(store, settings, moneyBook, status, keys) }
+    val searchMemory by lazy { SearchMemoryStore(status) }
+    val searchDesk by lazy { SearchDesk(http, keys, searchMeter, searchMemory, clock) }
 
 
     // ---- topics
     val topicActions by lazy { TopicActions() }
-    val topicNight: List<NightStep> by lazy { listOf() }
+    val afterLook by lazy { AfterLook(store, status, http, aiDesk) { action, by, why -> runner.run(action, by, why) } }      // research calls it once a look has its cards
+    val topicNight: List<NightStep> by lazy {
+        listOf(NightStep("watched") {
+            for (topicId in lookedAt(db, clock.now() - 12 * 3_600_000L, clock)) if (!it.over()) afterLook.run(topicId)
+            RepoStep(store, status, http, keys).run(it)
+        })
+    }
 
 
     // ---- channels
