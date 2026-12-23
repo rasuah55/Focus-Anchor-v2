@@ -18,6 +18,7 @@ import dev.oneapp.core.model.Filing
 import dev.oneapp.core.model.Tables
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.launch
 import java.util.concurrent.ConcurrentHashMap
@@ -30,6 +31,9 @@ import java.util.concurrent.TimeUnit
 class SmallJobs(private val context: Context) {
     /** Notes the share sheet holds: not filed while they are in here, and filed once the sheet lets them go. */
     val held: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
+    /** Notes whose filing broke. Left until the next start, so a note can't go round and round, asking the AI each time. */
+    val broken: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
     fun kickAll() {
         kickFile()
@@ -61,7 +65,8 @@ class SmallJobs(private val context: Context) {
 
     /** Kicks the works when the tables they read change: a note, a page or a photo. */
     fun follow(changed: SharedFlow<Set<String>>, scope: CoroutineScope) {
-        scope.launch {
+        // Undispatched: it listens from this line on, not from whenever a thread gets to it.
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
             changed.collect { tables ->
                 if (Tables.note.name in tables) kickFile()
                 if (Tables.page.name in tables) kickPages()
@@ -92,12 +97,13 @@ suspend fun fileWaiting(graph: AppGraph) {
         it.bindText(1, Filing.WAITING.name)
     })
     for (note in waiting) {
-        if (note.id in graph.smallJobs.held) continue
+        if (note.id in graph.smallJobs.held || note.id in graph.smallJobs.broken) continue
         try {
             graph.fileJob.run(note.id)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            graph.smallJobs.broken.add(note.id)
             Log.w(TAG, "Couldn't file note ${note.id}: ${e.javaClass.simpleName}")
         }
     }

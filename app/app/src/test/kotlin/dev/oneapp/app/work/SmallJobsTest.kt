@@ -3,7 +3,9 @@ package dev.oneapp.app.work
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
+import androidx.work.testing.TestListenableWorkerBuilder
 import androidx.work.testing.WorkManagerTestInitHelper
+import dev.oneapp.app.OneApp
 import dev.oneapp.app.testGraph
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.model.Filing
@@ -34,6 +36,13 @@ class SmallJobsTest {
         assertEquals(Filing.WAITING, filingOf(id))
         fileWaiting(graph)
         assertNotEquals(Filing.WAITING, filingOf(id))
+    }
+
+    @Test fun theFileWorkFilesWhatTheAppItselfLeftWaiting() = runTest {
+        val app = ApplicationProvider.getApplicationContext<OneApp>()
+        val id = app.graph.runner.run(Action.AddNote("Left by a kill")).ids.single()
+        TestListenableWorkerBuilder.from(app, FileWorker::class.java).build().doWork()
+        assertNotEquals(Filing.WAITING, app.graph.store.get(Tables.note, id)!!.filing)
     }
 
     @Test fun aHeldNoteIsNotFiledUntilTheSheetLetsItGo() = runTest {
