@@ -1,0 +1,51 @@
+# Hints for the packages that are still open
+
+What earlier teams learned and the sheets don't say. Put the lines of a package into the prompt of the team that builds it, and delete them here once it is in `main`.
+
+## For every package
+
+- Haiku's tests are blind in four places: it runs twice, it is undone and done again, it stops halfway, money at exactly the limit.
+- `:data` tests need `@Config(sdk = [35])`. The database in memory makes reads wait for writes; to force a race when leaving a screen, hold `store.quiet` open.
+- Every screen pads its own sides with `Look.space.side`; the shell adds none. Look at the picture at 200% too.
+- Nothing runs while `OneApp.updateFailed`: no share screen, receiver or worker.
+- A sensitive note, topic or project never travels with others. Whoever calls `ProjectWatch` or `LongReader` checks `Sensitivity` first.
+
+## Research and the night
+
+- **R14** makes the picked items into findings: judge, read, card, then `AfterLook`. After a join, work out "Only one source so far." and "Tried only by its authors" again. `cards` keeps what `LongReader` wrote and passes `helps`. It sets `Finding.aiWeight`; `weighAgain` keeps it. Quotes from people get `Talk.side`.
+- **R14, R15** dig for topics with `Depth.DIG`.
+- **R17** calls `SearchDesk.newRun()` at the start of every run (nobody does yet, so a service that failed once stays off until the app restarts), puts `TidyStep` before `lookAgain`, and starts a missed night. The night's alarm is registered through `AlarmCalls` of PK-T3.
+- `Feeds` already shares `Night.lock`; no second lock. `plan.everyDays` stays empty unless I asked for a rhythm.
+
+## Topics
+
+- **TP7**: at most one pause a week by the app; it logs its reason. The five-signal minimum is checked by whoever calls `LikesRules`.
+- **TP11**: "Nothing new happened while it was paused." stands only on the topic's page.
+- **TP10, TP12**: the list of sources and the newsletter blocks of PK-CH11 and CH12 are parts without a place yet. `Open(id)` goes to `Route.SourceOf`, **Add** opens the sheet.
+
+## Digest and Today
+
+- **D13**: the chip row is one row that scrolls sideways. Today's digest cards stay plain until D13 builds a `FindingCardState`.
+- **AP17** places the Next card on Today.
+
+## Notes, copies and bringing in
+
+- **N13** overrides `AppGraph.backupFolder`; `Folder.file` replaces a file, `rename` stays in one folder.
+- **N20**: `Importer(store, status, keepPhoto)`; `keepPhoto` wraps `PhotoFiles.keep` and turns `CantDo` into null. First `run(withProjects = false)`, and only after my yes again with `true`.
+- **A8** puts the box into the empty `box` slot of `MainActivity`, with `trail.here.thing()`.
+
+## Desktop
+
+- **DK3**: the functions in `Mail.kt` are top-level (`parts`, `MailIn`, `deskMail`, `keyOf`). `StatusBook.ok` can't set `lastOkAt`: use `db.status()`. Lines of the rows as in `BackupJob.lines()`. The graph has a section "desktop".
+- Tests use `FakeNet`, not a second web server. GitHub's "immutable" releases are known by that word in its answer, which is a guess until tried for real. The pause of one second counts per host.
+
+## Posts
+
+- **PO4** is the safety package of this area: a Sonnet builds it. It fills `Material.project` (without one there is no "Where … stands"). A decision's text is the choice, `rejected` comes first; a finding's text is its title line, then the summary.
+- **PO6**'s maker writes the rows and the log; `PostActions(maker)` and `seedPlaces(store)` are there. `Likes` here is `posts.Likes(subjects, places, shapes)`, not the digest's.
+- **PO7** brings `PostGuard` and the fading.
+
+## Last fine tuning, and checks with the real thing
+
+- **AP18** shows shares in fine tuning as 40%, not 0.4.
+- Try live in stage 8: Tavily's request, Brave without a date filter, the form of Bing's links, a real mailbox, files from a real Google Takeout and FocusAnchor, the notification's icon, **Take a photo** on the phone, `aapt2` and signing with a real key.
