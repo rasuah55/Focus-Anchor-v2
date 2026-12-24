@@ -1,5 +1,6 @@
 package dev.oneapp.app.ui.parts
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -106,11 +107,12 @@ class FindingDeck(private val graph: AppGraph, private val scope: CoroutineScope
 }
 
 /** A [CardView] drawn. What only moves the screen (a page, the original, the whole issue, the day of a reminder) is done here; the rest goes to the deck. */
-@Composable fun DeckCard(view: CardView, open: Boolean, on: (FindingEvent) -> Unit, onRemind: (LocalDate) -> Unit, go: (Route) -> Unit, modifier: Modifier = Modifier) {
+@Composable fun DeckCard(view: CardView, open: Boolean, on: (FindingEvent) -> Unit, onRemind: (LocalDate) -> Unit, go: (Route) -> Unit, modifier: Modifier = Modifier, closesOnBack: Boolean = true) {
     val uris = LocalUriHandler.current
     var reminding by remember { mutableStateOf(false) }
     var picking by remember { mutableStateOf(false) }
     var original by remember { mutableStateOf(false) }
+    BackHandler(enabled = open && closesOnBack) { on(FindingEvent.Tap) }     // back closes an open card first
     FindingCard(view.card, open, { event ->
         when (event) {
             FindingEvent.OpenPage -> view.card.url?.let { runCatching { uris.openUri(it) } }
