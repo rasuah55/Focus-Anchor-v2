@@ -32,7 +32,13 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 
 - **N13** overrides `AppGraph.backupFolder`; `Folder.file` replaces a file, `rename` stays in one folder.
 - **N20**: `Importer(store, status, keepPhoto)`; `keepPhoto` wraps `PhotoFiles.keep` and turns `CantDo` into null. First `run(withProjects = false)`, and only after my yes again with `true`.
-- **A8** puts the box into the empty `box` slot of `MainActivity`, with `trail.here.thing()`.
+
+## The box, the log, and what the app does alone
+
+- **A8** puts the box into the empty `box` slot of `MainActivity`, with `trail.here.thing()`, and shows the fields of `Shown` (`findMore`, `known`, `alsoYours` came with A6).
+- What the app does alone at night (**P14** sleep, **TP7** pause) reads `alone.sleepProjects` and `alone.pauseTopics`, doesn't repeat what I undid, and asks first after I undid the same kind twice (A7). An `EditTopic` by the app counts too.
+- Read the action of a log entry with `actionOrNull()`: it is gone once the thing was erased for good.
+- The price of digging deeper (S3.2) isn't shown anywhere yet; it comes with the dig (**R15**, **D14**).
 
 ## Desktop
 
