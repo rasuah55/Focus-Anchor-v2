@@ -154,6 +154,9 @@ Smaller choices, made while the areas were written. Each area file has its own.
 | An outside result needs a change word | Asks less of me |
 | Offers last 14 days | Asks less of me |
 | Reopening doesn't restart the watch | Can be undone |
+| "Ask first" about sleep: one question per project and quiet spell | Asks less of me |
+| A suggested link counts as new for 7 days | Asks less of me |
+| One question about splitting waits per project, never more | Asks less of me |
 
 **Research**
 
@@ -236,6 +239,7 @@ Smaller choices, made while the areas were written. Each area file has its own.
 | A time-out after sending is booked at the estimate | Costs less |
 | Tasks made from a sensitive note are sensitive | My data is safe |
 | **Test it** never spends money | Costs less |
+| With less than 7 days of AI use, the estimate for a month starts from ₹100 | Simpler |
 | Searching on my own phone shows sensitive things | Asks less of me |
 | The in-app AI can't answer the app's questions for me, undo, rewrite my notes or my profile, back up, send to the desktop or clear digests; I do these with one tap | My data is safe; my words stay mine |
 | What I erase for good also leaves the log: the line and its day stay, its words and contents go, and it can't be undone any more | My data is safe |

@@ -20,6 +20,8 @@ import dev.oneapp.core.mail.ImapBox
 import dev.oneapp.core.mail.MailBox
 import dev.oneapp.core.model.DigestPart
 import dev.oneapp.core.money.Rates
+import dev.oneapp.data.query.MoneyPage
+import dev.oneapp.data.KeyTest
 import dev.oneapp.core.net.Http
 import dev.oneapp.core.net.KeyName
 import dev.oneapp.core.net.Pacer
@@ -54,6 +56,7 @@ import dev.oneapp.data.work.LookStep
 import dev.oneapp.data.work.MailStep
 import dev.oneapp.data.work.MoneyBackStep
 import dev.oneapp.data.work.NightStep
+import dev.oneapp.data.work.OppHunt
 import dev.oneapp.data.work.PageJob
 import dev.oneapp.data.work.Places
 import dev.oneapp.data.work.ReadStep
@@ -185,8 +188,9 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
 
     // ---- opportunities
     val opportunityActions by lazy { OpportunityActions() }
-    val opportunityNight: List<NightStep> by lazy { listOf() }
-    val huntNow: suspend (topicId: String) -> Unit by lazy { { } }                       // PK-O9; "Look now" on a search for opportunities
+    val oppHunt by lazy { OppHunt(store, http, searchDesk, status) }
+    val opportunityNight: List<NightStep> by lazy { listOf(NightStep("opps") { if (it.online) oppHunt.look(over = it::over) }) }
+    val huntNow: suspend (topicId: String) -> Unit by lazy { { id -> oppHunt.look(id) } }   // "Look now" on a search for opportunities
 
 
     // ---- posts
@@ -223,6 +227,8 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
     open val keys: KeyVault by lazy { KeyVault(File(context.noBackupFilesDir, "keys")) }   // PK-M2: one encrypted file per key
     val sensitivity by lazy { Sensitivity(db) }
     val moneyBook by lazy { MoneyBook(store, settings, Rates(http)) }
+    val moneyPage by lazy { MoneyPage(db, clock) }
+    val keyTest by lazy { KeyTest(http, keys) }
     open val connected: () -> Boolean = {
         val net = context.getSystemService(ConnectivityManager::class.java)
         net.getNetworkCapabilities(net.activeNetwork)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true

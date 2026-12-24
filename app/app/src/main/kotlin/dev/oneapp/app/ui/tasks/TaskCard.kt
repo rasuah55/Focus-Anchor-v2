@@ -1,6 +1,7 @@
 package dev.oneapp.app.ui.tasks
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.layout.Arrangement
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,6 +21,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -34,24 +37,25 @@ import dev.oneapp.app.ui.theme.Look
 @Composable fun TaskCard(row: TaskRow, open: Boolean, detail: TaskDetail?, on: (TasksEvent) -> Unit, onTap: (() -> Unit)?, startFilled: Boolean) {
     // Back closes the open row first. A task opened on its own has nothing to close (onTap = null).
     BackHandler(enabled = open && onTap != null) { onTap?.invoke() }
-    Column(Modifier.fillMaxWidth().padding(vertical = Look.space.s), verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
+    // Opened, the row is a card like every other one (07-screens, Card; drawings/task-open.png).
+    val card = if (open) Modifier.clip(RoundedCornerShape(Look.space.cardCorner)).background(Look.colors.surface).padding(Look.space.l) else Modifier
+    Column(Modifier.fillMaxWidth().padding(vertical = Look.space.s).then(card), verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Look.space.m)) {
             if (!row.step) {
                 Checkbox(checked = false, onCheckedChange = { row.taskId?.let { on(TasksEvent.Tick(it)) } }, modifier = Modifier.semantics { contentDescription = "Done: ${row.text}" })
             }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Look.space.xs)) {
-                Column(
-                    Modifier.clickable(role = Role.Button, onClickLabel = if (open) "Close" else "Open", enabled = onTap != null, onClick = { onTap?.invoke() })
-                        .semantics(mergeDescendants = true) { stateDescription = if (open) "Open" else "Closed" },
-                    verticalArrangement = Arrangement.spacedBy(Look.space.xs),
-                ) {
-                    Text(row.text, style = Look.type.body, color = Look.colors.ink)
-                    if (row.reason.isNotEmpty()) Text(row.reason, style = Look.type.caption, color = if (row.red) Look.colors.deadline else Look.colors.inkMuted)
-                }
-                if (row.step) PlainButton("Make it a task", { on(TasksEvent.MakeTask(row.text, row.projectId)) })
+            Column(
+                Modifier.weight(1f).clickable(role = Role.Button, onClickLabel = if (open) "Close" else "Open", enabled = onTap != null, onClick = { onTap?.invoke() })
+                    .semantics(mergeDescendants = true) { stateDescription = if (open) "Open" else "Closed" },
+                verticalArrangement = Arrangement.spacedBy(Look.space.xs),
+            ) {
+                Text(row.text, style = if (open) Look.type.title else Look.type.body, color = Look.colors.ink)
+                if (row.reason.isNotEmpty()) Text(row.reason, style = Look.type.caption, color = if (row.red) Look.colors.deadline else Look.colors.inkMuted)
             }
             row.minutes?.let { Text(it, style = Look.type.caption, color = Look.colors.inkMuted) }
         }
+        // Under the words and outside the row, so that the length stays beside the words.
+        if (row.step) PlainButton("Make it a task", { on(TasksEvent.MakeTask(row.text, row.projectId)) })
         if (open && row.taskId != null && detail?.taskId == row.taskId) OpenTask(detail, on, startFilled)
     }
 }
@@ -63,7 +67,7 @@ import dev.oneapp.app.ui.theme.Look
 @OptIn(ExperimentalLayoutApi::class)
 @Composable fun OpenTask(d: TaskDetail, on: (TasksEvent) -> Unit, startFilled: Boolean) {
     var moreOpen by rememberSaveable(d.taskId) { mutableStateOf(false) }
-    Column(Modifier.fillMaxWidth().padding(start = Look.space.l), verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s), verticalArrangement = Arrangement.spacedBy(Look.space.xs)) {
             d.chips.forEach { c -> Chip(c.label, { on(TasksEvent.OpenSheet(TaskSheet.Field(d.taskId, c.field))) }) }
         }

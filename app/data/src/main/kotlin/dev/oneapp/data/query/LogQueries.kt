@@ -31,4 +31,8 @@ import kotlinx.coroutines.flow.Flow
                 AND (n.at > l.at OR (n.at = l.at AND n.rev > l.rev)))
         ORDER BY l.at DESC, l.rev DESC""")
     fun deleted(since: Long): Flow<List<LogEntry>>
+
+    /** How many other places a note is filed under, besides [projectId]: a note with none is only in that project. */
+    @Query("SELECT COUNT(*) FROM link o WHERE o.fromId = :noteId AND o.role = 'IN' AND o.state = 'ACTIVE' AND o.deletedAt IS NULL AND o.toId != :projectId")
+    suspend fun otherPlaces(noteId: String, projectId: String): Int
 }

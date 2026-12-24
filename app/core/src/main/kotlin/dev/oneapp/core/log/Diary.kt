@@ -37,7 +37,7 @@ object Diary {
     }
 
     /** The kind of an entry: the "type" of its action, such as "file_note". */
-    fun type(entry: LogEntry): String = RowJson.parseToJsonElement(entry.action).jsonObject["type"]?.jsonPrimitive?.content.orEmpty()
+    fun type(entry: LogEntry): String = runCatching { RowJson.parseToJsonElement(entry.action).jsonObject["type"]?.jsonPrimitive?.content.orEmpty() }.getOrDefault("")
 
     private fun rows(entries: List<LogEntry>): List<DiaryRow> {
         val groups = mutableListOf<MutableList<LogEntry>>()
