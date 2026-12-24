@@ -60,6 +60,10 @@
         <receiver android:name=".work.AlarmReceiver" android:exported="false" />
         <!-- The buttons of notifications (K2.1). -->
         <receiver android:name=".notify.NoticeReceiver" android:exported="false" />
+        <!-- A countdown or reminder that rings (T2.1), and its screen over the lock screen. -->
+        <service android:name=".work.RingService" android:exported="false" android:foregroundServiceType="systemExempted" />
+        <activity android:name=".work.RingActivity" android:exported="false" android:theme="@style/Theme.One" android:launchMode="singleTop"
+            android:excludeFromRecents="true" android:taskAffinity="" android:showWhenLocked="true" android:turnScreenOn="true" />
         <receiver android:name=".work.BootReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
