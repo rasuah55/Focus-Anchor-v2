@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** One service on the page: what it is for, where its key comes from, whether a key is saved, and the words of the last test. Never a key. */
-data class ServiceRow(val name: KeyName, val title: String, val forAndCost: String?, val getAt: String?, val saved: Boolean, val result: String?, val testable: Boolean)
+data class ServiceRow(val name: KeyName, val title: String, val forAndCost: String?, val getAt: String?, val saved: Boolean, val result: String?, val testable: Boolean, val unreadable: Boolean = false)
 
 data class KeysState(val services: List<ServiceRow> = emptyList())
 
@@ -30,7 +30,11 @@ class KeysModel(private val graph: AppGraph) : ViewModel() {
     private val results = MutableStateFlow<Map<KeyName, String>>(emptyMap())
 
     val state: StateFlow<KeysState> = combine(saved, results) { s, r ->
-        KeysState(PAGE.map { p -> ServiceRow(p.name, p.title, p.forAndCost, p.getAt, p.name in s, r[p.name], p.name in TESTABLE) })
+        KeysState(PAGE.map { p ->
+            // A file that is there but won't open: said, so it isn't taken for a key never typed.
+            val unreadable = p.name !in s && graph.keys.changedAt(p.name) != 0L
+            ServiceRow(p.name, p.title, p.forAndCost, p.getAt, p.name in s, r[p.name], p.name in TESTABLE, unreadable)
+        })
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), KeysState())
 
     fun on(event: KeysEvent) {

@@ -3,6 +3,13 @@ package dev.oneapp.app.ui.status
 import android.app.ActivityManager
 import android.os.Build
 import android.os.PowerManager
+import dev.oneapp.app.ui.money.MoneyModel
+import dev.oneapp.app.ui.money.KeysModel
+import dev.oneapp.app.ui.log.LogModel
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.Composable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.oneapp.app.AppGraph
@@ -92,7 +99,8 @@ class StatusModel(private val graph: AppGraph) : ViewModel() {
     private val built = combine(graph.status.all(), settings) { statuses, _ -> statuses }.map { build(it) }
 
     val state: StateFlow<StatusState> = combine(built, report, undo) { s, r, u -> s.copy(report = r, undo = u) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), StatusState())
+        // Stops as soon as the page is left, so that everything is worked out again when it is opened: not all of it can be watched.
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), StatusState())
 
     fun on(event: StatusEvent) {
         when (event) {
@@ -176,4 +184,24 @@ class StatusModel(private val graph: AppGraph) : ViewModel() {
             graph.clock.zone(),
         )
     }
+}
+
+/** The blocks the other areas bring to Log and status, each with its own model. */
+@Composable fun statusBlocks(graph: AppGraph): Blocks {
+    val log = viewModel<LogModel>(key = "log-status:log") { LogModel(graph) }
+    val money = viewModel<MoneyModel>(key = "log-status:money") { MoneyModel(graph) }
+    val keys = viewModel<KeysModel>(key = "log-status:keys") { KeysModel(graph) }
+    val desktop = viewModel<DesktopModel>(key = "log-status:desktop") { DesktopModel(graph) }
+    val backup = viewModel<BackupModel>(key = "log-status:backup") { BackupModel(graph) }
+    val logState by log.state.collectAsStateWithLifecycle()
+    val moneyState by money.state.collectAsStateWithLifecycle()
+    val keysState by keys.state.collectAsStateWithLifecycle()
+    val desktopState by desktop.state.collectAsStateWithLifecycle()
+    val backupState by backup.state.collectAsStateWithLifecycle()
+    return Blocks(
+        logState, log::on, moneyState,
+        keysState, { keys.on(it); desktop.refresh() },
+        backupState, backup::on,
+        desktopState, desktop::on,
+    )
 }

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -29,16 +30,21 @@ import dev.oneapp.core.action.Action
     Box(Modifier.fillMaxSize().background(Look.colors.bg).safeDrawingPadding()) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = Look.space.side, vertical = Look.space.xl), verticalArrangement = Arrangement.spacedBy(Look.space.m)) {
             item { Text("AI and money", Modifier.semantics { heading() }, style = Look.type.display, color = Look.colors.ink) }
-            item { Text(state.headline, style = Look.type.title, color = Look.colors.ink) }
-            if (state.nothing) item { Empty("Nothing spent this month.") }
-            if (state.byJob.isNotEmpty()) item { Group("By job", state.byJob) }
-            if (state.byService.isNotEmpty()) item { Group("By service", state.byService) }
-            if (state.byDay.isNotEmpty()) item { Group("By day", state.byDay) }
-            if (state.earlier.isNotEmpty()) item { Group("Earlier months", state.earlier) }
-            item { Group("Model", state.models, onChange = { on(MoneyEvent.Change(it)) }) }
-            item { SettingRows(state.settings, { on(MoneyEvent.Change(it)) }, Modifier.padding(top = Look.space.l)) }
+            moneyItems(state, on)
         }
     }
+}
+
+/** The page without its title, for a list that holds it: this page, and the group of Log and status. */
+fun LazyListScope.moneyItems(state: MoneyState, on: (MoneyEvent) -> Unit) {
+    item { Text(state.headline, style = Look.type.title, color = Look.colors.ink) }
+    if (state.nothing) item { Empty("Nothing spent this month.") }
+    if (state.byJob.isNotEmpty()) item { Group("By job", state.byJob) }
+    if (state.byService.isNotEmpty()) item { Group("By service", state.byService) }
+    if (state.byDay.isNotEmpty()) item { Group("By day", state.byDay) }
+    if (state.earlier.isNotEmpty()) item { Group("Earlier months", state.earlier) }
+    item { Group("Model", state.models, onChange = { on(MoneyEvent.Change(it)) }) }
+    item { SettingRows(state.settings, { on(MoneyEvent.Change(it)) }, Modifier.padding(top = Look.space.l)) }
 }
 
 @Composable private fun Group(title: String, rows: List<MoneyRow>, onChange: ((Action.ChangeSetting) -> Unit)? = null) {

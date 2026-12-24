@@ -11,7 +11,7 @@ Must · covers R2-01, R2-02, R2-04, R2-05, R2-08
 
 **What happens.** `PlanTopic` saves a `PLANNED` topic from `PlanByRules` (`05-rules.md`, 15) within a second. AI's plan replaces it if within 8 s, nothing touched. **Follow this** runs `StartTopic`. The first look ends in an account. `PLANNED` topics are binned after 14 days, imported ones apart. For kind `OPPORTUNITY` the plan is made with `OppPlan.subject`, `fitting` and `make` (areas/opportunities.md O1.1).
 
-**What I see.** **Follow something new** (Following) opens the box with **Follow** chosen. The plan: a title and five chip lines.
+**What I see.** **Follow something new** (Following) opens the box with "follow " typed. The plan: a title and five chip lines.
 - **I'll look for**: the `lookFor` sentences, editable.
 - **Where**: "News, papers, discussions", one per `Place`.
 - **How often**: "Every 2 days, and I'll adjust"; **Let the app decide**, **Daily**, **Weekly**, **Monthly**.
@@ -407,6 +407,6 @@ M · after PK-TP3, PK-D1, PK-TP9, PK-AP1, PK-D13, PK-R21 · covers R2.2, I5.2, I
 S · after PK-TP10, PK-CH11, PK-CH12, PK-O7, PK-R16, PK-AP7, PK-TP11, PK-G9 · covers I5.1
 - **Read:** `07-screens.md` Following; `ui/following/FollowingScreen.kt`
 - **Write:** `app/.../ui/following/FollowingScreen.kt`, `FollowingModel.kt`, `data/.../query/TopicQueries.kt`, `FollowingFullTest.kt`, `ui/topic/TopicScreen.kt`
-- **Do:** add "Sources you picked" (`SourcesBlock`), "Newsletters" (`NewsletterBlock`), "Opportunities" (those I'm interested in on top; opens route `Opportunities`), folded "Answers · 4" (`QUESTION` topics that ended), and **More** with its settings (`SettingRows`). **Follow something new** opens the box with **Follow** chosen. **More** on a topic also **Study this** (`AddStudy` for it).
+- **Do:** add "Sources you picked" (`SourcesBlock`), "Newsletters" (`NewsletterBlock`), "Opportunities" (those I'm interested in on top; opens route `Opportunities`), folded "Answers · 4" (`QUESTION` topics that ended), and **More** with its settings (`SettingRows`). **Follow something new** opens the box with "follow " typed. **More** on a topic also **Study this** (`AddStudy` for it).
 - **Passes when:** a picture shows the blocks in `07-screens.md`'s order.
 - **Check:** `./gradlew :app:testDebugUnitTest --tests "*.FollowingFullTest"`

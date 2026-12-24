@@ -21,6 +21,7 @@ import dev.oneapp.app.work.AlarmCalls
 import dev.oneapp.app.work.AlarmPlanner
 import dev.oneapp.app.work.BigNewsStep
 import dev.oneapp.app.work.DueWork
+import dev.oneapp.app.work.Imports
 import dev.oneapp.app.work.Jobs
 import dev.oneapp.app.work.NightStarter
 import dev.oneapp.app.work.RingService
@@ -143,6 +144,7 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
     val fileJob by lazy { FileJob(store, runner, aiDesk, places, sensitivity, taskFromNote, updateEffects, settings) }
     val pageJob by lazy { PageJob(store, http, connected) }
     val smallJobs by lazy { SmallJobs(context) }
+    val imports by lazy { Imports(this) }
     val jobs = Jobs()
 
 
@@ -302,7 +304,7 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
     val sensitivity by lazy { Sensitivity(db) }
     val moneyBook by lazy { MoneyBook(store, settings, Rates(http)) }
     val moneyPage by lazy { MoneyPage(db, clock) }
-    val keyTest by lazy { KeyTest(http, keys) }
+    val keyTest by lazy { KeyTest(http, keys) { searchMeter.freeUsedUp(it.name.lowercase()) } }
     open val connected: () -> Boolean = {
         val net = context.getSystemService(ConnectivityManager::class.java)
         net.getNetworkCapabilities(net.activeNetwork)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true

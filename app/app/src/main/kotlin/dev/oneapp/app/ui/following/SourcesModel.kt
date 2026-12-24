@@ -13,7 +13,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.oneapp.app.AppGraph
 import dev.oneapp.app.ui.Route
 import dev.oneapp.app.ui.parts.UndoLine
-import dev.oneapp.app.ui.theme.Look
 import dev.oneapp.core.action.Action
 import dev.oneapp.data.action.CantDo
 import kotlinx.coroutines.Job
@@ -32,6 +31,8 @@ data class FollowingUndo(val line: String, val logId: String?)
 /** The block with what lies over and under it. add = the open sheet; planFor = the sentence whose plan sheet is open. */
 data class SourcesScreen(
     val block: SourcesState = SourcesState(), val add: AddSourceState? = null, val undo: FollowingUndo? = null, val planFor: String? = null, val plans: Int = 0,
+    /** The sources have been read once. */
+    val loaded: Boolean = false,
 )
 
 class SourcesModel(private val graph: AppGraph) : ViewModel() {
@@ -40,7 +41,7 @@ class SourcesModel(private val graph: AppGraph) : ViewModel() {
     private var fading: Job? = null
 
     val state: StateFlow<SourcesScreen> = combine(graph.db.channelQueries().picked(), ui) { rows, u ->
-        u.copy(block = SourcesState(sourceLines(rows, graph.clock), u.block.open))
+        u.copy(block = SourcesState(sourceLines(rows, graph.clock), u.block.open), loaded = true)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SourcesScreen())
 
     fun on(event: SourcesEvent) {
@@ -100,14 +101,16 @@ class SourcesModel(private val graph: AppGraph) : ViewModel() {
     }
 }
 
-/** "Sources you picked" as Following places it: the block, the add-a-source sheet, and the plan sheet for a Reddit name. */
-@Composable fun Sources(graph: AppGraph, go: (Route) -> Unit, modifier: Modifier = Modifier) {
-    val model = viewModel<SourcesModel> { SourcesModel(graph) }
-    val state by model.state.collectAsStateWithLifecycle()
-    Column(modifier) {
-        SourcesBlock(state.block, { if (it is SourcesEvent.Open) go(Route.SourceOf(it.id)) else model.on(it) })
-        state.undo?.let { u -> UndoLine(u.line, u.logId?.let { { model.undo() } }, Modifier.padding(horizontal = Look.space.side)) }
+/** "Sources you picked" as Following places it in its list: the block and the line of what was just done. */
+@Composable fun SourcesPart(model: SourcesModel, state: SourcesScreen, go: (Route) -> Unit) {
+    Column {
+        SourcesBlock(state.block, { if (it is SourcesEvent.Open) go(Route.SourceOf(it.id)) else model.on(it) }, Modifier)
+        state.undo?.let { u -> UndoLine(u.line, u.logId?.let { { model.undo() } }) }
     }
+}
+
+/** What lies over the block: the add-a-source sheet, and the plan sheet for a Reddit name. */
+@Composable fun SourcesSheets(graph: AppGraph, model: SourcesModel, state: SourcesScreen) {
     state.add?.let { AddSourceSheet(it, model::on) }
     state.planFor?.let { sentence ->
         val plan = viewModel<PlanModel>(key = "source-plan:${state.plans}") { PlanModel(graph, sentence) }

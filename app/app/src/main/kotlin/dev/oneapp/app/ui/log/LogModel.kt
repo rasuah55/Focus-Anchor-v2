@@ -3,7 +3,8 @@ package dev.oneapp.app.ui.log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.oneapp.app.AppGraph
-import dev.oneapp.app.ui.parts.SettingItem
+import dev.oneapp.app.ui.parts.Answers
+import dev.oneapp.app.ui.parts.answersFor
 import dev.oneapp.core.AppClock
 import dev.oneapp.core.DAY_MS
 import dev.oneapp.core.action.Action
@@ -19,15 +20,16 @@ import dev.oneapp.core.model.LogEntry
 import dev.oneapp.core.model.Undo
 import dev.oneapp.core.settings.Settings
 import dev.oneapp.core.text.ageWords
+import dev.oneapp.data.action.CantDo
 import dev.oneapp.core.today
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -49,7 +51,7 @@ data class DeletedLine(val logId: String, val kind: Kind, val id: String, val na
 data class ProjectDelete(val projectId: String, val title: String, val notes: Int, val onlyHere: List<String>, val deleteNotes: Boolean)
 
 /** One question or one list of questions of a kind. items: one each, or the links of one project. */
-data class WaitingItem(val id: String, val title: String, val why: String?)
+data class WaitingItem(val id: String, val title: String, val why: String?, val answers: Answers? = null, val taskId: String? = null)
 data class WaitingGroupView(val kind: AskKind, val headline: String, val items: List<WaitingItem>, val yes: String, val no: String, val yesToAll: Boolean)
 data class WaitingState(val shown: List<WaitingGroupView> = emptyList(), val folded: List<WaitingGroupView> = emptyList())
 
@@ -61,7 +63,10 @@ data class LogState(
     val deleted: List<DeletedLine> = emptyList(),
     val projectDelete: ProjectDelete? = null,
     val waiting: WaitingState = WaitingState(),
-    val alone: List<SettingItem> = emptyList(),
+    /** There are older entries than the ones shown. */
+    val more: Boolean = false,
+    /** Why the last tap did nothing, for a few seconds. */
+    val said: String? = null,
 )
 
 sealed interface LogEvent {
@@ -74,17 +79,23 @@ sealed interface LogEvent {
     data object ConfirmDeleteProject : LogEvent
     data object CancelDeleteProject : LogEvent
     data class Answer(val ids: List<String>, val yes: Boolean) : LogEvent
-    data class Change(val action: Action.ChangeSetting) : LogEvent
+    data object ShowOlder : LogEvent
+    /** A slipping question's "Make it smaller" and "Pick a day" go on at the task. */
+    data class OpenTask(val taskId: String) : LogEvent
 }
 
 /** The Log and status blocks: the diary, what was deleted, and the questions that wait. It reads and sends; it decides nothing. */
 class LogModel(private val graph: AppGraph) : ViewModel() {
     private val clock: AppClock get() = graph.clock
-    private val query = MutableStateFlow("" to LogFilter.ALL)
+    private val query = MutableStateFlow(Query())
     private val projectDelete = MutableStateFlow<ProjectDelete?>(null)
+    private val said = MutableStateFlow<String?>(null)
+    private var fading: Job? = null
 
-    private val diary: Flow<List<DiaryDayBlock>> = query.flatMapLatest { (search, filter) ->
-        graph.db.logQueries().page(search, filter.by, LIMIT).map { days(it) }
+    private data class Query(val search: String = "", val filter: LogFilter = LogFilter.ALL, val limit: Int = LIMIT)
+
+    private val diary: Flow<Pair<List<DiaryDayBlock>, Boolean>> = query.flatMapLatest { q ->
+        graph.db.logQueries().page(q.search, q.filter.by, q.limit).map { days(it) to (it.size >= q.limit) }
     }
 
     private val deleted: Flow<List<DeletedLine>> = graph.settings.flow(Settings.binDays).flatMapLatest { days ->
@@ -95,24 +106,21 @@ class LogModel(private val graph: AppGraph) : ViewModel() {
         graph.db.waitingQueries().asks(), graph.db.waitingQueries().links(), graph.settings.flow(Settings.asksShown),
     ) { asks, links, shown -> waitingOf(asks, links, shown) }
 
-    private val alone: Flow<List<SettingItem>> = combine(ALONE.map { graph.settings.flow(it) }) { values ->
-        ALONE.mapIndexed { i, s -> SettingItem(s, values[i]) }
-    }
+    private data class Content(val diary: Pair<List<DiaryDayBlock>, Boolean>, val deleted: List<DeletedLine>, val waiting: WaitingState)
 
-    private data class Content(val days: List<DiaryDayBlock>, val deleted: List<DeletedLine>, val waiting: WaitingState, val alone: List<SettingItem>)
+    private val content = combine(diary, deleted, waiting) { d, del, w -> Content(d, del, w) }
 
-    private val content = combine(diary, deleted, waiting, alone) { d, del, w, a -> Content(d, del, w, a) }
-
-    val state: StateFlow<LogState> = combine(content, projectDelete, query) { c, pd, q ->
-        LogState(false, q.first, q.second, c.days, c.deleted, pd, c.waiting, c.alone)
+    val state: StateFlow<LogState> = combine(content, projectDelete, query, said) { c, pd, q, words ->
+        LogState(false, q.search, q.filter, c.diary.first, c.deleted, pd, c.waiting, c.diary.second, words)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LogState())
 
     fun on(event: LogEvent) {
         when (event) {
-            is LogEvent.Search -> query.value = event.text to query.value.second
-            is LogEvent.Filter -> query.value = query.value.first to event.filter
-            is LogEvent.UndoLine -> viewModelScope.launch { event.ids.forEach { graph.runner.run(Action.UndoEntry(it)) } }
-            is LogEvent.BringBack -> viewModelScope.launch { graph.runner.run(Action.BringBack(event.kind, event.id)) }
+            is LogEvent.Search -> query.value = Query(event.text, query.value.filter)
+            is LogEvent.Filter -> query.value = Query(query.value.search, event.filter)
+            LogEvent.ShowOlder -> query.value = query.value.copy(limit = query.value.limit + LIMIT)
+            is LogEvent.UndoLine -> act { event.ids.forEach { graph.runner.run(Action.UndoEntry(it)) } }
+            is LogEvent.BringBack -> act { graph.runner.run(Action.BringBack(event.kind, event.id)) }
             is LogEvent.AskDeleteProject -> viewModelScope.launch {
                 val notes = graph.db.projectQueries().notes(event.projectId).map { it.id }
                 val only = notes.filter { graph.db.logQueries().otherPlaces(it, event.projectId) == 0 }
@@ -120,15 +128,32 @@ class LogModel(private val graph: AppGraph) : ViewModel() {
             }
             is LogEvent.SetDeleteNotes -> projectDelete.value = projectDelete.value?.copy(deleteNotes = event.on)
             LogEvent.CancelDeleteProject -> projectDelete.value = null
-            LogEvent.ConfirmDeleteProject -> viewModelScope.launch {
-                val sheet = projectDelete.value ?: return@launch
+            LogEvent.ConfirmDeleteProject -> act {
+                val sheet = projectDelete.value ?: return@act
                 projectDelete.value = null
                 graph.runner.run(Action.Delete(Kind.PROJECT, sheet.projectId))
                 if (sheet.deleteNotes) sheet.onlyHere.forEach { graph.runner.run(Action.Delete(Kind.NOTE, it)) }
             }
-            is LogEvent.Answer -> viewModelScope.launch { graph.runner.run(Action.AnswerAsk(event.ids, event.yes)) }
-            is LogEvent.Change -> viewModelScope.launch { graph.runner.run(event.action) }
+            // The line also carries a refusal ("That task is gone."), which fades the question instead of throwing.
+            is LogEvent.Answer -> act { say(graph.runner.run(Action.AnswerAsk(event.ids, event.yes)).line) }
+            is LogEvent.OpenTask -> {}   // the screen goes there
         }
+    }
+
+    private fun act(block: suspend () -> Unit) {
+        viewModelScope.launch {
+            try {
+                block()
+            } catch (e: CantDo) {
+                say(e.message)
+            }
+        }
+    }
+
+    private fun say(line: String?) {
+        said.value = line
+        fading?.cancel()
+        fading = viewModelScope.launch { delay(6_000); said.value = null }
     }
 
     private fun days(entries: List<LogEntry>): List<DiaryDayBlock> = Diary.days(entries, clock.zone()).map { day ->
@@ -165,9 +190,12 @@ class LogModel(private val graph: AppGraph) : ViewModel() {
         val w = Waiting.group(asks, links, shown)
         fun view(g: WaitingGroup): WaitingGroupView {
             val items = g.ids.map { id ->
-                asks.firstOrNull { it.id == id }?.let { WaitingItem(id, it.title, it.why) } ?: WaitingItem(id, "A suggested link", null)
+                val ask = asks.firstOrNull { it.id == id }
+                // The words come from the one place that knows them: what a yes runs differs within a kind.
+                if (ask == null) WaitingItem(id, "A suggested link", null, Answers("Link", "Not this"))
+                else WaitingItem(id, ask.title, ask.why, answersFor(ask), ask.aboutId.takeIf { ask.aboutKind == Kind.TASK })
             }
-            val (yes, no) = BUTTONS.getValue(g.kind)
+            val words = items.first().answers!!
             val n = items.size
             val headline = when {
                 g.kind == AskKind.LINK && n == 1 -> "One link is waiting for a yes"
@@ -175,7 +203,9 @@ class LogModel(private val graph: AppGraph) : ViewModel() {
                 n == 1 -> items[0].title
                 else -> "${word(n)} questions are waiting for a yes"
             }
-            return WaitingGroupView(g.kind, headline.replaceFirstChar { it.uppercase() }, items, yes, no, yesToAll = n > 1 && g.kind != AskKind.AI_CHECK)
+            // Never for a delete, and not for a slipping task, where yes lets it go.
+            val all = n > 1 && g.kind != AskKind.AI_CHECK && g.kind != AskKind.SLIPPING_TASK
+            return WaitingGroupView(g.kind, headline.replaceFirstChar { it.uppercase() }, items, words.yes, words.no, yesToAll = all)
         }
         return WaitingState(w.shown.map(::view), w.folded.map(::view))
     }
@@ -183,19 +213,7 @@ class LogModel(private val graph: AppGraph) : ViewModel() {
     private fun word(n: Int): String = listOf("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine").getOrNull(n) ?: n.toString()
 
     companion object {
+        /** The diary shows this many, and this many more on each Show older. */
         const val LIMIT = 50
-
-        /** The six settings of "What it may do alone", in the order the page shows them. */
-        val ALONE = listOf(Settings.aloneFile, Settings.aloneRhythm, Settings.aloneLearn, Settings.aloneSleep, Settings.alonePause, Settings.aloneTasks)
-
-        /** The two words of each kind's question: yes runs the stored action, no leaves it. */
-        val BUTTONS: Map<AskKind, Pair<String, String>> = mapOf(
-            AskKind.AI_CHECK to ("Do it" to "Leave it"), AskKind.REPEATED_UNDO to ("No, go on by yourself" to "Fine"),
-            AskKind.LINK to ("Link" to "Not this"), AskKind.SLIPPING_TASK to ("Make it smaller" to "Let it go"),
-            AskKind.ADD_TASK to ("Add it" to "No"), AskKind.START_TOPIC to ("Start" to "Not now"),
-            AskKind.KEEP_TOPIC to ("Keep following" to "Let it end"), AskKind.FOLLOW_SOURCE to ("Follow it" to "No"),
-            AskKind.SPLIT_PROJECT to ("Split it" to "Keep it together"), AskKind.SLEEP_PROJECT to ("Put to sleep" to "Keep awake"),
-            AskKind.TASTE to ("Show more" to "Leave it"), AskKind.PROFILE to ("Add it" to "No"),
-        )
     }
 }

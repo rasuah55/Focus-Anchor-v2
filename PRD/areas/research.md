@@ -238,7 +238,7 @@ Should · covers R4-03, R4-05
 
 **What happens.** `JudgeSource` sets `myRule`, `trustBy` `ME`. `BLOCK` also makes unread findings from that site alone `DISMISSED`. A forum is never marked down: "Discussion", confirms nothing. In topics searching forums, repositories or apps, a project's own page is level 4.
 
-**What I see.** Tap a source's name (`SourceOf`): name; "Trusted" (4, 5), "Fairly trusted" (3), "Less trusted" (2), "Not judged yet", "Discussion" or "Blocked"; reason; "What it brought": "12 cards, 9 confirmed elsewhere", latest 20; **Trust it**, **Block it**, **Stop trusting it**, **Unblock it** as fits. Empty: "Nothing from here yet."
+**What I see.** Tap a source's name (`SourceOf`): name; "Trusted" (4, 5), "Fairly trusted" (3), "Less trusted" (2), "Not judged yet", "Discussion" or "Blocked"; reason; "Checked 2 days ago" once it has been checked; "What it brought": "12 cards, 9 confirmed elsewhere", the latest 20 as rows (those I dismissed count, but aren't listed); **Trust it**, **Block it**, **Stop trusting it**, **Unblock it** as fits. Empty: "Nothing from here yet."
 
 **Limits.** My rule beats learning.
 

@@ -3,6 +3,7 @@ package dev.oneapp.app.ui
 import android.os.Build
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
+import dev.oneapp.app.ui.source.SourcePage
 import dev.oneapp.app.ui.tasks.TimeSection
 import dev.oneapp.app.ui.tasks.TimeModel
 import dev.oneapp.app.ui.projects.MoreModel
@@ -68,10 +69,16 @@ import dev.oneapp.app.ui.growth.GrowthSection
 import dev.oneapp.app.ui.growth.StudyEvent
 import dev.oneapp.app.ui.growth.StudyModel
 import dev.oneapp.app.ui.growth.StudyScreen
+import dev.oneapp.app.ui.bringin.ImportEvent
+import dev.oneapp.app.ui.bringin.ImportModel
+import dev.oneapp.app.ui.bringin.ImportScreen
+import dev.oneapp.app.ui.bringin.ImportState
+import dev.oneapp.app.ui.restore.RestoreEvent
 import dev.oneapp.app.ui.restore.RestoreModel
 import dev.oneapp.app.ui.restore.RestoreScreen
 import dev.oneapp.app.ui.status.StatusModel
 import dev.oneapp.app.ui.status.StatusScreen
+import dev.oneapp.app.ui.status.statusBlocks
 import dev.oneapp.app.ui.firststart.FirstStartModel
 import dev.oneapp.app.ui.firststart.FirstStartScreen
 import dev.oneapp.app.ui.notes.NotesScreen
@@ -111,7 +118,7 @@ import dev.oneapp.core.model.Tables
 
         is Route.TopicOf -> Topic(graph, nav, route.id)
 
-        is Route.SourceOf -> Later()
+        is Route.SourceOf -> SourcePage(graph, nav, route.id)
 
         is Route.Findings -> FindingsHome(graph, nav, route)
 
@@ -137,7 +144,7 @@ import dev.oneapp.core.model.Tables
 
         Route.Restore -> RestoreHome(graph)
 
-        Route.Import -> Later()
+        Route.Import -> ImportHome(graph, nav)
     }
 }
 
@@ -272,7 +279,7 @@ import dev.oneapp.core.model.Tables
 @Composable private fun StatusHome(graph: AppGraph, part: String?, nav: Nav) {
     val model = viewModel<StatusModel>(key = "log-status") { StatusModel(graph) }
     val state by model.state.collectAsStateWithLifecycle()
-    StatusScreen(state, model::on, nav.go, startGroup = part)
+    StatusScreen(state, model::on, nav.go, startGroup = part, blocks = statusBlocks(graph))
 }
 
 /** Fine tuning: every setting that sits in the folded list at the end of Log and status. */
@@ -403,6 +410,23 @@ internal suspend fun timerOpens(graph: AppGraph, id: String): Route {
     val model = viewModel<RestoreModel>(key = "restore") { RestoreModel(graph) }
     val state by model.state.collectAsStateWithLifecycle()
     RestoreScreen(state, model::on)
+}
+
+/** Bring things in. A backup zip goes on to Bring back a copy, which gets the picked file. */
+@Composable private fun ImportHome(graph: AppGraph, nav: Nav) {
+    val model = viewModel<ImportModel>(key = "import") { ImportModel(graph) }
+    val state by model.state.collectAsStateWithLifecycle()
+    val restore = viewModel<RestoreModel>(key = "restore") { RestoreModel(graph) }
+    LaunchedEffect(state) {
+        val copy = (state as? ImportState.Backup)?.uri ?: return@LaunchedEffect
+        restore.on(RestoreEvent.Zip(copy))
+        model.on(ImportEvent.Done)
+        nav.go(Route.Restore)
+    }
+    ImportScreen(state) {
+        model.on(it)
+        if (it == ImportEvent.Done) nav.back()
+    }
 }
 
 @Composable private fun Later() = Empty("This comes later.", Modifier.padding(horizontal = Look.space.side))

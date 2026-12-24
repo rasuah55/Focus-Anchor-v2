@@ -88,10 +88,12 @@ private class Bringing(private val clock: AppClock) {
         }
         val leftOff = p.leftOff ?: return@with
         val noteId = id("note", p.key)
-        add(Tables.note, Note(id = noteId, text = leftOff, origin = NoteOrigin.FILE, filing = Filing.BY_ME, createdAt = worked, updatedAt = worked))
-        // Also when the note was here already and its link is in the bin after an undo.
-        val link = any(Tables.link, linkId(noteId, projectId, LinkRole.IN))
-        if (link == null || link.deletedAt != null) link(Kind.NOTE to noteId, Kind.PROJECT to projectId, LinkRole.IN, By.ME)
+        for (part in Note(id = noteId, text = leftOff, origin = NoteOrigin.FILE, filing = Filing.BY_ME, createdAt = worked, updatedAt = worked).inParts()) {
+            add(Tables.note, part)
+            // Also when the note was here already and its link is in the bin after an undo.
+            val link = any(Tables.link, linkId(part.id, projectId, LinkRole.IN))
+            if (link == null || link.deletedAt != null) link(Kind.NOTE to part.id, Kind.PROJECT to projectId, LinkRole.IN, By.ME)
+        }
     }
 
     suspend fun interests(tx: Store.Tx, file: OneInterests) {
@@ -178,8 +180,8 @@ private class Bringing(private val clock: AppClock) {
                 canonicalUrl = Urls.canonical(it), title = o.title, site = Urls.site(it), role = SourceRole.MAIN))
         }
         o.note?.let {
-            add(Tables.note, Note(id = id("note", "opportunity|${o.key}"), text = it, origin = NoteOrigin.FILE, aboutKind = Kind.FINDING, aboutId = id,
-                createdAt = now, updatedAt = now))
+            Note(id = id("note", "opportunity|${o.key}"), text = it, origin = NoteOrigin.FILE, aboutKind = Kind.FINDING, aboutId = id,
+                createdAt = now, updatedAt = now).inParts().forEach { part -> add(Tables.note, part) }
         }
         if (new) opportunities++ else already++
     }
