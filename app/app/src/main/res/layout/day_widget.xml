@@ -6,26 +6,27 @@
     android:background="@color/bg" android:theme="@android:style/Theme.DeviceDefault.DayNight">
 
     <TextView android:id="@+id/add" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp"
-        android:gravity="center_vertical" android:paddingStart="12dp" android:paddingEnd="12dp" android:maxLines="1" android:text="Add a note"
-        android:textColor="?android:attr/textColorPrimary" android:textSize="16sp" android:textStyle="bold" />
+        android:layout_marginTop="4dp" android:layout_marginBottom="4dp" android:background="@drawable/day_bar"
+        android:gravity="center_vertical" android:paddingStart="20dp" android:paddingEnd="20dp" android:maxLines="1" android:text="Add a note"
+        android:textColor="?android:attr/textColorSecondary" android:textSize="16sp" />
 
     <LinearLayout android:id="@+id/row1" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:gravity="center_vertical" android:orientation="horizontal" android:visibility="gone">
-        <CheckBox android:id="@+id/tick1" android:layout_width="48dp" android:layout_height="48dp" />
+        <CheckBox android:id="@+id/tick1" android:layout_width="48dp" android:layout_height="48dp" android:layout_marginStart="5dp" />
         <TextView android:id="@+id/task1" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
             android:minHeight="48dp" android:gravity="center_vertical" android:maxLines="1" android:ellipsize="end"
             android:textColor="?android:attr/textColorPrimary" android:textSize="16sp" />
     </LinearLayout>
     <LinearLayout android:id="@+id/row2" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:gravity="center_vertical" android:orientation="horizontal" android:visibility="gone">
-        <CheckBox android:id="@+id/tick2" android:layout_width="48dp" android:layout_height="48dp" />
+        <CheckBox android:id="@+id/tick2" android:layout_width="48dp" android:layout_height="48dp" android:layout_marginStart="5dp" />
         <TextView android:id="@+id/task2" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
             android:minHeight="48dp" android:gravity="center_vertical" android:maxLines="1" android:ellipsize="end"
             android:textColor="?android:attr/textColorPrimary" android:textSize="16sp" />
     </LinearLayout>
     <LinearLayout android:id="@+id/row3" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:gravity="center_vertical" android:orientation="horizontal" android:visibility="gone">
-        <CheckBox android:id="@+id/tick3" android:layout_width="48dp" android:layout_height="48dp" />
+        <CheckBox android:id="@+id/tick3" android:layout_width="48dp" android:layout_height="48dp" android:layout_marginStart="5dp" />
         <TextView android:id="@+id/task3" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
             android:minHeight="48dp" android:gravity="center_vertical" android:maxLines="1" android:ellipsize="end"
             android:textColor="?android:attr/textColorPrimary" android:textSize="16sp" />

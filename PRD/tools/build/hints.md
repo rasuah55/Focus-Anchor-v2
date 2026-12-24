@@ -79,7 +79,6 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 ## Small comforts
 
 - All of `areas/comforts.md` (K1 to K7) is in `main` since the evening of 24 December, and nobody has tried it on a real phone yet: the entry over selected text, the tile, **Add it**, the shortcuts, the widget on a home screen.
-- The widget's "Add a note" looks like a heading: give it the rounded bar that the app's own box has, and set its tick boxes flush with the text (`res/layout/day_widget.xml`).
 - A screen that opens again after Android closed the app stands at its old place only if its list doesn't draw empty first (K7 put that right on Projects, Notes, Today, Tasks and a note; nobody has looked at the others).
 - **A8** (the box): the shortcut **Find** (K3) opens it with the keyboard; until then it opens Notes with its search field ("Find a note"), through the `BoxScreen` line in `Screens.kt`, which A8 replaces.
 
