@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.oneapp.app.AppGraph
@@ -36,6 +37,8 @@ import dev.oneapp.app.ui.projects.ProjectsModel
 import dev.oneapp.app.ui.projects.ProjectsScreen
 import dev.oneapp.app.ui.digest.DigestModel
 import dev.oneapp.app.ui.digest.DigestScreen
+import dev.oneapp.app.ui.digest.DigestsModel
+import dev.oneapp.app.ui.digest.DigestsScreen
 import dev.oneapp.app.ui.digest.FindingOneScreen
 import dev.oneapp.app.ui.digest.FindingsModel
 import dev.oneapp.app.ui.digest.FindingsScreen
@@ -91,7 +94,7 @@ import dev.oneapp.core.model.Tables
 
         is Route.DigestOf -> DigestHome(graph, nav, route.day)
 
-        Route.Digests -> Later()
+        Route.Digests -> DigestsHome(graph, nav)
 
         is Route.ProjectOf -> ProjectHome(graph, nav, route.id)
 
@@ -135,6 +138,13 @@ import dev.oneapp.core.model.Tables
     val model = viewModel<DigestModel>(key = "digest:$day") { DigestModel(graph, day) }
     val state by model.state.collectAsStateWithLifecycle()
     DigestScreen(state, model::on, nav.go)
+}
+
+/** Older digests; what I unfolded is kept with the screen. */
+@Composable private fun DigestsHome(graph: AppGraph, nav: Nav) {
+    val model = viewModel<DigestsModel>(key = "digests") { DigestsModel(graph, createSavedStateHandle()) }
+    val state by model.state.collectAsStateWithLifecycle()
+    DigestsScreen(state, model::on, nav.go)
 }
 
 /** The starter's example screen, until its package puts the real Notes here. */
