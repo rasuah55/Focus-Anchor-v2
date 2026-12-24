@@ -147,6 +147,31 @@ sealed interface TasksEvent {
 val THREE_STEPS = listOf("Open what you need for it", "Do the first ten minutes", "Write down what's next")
 
 /**
+ * A typed task line as T1.3 reads it: the task, its steps and its reminder, each sent with [send]. noteId = the note it comes from, and
+ * projectId that note's project. Returns the task's id, or null when it couldn't be made.
+ */
+internal suspend fun addTyped(
+    graph: AppGraph, line: String, projects: List<ProjectName>, send: suspend (Action) -> Outcome?, projectId: String? = null, noteId: String? = null,
+): String? {
+    val q = QuickLine.parse(line, LocalDateTime.ofInstant(Instant.ofEpochMilli(graph.clock.now()), graph.clock.zone()), projects)
+    // Steps that can't be made (one, or more than five) stay in the task's words, and so does what is past the reader's end: nothing typed is lost.
+    val split = q.steps.size in 2..5
+    val text = if ((split || q.steps.isEmpty()) && line.trim().length <= READ) q.text else line.trim()
+    val add = Action.AddTask(text = text, projectId = projectId ?: q.projectId, doOn = q.doOn, dueOn = q.dueOn, dueAt = q.dueAt, minutes = q.minutes,
+        repeat = q.repeat, fromKind = noteId?.let { Kind.NOTE }, fromId = noteId)
+    val id = send(add)?.ids?.firstOrNull() ?: return null
+    if (split) send(Action.SplitTask(id, q.steps))
+    q.remindAt?.let { time ->
+        val day = q.doOn?.let(LocalDate::parse) ?: graph.clock.today()
+        send(Action.SetReminder(day.atTime(LocalTime.parse(time)).atZone(graph.clock.zone()).toInstant().toEpochMilli(), label = text, targetKind = Kind.TASK, targetId = id))
+    }
+    return id
+}
+
+/** How much of a line the reader of typed tasks looks at. */
+private const val READ = 500
+
+/**
  * Tasks as one list. The short list comes from Next.list; the groups and the words are worked out here. Every change is one action through the runner,
  * so the handlers (and their undo) are the real ones. Only the clock, the AI and the phone are pretended in tests.
  * focus = a task opened on its own (OneThing); askAi = the AI's split, which a test may replace.
@@ -305,17 +330,7 @@ class TasksModel(
 
     /** One typed line becomes one task (QuickLine does the reading), with its sub-steps and its reminder when the line has them. */
     private suspend fun addLine(line: String) {
-        val q = QuickLine.parse(line, nowLocal(), projectList.map { ProjectName(it.id, it.title) })
-        // Steps that can't be made (one, or more than five) stay in the task's words: nothing typed is lost.
-        val split = q.steps.size in 2..5
-        val text = if (split || q.steps.isEmpty()) q.text else line.trim()
-        val add = Action.AddTask(text = text, projectId = q.projectId, doOn = q.doOn, dueOn = q.dueOn, dueAt = q.dueAt, minutes = q.minutes, repeat = q.repeat)
-        val id = send(add)?.ids?.firstOrNull() ?: return
-        if (split) send(Action.SplitTask(id, q.steps))
-        q.remindAt?.let { time ->
-            val day = q.doOn?.let(LocalDate::parse) ?: graph.clock.today()
-            send(Action.SetReminder(day.atTime(LocalTime.parse(time)).atZone(graph.clock.zone()).toInstant().toEpochMilli(), label = text, targetKind = Kind.TASK, targetId = id))
-        }
+        addTyped(graph, line, projectList.map { ProjectName(it.id, it.title) }, { send(it) })
     }
 
     /** The words a typed line will set, shown as chips while it is typed: project, day, deadline, time, length, repeat. */
