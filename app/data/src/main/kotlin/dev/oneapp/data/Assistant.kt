@@ -12,10 +12,12 @@ import dev.oneapp.core.money.inrOf
 import dev.oneapp.core.opps.OppPlan
 import dev.oneapp.core.settings.Setting
 import dev.oneapp.core.settings.Settings
+import dev.oneapp.core.search.searchEntryOf
 import dev.oneapp.core.text.Urls
 import dev.oneapp.core.text.Words
 import dev.oneapp.core.today
 import dev.oneapp.data.action.ActionRunner
+import dev.oneapp.data.action.ask
 import dev.oneapp.data.action.CantDo
 import dev.oneapp.data.action.Outcome
 import dev.oneapp.data.query.SearchBook
@@ -59,12 +61,30 @@ class Assistant(
 
     private class Waiting(val line: String, val actions: List<Action>, val question: String, val say: List<String>)
 
-    suspend fun submit(line: String, here: Pair<Kind, String>?, chosenKind: LineKind? = null): BoxReply {
+    suspend fun submit(line: String, here: Pair<Kind, String>?, chosenKind: LineKind? = null, sensitive: Boolean = false): BoxReply {
         val t = line.trim()
         if (t.isEmpty()) return BoxReply.Cant("There's nothing to save yet.")
         if (chosenKind != null) status.ok(BOX + wording(t), chosenKind.name)
         val chosen = status.get(BOX + wording(t))?.detail?.let { d -> LineKind.entries.firstOrNull { it.name == d } }
-        return place(t, here, chosen, context(here))
+        return place(t, here, chosen, context(here), sensitive)
+    }
+
+    /** What the rules take a line for while I type it. Nothing is written or run. */
+    suspend fun preview(line: String, here: Pair<Kind, String>?, chosenKind: LineKind? = null): Routed {
+        val t = line.trim()
+        val chosen = chosenKind ?: status.get(BOX + wording(t))?.detail?.let { d -> LineKind.entries.firstOrNull { it.name == d } }
+        return route(t, context(here), chosen?.let { mapOf(wording(t) to it) }.orEmpty())
+    }
+
+    /** I left a check without answering it: each action waits with the other questions, and only a yes there runs it (S1.5). */
+    suspend fun leave(id: String) {
+        val asked = waiting.remove(id) ?: return
+        val titles = asked.actions.map { a -> question(listOf(a)) ?: asked.question }
+        val whys = asked.actions.map { a ->
+            val names = references(a).mapNotNull { (kind, ref) -> if (exists(kind, ref)) store.get(Tables.of(kind), ref)?.let { searchEntryOf(it)?.title } else null }
+            (names.map { "“$it”" } + asked.line).joinToString(" · ")
+        }
+        store.quiet { asked.actions.forEachIndexed { i, a -> ask(AskKind.AI_CHECK, titles[i], whys[i], a, round = id) } }
     }
 
     /** The answer to "Which one?": the same line, with the other things of that name left out. */
@@ -75,7 +95,7 @@ class Assistant(
         return place(asked.line, asked.here, chosen, left)
     }
 
-    private suspend fun place(line: String, here: Pair<Kind, String>?, chosen: LineKind?, ctx: RouteContext): BoxReply {
+    private suspend fun place(line: String, here: Pair<Kind, String>?, chosen: LineKind?, ctx: RouteContext, sensitive: Boolean = false): BoxReply {
         val routed = route(line, ctx, chosen?.let { mapOf(wording(line) to it) }.orEmpty())
         val question = routed.ask
         val query = routed.query
@@ -85,7 +105,7 @@ class Assistant(
             question != null -> BoxReply.Cant(question)
             routed.kind == LineKind.SEARCH || routed.kind == LineKind.QUESTION -> BoxReply.Answer(line, routed.kind)
             routed.actions.isEmpty() && query != null -> BoxReply.Did(emptyList(), recentlyDeleted = query)
-            else -> byRules(routed, line)
+            else -> byRules(if (sensitive) routed.copy(actions = routed.actions.map { if (it is Action.AddNote) it.copy(sensitive = true) else it }) else routed, line)
         }
     }
 

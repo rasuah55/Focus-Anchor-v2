@@ -47,6 +47,10 @@
                 <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
+        <!-- Where the camera app writes the photo I take in the box (S3.1); nothing else is handed out. -->
+        <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.photos" android:exported="false" android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/photo_paths" />
+        </provider>
         <!-- "New note" in quick settings (K1.3). Only the system can reach it. -->
         <service android:name=".phone.NewNoteTile" android:exported="true" android:icon="@drawable/ic_notify" android:label="@string/new_note"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
@@ -60,6 +64,10 @@
         <receiver android:name=".work.AlarmReceiver" android:exported="false" />
         <!-- The buttons of notifications (K2.1). -->
         <receiver android:name=".notify.NoticeReceiver" android:exported="false" />
+        <!-- A countdown or reminder that rings (T2.1), and its screen over the lock screen. -->
+        <service android:name=".work.RingService" android:exported="false" android:foregroundServiceType="systemExempted" />
+        <activity android:name=".work.RingActivity" android:exported="false" android:theme="@style/Theme.One" android:launchMode="singleTop"
+            android:excludeFromRecents="true" android:taskAffinity="" android:showWhenLocked="true" android:turnScreenOn="true" />
         <receiver android:name=".work.BootReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

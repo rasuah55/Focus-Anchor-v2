@@ -1,5 +1,6 @@
 package dev.oneapp.app
 
+import android.app.Notification
 import dev.oneapp.core.money.allows
 import dev.oneapp.core.money.Doing
 import android.content.Context
@@ -11,6 +12,7 @@ import dev.oneapp.core.settings.Settings
 import dev.oneapp.data.work.BackupStep
 import androidx.room.Room
 import dev.oneapp.app.notify.Notifier
+import dev.oneapp.app.notify.RunningNotes
 import dev.oneapp.app.phone.DayWidgetFollow
 import dev.oneapp.app.phone.KeyVault
 import dev.oneapp.app.phone.PhotoFiles
@@ -19,7 +21,9 @@ import dev.oneapp.app.work.AlarmCalls
 import dev.oneapp.app.work.AlarmPlanner
 import dev.oneapp.app.work.BigNewsStep
 import dev.oneapp.app.work.DueWork
+import dev.oneapp.app.work.Jobs
 import dev.oneapp.app.work.NightStarter
+import dev.oneapp.app.work.RingService
 import dev.oneapp.app.work.SmallJobs
 import dev.oneapp.app.work.Starter
 import java.io.File
@@ -39,6 +43,8 @@ import dev.oneapp.core.net.KeyName
 import dev.oneapp.core.net.Pacer
 import dev.oneapp.core.research.SearchDesk
 import dev.oneapp.data.AiDesk
+import dev.oneapp.data.Answers
+import dev.oneapp.data.Assistant
 import dev.oneapp.data.AppDatabase
 import dev.oneapp.data.DigestBook
 import dev.oneapp.data.DigestOpens
@@ -60,6 +66,9 @@ import dev.oneapp.data.work.CardStep
 import dev.oneapp.data.work.Dig
 import dev.oneapp.data.work.DigestStep
 import dev.oneapp.data.work.FeedStep
+import dev.oneapp.core.sync.GitHubBox
+import dev.oneapp.data.work.DeskInbox
+import dev.oneapp.data.work.DesktopSync
 import dev.oneapp.data.work.Feeds
 import dev.oneapp.data.work.FeedsStep
 import dev.oneapp.data.work.FileJob
@@ -134,12 +143,21 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
     val fileJob by lazy { FileJob(store, runner, aiDesk, places, sensitivity, taskFromNote, updateEffects, settings) }
     val pageJob by lazy { PageJob(store, http, connected) }
     val smallJobs by lazy { SmallJobs(context) }
+    val jobs = Jobs()
 
 
     // ---- desktop
-    val desktopActions by lazy { DesktopActions() }
-    val desktopNight: List<NightStep> by lazy { listOf() }
-    val desktopFeeds: List<FeedsStep> by lazy { listOf() }
+    val desktopActions by lazy { DesktopActions { desktopSync } }
+    open val onWifi: () -> Boolean = {
+        val net = context.getSystemService(ConnectivityManager::class.java)
+        net.getNetworkCapabilities(net.activeNetwork)?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true
+    }
+    val desktopSync: DesktopSync by lazy {
+        val inbox = DeskInbox(runner) { input -> photoFiles.keep(input).let { "${it.sha}.${it.ext}" } }
+        DesktopSync(db, store, settings, keys, { repo, token -> GitHubBox(http, repo, token, clock = clock) }, clock, context.filesDir, inbox, onWifi)
+    }
+    val desktopNight: List<NightStep> by lazy { listOf(NightStep("desktop") { desktopSync.run() }) }
+    val desktopFeeds: List<FeedsStep> by lazy { listOf(FeedsStep("desktop") { desktopSync.run() }) }
 
 
     // ---- projects
@@ -159,6 +177,8 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
     val alarmPlanner by lazy { AlarmPlanner(context, store, settings) }
     val alarmCalls = AlarmCalls()       // research registers the night's run under Moment.NIGHT
     val dueWork by lazy { DueWork(this) }
+    val runningNotes by lazy { RunningNotes(context, store, settings, sensitivity, notifier, clock) }
+    open val ring: (timerId: String, note: Notification) -> Unit = { id, note -> RingService.start(context, id, note) }
     val dayWidget by lazy { DayWidgetFollow(this) }
     val taskFeeds by lazy { listOf(FeedsStep("bignews") { BigNewsStep(store, status, settings, sensitivity, notifier, clock).run() }) }
 
@@ -200,7 +220,9 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
     val sourcesStep by lazy { SourcesStep(store, sourceFinder) }
     val feedStep by lazy { FeedStep(store, http, clock) }
     val lookStep by lazy { LookStep(store, status, runs, searchDesk, settings) }
-    val pacer by lazy { Pacer(RestStore(status), clock) { delay(it) } }
+    /** The waits between requests. A test's clock stands still, so there it waits for nothing. */
+    open val pause: suspend (Long) -> Unit by lazy { { ms -> delay(ms) } }
+    val pacer by lazy { Pacer(RestStore(status), clock, pause) }
     val http by lazy { Http(net, pacer) }
     val searchMeter by lazy { SearchMeterStore(store, settings, moneyBook, status, keys) }
     val searchMemory by lazy { SearchMemoryStore(status) }
@@ -269,6 +291,8 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
     // ---- assistant
     val appActions: AppActions by lazy { AppActions(run = { action, by, why -> runner.run(action, by, why) }) }
     val searchBook by lazy { SearchBook(db, clock) }
+    val assistant by lazy { Assistant(store, settings, runner, aiDesk, searchBook, sensitivity) }
+    val answers by lazy { Answers(store, searchBook, aiDesk, sensitivity) }
     val waitingStep by lazy { WaitingStep(store, settings, aiDesk) }
     val assistantNight: List<NightStep> by lazy { listOf(NightStep("waiting") { waitingStep.run(it.day) }) }
 

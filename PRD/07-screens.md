@@ -151,7 +151,7 @@ A question first, if one waits ("You read The Hindu Business Line often. Follow 
 
 ### A topic: what has it found?
 
-Name, `Age`, the newest findings, "Older", then "What it looks for" (the plan in plain words, each line a chip), "Left out · 12" (what wasn't a finding, with the reason), "Where it looks". Buttons: **Look now**, **Change**; **More**: look for opportunities, pause, stop, sensitive, move under an area. A line such as "less about mining companies" can be typed in the box here.
+Name, `Age`, the newest findings, "Older", then "What it looks for" (the plan in plain words, each line a chip), "Left out · 12" (what wasn't a finding, with the reason), "Where it looks". Buttons: **Look now**, **Change**; **More**: look for opportunities, check back, pause, follow again, stop, sensitive, move under an area. A line such as "less about mining companies" can be typed in the box here.
 
 - Empty: "Nothing yet. The first look is tonight."
 
