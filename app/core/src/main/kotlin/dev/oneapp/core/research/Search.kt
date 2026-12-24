@@ -8,6 +8,8 @@ import dev.oneapp.core.net.Http
 import dev.oneapp.core.net.KeyName
 import dev.oneapp.core.net.Keys
 import dev.oneapp.core.net.Outgoing
+import dev.oneapp.core.net.Unsendable
+import dev.oneapp.core.net.neverSent
 import dev.oneapp.core.research.search.BRAVE
 import dev.oneapp.core.research.search.Hit
 import dev.oneapp.core.research.search.EXA_LITE
@@ -42,8 +44,8 @@ interface SearchMeter {
     /** The paid services in the order the app tries them. */
     suspend fun order(): List<String>
     suspend fun mayPay(usd: Double): Boolean
-    /** Counts one call before it is sent. usd = 0.0 when the free allowance covers it. Returns its cost in rupees. */
-    suspend fun used(name: String, usd: Double): Double
+    /** Counts one call before it is sent. usd = 0.0 when the free allowance covers it. Returns its cost in rupees, or null when the money is gone: don't send. */
+    suspend fun used(name: String, usd: Double): Double?
     suspend fun down(name: String, why: String?)
 }
 
@@ -103,7 +105,7 @@ class SearchDesk(
                 val apiKey = keys.get(service.key) ?: continue
                 val free = meter.freeLeftToday(name) > 0
                 if (!free && !meter.mayPay(service.usd)) continue
-                inr += meter.used(name, if (free) 0.0 else service.usd)
+                inr += meter.used(name, if (free) 0.0 else service.usd) ?: continue
                 try {
                     found += service.search(http, apiKey, query, since)
                     meter.down(name, null)
@@ -116,6 +118,8 @@ class SearchDesk(
                     skip(name, "didn't answer")
                     failed += name
                 } catch (e: IOException) {
+                    // A fault or a time-out may have been paid for: not asked again this run. Without a line out it is not the service's fault.
+                    if (e is Unsendable) skip(name, "didn't accept the key") else if (!e.neverSent) skip(name, "didn't answer")
                     failed += name
                 }
             }

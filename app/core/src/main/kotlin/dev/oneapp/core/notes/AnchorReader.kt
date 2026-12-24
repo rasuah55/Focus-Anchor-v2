@@ -1,6 +1,7 @@
 package dev.oneapp.core.notes
 
 import dev.oneapp.core.model.NoteOrigin
+import dev.oneapp.core.text.Urls
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -26,13 +27,21 @@ object AnchorReader {
     fun notes(json: String): List<Incoming> {
         val root = runCatching { Json.parseToJsonElement(json).jsonObject }.getOrNull() ?: return emptyList()
         if ((root["backup_version"] as? JsonPrimitive)?.intOrNull != 2) return emptyList()
-        val vault = root.array("vault_notes").mapNotNull { (it as? JsonObject)?.let(::vaultNote) }
+        val areas = names(root, "domains", "name")
+        val tasks = names(root, "tasks", "title")
+        val vault = root.array("vault_notes").mapNotNull { (it as? JsonObject)?.let { o -> vaultNote(o, areas, tasks) } }
         val copied = vault.mapNotNull { it.legacyId }.toSet()
         val old = root.array("notes").mapNotNull { (it as? JsonObject)?.let(::oldNote) }.filter { it.first !in copied }.map { it.second }
         return vault.map { it.note } + old
     }
 
-    private fun vaultNote(o: JsonObject): Parsed? {
+    private fun names(root: JsonObject, table: String, field: String): Map<String, String> = root.array(table).mapNotNull {
+        val o = it as? JsonObject ?: return@mapNotNull null
+        val id = o.str("id") ?: return@mapNotNull null
+        o.str(field)?.takeIf { name -> name.isNotBlank() }?.let { name -> id to name }
+    }.toMap()
+
+    private fun vaultNote(o: JsonObject, areas: Map<String, String>, tasks: Map<String, String>): Parsed? {
         if (o.bool("sample") || o.bool("deleted")) return null
         val uid = o.str("uid")?.takeIf { it.isNotBlank() } ?: return null
         val (front, raw) = split(o.str("text") ?: return null)
@@ -45,17 +54,35 @@ object AnchorReader {
         val (text, photos) = body(raw)
         val tags = (front.lists["tags"].orEmpty().filter { it != "source/google-keep" } + front.lists["keep_labels"].orEmpty() +
             KeepReader.flagTags(trashed = front.scalars["keep_trashed"] == "true", archived = front.scalars["keep_archived"] == "true")).distinct()
+        val inArchive = o.str("path").orEmpty().split('/').dropLast(1).any { it.removePrefix("_") == "Archived" }
         val note = Incoming(
             key = key(uid),
             title = front.scalars["title"]?.takeIf { it.isNotBlank() },
             text = text,
             createdAt = created, updatedAt = updated,
-            tags = tags,
+            tags = if (inArchive && "keep/archived" !in tags) tags + "Archived" else tags,
             summary = front.scalars["summary"]?.takeIf { it.isNotBlank() },
             photos = photos,
             projectId = front.scalars["project_id"]?.takeIf { it.isNotBlank() },
-            origin = if (o.str("origin") == "keep") NoteOrigin.KEEP else NoteOrigin.FOCUSANCHOR)
+            origin = if (o.str("origin") == "keep") NoteOrigin.KEEP else NoteOrigin.FOCUSANCHOR,
+            was = was(front, text, inArchive, areas, tasks))
         return Parsed(note, front.scalars["legacy_note_id"])
+    }
+
+    /**
+     * A vault note's type, status, other names, area and task, where they say more than what FocusAnchor gave every note:
+     * "idea" (or "source" for a bare address) and "Seedling" say nothing, and "Archived" is already a tag.
+     */
+    private fun was(front: Front, text: String, inArchive: Boolean, areas: Map<String, String>, tasks: Map<String, String>): String? {
+        val usualType = if (Urls.inText(text).singleOrNull() == text.trim()) "source" else "idea"
+        val type = front.scalars["type"]?.takeIf { it.isNotBlank() && it != usualType }
+        val status = front.scalars["status"]?.substringAfter(' ')?.lowercase()
+            ?.takeIf { it.isNotBlank() && it != "seedling" && !(it == "archived" && (inArchive || front.scalars["keep_archived"] == "true" || front.scalars["keep_trashed"] == "true")) }
+        val aliases = (front.lists["aliases"].orEmpty() + listOfNotNull(front.scalars["aliases"]?.removeSurrounding("[", "]")))
+            .filter { it.isNotBlank() && it != front.scalars["title"] }
+        val parts = listOfNotNull(type, status, aliases.joinToString(", ").takeIf { it.isNotEmpty() },
+            areas[front.scalars["domain_id"]], tasks[front.scalars["task_id"]])
+        return parts.takeIf { it.isNotEmpty() }?.let { "Was: " + it.joinToString(" · ") }
     }
 
     /** The key of a vault note: a Keep note's uid carries the time Keep made it, which the zip has too. */

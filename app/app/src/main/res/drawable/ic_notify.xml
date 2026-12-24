@@ -1,0 +1,9 @@
+<!-- The mark of ic_mark, filled to the edges, for the status bar: Android takes its shape and gives it a colour. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="44" android:viewportHeight="44">
+    <group android:translateX="-32.5" android:translateY="-30.75">
+        <path android:fillColor="#FFFFFFFF" android:pathData="M40,38m-5,0a5,5 0,1 1,10 0a5,5 0,1 1,-10 0" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M50,35.5h24v5h-24z" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M35,51.5h39v5h-39z" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M35,67.5h27v5h-27z" />
+    </group>
+</vector>

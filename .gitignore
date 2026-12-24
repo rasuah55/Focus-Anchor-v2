@@ -1,4 +1,4 @@
 # Working copies, logs and builds. Nothing in here is needed to go on.
-work/
+/work/
 __pycache__/
 .obsidian/

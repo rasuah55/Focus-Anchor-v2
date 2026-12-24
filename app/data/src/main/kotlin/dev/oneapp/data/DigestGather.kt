@@ -99,7 +99,8 @@ internal fun Gathered.returnFacts(skipped: List<Finding>, zone: java.time.ZoneId
             projects[l.toId]?.takeIf { it.state == ProjectState.ACTIVE }?.let { Touch(it.title, l.createdAt) }
         }
         // Talk about a thing is not another source for it.
-        val published = sources[f.id].orEmpty().filter { it.role != SourceRole.DISCUSSION }.mapNotNull { s -> s.publishedAt?.let { Published(s.title, it) } }
+        // Nor is a second page of a site that already reported it (positions are in the order they came).
+        val published = sources[f.id].orEmpty().filter { it.role != SourceRole.DISCUSSION }.distinctBy { it.site.ifEmpty { it.id } }.mapNotNull { s -> s.publishedAt?.let { Published(s.title, it) } }
         f.id to FindingFacts(decision, project, published)
     }
     val perTopic = topics.values.associate { it.id to TopicFacts(it.title, surge[it.id] ?: 1.0) }
@@ -121,12 +122,24 @@ internal suspend fun Store.Tx.digestInput(g: Gathered, zone: java.time.ZoneId, s
         DigestCandidate(f, blend, source, source in picked, f.topicId != null && f.topicId !in shownTopics, returned[f.id])
     }
     val asks = rows(Tables.ask).filter { it.state == AskState.WAITING && it.fadesAt > now }
-    val links = asks.count { it.kind == AskKind.LINK }
+    val linkAsks = asks.count { it.kind == AskKind.LINK }
+    // Suggested links wait for a yes too: they are rows of their own, not asks.
+    val suggested = g.links.count { it.role == LinkRole.HELPS && it.state == LinkState.SUGGESTED }
     return DigestInput(
         day = g.today, now = now, zone = zone, candidates = candidates,
         topics = g.topics.values.associate { it.id to digestTopic(it, g.topics, taste["topic:${it.id}"] ?: 0.0, zone) },
-        urgentOpportunities = g.urgent, dayItems = dayItems(g, zone), links = links, asks = asks.size - links, settings = settings,
+        urgentOpportunities = g.urgent, dayItems = dayItems(g, zone), links = linkAsks + suggested, asks = asks.size - linkAsks, settings = settings,
+        deadlines = openDeadlines(g),
     )
+}
+
+/** The day of every open deadline, each thing once: tasks, findings not dismissed, opportunities still open. */
+private suspend fun Store.Tx.openDeadlines(g: Gathered): List<String> {
+    val tasks = rows(Tables.task).filter { (it.state == TaskState.OPEN || it.state == TaskState.STARTED) && (it.projectId == null || it.projectId in g.projects) }
+    val found = g.findings.filter { it.state == FindingState.NEW || it.state == FindingState.READ }
+    val open = g.opportunities.filter { it.state == OppState.NEW || it.state == OppState.INTERESTED || it.state == OppState.IN_PROGRESS }
+    return (tasks.map { it.id to it.dueOn } + found.map { it.id to it.deadline } + open.map { it.id to it.deadline })
+        .filter { it.second != null }.distinctBy { it.first }.map { it.second!! }
 }
 
 private fun digestTopic(t: Topic, all: Map<String, Topic>, weight: Double, zone: java.time.ZoneId): DigestTopic = DigestTopic(
@@ -180,7 +193,8 @@ private fun nextProject(p: Project, zone: java.time.ZoneId): NextProject =
 
 /** Since when I have been away: the last digest or catch-up I opened, else the first digest. Null = there is none yet. */
 internal suspend fun Store.Tx.awaySince(zone: java.time.ZoneId): Pair<LocalDate, Long>? {
-    val digests = rows(Tables.digest)
+    // Binned ones count too: a catch-up I opened is binned by the next one, and I was still there that day.
+    val digests = many(Tables.digest, "SELECT * FROM digest")
     val opened = digests.mapNotNull { it.openedAt }.maxOrNull()
     if (opened != null) return dayIn(opened, zone) to opened
     val first = digests.filter { it.kind == DigestKind.DAILY }.minByOrNull { it.day } ?: return null
