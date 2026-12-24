@@ -10,6 +10,9 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -19,41 +22,66 @@ import dev.oneapp.app.ui.share.ShareEvent
 import dev.oneapp.app.ui.share.ShareModel
 import dev.oneapp.app.ui.share.ShareSheet
 import dev.oneapp.app.ui.share.Shared
+import dev.oneapp.app.ui.Route
+import dev.oneapp.app.ui.openIntent
 import dev.oneapp.app.ui.theme.OneTheme
 import dev.oneapp.core.Ids
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-/** What another app shares lands here (N1.1): saved at once, then a small sheet over the app I came from. */
+/** What another app shares lands here (N1.1, K1.1): saved at once, then a small sheet over the app I came from. */
 class ShareActivity : ComponentActivity() {
-    private var model: ShareModel? = null
+    internal var model by mutableStateOf<ShareModel?>(null)
+        private set
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val app = application as OneApp
         // An update that didn't work: the database must not be opened, so nothing is taken in.
-        if (app.updateFailed) return finish()
+        if ((application as OneApp).updateFailed) return finish()
         enableEdgeToEdge()
+        // A second share that came as a new copy: what I typed in the first sheet is saved before this one starts.
+        if (savedInstanceState == null) open?.on(ShareEvent.Close)
         // Made once and kept, so a turned or restored sheet saves the same note, not a second one.
-        val id = savedInstanceState?.getString(NOTE_ID) ?: Ids.new()
+        take(savedInstanceState?.getString(NOTE_ID) ?: Ids.new())
+        setContent {
+            OneTheme {
+                model?.let { sheet ->
+                    key(sheet.noteId) {
+                        val state by sheet.state.collectAsStateWithLifecycle()
+                        BackHandler { sheet.on(ShareEvent.Close) }
+                        ShareSheet(state, sheet::on)
+                    }
+                }
+            }
+        }
+    }
+
+    /** A second share that came to this same window. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        model?.on(ShareEvent.Close)
+        setIntent(intent)
+        take(Ids.new())
+    }
+
+    private fun take(id: String) {
+        val app = application as OneApp
         val talkBack = app.getSystemService(AccessibilityManager::class.java)
         val made = ViewModelProvider(this, viewModelFactory {
             initializer {
                 ShareModel(app.graph, id, shared(intent), { app.contentResolver.openInputStream(it) }, { talkBack.isTouchExplorationEnabled })
             }
-        })[ShareModel::class.java]
+        })[id, ShareModel::class.java]
         model = made
+        open = made
         // Not from the screen: it stops following the state once I've left the app, and the sheet has to close then too.
         lifecycleScope.launch {
-            made.state.first { it.closed }.lost?.let { Toast.makeText(app, it, Toast.LENGTH_LONG).show() }
+            val end = made.state.first { it.closed }
+            end.lost?.let { Toast.makeText(app, it, Toast.LENGTH_LONG).show() }
+            // An earlier sheet's end leaves the window to the one on it now.
+            if (made !== model) return@launch
+            end.opened?.let { startActivity(openIntent(app, Route.NoteOf(it))) }
             finish()
-        }
-        setContent {
-            OneTheme {
-                val state by made.state.collectAsStateWithLifecycle()
-                BackHandler { made.on(ShareEvent.Close) }
-                ShareSheet(state, made::on)
-            }
         }
     }
 
@@ -68,16 +96,26 @@ class ShareActivity : ComponentActivity() {
         if (!isChangingConfigurations) model?.on(ShareEvent.Close)
     }
 
+    override fun onDestroy() {
+        super.onDestroy()
+        if (!isChangingConfigurations && open === model) open = null
+    }
+
     private fun shared(intent: Intent): Shared {
         val uris = when (intent.action) {
             Intent.ACTION_SEND -> listOfNotNull(intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java))
             Intent.ACTION_SEND_MULTIPLE -> intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri::class.java).orEmpty().filterNotNull()
             else -> emptyList()
         }
-        return Shared(intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString(), intent.getStringExtra(Intent.EXTRA_SUBJECT), uris)
+        // Selected text comes under its own name. No result is set, so nothing goes back into the other app.
+        val text = intent.getCharSequenceExtra(if (intent.action == Intent.ACTION_PROCESS_TEXT) Intent.EXTRA_PROCESS_TEXT else Intent.EXTRA_TEXT)
+        return Shared(text?.toString(), intent.getStringExtra(Intent.EXTRA_SUBJECT), uris)
     }
 
     private companion object {
         const val NOTE_ID = "noteId"
+
+        /** The sheet that is on screen now, if any. */
+        var open: ShareModel? = null
     }
 }
