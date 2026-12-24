@@ -1,6 +1,5 @@
 package dev.oneapp.app.ui.parts
 
-import dev.oneapp.app.ui.notes.UndoState
 import dev.oneapp.core.action.Action
 import dev.oneapp.data.action.CantDo
 import dev.oneapp.data.action.Outcome
@@ -9,6 +8,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+
+/** The line that says what was just done. logId: what Undo takes back; null = no button. */
+data class UndoState(val line: String, val logId: String?)
 
 /** Runs a screen's actions and keeps what was just done for the line with Undo: 6 seconds, or until the next one. */
 class Undoing(private val scope: CoroutineScope, private val send: suspend (Action) -> Outcome) {

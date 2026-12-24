@@ -7,7 +7,7 @@ import dev.oneapp.core.AppClock
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.digest.Carry
 import dev.oneapp.app.notify.Words
-import dev.oneapp.app.ui.notes.UndoState
+import dev.oneapp.app.ui.parts.UndoState
 import dev.oneapp.app.ui.parts.Answers
 import dev.oneapp.app.ui.parts.Undoing
 import dev.oneapp.app.ui.parts.answersFor

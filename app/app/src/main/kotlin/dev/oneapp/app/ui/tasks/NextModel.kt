@@ -14,7 +14,7 @@ import dev.oneapp.core.tasks.TimeWords
 import dev.oneapp.core.today
 import dev.oneapp.data.action.CantDo
 import dev.oneapp.data.action.Outcome
-import dev.oneapp.app.ui.notes.UndoState
+import dev.oneapp.app.ui.parts.UndoState
 import dev.oneapp.app.ui.parts.Undoing
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow

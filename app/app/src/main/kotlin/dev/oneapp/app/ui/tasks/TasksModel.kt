@@ -5,7 +5,7 @@ import androidx.lifecycle.viewModelScope
 import dev.oneapp.app.AppGraph
 import dev.oneapp.app.ui.today.TimerView
 import dev.oneapp.app.ui.today.runningTimers
-import dev.oneapp.app.ui.notes.UndoState
+import dev.oneapp.app.ui.parts.UndoState
 import dev.oneapp.app.ui.parts.Undoing
 import dev.oneapp.data.action.Outcome
 import dev.oneapp.core.action.Action
