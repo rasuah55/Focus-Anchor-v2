@@ -80,18 +80,22 @@ private fun LazyListScope.radar(state: FollowingState, on: (FollowingEvent) -> U
     Column(verticalArrangement = Arrangement.spacedBy(Look.space.m)) {
         Chips { state.radarShown.forEach { topic -> Chip(topic.title, { on(FollowingEvent.Open(topic.id)) }) } }
         if (state.radarMore > 0) Line("${state.radarMore} more", { on(FollowingEvent.MoreRadar) })
-        MainButton("Follow all of these", { on(FollowingEvent.FollowAll) })
+        FollowAllButton(state.question == null) { on(FollowingEvent.FollowAll) }
     }
 }
 
-/** The ready plans, as chips. With a radar waiting too, its button is the filled one and this one is plain. */
+/** The ready plans, as chips. */
 @Composable private fun Ready(state: FollowingState, on: (FollowingEvent) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(Look.space.m)) {
         Chips { state.readyShown.forEach { plan -> Chip(plan.title, { on(FollowingEvent.Plan(plan.sentence)) }) } }
         if (state.readyMore > 0) Line("${state.readyMore} more", { on(FollowingEvent.MoreReady) })
-        if (state.radar.isEmpty()) MainButton("Follow all of these", { on(FollowingEvent.FollowAllReady) })
-        else PlainButton("Follow all of these", { on(FollowingEvent.FollowAllReady) })
+        FollowAllButton(state.question == null && state.radar.isEmpty()) { on(FollowingEvent.FollowAllReady) }
     }
+}
+
+/** A screen has one filled button at most: a waiting question's comes first, then the radar's. */
+@Composable private fun FollowAllButton(filled: Boolean, onTap: () -> Unit) {
+    if (filled) MainButton("Follow all of these", onTap) else PlainButton("Follow all of these", onTap)
 }
 
 @Composable private fun AlsoIn(group: TopicGroup, on: (FollowingEvent) -> Unit) {

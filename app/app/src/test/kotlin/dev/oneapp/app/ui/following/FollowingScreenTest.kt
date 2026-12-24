@@ -55,7 +55,7 @@ class FollowingScreenTest {
         compose.onNodeWithText("What moves gold").performClick()
         compose.onNodeWithText("${ready.size - 8} more").performClick()
         compose.onNodeWithText("Follow all of these").performClick()
-        assertEquals(listOf(FollowingEvent.Plan(ready.first().sentence), FollowingEvent.MoreReady, FollowingEvent.FollowAllReady), events)
+        assertEquals(listOf(FollowingEvent.Plan(ready.first { it.title == "What moves gold" }.sentence), FollowingEvent.MoreReady, FollowingEvent.FollowAllReady), events)
     }
 
     @Test fun fullLight() { compose.shot("following-full") { FollowingScreen(full) {} }; compose.checkRules() }
@@ -80,9 +80,12 @@ class FollowingScreenTest {
         assertEquals(listOf<FollowingEvent>(FollowingEvent.Open("g"), FollowingEvent.Open("m")), events)
     }
 
+    /** Short enough that the folds are on the screen. */
+    private val folds = full.copy(question = null, areas = emptyList(), loose = emptyList(), radar = emptyList(), radarShown = emptyList(), radarMore = 0)
+
     @Test fun pausedAndEndedAreFoldedAndTheirCountsShow() {
         val events = mutableListOf<FollowingEvent>()
-        compose.shot("following-folded") { FollowingScreen(full) { events += it } }
+        compose.shot("following-folded") { FollowingScreen(folds) { events += it } }
         compose.onNodeWithText("Paused").assertIsDisplayed()
         compose.onNodeWithText("Ended").assertIsDisplayed()
         assertEquals(0, compose.onAllNodesWithText("Old gold plan").fetchSemanticsNodes().size)
@@ -91,7 +94,7 @@ class FollowingScreenTest {
     }
 
     @Test fun thePausedOpenShowsItsTopicsWhenTheStateSaysSo() {
-        compose.shot("following-paused-open") { FollowingScreen(full.copy(open = setOf("Paused"))) {} }
+        compose.shot("following-paused-open") { FollowingScreen(folds.copy(open = setOf("Paused"))) {} }
         compose.onNodeWithText("Old gold plan").assertIsDisplayed()
     }
 
