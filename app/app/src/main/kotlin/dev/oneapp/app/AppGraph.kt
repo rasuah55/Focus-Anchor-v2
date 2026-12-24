@@ -52,6 +52,8 @@ import dev.oneapp.data.work.Places
 import dev.oneapp.data.work.RepoStep
 import dev.oneapp.data.work.TidyStep
 import dev.oneapp.data.work.MoneyBackStep
+import dev.oneapp.data.work.LinkStep
+import dev.oneapp.data.work.ProjectsStep
 import dev.oneapp.data.work.WaitingStep
 import dev.oneapp.data.work.lookedAt
 import kotlinx.coroutines.delay
@@ -100,7 +102,9 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
 
     // ---- projects
     val projectActions by lazy { ProjectActions() }
-    val projectNight: List<NightStep> by lazy { listOf() }
+    val projectNight: List<NightStep> by lazy {
+        listOf(NightStep("projects") { ProjectsStep(store, settings).run() }, NightStep("links") { LinkStep(store, places, runner).run() })
+    }
 
 
     // ---- tasks
