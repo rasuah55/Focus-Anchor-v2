@@ -8,21 +8,31 @@ import dev.oneapp.core.settings.Settings
 import dev.oneapp.data.AppDatabase
 import dev.oneapp.data.SettingsBook
 import dev.oneapp.data.Store
+import java.io.File
 
 /**
  * The night's step "tidy" (03-data.md, "Bin and clearing out"), and the example for every other step: a class with one run() that does its part,
  * saves as it goes, and can run twice without harm. The night calls it inside RunBook's step(), which sees to time and faults.
  */
-class TidyStep(private val store: Store, private val settings: SettingsBook) {
+class TidyStep(private val store: Store, private val settings: SettingsBook, private val photos: File? = null) {
     private val db: AppDatabase get() = store.db
     private val now get() = store.clock.now()
 
     suspend fun run() {
         emptyBin(now - settings.get(Settings.binDays) * DAY_MS)
+        dropLoosePhotos(now - 7 * DAY_MS)
         letGoOfOldChanges()
         db.tidyQueries().items(now - 31 * DAY_MS)
         db.tidyQueries().runs(now - 60 * DAY_MS)
         db.tidyQueries().restedPages(now - 90 * DAY_MS).chunked(100).forEach { pages -> store.quiet { pages.forEach { put(Tables.page, it.copy(text = null)) } } }
+    }
+
+    /** Photo files that no row points to, binned rows included, once they are a week old. Only names the app gives a photo or its half-made copy. */
+    private suspend fun dropLoosePhotos(before: Long) {
+        val files = photos?.listFiles().orEmpty().filter { PHOTO.matches(it.name) && it.lastModified() < before }
+        if (files.isEmpty()) return
+        val used = db.daoOf(Tables.photo).many(RoomRawQuery("SELECT * FROM photo")).map { "${it.sha}.${it.ext}" }.toSet()
+        files.filter { it.name !in used }.forEach { it.delete() }
     }
 
     /** Rows binned before that go for good, together with what only makes sense beside them. */
@@ -49,7 +59,7 @@ class TidyStep(private val store: Store, private val settings: SettingsBook) {
 
     private suspend fun <T : KeptRow> eraseAll(table: Table<T>, where: String, vararg ids: String) {
         val rows = db.daoOf(table).many(RoomRawQuery("SELECT * FROM ${table.name} WHERE $where") { s -> ids.forEachIndexed { i, id -> s.bindText(i + 1, id) } })
-        rows.forEach { db.tidyQueries().forget(it.id); db.daoOf(table).erase(it); searchForgets(it) }
+        rows.forEach { row -> db.tidyQueries().touching(row.id).forEach { noUndo(it) }; db.tidyQueries().forget(row.id); db.daoOf(table).erase(row); searchForgets(row) }
     }
 
     private suspend fun searchForgets(row: KeptRow) { dev.oneapp.core.search.searchEntryOf(row)?.let { db.search().remove(it.kind, it.refId) } }
@@ -61,3 +71,5 @@ class TidyStep(private val store: Store, private val settings: SettingsBook) {
 
     private suspend fun noUndo(entry: LogEntry) = store.quiet { put(Tables.log, entry.copy(undo = Undo.NEVER)) }
 }
+
+private val PHOTO = Regex("""[0-9a-f]{64}\.[a-z]+|keep-.*\.part""")

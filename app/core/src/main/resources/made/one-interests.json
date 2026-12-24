@@ -1,0 +1,6 @@
+{"format":"one-interests","version":1,
+"topics":[{"key":"t1","sentence":"What moves the price of gold","title":"What moves gold","area":"Finance","lookFor":["Central bank buying"],"queries":[{"text":"gold price central bank","place":"NEWS","language":"en"}],"must":["gold"],"may":["central bank"],"not":["jewellery"],"everyDays":1},
+{"key":"t2","sentence":"What Japan's central bank decides","title":"Japanese policy","area":"Finance","queries":[{"text":"Bank of Japan policy rate","place":"NEWS","language":"en"}],"must":["Japan"],"everyDays":2}],
+"sources":[{"address":"https://printnotes.example/feed.atom","kind":"FEED","title":"Paper and print notes","trust":3}],
+"profile":[{"key":"skills","label":"Skills","value":"writing","words":["writing"]}],
+"opportunities":[{"key":"o1","title":"Data writing fellowship","url":"https://fellowship.example/apply","kind":"FUNDING","deadline":"2027-02-01","state":"INTERESTED","note":"Ask for a reference first"}]}
