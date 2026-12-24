@@ -51,20 +51,22 @@ class NoteActions : ActionHandler {
     }
 
     private suspend fun edit(a: Action.EditNote, ctx: Ctx): Outcome {
-        val note = ctx.store.get(Tables.note, a.noteId) ?: throw CantDo("That note is gone.")
         if (a.text.length > NOTE_LIMIT) throw CantDo("That's more than one note holds.")
         val log = ctx.store.write(ctx.by, a, ctx.why) {
+            val note = get(Tables.note, a.noteId) ?: throw CantDo("That note is gone.")
             did = "Edited a note"; about = Kind.NOTE to note.id
             if (note.text != a.text) put(Tables.note, note.copy(text = a.text, updatedAt = now))
         }
-        return Outcome("Saved", log, listOf(note.id))
+        return Outcome("Saved", log, listOf(a.noteId))
     }
 
     private suspend fun file(a: Action.FileNote, ctx: Ctx): Outcome {
-        val note = ctx.store.get(Tables.note, a.noteId) ?: throw CantDo("That note is gone.")
         val names = a.projectIds.mapNotNull { ctx.store.get(Tables.project, it)?.title } + a.topicIds.mapNotNull { ctx.store.get(Tables.topic, it)?.title }
         val line = if (names.isEmpty()) "Not filed anywhere" else "Filed under " + inWords(names)
         val log = ctx.store.write(ctx.by, a, ctx.why) {
+            val note = get(Tables.note, a.noteId) ?: throw CantDo("That note is gone.")
+            // Filed by me meanwhile: the app's own pick doesn't go over mine.
+            if (ctx.by == By.APP && note.filing == Filing.BY_ME) return@write
             did = line; about = Kind.NOTE to note.id
             put(Tables.note, note.copy(filing = a.filing, filingWhy = ctx.why, updateKind = a.updateKind ?: note.updateKind))
             val wanted = a.projectIds + a.topicIds
@@ -72,7 +74,7 @@ class NoteActions : ActionHandler {
             a.projectIds.forEach { link(Kind.NOTE to note.id, Kind.PROJECT to it, LinkRole.IN, ctx.by, why = ctx.why); if (justAdded(note)) workedOn(it) }
             a.topicIds.forEach { link(Kind.NOTE to note.id, Kind.TOPIC to it, LinkRole.IN, ctx.by, why = ctx.why) }
         }
-        return Outcome(line, log, listOf(note.id))
+        return Outcome(line, log, listOf(a.noteId))
     }
 
     /** Old notes that come in through an import are filed too, but they don't wake a project. */
