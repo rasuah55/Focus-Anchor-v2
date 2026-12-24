@@ -89,7 +89,7 @@ Found by the audits. Each belongs to the next team that touches the file; nobody
 - The search field of `NotesScreen` has no use any more since the box (A8) took over **Find**: take it out. "bring back" in the box lists what was deleted, but not projects.
 - A habit's line on a project's page shows only its name and opens all habits. Putting something under a goal doesn't offer opportunities yet.
 - While nothing is followed, Following shows no blocks (as drawn), so the mailbox for newsletters can't be set up from there: check that another way leads to it.
-- "Change what I look for?" (`OpportunityActions.askAboutReason`) stores the topic's whole sentence plus the change, but `Corrections.read` knows only the change alone ("less about film"): without AI, **Change it** fails. Store the change alone; the question's `why` keeps the whole sentence.
+- `run.error` (`Books.kt`) keeps the message of any fault but the mailbox's, and a library's message could name an address: keep the kind of fault, and words only when they are our own (`CantDo`). `BooksTest` expects the message.
 - `OneThing` in `ui/Screens.kt` still says "This comes later." for many kinds. No tap in the app (log, search, digest, desktop, notices) may end there: a kind without a page opens the page it stands on, and something deleted says so.
 - `ShareModel.kt` has grown well past 300 lines with K1 to K3.
 - Not looked at by any audit: whether `DigestBook` pays twice when a digest is built again; the screens of Filters; `TasteWrites`; `RepoStep`; changes of the database's shape.
