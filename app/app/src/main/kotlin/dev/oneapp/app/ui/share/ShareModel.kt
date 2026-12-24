@@ -19,6 +19,7 @@ import dev.oneapp.core.notes.guess
 import dev.oneapp.core.notes.noteKind
 import dev.oneapp.core.notes.taskLines
 import dev.oneapp.core.settings.Settings
+import dev.oneapp.core.tasks.ProjectName
 import dev.oneapp.core.text.Urls
 import dev.oneapp.core.today
 import dev.oneapp.data.action.CantDo
@@ -47,6 +48,9 @@ import java.util.Locale
 /** What the other app handed over. */
 data class Shared(val text: String?, val subject: String?, val photos: List<Uri>)
 
+/** What the window was opened for: something sent here, a new note, or a new task (K1.3). */
+enum class ShareMode { SHARED, NEW_NOTE, NEW_TASK }
+
 /**
  * The share sheet's model. The note is saved as soon as this is made; everything after that changes the saved note.
  * The work runs in [writes], one at a time and in the order asked, so closing the sheet cuts nothing off.
@@ -58,6 +62,7 @@ class ShareModel(
     private val open: (Uri) -> InputStream?,
     private val talkBack: () -> Boolean,
     madeTask: String? = null,
+    private val mode: ShareMode = ShareMode.SHARED,
 ) : ViewModel() {
     /** The task made on this sheet. Kept in the saved state like the note's id. */
     var taskId = madeTask
@@ -65,7 +70,8 @@ class ShareModel(
     private var sensitivePlaces = emptySet<PlaceChip>()
     private val writes = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val lock = Mutex()
-    private val _state = MutableStateFlow(ShareState())
+    // An empty window is there at once; after something was sent, only once it is saved.
+    private val _state = MutableStateFlow(ShareState(loading = mode == ShareMode.SHARED, mode = mode, fresh = mode != ShareMode.SHARED))
     val state: StateFlow<ShareState> = _state
 
     private var ids = listOf(noteId)
@@ -86,7 +92,7 @@ class ShareModel(
     init {
         // Held before it exists: no small job, and so no AI, sees it before Sensitive can be set.
         graph.smallJobs.held.add(noteId)
-        inOrder { save() }
+        inOrder { if (mode == ShareMode.SHARED) save() else restore() }
     }
 
     fun on(event: ShareEvent) {
@@ -107,6 +113,10 @@ class ShareModel(
             ShareEvent.MakeTask -> makeTask()
             is ShareEvent.Day -> moveTask(event.day)
             ShareEvent.LookUp -> lookUp()
+            ShareEvent.Save -> inOrder { saveNew() }
+            is ShareEvent.Paste -> _state.update {
+                it.copy(line = listOf(it.line, event.text).filter(String::isNotEmpty).joinToString(if (mode == ShareMode.NEW_TASK) " " else "\n"))
+            }
             ShareEvent.Close -> close()
         }
     }
@@ -142,6 +152,36 @@ class ShareModel(
         }
         val had = heldAlready()
         if (had == null) add() else showOld(had)
+    }
+
+    /** A window that was empty, put back after a kill: what it had saved, if anything. */
+    private suspend fun restore() {
+        if (graph.store.get(Tables.note, noteId) != null) {
+            _state.update { it.copy(fresh = false) }
+            show(emptyList())
+            showTask()
+        } else if (taskId != null) {
+            _state.update { it.copy(fresh = false) }
+            showTask()
+        }
+    }
+
+    /** What I typed into the empty window becomes a note in my words, or a task as the box reads it. An empty one saves nothing. */
+    private suspend fun saveNew() {
+        val typed = _state.value.line
+        if (!_state.value.fresh || typed.isBlank()) return
+        if (mode == ShareMode.NEW_TASK) {
+            val projects = graph.db.taskQueries().projects().first().map { ProjectName(it.id, it.title) }
+            taskId = addTyped(graph, typed, projects, { tried(it) }) ?: return
+            showTask()
+        } else {
+            val parts = splitForNotes(typed).indices.map { if (it == 0) noteId else Ids.from("$noteId|${it + 1}") }
+            graph.smallJobs.held.addAll(parts)
+            ids = graph.runner.run(Action.AddNote(typed, origin = NoteOrigin.TYPED, id = noteId)).ids
+        }
+        // What I typed while it was being saved stays in the field, for the line.
+        _state.update { it.copy(fresh = false, trouble = null, line = it.line.removePrefix(typed)) }
+        if (mode == ShareMode.NEW_NOTE) show(emptyList())
     }
 
     /** The newest note that already holds the link, when a link by itself is all that was sent. */
@@ -372,6 +412,7 @@ class ShareModel(
         inOrder {
             var lost: String? = null
             try {
+                saveNew()
                 saveLine()
                 // Filed by me, so the filing job will not look at it: the tasks in it are picked up here.
                 if (saved && chosen != null) for (id in ids) {
