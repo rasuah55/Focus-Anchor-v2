@@ -47,6 +47,9 @@ class OneApp : Application() {
         if (drafts(this).left().isNotEmpty()) scope.launch { runCatching { applyLeftDrafts(graph) } }
         graph.smallJobs.follow(graph.store.changed, scope)
         graph.smallJobs.kickAll()
+        graph.dueWork.register(graph.alarmCalls)
+        graph.alarmPlanner.follow(graph.store.changed, scope)
+        scope.launch { runCatching { graph.alarmPlanner.plan() } }
         return true
     }
 

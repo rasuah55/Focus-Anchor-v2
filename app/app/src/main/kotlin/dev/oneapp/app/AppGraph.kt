@@ -7,6 +7,9 @@ import androidx.room.Room
 import dev.oneapp.app.phone.KeyVault
 import dev.oneapp.app.phone.PhotoFiles
 import dev.oneapp.app.phone.PhotoWords
+import dev.oneapp.app.work.AlarmCalls
+import dev.oneapp.app.work.AlarmPlanner
+import dev.oneapp.app.work.DueWork
 import dev.oneapp.app.work.SmallJobs
 import java.io.File
 import dev.oneapp.core.AppClock
@@ -101,8 +104,11 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
 
     // ---- tasks
     val taskActions by lazy { TaskActions() }
-    val taskNight: List<NightStep> by lazy { listOf() }
+    val taskNight: List<NightStep> by lazy { listOf(NightStep("alarm") { alarmPlanner.plan() }, NightStep("notify") { dueWork.digestReady() }) }
     val notifier by lazy { Notifier(context, settings, status, clock) }
+    val alarmPlanner by lazy { AlarmPlanner(context, store, settings) }
+    val alarmCalls = AlarmCalls()       // research registers the night's run under Moment.NIGHT
+    val dueWork by lazy { DueWork(this) }
 
 
     // ---- research
