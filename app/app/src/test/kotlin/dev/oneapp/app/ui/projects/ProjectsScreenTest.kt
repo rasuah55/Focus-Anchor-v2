@@ -3,16 +3,20 @@ package dev.oneapp.app.ui.projects
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import dev.oneapp.app.checkRules
 import dev.oneapp.app.shot
 import dev.oneapp.app.testGraph
 import dev.oneapp.core.TestClock
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.digest.Filter
 import dev.oneapp.core.digest.FilterKey
+import dev.oneapp.core.model.*
+import dev.oneapp.data.action.link
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -51,7 +55,10 @@ class ProjectsScreenTest {
         finished = ProjectGroup(4, emptyList()), dropped = ProjectGroup(2, emptyList()),
     )
 
-    @Test fun light() = compose.shot("projects-light") { ProjectsScreen(full) {} }
+    @Test fun light() {
+        compose.shot("projects-light") { ProjectsScreen(full) {} }
+        compose.checkRules()
+    }
     @Test fun dark() = compose.shot("projects-dark", dark = true) { ProjectsScreen(full) {} }
     @Test fun largeText() = compose.shot("projects-200", textSize = 2f) { ProjectsScreen(full) {} }
 
@@ -59,6 +66,34 @@ class ProjectsScreenTest {
         compose.shot("projects-empty") { ProjectsScreen(ProjectsState(loading = false)) {} }
         compose.onNodeWithText("No projects yet.").assertIsDisplayed()
         compose.onNodeWithText("Start one").assertIsDisplayed()
+        compose.checkRules()
+    }
+
+    @Test fun anEmptyListOffersToBringMineIn() {
+        val events = mutableListOf<ProjectsEvent>()
+        compose.setContent { ProjectsScreen(ProjectsState(loading = false)) { events += it } }
+        compose.onNodeWithText("Bring in my list").performClick()
+        assertEquals(listOf<ProjectsEvent>(ProjectsEvent.Import), events)
+    }
+
+    @Test fun moreThanOnePageOfWorkingProjectsCanBeShown() {
+        val events = mutableListOf<ProjectsEvent>()
+        compose.setContent { ProjectsScreen(ProjectsState(loading = false, total = 60, working = ProjectGroup(60, working.items.take(1)))) { events += it } }
+        compose.onNodeWithText("Show more").performClick()
+        assertEquals(listOf<ProjectsEvent>(ProjectsEvent.ShowMore), events)
+    }
+
+    @Test fun greyLinesStandInOnlyAfterAMoment() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent { ProjectsScreen(ProjectsState()) {} }
+        compose.onAllNodesWithTag("waiting").assertCountEquals(0)
+        compose.mainClock.advanceTimeBy(300)
+        compose.onAllNodesWithTag("waiting").assertCountEquals(1)
+    }
+
+    @Test fun aSetFilterKeepsItsRowWhenFewProjectsAreLeft() {
+        compose.setContent { ProjectsScreen(full.copy(total = 14, filter = Filter(kinds = setOf("ACTIVE")))) {} }
+        compose.onNodeWithText("Clear filters").assertIsDisplayed()
     }
 
     @Test fun workingRowsShowTheirLineAndAge() {
@@ -173,5 +208,40 @@ class ProjectsModelTest {
         assertEquals(listOf("Sleeping one"), s.asleep.items.map { it.title })
         assertEquals(1, s.filterUse[FilterKey.KIND])
         assertTrue(!s.nothingMatches)
+    }
+
+    @Test fun theUseOfAFilterIsKeptByDayInOneStatus() {
+        runBlocking { graph.runner.run(Action.AddProject("Photo book")) }
+        waitFor { it.working.count == 1 }
+        model.on(ProjectsEvent.SetFilter(Filter(kinds = setOf("ACTIVE"))))
+        waitFor { it.filterUse[FilterKey.KIND] == 1 }
+        model.on(ProjectsEvent.SetFilter(Filter()))
+        model.on(ProjectsEvent.SetFilter(Filter(kinds = setOf("ACTIVE"))))
+        clock.forward(days = 1)
+        model.on(ProjectsEvent.SetFilter(Filter()))
+        model.on(ProjectsEvent.SetFilter(Filter(kinds = setOf("ACTIVE"))))
+        waitFor { it.filterUse[FilterKey.KIND] == 2 }
+        val kept = runBlocking { graph.status.get("filter:kind") }!!
+        assertEquals(2, kept.detail!!.split(',').size)
+        clock.forward(days = 29)
+        model.on(ProjectsEvent.SetFilter(Filter()))
+        model.on(ProjectsEvent.SetFilter(Filter(kinds = setOf("ACTIVE"))))
+        waitFor { it.filterUse[FilterKey.KIND] == 2 }
+    }
+
+    @Test fun theTopicChipOffersTheTopicsJoinedToAProject() {
+        runBlocking {
+            val project = graph.runner.run(Action.AddProject("Photo book")).ids.single()
+            graph.store.write(By.ME, Action.AddProject("Watch")) {
+                did = "Set up the watch"
+                put(Tables.topic, Topic(id = "t1", kind = TopicKind.PROJECT_WATCH, title = "Printing", sentence = "printing", stateSince = now, createdAt = now, updatedAt = now))
+                put(Tables.topic, Topic(id = "t2", kind = TopicKind.PROJECT_WATCH, title = "Elsewhere", sentence = "elsewhere", stateSince = now, createdAt = now, updatedAt = now))
+                link(Kind.TOPIC to "t1", Kind.PROJECT to project, LinkRole.FOR, By.ME)
+            }
+        }
+        val s = waitFor { it.places.topics.isNotEmpty() }
+        assertEquals(listOf("Printing"), s.places.topics.map { it.name })
+        model.on(ProjectsEvent.SetFilter(Filter(topicId = "t1")))
+        waitFor { it.filter.topicId == "t1" && it.working.count == 1 }
     }
 }

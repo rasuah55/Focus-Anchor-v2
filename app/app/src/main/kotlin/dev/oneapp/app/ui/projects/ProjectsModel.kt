@@ -3,6 +3,8 @@ package dev.oneapp.app.ui.projects
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.oneapp.app.AppGraph
+import dev.oneapp.app.ui.parts.FilterPlace
+import dev.oneapp.app.ui.parts.FilterPlaces
 import dev.oneapp.app.ui.parts.SettingItem
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.digest.Filter
@@ -46,6 +48,7 @@ data class ProjectsState(
     val total: Int = 0,
     val filter: Filter = Filter(),
     val filterUse: Map<FilterKey, Int> = emptyMap(),
+    val places: FilterPlaces = FilterPlaces(),
     val working: ProjectGroup = ProjectGroup(0, emptyList()),
     val asleep: ProjectGroup = ProjectGroup(0, emptyList()),
     val finished: ProjectGroup = ProjectGroup(0, emptyList()),
@@ -63,6 +66,7 @@ sealed interface ProjectsEvent {
     data class SetFilter(val filter: Filter) : ProjectsEvent
     data class Start(val name: String) : ProjectsEvent
     data class Open(val id: String) : ProjectsEvent
+    data object Import : ProjectsEvent
     data object ShowMore : ProjectsEvent
     data class Change(val action: Action.ChangeSetting) : ProjectsEvent
     data object Undo : ProjectsEvent
@@ -70,7 +74,7 @@ sealed interface ProjectsEvent {
 
 /**
  * The Projects list: its rows from the database, narrowed by the filter, and the settings under More. It runs each change as an action and
- * writes the filter's use into the status book ("filter:<key>:<day>"), so the chips in view follow what I use. It never writes by itself.
+ * writes the filter's use into the status book ("filter:<key>", with the days it was used), so the chips in view follow what I use. It never writes by itself.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ProjectsModel(private val graph: AppGraph) : ViewModel() {
@@ -87,6 +91,8 @@ class ProjectsModel(private val graph: AppGraph) : ViewModel() {
 
     private val use: Flow<Map<FilterKey, Int>> = graph.status.all().map { useOf(it, graph.clock.today()) }
 
+    private val places: Flow<FilterPlaces> = graph.db.projectQueries().linkedTopics().map { topics -> FilterPlaces(topics = topics.map { FilterPlace(it.id, it.name) }) }
+
     val state: StateFlow<ProjectsState> = combine(rows, graph.db.projectQueries().total(), filter, use) { rows, total, f, u ->
         val now = graph.clock.now()
         val zone = graph.clock.zone()
@@ -97,6 +103,7 @@ class ProjectsModel(private val graph: AppGraph) : ViewModel() {
             finished = sections.finished.group(now, zone), dropped = sections.dropped.group(now, zone),
         )
     }.combine(settings) { s, items -> s.copy(settings = items) }
+        .combine(places) { s, p -> s.copy(places = p) }
         .combine(undo) { s, u -> s.copy(undo = u) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ProjectsState())
 
@@ -104,7 +111,7 @@ class ProjectsModel(private val graph: AppGraph) : ViewModel() {
         when (event) {
             is ProjectsEvent.SetFilter -> setFilter(event.filter)
             is ProjectsEvent.Start -> run(Action.AddProject(event.name))
-            is ProjectsEvent.Open -> Unit                       // the screen opens the project; the list changes nothing
+            is ProjectsEvent.Open, ProjectsEvent.Import -> Unit     // other screens; the list changes nothing
             ProjectsEvent.ShowMore -> limit.value += PAGE
             is ProjectsEvent.Change -> run(event.action)
             ProjectsEvent.Undo -> undo.value?.logId?.let { run(Action.UndoEntry(it)) }
@@ -119,8 +126,12 @@ class ProjectsModel(private val graph: AppGraph) : ViewModel() {
         val started = keysSet(new) - keysSet(old)
         if (started.isEmpty()) return
         viewModelScope.launch {
-            val day = graph.clock.today()
-            started.forEach { graph.status.ok("filter:${it.name}:$day") }
+            val today = graph.clock.today()
+            started.forEach { key ->
+                val id = "filter:${key.name.lowercase()}"
+                val days = daysIn(graph.status.get(id), today) + today
+                graph.status.ok(id, days.joinToString(","))
+            }
         }
     }
 
@@ -159,16 +170,14 @@ class ProjectsModel(private val graph: AppGraph) : ViewModel() {
             if (f.opened != null) add(FilterKey.OPENED)
         }
 
-        /** Days used in the last 30, per key, from the statuses "filter:<KEY>:<day>". Anything else in the book is left out. */
-        fun useOf(statuses: List<Status>, today: LocalDate): Map<FilterKey, Int> {
-            val since = today.minusDays(29)
-            return statuses.mapNotNull { s ->
-                val parts = s.id.split(':')
-                if (parts.size != 3 || parts[0] != "filter") return@mapNotNull null
-                val key = FilterKey.entries.firstOrNull { it.name == parts[1] } ?: return@mapNotNull null
-                val day = runCatching { LocalDate.parse(parts[2]) }.getOrNull() ?: return@mapNotNull null
-                if (day < since || day > today) null else key to day
-            }.groupBy({ it.first }, { it.second }).mapValues { it.value.distinct().size }
-        }
+        /** The days of the last 30 a filter was used on, as its status keeps them: ISO dates with commas between. */
+        fun daysIn(status: Status?, today: LocalDate): Set<LocalDate> = status?.detail.orEmpty().split(',')
+            .mapNotNull { runCatching { LocalDate.parse(it) }.getOrNull() }
+            .filter { it > today.minusDays(30) && it <= today }.toSet()
+
+        /** Days used in the last 30, per key, from the statuses "filter:<key>". */
+        fun useOf(statuses: List<Status>, today: LocalDate): Map<FilterKey, Int> = FilterKey.entries
+            .associateWith { key -> daysIn(statuses.firstOrNull { it.id == "filter:${key.name.lowercase()}" }, today).size }
+            .filterValues { it > 0 }
     }
 }

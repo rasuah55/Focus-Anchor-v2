@@ -89,7 +89,13 @@ import dev.oneapp.core.model.Kind
 @Composable private fun ProjectsHome(graph: AppGraph, nav: Nav) {
     val model = viewModel<ProjectsModel> { ProjectsModel(graph) }
     val state by model.state.collectAsStateWithLifecycle()
-    ProjectsScreen(state) { event -> if (event is ProjectsEvent.Open) nav.go(Route.ProjectOf(event.id)) else model.on(event) }
+    ProjectsScreen(state) { event ->
+        when (event) {
+            is ProjectsEvent.Open -> nav.go(Route.ProjectOf(event.id))
+            ProjectsEvent.Import -> nav.go(Route.Import)
+            else -> model.on(event)
+        }
+    }
 }
 
 /** A note: its text, where it's filed, and the sheets over it. Deleting it goes back to where I came from. */

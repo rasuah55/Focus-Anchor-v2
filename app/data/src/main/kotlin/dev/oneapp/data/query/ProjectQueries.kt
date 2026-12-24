@@ -22,6 +22,9 @@ import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
 import java.time.ZoneId
 
+/** A topic the Projects list can be filtered on. */
+data class ProjectTopic(val id: String, val name: String)
+
 /** One row of the Projects list. sectionCount = how many projects are in this row's state, so "Asleep · 40" needs no second query. */
 data class ProjectRow(
     val id: String, val title: String, val state: ProjectState, val nextStep: String?, val lastWorkAt: Long,
@@ -63,6 +66,13 @@ data class ClosingRow(val title: String, val deadline: String)
     /** The same list narrowed by a filter: built by [projectsQuery], so every value is bound. */
     @RawQuery(observedEntities = [Project::class, Task::class, Link::class])
     fun filteredList(query: RoomRawQuery): Flow<List<ProjectRow>>
+
+    /** The topics joined to a project, either way round: what the Topic chip of the filter offers. */
+    @Query("""SELECT DISTINCT t.id, t.title AS name FROM topic t
+        JOIN link l ON (l.fromId = t.id OR l.toId = t.id) AND l.state = 'ACTIVE' AND l.deletedAt IS NULL
+        JOIN project p ON (p.id = l.fromId OR p.id = l.toId) AND p.deletedAt IS NULL
+        WHERE t.deletedAt IS NULL ORDER BY t.title, t.id""")
+    fun linkedTopics(): Flow<List<ProjectTopic>>
 
     /** How many projects there are in all, binned ones left out. The filter row shows from 15 on. */
     @Query("SELECT COUNT(*) FROM project WHERE deletedAt IS NULL")
