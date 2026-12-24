@@ -11,10 +11,12 @@ import dev.oneapp.app.shot
 import dev.oneapp.app.testGraph
 import dev.oneapp.core.TestClock
 import dev.oneapp.core.action.Action
+import dev.oneapp.core.ai.Back
 import dev.oneapp.core.model.ProjectState
 import dev.oneapp.core.model.TaskState
 import dev.oneapp.core.model.UpdateKind
 import dev.oneapp.data.query.ProjectCounts
+import dev.oneapp.data.work.InShort
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -93,6 +95,22 @@ class ProjectScreenTest {
         compose.onNodeWithText("Open problem: the export cuts the edges").assertIsDisplayed()
         compose.onNodeWithText("Solved").assertIsDisplayed()
         compose.onNodeWithText("Notes").assertExists()
+    }
+
+    /** P17: a cut line opens on a tap; "In short" says who wrote it. */
+    @Test fun aCutLineOpensAndAiIsNamed() {
+        val cut = "Open problem: the export cuts the…"
+        val page = photoBook.copy(lines = listOf(cut), problems = emptyList(), next = null, whole = mapOf(cut to "Open problem: the export cuts the edges"),
+            inShort = InShort(Back("You ordered paper.", "Order ink", true, null), offer = true))
+        val events = mutableListOf<ProjectEvent>()
+        compose.shot("project-in-short", textSize = 2f) { ProjectScreen(page) { events += it } }
+        compose.onNodeWithText(cut).performClick()
+        compose.onNodeWithText("Open problem: the export cuts the edges").assertIsDisplayed()
+        compose.onNodeWithText("Written by AI").assertExists()
+        compose.onNodeWithText("Maybe next: Order ink").assertExists()
+        compose.onNodeWithText("Use AI for this").performClick()
+        assertEquals(listOf<ProjectEvent>(ProjectEvent.UseAi), events)
+        compose.checkRules()
     }
 
     @Test fun solvedSaysWhichProblem() {

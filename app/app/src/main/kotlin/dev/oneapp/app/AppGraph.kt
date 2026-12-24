@@ -60,6 +60,9 @@ import dev.oneapp.data.work.CardStep
 import dev.oneapp.data.work.Dig
 import dev.oneapp.data.work.DigestStep
 import dev.oneapp.data.work.FeedStep
+import dev.oneapp.core.sync.GitHubBox
+import dev.oneapp.data.work.DeskInbox
+import dev.oneapp.data.work.DesktopSync
 import dev.oneapp.data.work.Feeds
 import dev.oneapp.data.work.FeedsStep
 import dev.oneapp.data.work.FileJob
@@ -86,6 +89,7 @@ import dev.oneapp.data.work.SourcesStep
 import dev.oneapp.data.work.StepContext
 import dev.oneapp.data.work.TidyStep
 import dev.oneapp.data.work.TopicCare
+import dev.oneapp.data.work.BackSummary
 import dev.oneapp.data.work.LinkStep
 import dev.oneapp.data.work.OutsideRun
 import dev.oneapp.data.work.ProjectsStep
@@ -136,9 +140,17 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
 
 
     // ---- desktop
-    val desktopActions by lazy { DesktopActions() }
-    val desktopNight: List<NightStep> by lazy { listOf() }
-    val desktopFeeds: List<FeedsStep> by lazy { listOf() }
+    val desktopActions by lazy { DesktopActions { desktopSync } }
+    open val onWifi: () -> Boolean = {
+        val net = context.getSystemService(ConnectivityManager::class.java)
+        net.getNetworkCapabilities(net.activeNetwork)?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true
+    }
+    val desktopSync: DesktopSync by lazy {
+        val inbox = DeskInbox(runner) { input -> photoFiles.keep(input).let { "${it.sha}.${it.ext}" } }
+        DesktopSync(db, store, settings, keys, { repo, token -> GitHubBox(http, repo, token, clock = clock) }, clock, context.filesDir, inbox, onWifi)
+    }
+    val desktopNight: List<NightStep> by lazy { listOf(NightStep("desktop") { desktopSync.run() }) }
+    val desktopFeeds: List<FeedsStep> by lazy { listOf(FeedsStep("desktop") { desktopSync.run() }) }
 
 
     // ---- projects
@@ -147,6 +159,7 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
         listOf(NightStep("projects") { ProjectsStep(store, settings).run() }, NightStep("links") { LinkStep(store, places, runner).run() },
             NightStep("outside") { outsideRun.run(it) })
     }
+    val backSummary by lazy { BackSummary(store, aiDesk, status, sensitivity) }
     val outsideRun by lazy { OutsideRun(store, searchDesk, judgeStep, settings, status, sensitivity, connected) }      // the project's page calls opened
 
 
@@ -198,7 +211,9 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
     val sourcesStep by lazy { SourcesStep(store, sourceFinder) }
     val feedStep by lazy { FeedStep(store, http, clock) }
     val lookStep by lazy { LookStep(store, status, runs, searchDesk, settings) }
-    val pacer by lazy { Pacer(RestStore(status), clock) { delay(it) } }
+    /** The waits between requests. A test's clock stands still, so there it waits for nothing. */
+    open val pause: suspend (Long) -> Unit by lazy { { ms -> delay(ms) } }
+    val pacer by lazy { Pacer(RestStore(status), clock, pause) }
     val http by lazy { Http(net, pacer) }
     val searchMeter by lazy { SearchMeterStore(store, settings, moneyBook, status, keys) }
     val searchMemory by lazy { SearchMemoryStore(status) }

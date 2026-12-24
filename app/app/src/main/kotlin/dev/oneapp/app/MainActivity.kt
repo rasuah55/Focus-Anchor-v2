@@ -64,6 +64,8 @@ class MainActivity : ComponentActivity() {
             runCatching { graph.status.ok("opened", openedDetail(graph.status.get("opened")?.detail, graph.clock.today())) }
             // A night that was missed is made up now.
             runCatching { graph.nightStarter.startIfDue() }
+            // Notes put into the desktop's folder are fetched when the app is opened (N2.4).
+            runCatching { graph.desktopSync.run() }
         }
     }
 
