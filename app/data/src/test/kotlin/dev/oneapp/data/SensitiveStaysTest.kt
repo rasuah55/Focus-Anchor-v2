@@ -3,6 +3,7 @@ package dev.oneapp.data
 import androidx.room.RoomRawQuery
 import androidx.test.core.app.ApplicationProvider
 import dev.oneapp.core.FakeNet
+import dev.oneapp.core.Ids
 import dev.oneapp.core.TestClock
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.ai.Job
@@ -187,8 +188,16 @@ private class Phone(val tagged: Boolean) : AutoCloseable {
                     "<item><title>$title</title><link>https://news.example/a$i</link><description>$title, $by.</description>" +
                         "<pubDate>Mon, 04 Jan 2027 00:30:00 GMT</pubDate></item>"
                 }.joinToString("") + "</channel></rss>")
-        Dig(store, desk, RunBook(store.db, clock, status), settings, JudgeStep(store), http, ai, { true }).run(Kind.TOPIC, "t", mine = true)
+        dugBy().run(Kind.TOPIC, "t", mine = true)
     }
+
+    /** "Dig deeper" on the account a dig wrote, which is headed by the topic's own title. */
+    suspend fun digTheAccount() {
+        dig()
+        dugBy().run(Kind.FINDING, Ids.from("dig|t|2027-01-04"), mine = true)
+    }
+
+    private fun dugBy() = Dig(store, desk, RunBook(store.db, clock, status), settings, JudgeStep(store), http, ai, { true })
 
     suspend fun correctPlan() {
         try {
@@ -329,6 +338,11 @@ class SensitiveStaysTest {
             assertTrue(searched().any { "kiln prices" in it }, searched().toString())
             assertTrue(searched().none { MARK in it }, "the title was searched for: ${searched()}")
             assertTrue(asked().none { it.first == "next_queries" }, "AI is not asked what to search for")
+        }
+        phone(tagged = true) {
+            digTheAccount()
+            assertEquals(2, store.db.appQueries().runs(RunKind.DIG, "2027-01-04").size, "the account was there to be dug")
+            assertTrue(searched().none { MARK in it }, "the account's title was searched for: ${searched()}")
         }
         phone(tagged = false) {
             dig()

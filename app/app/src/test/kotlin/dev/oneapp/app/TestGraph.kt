@@ -31,7 +31,7 @@ import kotlin.coroutines.CoroutineContext
  */
 fun testGraph(clock: AppClock = TestClock(), net: FakeNet = FakeNet()): AppGraph =
     AppGraph(ApplicationProvider.getApplicationContext(), clock, Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), AppDatabase::class.java).build(), net.client())
-        .also { runBlocking { it.store.quiet { put(Tables.setting, SettingRow(Settings.aiOn.key, Settings.aiOn.write(false))) } } }
+        .also { runBlocking { it.db.daoOf(Tables.setting).add(SettingRow(Settings.aiOn.key, Settings.aiOn.write(false))) } }
 
 /** The scopes that did anything on the main thread since [mainInPlace]: those of the test's models. */
 private val models: MutableSet<Job> = ConcurrentHashMap.newKeySet()
