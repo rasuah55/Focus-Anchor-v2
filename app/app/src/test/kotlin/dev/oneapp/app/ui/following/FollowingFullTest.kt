@@ -9,6 +9,11 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.Density
 import com.github.takahirom.roborazzi.captureRoboImage
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -20,7 +25,9 @@ import dev.oneapp.app.checkRules
 import dev.oneapp.app.endModels
 import dev.oneapp.app.mainInPlace
 import dev.oneapp.app.testGraph
+import dev.oneapp.app.ui.Nav
 import dev.oneapp.app.ui.Route
+import dev.oneapp.app.ui.box.BoxHome
 import dev.oneapp.app.ui.theme.OneTheme
 import dev.oneapp.app.ui.topic.Planning
 import dev.oneapp.app.ui.topic.TopicEvent
@@ -176,6 +183,15 @@ class FollowingFullTest {
             Route.OneThing(Kind.FINDING, "soon")), went)
         compose.onNodeWithText("Add a source").performClick()
         waitFor("A link or a name")
+    }
+
+    @Test fun theBoxOpensWithFollowChosenAlsoWhenItWasOpenBefore() {
+        var route by mutableStateOf(Route.BoxScreen(""))
+        compose.setContent { OneTheme { key(route) { BoxHome(graph, Nav({}, {}), route, null) } } }
+        compose.waitForIdle()
+        route = Route.BoxScreen("follow ")
+        waitFor("Follow")
+        compose.onNode(hasSetTextAction()).assertTextContains("follow ")
     }
 
     @Test fun moreHoldsItsTwoSettings() {
