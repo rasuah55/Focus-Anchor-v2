@@ -10,6 +10,11 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 - Nothing runs while `OneApp.updateFailed`: no share screen, receiver or worker.
 - A sensitive note, topic or project never travels with others. Whoever calls `ProjectWatch` or `LongReader` checks `Sensitivity` first.
 
+## The big tests (Q7 to Q12)
+
+- Q5 is in: `Play` (`app/app/src/test/.../Play.kt`, `PlayFakes.kt`) moves time through the real app. It calls `mainInPlace()` itself; `@After play.close()` is enough. `play.model.answer` and `.cost` set the pretended model (its answers are nearly empty unless set), `play.mail.deliver(raw)` brings mail, `play.graph.keys.set` adds search keys. The night and actions run off the test's dispatcher, because in `runTest`'s skipped time every step's time limit would fire at once. `openToday()` only loads the state and moves 5 seconds until **AP17** has Today mark a digest as opened.
+- **Q12** wants 2 GB for the tests: on a computer with 7 GB run it alone, with no other build and no agents at work.
+
 ## Research and the night
 
 - R14, R15, R16, R17 and R21 are in. `ResearchStarter` does nothing until **R18**, so what I ask to be dug or looked up again waits for it too. No screen calls `cardTap` yet, and "Already found" isn't shown before a dig (**D14**, **AP17**). A dig's account counts as the AI's only when one of its quotes checks out.
@@ -18,28 +23,23 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 
 ## Topics
 
-- TP7, TP10 and Q4 are in. **TP12**: Following shows topics as cards, the drawing has lines; "Follow something new" and the sources are missing there. The projects should call `graph.topicCare.offerWatch` (**P13**). Whether the questions about pausing have their buttons on Today, nobody has checked (**AP17**).
-- **TP11**: "Nothing new happened while it was paused." stands only on the topic's page.
 - **TP10, TP12**: the list of sources and the newsletter blocks of PK-CH11 and CH12 are parts without a place yet. `Open(id)` goes to `Route.SourceOf`, **Add** opens the sheet.
 
 ## Digest and Today
 
-- D13 and D15 are in. **D14**: `findingCard(graph, f, online)` in `ui/parts/FindingCards.kt`; `FindingDeck` and `DeckCard` in `ui/parts/FindingDeck.kt`; `DigestModel(graph, day)` draws older days already; `Route.Digests` is still `Later()`; `FindingsModel.setFilter` shows how the use of a filter is counted; Today has a `CatchUp` of its own, which **AP17** replaces with D14's `CatchUpView`. In tests `store.quiet` can't change projects or links, and `connected` has to be overridden. "Search in digests" waits for the box (**A8**). Nothing stores "Sponsored" yet.
-- **T12** has a draft in `work/tmp/t12/` (files and `apply.py`, run from a copy's root); its ringing tests passed, `assembleDebug` never ran. K4's `notify/NoticeReceiver.kt` has `Press`, `Tap`, `noticeButton` and `tapped()`; a tap's tag must not be empty. Keep `Notifier.ringing` (`NotifierTest` calls it). `DueWork.ring` runs `StopTimer` by the app right after ringing (`RANG`); only `DONE` means I stopped it.
+- D13, D14 and D15 are in. **AP17** replaces Today's own `CatchUp` with D14's part: the state from `catchUpState(graph, digest)`, drawn by `CatchUpView(state, on)`; on `Shown(id)` call `graph.digestOpens.opened(id)`, on `Open(to)` call `go(to)`; the line of welcome and the side padding stay Today's. "Search in digests" waits for the box (**A8**). Nothing stores "Sponsored" yet.
 - **AP17** words several questions about sleep as one ("3 projects have been quiet. Put them to sleep?").
 - **AP17** places the Next card (Today has only its empty slot) and the timers on Today, groups its questions, and shows suggested links. With **TP12** it also places `Sources()`, `Newsletters()` and `SignUp()` of CH11 and CH12; "Whole issue" opens `Route.OneThing(PAGE, id)` with `id = Ids.from("page|mail|<id>")` for the item `mail:<id>`; the button isn't wired yet.
 
 ## Notes, copies and bringing in
 
-- N13 and N14 are in. **N15**: `graph.restore.look(copy, null)` gives `Restore.Found` (`madeAt`, `notes`, `photos`), then `holdsSomething()` (ask only if true) and `apply(found)`, which returns what is missing, as text; a refusal is `CantDo` with the sentence to show. A folder: `BackupFolder(context, uri)`. A zip: copy it to the cache, then `ZipIn(file)`, which throws `IOException` on a broken one ("damaged"), and keep it open until `apply` ends. `apply` runs inside `graph.night.lock.withLock`, and empties `status`, so the first start shows again. A draft that was never compiled: `work/tmp/n14/` (`RestoreModel.kt`, `RestoreScreen.kt`, `RestoreScreenTest.kt`, `apply15.py`; `Found` is now `Restore.Found`).
-- **N15** also closes two gaps of N14: small jobs (page text, filing) that run during a restore could write an old row into the new data: stop them first. And after a kill in the middle everything is old or everything is new, but nothing says which: say it.
 - **AP16** handles `Unknown` and `Newer` before it calls `bringIn`; `Brought.line` is null when nothing was new.
 - **N20**: `Importer(store, status, keepPhoto)`; `keepPhoto` wraps `PhotoFiles.keep` and turns `CantDo` into null. First `run(withProjects = false)`; ask about projects only if `Report.projects + tasks > 0`, and only after my yes run it again with `true`.
 - The same feed written in two ways can still make two sources.
 
 ## Projects
 
-- P13 and P16 are in. **P17** has a draft on the branch `pk-p17-draft` (`BackSummary` with its test, `Summary.whole` in `Return.kt`, `ProjectModel`, `ProjectTop`, `AppGraph.backSummary`; 106 of its tests passed, nobody has read it): start the copy on that branch, merge `main` first (its P16 parts are there already), read it against the sheet, put it in. Traps: waking a project changes `updatedAt`; `Facts.numbers` misses "450 rupees"; a sensitive note also reaches `nextStep` and the decisions; the last lambda of `ProjectScreen` is `on`. A line cut at 110 characters should open on a tap.
+- P13, P16 and P17 are in. Leaving a project's page while its short summary is being asked for can pay for an answer that is then lost (small, open). `Facts.numbers` misses "450 rupees".
 - **P18** places `NextCard` with its timer and `TimeSection`; until then a project's time is plain lines with **Add time**. **AP17** places `SuggestionGroups` on Today; `LinkSheet` is in `FindingCard.kt`.
 - **DK11**: the outside check (P2.2) also asks for my repository as "owner/name", but a result there has only that as its title, so none of the words that make it count ever appears. DK11 reads the repository itself: take that question out of `OutsideRun` when DK11 answers it.
 - The use of a filter is the status row `filter:<key>` (lowercase) with the days in `detail`, as in `Filters.kt`.
@@ -56,8 +56,9 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 
 ## Desktop
 
-- DK3, DK6 and DK8 are in. Nothing calls `DesktopSync` before **DK4**. **DK10** shows "Use the new phone" (`Poll.once(useNewPhone = true)`). To check in DK4 or DK10: `GitHubBox.list()` deletes half-uploaded files, which could be the other side's upload that is still running. `Mail.kt` has top-level functions; `StatusBook.ok` can't set `lastOkAt`: use `db.status()`.
-- **DK4, DK5, DK10** use what DK7 and DK9 brought: `Inbox(dir, AppClock)` with `ready()`, then `sent(sha)` once the phone's `data/note.jsonl` has `Ids.from("desk|$sha")`; a first look never takes anything, so **Check now** looks twice, 10 seconds apart; `unusable()` feeds the tray. `WindowsDesk()`, `SettingsFile(File(APPDATA, "One/desktop.json"), desk)`, `Saver(file, desk) { repo, token -> GitHubBox(http, repo, token) }`, `SettingsWindow(saver, loaded).show()`. `load()`: null means the first start, an `IOException` means show the window with `null`. After saving, read the settings again. `desk.open(folder)`. Not yet seen by anyone: the window on a screen, the real sign-in shortcut, signing out and in.
+- DK3, DK4, DK6 and DK8 are in. **DK10** shows "Use the new phone" (`Poll.once(useNewPhone = true)`). `Mail.kt` has top-level functions; `StatusBook.ok` can't set `lastOkAt`: use `db.status()`.
+- **DK5**: "Send now" (`SendToDesktop`) answers "" when the copy isn't set up (N2.1 has no sentence for it), so hide the row then. A picture that can't be read stays in the mailbox and is tried again with each run.
+- **DK5, DK10** use what DK7 and DK9 brought: `Inbox(dir, AppClock)` with `ready()`, then `sent(sha)` once the phone's `data/note.jsonl` has `Ids.from("desk|$sha")`; a first look never takes anything, so **Check now** looks twice, 10 seconds apart; `unusable()` feeds the tray. `WindowsDesk()`, `SettingsFile(File(APPDATA, "One/desktop.json"), desk)`, `Saver(file, desk) { repo, token -> GitHubBox(http, repo, token) }`, `SettingsWindow(saver, loaded).show()`. `load()`: null means the first start, an `IOException` means show the window with `null`. After saving, read the settings again. `desk.open(folder)`. Not yet seen by anyone: the window on a screen, the real sign-in shortcut, signing out and in.
 - Tests use `FakeNet`, not a second web server. GitHub's "immutable" releases are known by that word in its answer, which is a guess until tried for real. The pause of one second counts per host.
 
 ## Opportunities
@@ -70,7 +71,7 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 
 - PO8 and PO9 are in. **N21** places `PostIdeasList(state, on)` with `PostIdeasModel(graph)`; it has no scrolling and no side padding of its own, shows its own line with Undo, and lists only open ideas; `PostEvent.Open` goes on with `routeTo`. "Used it" on an idea I kept (A1.3) is on its card at `OneThing(POST_IDEA)`: nobody has checked that the kept note leads there (**N21**).
 - **PO4** is in: opportunities are left out of the material for posts, and a sensitive opportunity topic sends none of its words.
-- **PO7** brings `PostGuard` and the fading (A1.3, check 2), `ideasPart`, and what starts PO6's maker on the morning after a project or something I shipped is finished. `SuggestPosts` seeds the usual places through `seedPlaces(store)`; the night's step calls the maker directly, so it has to seed them too.
+- PO7 is in: the guard follows changes and runs at night, not when the app starts. A task or project made from an idea isn't tagged when a source of the idea becomes sensitive (small, open).
 
 ## Goals, habits and study
 
@@ -95,10 +96,12 @@ Found by the audits. Each belongs to the next team that touches the file; nobody
 - A page that was rested can keep its words in its search entry after I erase it.
 - `FeedReader` leaves `FeedItem.site` empty for the `<source>` of an RSS item.
 - A text of more than about 2 MB in one row can't be read back on Android (`SQLiteBlobTooBigException`), so such a note would break its screen and the backup. Nothing stops one from being saved or brought in: cut it into several notes when it is saved, with nothing lost.
+- What is shared, typed or tapped while a copy is being brought back can be lost (N15 stops the small jobs and the night first, but not me, and not what follows changes: `PostGuard`, `OppChecks`). Saving should wait until the copy is in.
 - `ShareModel.kt` has grown well past 300 lines with K1 to K3.
 - Not looked at by any audit: whether `DigestBook` pays twice when a digest is built again; the screens of Filters; `TasteWrites`; `RepoStep`; changes of the database's shape.
 
 ## Last fine tuning, and checks with the real thing
 
 - **AP18** shows shares in fine tuning as 40%, not 0.4. "How it's going" in Log and status is worked out again only when a status or a setting changes.
+- Only a real phone shows (T12): ringing with the app closed and the phone locked, the screen waking up, the sound that goes on, the running notices that count, and that Android lets the service start. After a force-stop the running notices come back only with the next change.
 - Try live in stage 8: Tavily's request, Brave without a date filter, the form of Bing's links, a real mailbox, files from a real Google Takeout and FocusAnchor, the notification's icon, **Take a photo** on the phone, `aapt2` and signing with a real key.

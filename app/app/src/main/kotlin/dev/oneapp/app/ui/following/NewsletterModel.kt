@@ -240,6 +240,6 @@ class NewsletterModel(
     val state by model.state.collectAsStateWithLifecycle()
     Column(modifier) {
         state.signUp?.let { ConfirmCard(it, model::on) }
-        state.signUpDone?.let { u -> UndoLine(u.line, u.logId?.let { { model.undoSignUp() } }, Modifier.padding(horizontal = Look.space.side)) }
+        state.signUpDone?.let { u -> UndoLine(u.line, u.logId?.let { { model.undoSignUp() } }) }
     }
 }

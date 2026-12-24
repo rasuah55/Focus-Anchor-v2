@@ -3,11 +3,13 @@ package dev.oneapp.app.ui
 import android.os.Build
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
+import dev.oneapp.app.ui.today.TodayPlaced
 import dev.oneapp.app.ui.theme.Look
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.oneapp.app.AppGraph
@@ -36,6 +38,8 @@ import dev.oneapp.app.ui.projects.ProjectsModel
 import dev.oneapp.app.ui.projects.ProjectsScreen
 import dev.oneapp.app.ui.digest.DigestModel
 import dev.oneapp.app.ui.digest.DigestScreen
+import dev.oneapp.app.ui.digest.DigestsModel
+import dev.oneapp.app.ui.digest.DigestsScreen
 import dev.oneapp.app.ui.digest.FindingOneScreen
 import dev.oneapp.app.ui.digest.FindingsModel
 import dev.oneapp.app.ui.digest.FindingsScreen
@@ -57,6 +61,8 @@ import dev.oneapp.app.ui.growth.GrowthSection
 import dev.oneapp.app.ui.growth.StudyEvent
 import dev.oneapp.app.ui.growth.StudyModel
 import dev.oneapp.app.ui.growth.StudyScreen
+import dev.oneapp.app.ui.restore.RestoreModel
+import dev.oneapp.app.ui.restore.RestoreScreen
 import dev.oneapp.app.ui.status.StatusModel
 import dev.oneapp.app.ui.status.StatusScreen
 import dev.oneapp.app.ui.firststart.FirstStartModel
@@ -68,8 +74,7 @@ import dev.oneapp.app.ui.parts.Empty
 import dev.oneapp.app.ui.tasks.TasksModel
 import dev.oneapp.app.ui.tasks.OneTaskScreen
 import dev.oneapp.app.ui.tasks.TasksScreen
-import dev.oneapp.app.ui.today.TodayModel
-import dev.oneapp.app.ui.today.TodayScreen
+import dev.oneapp.app.ui.topic.Topic
 import dev.oneapp.core.model.Kind
 import dev.oneapp.core.model.Tables
 
@@ -91,13 +96,13 @@ import dev.oneapp.core.model.Tables
 
         is Route.DigestOf -> DigestHome(graph, nav, route.day)
 
-        Route.Digests -> Later()
+        Route.Digests -> DigestsHome(graph, nav)
 
         is Route.ProjectOf -> ProjectHome(graph, nav, route.id)
 
         is Route.GoalOf -> GoalOf(graph, nav, route.id)
 
-        is Route.TopicOf -> Later()
+        is Route.TopicOf -> Topic(graph, nav, route.id)
 
         is Route.SourceOf -> Later()
 
@@ -124,7 +129,7 @@ import dev.oneapp.core.model.Tables
 
         is Route.FirstStart -> FirstStartHome(graph, route.step, nav)
 
-        Route.Restore -> Later()
+        Route.Restore -> RestoreHome(graph)
 
         Route.Import -> Later()
     }
@@ -137,6 +142,13 @@ import dev.oneapp.core.model.Tables
     DigestScreen(state, model::on, nav.go)
 }
 
+/** Older digests; what I unfolded is kept with the screen. */
+@Composable private fun DigestsHome(graph: AppGraph, nav: Nav) {
+    val model = viewModel<DigestsModel>(key = "digests") { DigestsModel(graph, createSavedStateHandle()) }
+    val state by model.state.collectAsStateWithLifecycle()
+    DigestsScreen(state, model::on, nav.go)
+}
+
 /** The starter's example screen, until its package puts the real Notes here. */
 @Composable private fun NotesHome(graph: AppGraph, nav: Nav, find: String? = null) {
     val model = viewModel<NotesModel>(key = if (find == null) "notes" else "find") { NotesModel(graph, find) }
@@ -144,12 +156,8 @@ import dev.oneapp.core.model.Tables
     NotesScreen(state) { if (it is NotesEvent.Open) nav.go(Route.NoteOf(it.id)) else model.on(it) }
 }
 
-/** Today: where things stand, what is next, the digest. The Next card is not placed yet; its package puts it in the slot. */
-@Composable private fun TodayHome(graph: AppGraph, nav: Nav) {
-    val model = viewModel<TodayModel>(key = "today") { TodayModel(graph) }
-    val state by model.state.collectAsStateWithLifecycle()
-    TodayScreen(state, model::on, nav.go)
-}
+/** Today: where things stand, what is next, the digest. */
+@Composable private fun TodayHome(graph: AppGraph, nav: Nav) = TodayPlaced(graph, nav.go)
 
 /** Tasks: what needs doing, one short list across all projects. */
 @Composable private fun TasksHome(graph: AppGraph) {
@@ -348,6 +356,13 @@ import dev.oneapp.core.model.Tables
         Kind.SETTING -> Later()
         Kind.LOG -> Later()
     }
+}
+
+/** Bring back a copy: from the first start's "I have a copy", or from Log and status. */
+@Composable private fun RestoreHome(graph: AppGraph) {
+    val model = viewModel<RestoreModel>(key = "restore") { RestoreModel(graph) }
+    val state by model.state.collectAsStateWithLifecycle()
+    RestoreScreen(state, model::on)
 }
 
 @Composable private fun Later() = Empty("This comes later.", Modifier.padding(horizontal = Look.space.side))

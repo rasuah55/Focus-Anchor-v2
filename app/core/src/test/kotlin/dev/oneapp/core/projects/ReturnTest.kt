@@ -118,6 +118,8 @@ class ReturnTest {
         assertEquals(1, lines.size)
         assertTrue(lines.single().length <= 110)
         assertTrue(lines.single().endsWith("…"))
+        // A tap on it shows all of it.
+        assertEquals(listOf("Next: $long"), summary(facts(project("2026-12-21", nextStep = long, nextAt = "2026-12-21")), today, zone).whole)
     }
 
     @Test fun agoSaysDaysWeeksMonthsAndOverAYear() {

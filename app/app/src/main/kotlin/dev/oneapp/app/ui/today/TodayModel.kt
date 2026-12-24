@@ -27,6 +27,10 @@ import dev.oneapp.core.settings.Settings
 import dev.oneapp.core.status.NoticeFacts
 import dev.oneapp.core.status.notice
 import dev.oneapp.app.ui.tasks.pickNextNow
+import dev.oneapp.app.ui.digest.CatchUpState
+import dev.oneapp.app.ui.digest.catchUpState
+import dev.oneapp.core.model.Ask
+import dev.oneapp.core.model.AskKind
 import dev.oneapp.app.ui.digest.inMyOrder
 import dev.oneapp.core.dayOf
 import dev.oneapp.core.today
@@ -61,8 +65,17 @@ data class NoticeView(val text: String, val part: String)
 /** A running countdown or work timer: what I'm doing, and the words under it. */
 data class TimerView(val id: String, val label: String, val muted: String, val paused: Boolean)
 
-/** A question that waits for a yes, with its own buttons. taskId = the task a slipping question is about. */
-data class QuestionView(val id: String, val title: String, val why: String, val answers: Answers, val taskId: String? = null)
+/**
+ * A question that waits for a yes, with its own buttons. taskId = the task a slipping question is about. Several of a kind are one question:
+ * ids = all that one tap answers; items = the ones a list opens, each with its own buttons; links = the suggested links, listed by project.
+ */
+data class QuestionView(
+    val id: String, val title: String, val why: String, val answers: Answers, val taskId: String? = null,
+    val ids: List<String> = listOf(id), val items: List<QuestionView> = emptyList(), val links: Boolean = false, val yesToAll: Boolean = false,
+)
+
+/** "3 study questions": a tap opens the subject of the first. */
+data class StudyLine(val title: String, val subjectId: String)
 
 /** One card or one line of an entry in the digest: kind+id point at the thing. */
 data class EntryView(val kind: Kind, val id: String, val line: String, val why: String?)
@@ -71,7 +84,7 @@ data class EntryView(val kind: Kind, val id: String, val line: String, val why: 
 data class PartView(val title: String, val count: Int)
 
 /** The newest digest as Today shows it. stale = yesterday's, still shown. quiet = nothing new in any part. */
-data class DigestView(val day: String, val stale: Boolean, val quiet: Boolean, val top: List<EntryView>, val parts: List<PartView>)
+data class DigestView(val day: String, val stale: Boolean, val quiet: Boolean, val top: List<EntryView>, val parts: List<PartView>, val id: String = day)
 
 /** Pick up again: the project I worked on last, when it isn't the one in Next. */
 data class ResumeView(val id: String, val title: String, val leftOff: String?, val nextStep: String?)
@@ -97,6 +110,8 @@ data class TodayState(
     val stillWorking: StillView? = null,        // a work timer over four hours, asked once
     val checkBacks: List<CheckBackView> = emptyList(), // check-backs that are due
     val undo: UndoState? = null,
+    val catchUpView: CatchUpState? = null,      // the catch-up's own parts, after days away
+    val study: StudyLine? = null,               // study questions to answer today
 )
 
 sealed interface TodayEvent {
@@ -104,6 +119,10 @@ sealed interface TodayEvent {
     data class Resume(val timerId: String) : TodayEvent
     data class Stop(val timerId: String) : TodayEvent
     data class Answer(val askId: String, val yes: Boolean) : TodayEvent
+    /** One answer for several questions worded as one. */
+    data class AnswerAll(val askIds: List<String>, val yes: Boolean) : TodayEvent
+    /** The digest or catch-up counts as opened: it showed for 5 seconds, or something of it was tapped. */
+    data class Opened(val digestId: String) : TodayEvent
     data object LookNow : TodayEvent
     data class SetBlocks(val blocks: List<String>) : TodayEvent
     /** Done on a rung reminder or a due check-back: the timer ends. */
@@ -132,6 +151,10 @@ class TodayModel(private val graph: AppGraph, run: suspend (Action) -> Outcome =
             db.taskQueries().open().map { },
             db.taskQueries().projects().map { },
             db.waitingQueries().asks().map { },
+            db.waitingQueries().links().map { },
+            db.projectQueries().suggestions(null).map { },
+            db.growthQueries().subjects().map { },
+            db.growthQueries().answers(0).map { },
             db.appQueries().statuses().map { },
             graph.settings.flow(Settings.todayBlocks).map { },
             graph.settings.flow(Settings.sectionOrder).map { },
@@ -160,9 +183,12 @@ class TodayModel(private val graph: AppGraph, run: suspend (Action) -> Outcome =
             is TodayEvent.Finish -> Action.StopTimer(event.timerId)
             is TodayEvent.StillStop -> Action.StopTimer(event.timerId)
             is TodayEvent.Asked -> null
+            is TodayEvent.AnswerAll -> Action.AnswerAsk(event.askIds, event.yes)
+            is TodayEvent.Opened -> null
             TodayEvent.Undo -> undoing.line.value?.logId?.let { Action.UndoEntry(it) }
         }
         viewModelScope.launch {
+            if (event is TodayEvent.Opened) graph.digestOpens.opened(event.digestId)
             val asked = when (event) { is TodayEvent.Asked -> event.timerId; is TodayEvent.StillStop -> event.timerId; else -> null }
             if (asked != null) graph.status.ok("asked:$asked")
             if (action != null) undoing.run(action)
@@ -216,9 +242,8 @@ class TodayModel(private val graph: AppGraph, run: suspend (Action) -> Outcome =
 
         val allTimers = graph.db.taskQueries().timers().first()
         val running = runningTimers(graph, allTimers, projects, now)
-        // Several of a kind are one question; that list, and suggested links, are PK-AP17's to draw.
-        val waiting = Waiting.group(asks, emptyList(), 1).shown.firstOrNull()?.ids?.first()
-        val question = asks.firstOrNull { it.id == waiting }?.let { QuestionView(it.id, it.title, it.why, answersFor(it), it.aboutId.takeIf { _ -> it.aboutKind == Kind.TASK }) }
+        val question = question(asks, projects)
+        val study = graph.db.growthQueries().today(now, zone).first().let { q -> q.firstOrNull()?.let { StudyLine(Words.studyTitle(q.size), it.subjectId) } }
         // The project that Next is on: the running timer's, else the pick's.
         val nextProject = running.firstOrNull()?.let { r -> allTimers.firstOrNull { it.id == r.id }?.projectId } ?: pickNextNow(graph)?.projectId
         val resume = appQ.resumeProject(nextProject.orEmpty()).first()?.let { ResumeView(it.id, it.title, it.leftOff, it.nextStep) }
@@ -255,7 +280,28 @@ class TodayModel(private val graph: AppGraph, run: suspend (Action) -> Outcome =
             rung = rung,
             stillWorking = stillWorking,
             checkBacks = checkBacks,
+            catchUpView = digest?.takeIf { catchUp }?.let { catchUpState(graph, it) },
+            study = study,
         )
+    }
+
+    /** The one question, the first group that waits. Suggested links are only those that can still be said yes to. */
+    private suspend fun question(asks: List<Ask>, projects: List<Project>): QuestionView? {
+        val suggested = graph.db.projectQueries().suggestions(null).first().map { it.linkId }.toSet()
+        val links = graph.db.waitingQueries().links().first().filter { it.id in suggested }
+        val group = Waiting.group(asks, links, 1).shown.firstOrNull() ?: return null
+        if (group.project != null) return QuestionView("links", waitingTitle(links.size, "link"), "", Answers("Yes", "No"), links = true)
+        val of = group.ids.mapNotNull { id -> asks.firstOrNull { it.id == id } }
+        val items = of.map { QuestionView(it.id, it.title, it.why, answersFor(it), it.aboutId.takeIf { _ -> it.aboutKind == Kind.TASK }) }
+        val first = items.firstOrNull() ?: return null
+        if (items.size == 1) return first
+        if (group.kind == AskKind.SLEEP_PROJECT) {
+            val names = of.mapNotNull { a -> projects.firstOrNull { it.id == a.aboutId }?.title }.joinToString(", ")
+            return first.copy(title = "${items.size} projects have been quiet. Put them to sleep?", why = names, ids = group.ids)
+        }
+        val word = if (group.kind == AskKind.LINK) "link" else "question"
+        // Never "Yes to all" for what may be a delete.
+        return first.copy(title = waitingTitle(items.size, word), why = "", ids = group.ids, items = items, yesToAll = group.kind != AskKind.AI_CHECK)
     }
 
     /** The facts notice() reads, from what is stored now. A status that is failing counts from its last good time, or from when it first failed. */
@@ -288,6 +334,7 @@ class TodayModel(private val graph: AppGraph, run: suspend (Action) -> Outcome =
         val lines = d.parts.filter { it.key != "top" && it.entries.isNotEmpty() }
             .map { PartView(it.title, it.entries.sumOf { e -> 1 + e.groupIds.size }) }
         return DigestView(
+            id = d.id,
             day = d.day,
             stale = d.kind == DigestKind.DAILY && d.day != today.toString(),
             quiet = d.parts.all { it.entries.isEmpty() },
@@ -295,6 +342,12 @@ class TodayModel(private val graph: AppGraph, run: suspend (Action) -> Outcome =
             parts = lines,
         )
     }
+}
+
+/** "Two links are waiting for a yes": words to nine. */
+private fun waitingTitle(n: Int, noun: String): String {
+    val words = listOf("One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine")
+    return "${words.getOrNull(n - 1) ?: n.toString()} ${if (n == 1) "$noun is" else "${noun}s are"} waiting for a yes"
 }
 
 /** What a work timer has counted: what it kept at each pause, plus the time since it was last started. */
