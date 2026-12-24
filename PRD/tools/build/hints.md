@@ -105,4 +105,5 @@ Found by the audits. Each belongs to the next team that touches the file; nobody
 ## Last fine tuning, and checks with the real thing
 
 - **AP18** shows shares in fine tuning as 40%, not 0.4. "How it's going" in Log and status is worked out again only when a status or a setting changes.
+- Only a real phone shows (T12): ringing with the app closed and the phone locked, the screen waking up, the sound that goes on, the running notices that count, and that Android lets the service start. After a force-stop the running notices come back only with the next change.
 - Try live in stage 8: Tavily's request, Brave without a date filter, the form of Bing's links, a real mailbox, files from a real Google Takeout and FocusAnchor, the notification's icon, **Take a photo** on the phone, `aapt2` and signing with a real key.
