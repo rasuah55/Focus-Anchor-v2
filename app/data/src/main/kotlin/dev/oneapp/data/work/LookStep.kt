@@ -52,9 +52,9 @@ class LookStep(
         val topics = store.db.daoOf(Tables.topic).many(RoomRawQuery("SELECT * FROM topic WHERE deletedAt IS NULL") { })
         val projects = store.db.daoOf(Tables.project).many(RoomRawQuery("SELECT * FROM project WHERE deletedAt IS NULL") { })
         val taste = store.db.daoOf(Tables.taste).many(RoomRawQuery("SELECT * FROM taste WHERE deletedAt IS NULL") { })
-        // A project's watch waits while its project isn't ACTIVE, or the project is gone.
+        // A project's watch waits while its project isn't ACTIVE, is sensitive, or is gone.
         val idle = topics.filter { t ->
-            t.kind == TopicKind.PROJECT_WATCH && projects.none { it.id == t.parentId && it.state == ProjectState.ACTIVE }
+            t.kind == TopicKind.PROJECT_WATCH && projects.none { it.id == t.parentId && it.state == ProjectState.ACTIVE && !it.sensitive }
         }.map { it.id }.toSet()
         val likes = taste.filter { it.id.startsWith("topic:") }.associate { it.id.removePrefix("topic:") to it.weight }
         // While I'm away nothing counts as not opened.
