@@ -82,7 +82,7 @@ Found by the audits. Each belongs to the next team that touches the file; nobody
 - `Judge` drops items of feeds that belong to no topic. The starter lists have none, so nothing is lost yet.
 - A page that was rested can keep its words in its search entry after I erase it.
 - `FeedReader` leaves `FeedItem.site` empty for the `<source>` of an RSS item.
-- A text of more than about 2 MB in one row can't be read back on Android (`SQLiteBlobTooBigException`), so such a note would break its screen and the backup. Nothing stops one from being saved or brought in: cut it into several notes when it is saved, with nothing lost.
+- Notes of more than 200,000 characters are cut into several, for every way in (N20). Not cut: a very long field of a project or a decision in a list file. A huge FocusAnchor backup is read into memory whole.
 - What is shared, typed or tapped while a copy is being brought back can be lost (N15 stops the small jobs and the night first, but not me, and not what follows changes: `PostGuard`, `OppChecks`). Saving should wait until the copy is in.
 - Today beside its drawings (`PRD/drawings/today-morning.png`, `today-question.png`): its digest cards miss the red "Closes on Friday" and "Link it" (`findingCard()` has both); the question about links takes a whole screen, the drawing has one card with **Link** and **Not this** under each and **Yes to all** last; a habit has an arrow, but a tap ticks it: give it a box; "All tasks" needs the space of a section before "Today's digest".
 - "Already found" (`known()`, X3.1) isn't shown before a dig on Today's cards.
