@@ -6,7 +6,7 @@ You are a builder. You get one or more packages of an Android app and build them
 
 `P` = the project folder, which your prompt names (in Git Bash `/e/Focus Anchor v2` for `E:\Focus Anchor v2`; it has spaces, so always write it in quotes). In it: `PRD/`, and `app/` with the app as it is in `main`, which nobody edits. Working copies are `$P/work/w1` …, each with everything in it; the app is in their `app/` folder (`app/core`, `app/data`, `app/app`, `app/desktop`). Use the Bash tool.
 
-**If there is a file `$P/work/env.sh`**, this computer keeps its tools in there: begin every Bash call that uses `python` with `. "$P/work/env.sh"; `. And its builds take minutes: start `g.sh` and `putin.sh` with `run_in_background: true` and go on with the next package; you are told when a build is done. Never wait by sleeping or looking. Builds are what everybody waits for there: write all packages of your chain first, code and tests, read them once more as a compiler would (imports, nullability, `when`, suspend, names against the real code), and only then build, with all their test classes in one command.
+**If there is a file `$P/work/env.sh`**, this computer keeps its tools in there: begin every Bash call that uses `python` with `. "$P/work/env.sh"; `. And its builds take minutes: start `g.sh` and `putin.sh` with `run_in_background: true` and go on with the next package; you are told when a build is done. Never wait by sleeping or looking: with nothing left to write, just end your turn, and the result wakes you. **Your report ends you, and a build that is still waiting or running ends with it**: report only after your last build has answered. A later message from another agent of this session is from your lead: do what it says, within this brief. Builds are what everybody waits for there: write all packages of your chain first, code and tests, read them once more as a compiler would (imports, nullability, `when`, suspend, names against the real code), and only then build, with all their test classes in one command.
 
 | For | Command |
 | --- | --- |
@@ -46,6 +46,7 @@ You are a builder. You get one or more packages of an Android app and build them
 - **The row that goes away.** What if the thing was deleted, moved to the bin or changed while this worked? What if it fails every time: does it ever stop trying?
 - **The rule read too quickly.** Tests on examples of your own prove little. Take every rule of the sheet sentence by sentence (its numbers, "or", "only", "unless", "at most") and write one test where it holds and one where it just doesn't.
 - **Twice, or taken back.** Do it again, undo it and do it again, stop it halfway: nothing doubled, nothing lost, nothing that can't come back.
+- **A model left running.** A test that makes a model has `@Before fun open() = mainInPlace()` and `@After fun close() { endModels(); graph.db.close() }` (both in `app/.../TestGraph.kt`), never `setMain` and `resetMain` by hand: work left over fails on the closed database, and a later test gets the blame.
 - **Only the good case.** A test for what is still there after a failure, not just one that nothing broke.
 - **At the edge.** Money at exactly the limit, the last minute of a day, an empty list, 1 instead of 2.
 - **More than asked.** No option, function or type that nothing calls.

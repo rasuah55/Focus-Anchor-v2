@@ -181,6 +181,7 @@ object Readable {
         .replace(CONTROL, " ")
         .replace(UNSAFE, "")
         .trim()
+        .trimEnd('.', ' ')
         .trimEnd { it == '.' || it == ' ' }
 
     private fun headOf(note: Note): String =
