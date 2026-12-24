@@ -1,5 +1,6 @@
 package dev.oneapp.app.ui.projects
 
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -57,9 +58,10 @@ import kotlinx.coroutines.delay
     var moreOpen by rememberSaveable { mutableStateOf(false) }
     var newOpen by rememberSaveable { mutableStateOf(false) }
     var name by rememberSaveable { mutableStateOf("") }
+    val list = rememberLazyListState()
 
     Box(Modifier.fillMaxSize().background(Look.colors.bg).safeDrawingPadding()) {
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = Look.space.side, vertical = Look.space.xl), verticalArrangement = Arrangement.spacedBy(Look.space.m)) {
+        LazyColumn(Modifier.fillMaxSize(), if (state.loading) rememberLazyListState() else list, contentPadding = PaddingValues(horizontal = Look.space.side, vertical = Look.space.xl), verticalArrangement = Arrangement.spacedBy(Look.space.m)) {
             if (state.loading) {
                 item { Waiting() }
             } else {
