@@ -3,6 +3,7 @@ package dev.oneapp.app.ui
 import android.os.Build
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
+import dev.oneapp.app.ui.source.SourcePage
 import dev.oneapp.app.ui.today.TodayPlaced
 import dev.oneapp.app.ui.theme.Look
 import androidx.compose.runtime.Composable
@@ -106,7 +107,7 @@ import dev.oneapp.core.model.Tables
 
         is Route.TopicOf -> Topic(graph, nav, route.id)
 
-        is Route.SourceOf -> Later()
+        is Route.SourceOf -> SourcePage(graph, nav, route.id)
 
         is Route.Findings -> FindingsHome(graph, nav, route)
 
