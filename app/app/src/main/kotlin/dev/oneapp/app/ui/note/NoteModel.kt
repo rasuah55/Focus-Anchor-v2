@@ -25,6 +25,7 @@ import dev.oneapp.data.query.PageLine
 import dev.oneapp.data.query.PlaceChoice
 import dev.oneapp.data.query.PlaceLink
 import dev.oneapp.data.query.PhotoRow
+import java.time.LocalDate
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -65,6 +66,7 @@ data class NoteState(
     val filed: List<PlaceChip> = emptyList(), val nearby: List<PlaceChip> = emptyList(), val photos: List<File> = emptyList(),
     val page: PageView? = null, val summary: String? = null, val asks: List<TaskAsk> = emptyList(), val lines: List<LineItem> = emptyList(),
     val filing: FilingState? = null, val more: Boolean = false, val earlier: List<EarlierItem>? = null, val undo: NoteUndo? = null,
+    val checkBackFrom: LocalDate? = null,   // the Check back sheet is open, counting from this day
 )
 
 sealed interface NoteEvent {
@@ -91,7 +93,10 @@ sealed interface NoteEvent {
     data class Sensitive(val on: Boolean) : NoteEvent
     data object MakeTask : NoteEvent
     data object MakeProject : NoteEvent
+    /** Check back: opens the choice of days. */
     data object CheckBack : NoteEvent
+    data class CheckBackOn(val day: LocalDate) : NoteEvent
+    data object CloseCheckBack : NoteEvent
     data object Delete : NoteEvent
     data object Undo : NoteEvent
 }
@@ -99,7 +104,7 @@ sealed interface NoteEvent {
 /** The note screen's model: one StateFlow out, one on(event) in. It runs actions and holds no logic of the screen. */
 class NoteModel(private val graph: AppGraph, private val noteId: String) : ViewModel() {
     private data class Ui(val draft: String? = null, val filing: Boolean = false, val another: Boolean = false, val query: String = "",
-        val ticked: Set<PlaceChip> = emptySet(), val more: Boolean = false, val earlier: List<EarlierItem>? = null, val undo: NoteUndo? = null, val deletedBy: String? = null)
+        val ticked: Set<PlaceChip> = emptySet(), val more: Boolean = false, val earlier: List<EarlierItem>? = null, val undo: NoteUndo? = null, val deletedBy: String? = null, val checkBackFrom: LocalDate? = null)
     private data class Core(val detail: NoteDetail?, val filed: List<PlaceLink>, val guesses: List<PlaceChip>, val ui: Ui)
     private data class Extra(val photos: List<PhotoRow>, val page: PageLine?, val asks: List<NoteAsk>, val lines: List<NoteLine>, val places: List<PlaceChoice>)
 
@@ -152,7 +157,9 @@ class NoteModel(private val graph: AppGraph, private val noteId: String) : ViewM
             is NoteEvent.Sensitive -> run(Action.TagSensitive(Kind.NOTE, noteId, event.on))
             NoteEvent.MakeTask -> run(Action.AddTask(firstLine(state.value.text), fromKind = Kind.NOTE, fromId = noteId))
             NoteEvent.MakeProject -> run(Action.AddProject(firstLine(state.value.text), madeFromKind = Kind.NOTE, madeFromId = noteId))
-            NoteEvent.CheckBack -> run(Action.CheckBack(graph.clock.today().plusDays(CHECK_BACK_DAYS).toString(), Kind.NOTE, noteId))
+            NoteEvent.CheckBack -> ui.update { it.copy(checkBackFrom = graph.clock.today(), more = false) }
+            is NoteEvent.CheckBackOn -> run(Action.CheckBack(event.day.toString(), Kind.NOTE, noteId, label = firstLine(state.value.text)))
+            NoteEvent.CloseCheckBack -> ui.update { it.copy(checkBackFrom = null) }
             NoteEvent.Delete -> delete()
             NoteEvent.Undo -> (ui.value.undo?.logId ?: ui.value.deletedBy)?.let { run(Action.UndoEntry(it)) }
         }
@@ -261,7 +268,7 @@ class NoteModel(private val graph: AppGraph, private val noteId: String) : ViewM
             asks = e.asks.map { TaskAsk(it.id, it.title, it.why) },
             lines = e.lines.map { LineItem(it.id, firstLine(it.text), ageWords(it.createdAt, graph.clock.now(), graph.clock.zone())) },
             filing = if (u.filing) FilingState(c.guesses.take(GUESSES), shown, u.query, u.another, u.ticked) else null,
-            more = u.more, earlier = u.earlier, undo = u.undo,
+            more = u.more, earlier = u.earlier, undo = u.undo, checkBackFrom = u.checkBackFrom,
         )
     }
 
@@ -275,7 +282,6 @@ class NoteModel(private val graph: AppGraph, private val noteId: String) : ViewM
     private companion object {
         const val GUESSES = 3
         const val NEARBY = 2
-        const val CHECK_BACK_DAYS = 14L
         const val UNDO_MS = 6_000L
         const val DRAFT_MS = 800L
         const val EARLIER_DAYS = 30L

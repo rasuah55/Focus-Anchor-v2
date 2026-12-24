@@ -33,6 +33,11 @@ import dev.oneapp.app.ui.notes.NotesScreen
 import dev.oneapp.app.ui.note.NoteModel
 import dev.oneapp.app.ui.note.NoteScreen
 import dev.oneapp.app.ui.parts.Empty
+import dev.oneapp.app.ui.tasks.TasksModel
+import dev.oneapp.app.ui.tasks.OneTaskScreen
+import dev.oneapp.app.ui.tasks.TasksScreen
+import dev.oneapp.app.ui.today.TodayModel
+import dev.oneapp.app.ui.today.TodayScreen
 import dev.oneapp.core.model.Kind
 
 /**
@@ -41,7 +46,7 @@ import dev.oneapp.core.model.Kind
  */
 @Composable fun Screen(route: Route, graph: AppGraph, nav: Nav) {
     when (route) {
-        Route.Today -> Later()
+        Route.Today -> TodayHome(graph, nav)
 
         Route.Projects -> ProjectsHome(graph, nav)
 
@@ -49,7 +54,7 @@ import dev.oneapp.core.model.Kind
 
         Route.Notes -> NotesHome(graph, nav)
 
-        Route.Tasks -> Later()
+        Route.Tasks -> TasksHome(graph)
 
         is Route.DigestOf -> Later()
 
@@ -96,6 +101,27 @@ import dev.oneapp.core.model.Kind
     val model = viewModel<NotesModel> { NotesModel(graph) }
     val state by model.state.collectAsStateWithLifecycle()
     NotesScreen(state) { if (it is NotesEvent.Open) nav.go(Route.NoteOf(it.id)) else model.on(it) }
+}
+
+/** Today: where things stand, what is next, the digest. The Next card is not placed yet; its package puts it in the slot. */
+@Composable private fun TodayHome(graph: AppGraph, nav: Nav) {
+    val model = viewModel<TodayModel>(key = "today") { TodayModel(graph) }
+    val state by model.state.collectAsStateWithLifecycle()
+    TodayScreen(state, model::on, nav.go)
+}
+
+/** Tasks: what needs doing, one short list across all projects. */
+@Composable private fun TasksHome(graph: AppGraph) {
+    val model = viewModel<TasksModel>(key = "tasks") { TasksModel(graph) }
+    val state by model.state.collectAsStateWithLifecycle()
+    TasksScreen(state, model::on, model::chipsFor)
+}
+
+/** One task on its own, opened from a card or a notice: its card, open, and its sheets. */
+@Composable private fun OneTaskHome(graph: AppGraph, id: String) {
+    val model = viewModel<TasksModel>(key = "task:$id") { TasksModel(graph, focus = id) }
+    val state by model.state.collectAsStateWithLifecycle()
+    OneTaskScreen(state, model::on)
 }
 
 /** The Projects list. Opening a project goes to its page; everything else goes to the model. */
@@ -179,7 +205,7 @@ import dev.oneapp.core.model.Kind
         Kind.PAGE -> IssueOf(graph, route.id) { Later() }
         Kind.PROJECT -> Later()
         Kind.DECISION -> Later()
-        Kind.TASK -> Later()
+        Kind.TASK -> OneTaskHome(graph, route.id)
         Kind.TIMER -> Later()
         Kind.TIME_ENTRY -> Later()
         Kind.GOAL -> Later()
