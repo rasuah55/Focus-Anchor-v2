@@ -1,0 +1,110 @@
+package dev.oneapp.app.work
+
+import android.content.Context
+import android.util.Log
+import androidx.room.RoomRawQuery
+import androidx.work.CoroutineWorker
+import androidx.work.WorkerParameters
+import dev.oneapp.app.AppGraph
+import dev.oneapp.app.OneApp
+import dev.oneapp.core.action.Action
+import dev.oneapp.core.model.*
+import dev.oneapp.core.today
+import dev.oneapp.data.work.Redo
+import dev.oneapp.data.work.StepContext
+import dev.oneapp.data.work.lookedAt
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.sync.withLock
+
+/** A look, a one-off question, a rewrite or a dig that waited for a connection. */
+class CheckWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result {
+        val app = applicationContext as OneApp
+        if (app.updateFailed) return Result.success()
+        val graph = app.graph
+        val id = inputData.getString(ID)
+        val last = runAttemptCount >= RETRIES
+        return try {
+            val done = when (Work.valueOf(inputData.getString(WORK)!!)) {
+                Work.CHECK -> true.also { checkNow(graph, id) }
+                Work.ONCE -> lookOnce(graph, id!!, last)
+                Work.REDO -> true.also { Redo(graph.store, graph.aiDesk, graph.http).redo(id!!) }
+                Work.DIG -> true.also { digNow(graph, Kind.valueOf(inputData.getString(KIND)!!), id!!) }
+            }
+            if (done) Result.success() else Result.retry()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("Research", "failed: ${e.javaClass.simpleName}")
+            if (last) Result.success() else Result.retry()
+        }
+    }
+
+    companion object {
+        const val WORK = "work"
+        const val ID = "id"
+        const val KIND = "kind"
+        private const val RETRIES = 2
+    }
+}
+
+/** Looks and cards together stay under the 10 minutes a worker has. */
+private const val LOOK_MS = 6 * 60_000L
+private const val CARDS_MS = 9 * 60_000L
+
+/** A dig I asked for. A one-off question is done with once its dig ran through, also when nothing new came. */
+suspend fun digNow(graph: AppGraph, kind: Kind, id: String) = graph.night.lock.withLock {
+    graph.dig.run(kind, id, mine = true)
+    if (kind == Kind.TOPIC && graph.status.get("dug:$id") != null) graph.dig.answer(id)
+}
+
+/** "Look now" (R1.3): one topic, or all I follow. Ends with a digest when there is none yet, also when the look failed. */
+suspend fun checkNow(graph: AppGraph, topicId: String?) {
+    graph.night.lock.withLock {
+        try {
+            look(graph, topicId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("Research", "look failed: ${e.javaClass.simpleName}")
+        }
+    }
+    val digests = graph.db.daoOf(Tables.digest).many(RoomRawQuery("SELECT * FROM digest WHERE deletedAt IS NULL LIMIT 1"))
+    if (digests.isEmpty()) graph.runner.run(Action.BuildDigest(graph.clock.today().toString()), By.APP)
+}
+
+private suspend fun look(graph: AppGraph, topicId: String?) {
+    val start = graph.clock.now()
+    val c = context(graph, start + LOOK_MS)
+    val opportunities = graph.db.daoOf(Tables.topic)
+        .many(RoomRawQuery("SELECT * FROM topic WHERE deletedAt IS NULL AND kind = 'OPPORTUNITY'"))
+        .filter { if (topicId == null) it.state == TopicState.ACTIVE else it.id == topicId }
+    if (topicId == null) {
+        graph.feedStep.run(c)
+        graph.lookStep.run(c, Long.MAX_VALUE)
+    } else {
+        graph.lookStep.now(topicId, c)
+    }
+    for (topic in opportunities) if (!c.over()) graph.huntNow(topic.id)
+    card(graph, context(graph, start + CARDS_MS))
+    for (id in lookedAt(graph.db, start, graph.clock)) graph.afterLook.run(id)
+}
+
+/** A one-off question's quick look and its answer. False: no search answered, try again later; [last] answers with what there is. */
+suspend fun lookOnce(graph: AppGraph, topicId: String, last: Boolean): Boolean = graph.night.lock.withLock {
+    val start = graph.clock.now()
+    val answered = graph.lookStep.now(topicId, context(graph, start + LOOK_MS))
+    if (answered || last) {
+        card(graph, context(graph, start + CARDS_MS))
+        graph.dig.answer(topicId)
+    }
+    answered || last
+}
+
+private fun context(graph: AppGraph, endsAt: Long) = StepContext(graph.clock.today().toString(), endsAt, online = true, clock = graph.clock)
+
+private suspend fun card(graph: AppGraph, c: StepContext) {
+    graph.judgeStep.run(c)
+    graph.readStep.run(c)
+    graph.cardStep.run(c)
+}
