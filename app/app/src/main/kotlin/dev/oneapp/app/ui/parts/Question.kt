@@ -23,7 +23,7 @@ import dev.oneapp.core.model.AskKind
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable fun Question(
-    text: String, why: String, yes: String, no: String, onYes: () -> Unit, onNo: () -> Unit,
+    text: String, why: String?, yes: String, no: String, onYes: () -> Unit, onNo: () -> Unit,
     third: String? = null, onThird: () -> Unit = {}, yesFilled: Boolean = true, modifier: Modifier = Modifier,
 ) {
     Column(
@@ -31,7 +31,7 @@ import dev.oneapp.core.model.AskKind
         verticalArrangement = Arrangement.spacedBy(Look.space.s),
     ) {
         Text(text, style = Look.type.title, color = Look.colors.ink)
-        Text(why, style = Look.type.caption, color = Look.colors.inkMuted)
+        if (why != null) Text(why, style = Look.type.caption, color = Look.colors.inkMuted)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.m), verticalArrangement = Arrangement.spacedBy(Look.space.xs)) {
             // yesFilled = false while a timer runs above it: the screen then has no filled button of its own.
             if (yesFilled) MainButton(yes, onYes) else PlainButton(yes, onYes)

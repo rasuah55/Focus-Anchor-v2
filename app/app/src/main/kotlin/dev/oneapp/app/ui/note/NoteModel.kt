@@ -27,6 +27,7 @@ import dev.oneapp.data.query.PlaceLink
 import dev.oneapp.data.query.PhotoRow
 import java.time.LocalDate
 import kotlinx.coroutines.Job
+import dev.oneapp.data.query.Sensitivity
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -67,6 +68,7 @@ data class NoteState(
     val page: PageView? = null, val summary: String? = null, val asks: List<TaskAsk> = emptyList(), val lines: List<LineItem> = emptyList(),
     val filing: FilingState? = null, val more: Boolean = false, val earlier: List<EarlierItem>? = null, val undo: NoteUndo? = null,
     val checkBackFrom: LocalDate? = null,   // the Check back sheet is open, counting from this day
+    val askFirst: Boolean = false,          // tagged itself, or filed under something that is: Share asks first
 )
 
 sealed interface NoteEvent {
@@ -254,7 +256,7 @@ class NoteModel(private val graph: AppGraph, private val noteId: String) : ViewM
         return EarlierItem(text, firstLine(text), ageWords(entry.at, now, graph.clock.zone()))
     }
 
-    private fun build(c: Core, e: Extra): NoteState {
+    private suspend fun build(c: Core, e: Extra): NoteState {
         val d = c.detail ?: return NoteState(loading = false, gone = true, deleted = c.ui.deletedBy != null, undo = c.ui.undo)
         val filed = c.filed.map { PlaceChip(it.kind, it.id, it.title) }
         val unsure = d.filing == Filing.UNSURE
@@ -268,7 +270,7 @@ class NoteModel(private val graph: AppGraph, private val noteId: String) : ViewM
             asks = e.asks.map { TaskAsk(it.id, it.title, it.why) },
             lines = e.lines.map { LineItem(it.id, firstLine(it.text), ageWords(it.createdAt, graph.clock.now(), graph.clock.zone())) },
             filing = if (u.filing) FilingState(c.guesses.take(GUESSES), shown, u.query, u.another, u.ticked) else null,
-            more = u.more, earlier = u.earlier, undo = u.undo, checkBackFrom = u.checkBackFrom,
+            more = u.more, earlier = u.earlier, undo = u.undo, checkBackFrom = u.checkBackFrom, askFirst = Sensitivity(graph.db).of(Kind.NOTE, noteId),
         )
     }
 
