@@ -25,13 +25,16 @@ class CheckWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         val id = inputData.getString(ID)
         val last = runAttemptCount >= RETRIES
         return try {
-            val done = when (Work.valueOf(inputData.getString(WORK)!!)) {
-                Work.CHECK -> true.also { checkNow(graph, id) }
-                Work.ONCE -> lookOnce(graph, id!!, last)
-                Work.REDO -> true.also { Redo(graph.store, graph.aiDesk, graph.http).redo(id!!) }
-                Work.DIG -> true.also { digNow(graph, Kind.valueOf(inputData.getString(KIND)!!), id!!) }
+            val done = graph.jobs.job {
+                when (Work.valueOf(inputData.getString(WORK)!!)) {
+                    Work.CHECK -> true.also { checkNow(graph, id) }
+                    Work.ONCE -> lookOnce(graph, id!!, last)
+                    Work.REDO -> true.also { Redo(graph.store, graph.aiDesk, graph.http).redo(id!!) }
+                    Work.DIG -> true.also { digNow(graph, Kind.valueOf(inputData.getString(KIND)!!), id!!) }
+                }
             }
-            if (done) Result.success() else Result.retry()
+            // null = a restore stopped it: what it was for has been replaced.
+            if (done != false) Result.success() else Result.retry()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

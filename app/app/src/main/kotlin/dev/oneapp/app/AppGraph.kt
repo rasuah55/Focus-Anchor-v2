@@ -19,6 +19,7 @@ import dev.oneapp.app.work.AlarmCalls
 import dev.oneapp.app.work.AlarmPlanner
 import dev.oneapp.app.work.BigNewsStep
 import dev.oneapp.app.work.DueWork
+import dev.oneapp.app.work.Jobs
 import dev.oneapp.app.work.NightStarter
 import dev.oneapp.app.work.SmallJobs
 import dev.oneapp.app.work.Starter
@@ -137,6 +138,7 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
     val fileJob by lazy { FileJob(store, runner, aiDesk, places, sensitivity, taskFromNote, updateEffects, settings) }
     val pageJob by lazy { PageJob(store, http, connected) }
     val smallJobs by lazy { SmallJobs(context) }
+    val jobs = Jobs()
 
 
     // ---- desktop

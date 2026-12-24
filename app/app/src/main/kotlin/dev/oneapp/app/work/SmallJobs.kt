@@ -115,7 +115,8 @@ private fun Context.updateFailed(): Boolean = (applicationContext as OneApp).upd
 class FileWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         if (applicationContext.updateFailed()) return Result.success()
-        fileWaiting(applicationContext.graph)
+        val graph = applicationContext.graph
+        graph.jobs.job { fileWaiting(graph) }
         return Result.success()
     }
 }
@@ -125,7 +126,7 @@ class PagesWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         if (applicationContext.updateFailed()) return Result.success()
         val graph = applicationContext.graph
         try {
-            val next = graph.pageJob.run()
+            val next = graph.jobs.job { graph.pageJob.run() }
             if (next != null) graph.smallJobs.pagesLater(next - graph.clock.now())
         } catch (e: CancellationException) {
             throw e
@@ -148,7 +149,8 @@ class PagesWakeWorker(context: Context, params: WorkerParameters) : CoroutineWor
 class WordsWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         if (applicationContext.updateFailed()) return Result.success()
-        applicationContext.graph.photoWords.readWaiting()
+        val graph = applicationContext.graph
+        graph.jobs.job { graph.photoWords.readWaiting() }
         return Result.success()
     }
 }

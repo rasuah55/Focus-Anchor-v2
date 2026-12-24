@@ -42,7 +42,7 @@ class NightService : Service() {
         work = scope.launch {
             try {
                 graph.searchDesk.newRun()
-                graph.night.run(conditions(graph))
+                graph.jobs.job { graph.night.run(conditions(graph)) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
