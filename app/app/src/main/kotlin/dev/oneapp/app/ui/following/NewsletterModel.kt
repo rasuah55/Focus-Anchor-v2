@@ -15,7 +15,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.oneapp.app.AppGraph
-import dev.oneapp.app.ui.notes.UndoState
 import dev.oneapp.app.ui.parts.UndoLine
 import dev.oneapp.app.ui.theme.Look
 import dev.oneapp.core.action.Action
@@ -65,7 +64,7 @@ private fun copyText(context: Context, text: String) =
 
 /** The block on Following with its sheet, and the sign-up that waits for Today. */
 data class NewslettersScreen(
-    val block: NewsletterState = NewsletterState(), val setup: MailSetupState? = null, val signUp: ConfirmState? = null, val signUpDone: UndoState? = null,
+    val block: NewsletterState = NewsletterState(), val setup: MailSetupState? = null, val signUp: ConfirmState? = null, val signUpDone: FollowingUndo? = null,
 )
 
 class NewsletterModel(
@@ -124,7 +123,7 @@ class NewsletterModel(
                 is ConfirmEvent.NotMine -> {
                     val out = graph.runner.run(event.action)
                     clearConfirm(event.action.sourceId)
-                    ui.update { it.copy(signUpDone = UndoState(out.line, out.logId)) }
+                    ui.update { it.copy(signUpDone = FollowingUndo(out.line, out.logId)) }
                     fade()
                 }
             }
@@ -200,6 +199,8 @@ class NewsletterModel(
                 way = Way.Browser(url!!)
             } catch (e: IOException) {
                 connected = false
+            } catch (e: IllegalArgumentException) {
+                way = Way.Browser(url!!) // an address a letter wrote wrong
             }
         }
         if (way is Way.Browser && connected) openLink(way.url)
@@ -207,7 +208,7 @@ class NewsletterModel(
         unsent = source.takeIf { again }
         // Undo stays with the line also after a second try, which has no log entry of its own.
         val id = logId ?: ui.value.block.done?.logId
-        block { it.copy(done = UndoState(stopLine(source.title, way, connected), id), unsubscribe = again) }
+        block { it.copy(done = FollowingUndo(stopLine(source.title, way, connected), id), unsubscribe = again) }
         if (again) fading?.cancel() else fade()
     }
 

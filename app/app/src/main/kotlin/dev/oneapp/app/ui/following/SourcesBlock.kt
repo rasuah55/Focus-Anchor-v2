@@ -20,12 +20,8 @@ import dev.oneapp.app.ui.parts.PlainButton
 import dev.oneapp.app.ui.parts.Section
 import dev.oneapp.app.ui.theme.Look
 import dev.oneapp.core.AppClock
-import dev.oneapp.core.dayOf
-import dev.oneapp.core.projects.ago
-import dev.oneapp.core.today
+import dev.oneapp.core.text.ageWords
 import dev.oneapp.data.query.PickedSourceRow
-import java.time.Instant
-import java.time.temporal.ChronoUnit
 
 /** One source I picked, as the block shows it: its name and its Age line. */
 data class SourceLine(val id: String, val title: String, val age: String)
@@ -45,22 +41,9 @@ sealed interface SourcesEvent {
 fun sourceLines(rows: List<PickedSourceRow>, clock: AppClock): List<SourceLine> =
     rows.map { SourceLine(it.id, it.title, checkedAge(it.checkedAt, clock)) }
 
-/** "Checked this morning", "Checked yesterday", "Checked 3 days ago"; "Not checked yet" when it never was. */
-fun checkedAge(checkedAt: Long?, clock: AppClock): String {
-    if (checkedAt == null) return "Not checked yet"
-    val day = clock.dayOf(checkedAt)
-    val today = clock.today()
-    val hour = Instant.ofEpochMilli(checkedAt).atZone(clock.zone()).hour
-    val words = when {
-        day == today -> when {
-            hour < 12 -> "this morning"
-            hour < 17 -> "this afternoon"
-            else -> "this evening"
-        }
-        else -> ChronoUnit.DAYS.between(day, today).let { if (it == 1L) "yesterday" else ago(it) }
-    }
-    return "Checked $words"
-}
+/** "Checked this morning", "Checked yesterday", "Checked on Friday"; "Not checked yet" when it never was. */
+fun checkedAge(checkedAt: Long?, clock: AppClock): String =
+    if (checkedAt == null) "Not checked yet" else "Checked " + ageWords(checkedAt, clock.now(), clock.zone())
 
 /** The sources I picked, unfolded, with the one line "Add a source". Holds no logic. */
 @Composable fun SourcesBlock(state: SourcesState, on: (SourcesEvent) -> Unit, modifier: Modifier = Modifier) {

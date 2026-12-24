@@ -12,7 +12,6 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.oneapp.app.AppGraph
 import dev.oneapp.app.ui.Route
-import dev.oneapp.app.ui.notes.UndoState
 import dev.oneapp.app.ui.parts.UndoLine
 import dev.oneapp.app.ui.theme.Look
 import dev.oneapp.core.action.Action
@@ -27,9 +26,12 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+/** What was just done in "Sources you picked" or under "Newsletters", and the log entry that takes it back. */
+data class FollowingUndo(val line: String, val logId: String?)
+
 /** The block with what lies over and under it. add = the open sheet; planFor = the sentence whose plan sheet is open. */
 data class SourcesScreen(
-    val block: SourcesState = SourcesState(), val add: AddSourceState? = null, val undo: UndoState? = null, val planFor: String? = null, val plans: Int = 0,
+    val block: SourcesState = SourcesState(), val add: AddSourceState? = null, val undo: FollowingUndo? = null, val planFor: String? = null, val plans: Int = 0,
 )
 
 class SourcesModel(private val graph: AppGraph) : ViewModel() {
@@ -62,12 +64,12 @@ class SourcesModel(private val graph: AppGraph) : ViewModel() {
     /** The plan sheet closed, with the line of what it did. */
     fun planned(done: PlanUndo?) {
         ui.update { it.copy(planFor = null) }
-        if (done != null) say(UndoState(done.line, done.logId))
+        if (done != null) say(FollowingUndo(done.line, done.logId))
     }
 
     fun undo() {
         val id = ui.value.undo?.logId ?: return
-        viewModelScope.launch { say(UndoState(graph.runner.run(Action.UndoEntry(id)).line, null)) }
+        viewModelScope.launch { say(FollowingUndo(graph.runner.run(Action.UndoEntry(id)).line, null)) }
     }
 
     private fun look() {
@@ -84,14 +86,14 @@ class SourcesModel(private val graph: AppGraph) : ViewModel() {
             try {
                 val out = graph.runner.run(action)
                 ui.update { it.copy(add = null) }
-                say(UndoState(out.line, out.logId))
+                say(FollowingUndo(out.line, out.logId))
             } catch (e: CantDo) {
                 ui.update { it.copy(add = it.add?.copy(message = e.message)) }
             }
         }
     }
 
-    private fun say(line: UndoState) {
+    private fun say(line: FollowingUndo) {
         ui.update { it.copy(undo = line) }
         fading?.cancel()
         fading = viewModelScope.launch { delay(6_000); ui.update { it.copy(undo = null) } }

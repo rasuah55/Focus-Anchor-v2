@@ -30,6 +30,11 @@ import androidx.compose.ui.Modifier
 import dev.oneapp.app.ui.theme.Look
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.settings.Setting
+import dev.oneapp.core.settings.Settings
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.DisposableEffect
 
 /** A setting as a screen shows it: which one, and the value it has now (its default until it is changed). */
 class SettingItem(val setting: Setting<*>, val value: Any)
@@ -84,7 +89,7 @@ fun storedValue(setting: Setting<*>, value: Any): String = (setting as Setting<A
                     words.forEach { w -> Chip(BLOCKS[w].takeIf { s.key == "today.blocks" } ?: w, { change(moveLater(words, w)) }) }
                 }
             }
-            else -> TextRow(s.label, s.key, item.value as String, ::change)
+            else -> TextRow(s, item.value as String, ::change)
         }
         if (item.value != default) PlainButton("Back to normal", { change(default!!) })
     }
@@ -105,12 +110,30 @@ fun storedValue(setting: Setting<*>, value: Any): String = (setting as Setting<A
     }
 }
 
-/** Free text: changed when the keyboard's Done is pressed. */
-@Composable private fun TextRow(label: String, key: String, value: String, change: (Any) -> Unit) {
-    var text by rememberSaveable(key, value) { mutableStateOf(value) }
+/**
+ * Free text: saved by the keyboard's Done, when I leave the field, and when the row goes away.
+ * What [Settings.refusal] turns down is not saved; why is said under the field once I am done with it.
+ */
+@Composable private fun TextRow(setting: Setting<*>, value: String, change: (Any) -> Unit) {
+    var text by rememberSaveable(setting.key, value) { mutableStateOf(value) }
+    var sent by remember(value) { mutableStateOf(value) }
+    var left by remember(value) { mutableStateOf(false) }
+    var focused by remember { mutableStateOf(false) }
+    val problem = if (left) Settings.refusal(setting, storedValue(setting, text.trim())) else null
+    val save = {
+        val typed = text.trim()
+        if (typed != sent) {
+            left = true
+            if (Settings.refusal(setting, storedValue(setting, typed)) == null) { sent = typed; change(typed) }
+        }
+    }
+    val latest by rememberUpdatedState(save)
+    DisposableEffect(Unit) { onDispose { latest() } }
     OutlinedTextField(
-        value = text, onValueChange = { text = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text(label) },
-        keyboardActions = KeyboardActions(onDone = { change(text) }),
+        value = text, onValueChange = { text = it; left = false }, singleLine = true, label = { Text(setting.label) },
+        modifier = Modifier.fillMaxWidth().onFocusChanged { if (focused && !it.isFocused) latest(); focused = it.isFocused },
+        isError = problem != null, supportingText = problem?.let { { Text(it) } },
+        keyboardActions = KeyboardActions(onDone = { latest() }),
     )
 }
 

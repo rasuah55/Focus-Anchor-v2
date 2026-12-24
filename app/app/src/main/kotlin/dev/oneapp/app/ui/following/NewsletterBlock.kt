@@ -14,7 +14,6 @@ import dev.oneapp.app.ui.parts.Empty
 import dev.oneapp.app.ui.parts.PlainButton
 import dev.oneapp.app.ui.parts.Section
 import dev.oneapp.app.ui.parts.UndoLine
-import dev.oneapp.app.ui.notes.UndoState
 import dev.oneapp.app.ui.theme.Look
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.mail.Way
@@ -23,7 +22,7 @@ import dev.oneapp.core.mail.Way
 data class NewsletterState(
     val address: String? = null, val refused: String? = null, val lines: List<NewsletterLine> = emptyList(), val open: Boolean = true,
     /** What the last Stop did. unsubscribe = the request couldn't be sent, so the button to send it shows. */
-    val done: UndoState? = null, val unsubscribe: Boolean = false,
+    val done: FollowingUndo? = null, val unsubscribe: Boolean = false,
 )
 
 /** One newsletter: its name, its Age line, and the StopSource it sends when I tap Stop. */

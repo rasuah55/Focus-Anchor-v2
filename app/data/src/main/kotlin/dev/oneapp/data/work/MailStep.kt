@@ -196,10 +196,17 @@ class MailStep(
         val text = plain.split(' ').take(AI_WORDS).joinToString(" ")
         val links = blocks.flatMap { it.links }.filter { it.startsWith("http") }.distinct()
         val list = links.mapIndexed { i, link -> "${i + 1} $link" }.joinToString("\n")
-        val answer = ai.ask(Jobs.splitIssue, AiRequest.outside(1, subject, text) + "\n\nLINKS\n" + list, issue) ?: return null
+        val input = AiRequest.outside(1, subject, text) + "\n\nLINKS\n" + list
+        val answer = ai.ask(Jobs.splitIssue, withoutMyAddress(input), issue) ?: return null
         val items = answer.items.filter { it.title.isNotBlank() && it.text.isNotBlank() }
         if (items.any { item -> Facts.numbers("${item.title} ${item.text}").any { it !in plain && it !in subject } }) return null
         return items.map { IssuePart(it.title.take(TITLE_CHARS), it.text, it.link?.let { n -> links.getOrNull(n - 1) }, it.sponsored) }.ifEmpty { null }
+    }
+
+    /** A newsletter often names the mailbox it was sent to, in its footer and in its links. That is no business of the AI's. */
+    private fun withoutMyAddress(text: String): String {
+        val address = keys.get(KeyName.MAIL_ADDRESS)?.trim()?.ifEmpty { null } ?: return text
+        return listOf(address, address.replace("@", "%40")).fold(text) { t, it -> t.replace(it, "(my address)", ignoreCase = true) }
     }
 
     private fun markdown(blocks: List<Block>): String = blocks.joinToString("\n\n") {

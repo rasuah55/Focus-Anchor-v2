@@ -5,6 +5,12 @@ import android.content.ClipboardManager
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import dev.oneapp.core.status.openedDetail
+import dev.oneapp.core.today
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -42,10 +48,16 @@ class MainActivity : ComponentActivity() {
         setContent { if (app.updateFailed) FailedUpdate(app) else App(app.graph, asked) { asked = null } }
     }
 
-    /** A sign-up to confirm shows right away, not at the next two-hourly look. */
     override fun onStart() {
         super.onStart()
-        (application as OneApp).readMail()
+        val app = application as OneApp
+        if (app.updateFailed) return
+        // A sign-up to confirm shows right away, not at the next two-hourly look.
+        app.readMail()
+        val graph = app.graph
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            runCatching { graph.status.ok("opened", openedDetail(graph.status.get("opened")?.detail, graph.clock.today())) }
+        }
     }
 
     override fun onNewIntent(intent: Intent) {

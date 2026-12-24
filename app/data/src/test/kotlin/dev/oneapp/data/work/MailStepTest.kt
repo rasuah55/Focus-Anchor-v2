@@ -275,4 +275,15 @@ class MailStepTest {
         assertEquals("https://a.com/one", items.getValue("Gold").url)
         assertTrue(items.getValue("Banks").url.startsWith("mail:"))
     }
+
+    @Test fun myMailboxAddressIsNotSentToAi() {
+        val long = "<p>" + "Gold and banks were talked about at length. ".repeat(60) + "Sent to news@gmail.com. <a href=\"https://a.com/u?e=news%40gmail.com\">Leave</a></p>"
+        net.on("endpoints/zdr", """{"data":[{"model_id":"deepseek/deepseek-v4.1-flash-1214","provider_name":"p","tag":"p/fp8","status":0,"context_length":64000,
+            "supported_parameters":["structured_outputs"],"pricing":{"prompt":"0.00000005","completion":"0.0000002"}}]}""")
+        aiKey = "sk-test"
+        inbox += mail(1, "A <a@a.com>", "Monday", long)
+        run()
+        val sent = net.bodyOf(net.asked.single { "chat/completions" in it.url.toString() })
+        assertTrue("Gold and banks" in sent && "news@gmail" !in sent && "news%40gmail" !in sent, sent)
+    }
 }
