@@ -1,0 +1,48 @@
+package dev.oneapp.app.ui.parts
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import dev.oneapp.app.ui.theme.Look
+
+/** What an empty place says: one sentence, one button at most. */
+@Composable fun Empty(text: String, modifier: Modifier = Modifier, button: String? = null, onButton: () -> Unit = {}) {
+    Column(modifier.fillMaxWidth().padding(vertical = Look.space.section), verticalArrangement = Arrangement.spacedBy(Look.space.l)) {
+        Text(text, style = Look.type.reading, color = Look.colors.ink)
+        if (button != null) MainButton(button, onButton)
+    }
+}
+
+/** The likelier answer: filled with the accent. At most one on a screen or sheet. */
+@Composable fun MainButton(text: String, onTap: () -> Unit, modifier: Modifier = Modifier) = Button(onTap, modifier.defaultMinSize(minHeight = Look.space.touch)) { Text(text, style = Look.type.label) }
+/** Any other choice. */
+@Composable fun PlainButton(text: String, onTap: () -> Unit, modifier: Modifier = Modifier) = TextButton(onTap, modifier.defaultMinSize(minHeight = Look.space.touch)) { Text(text, style = Look.type.label, color = Look.colors.accent) }
+
+/** A small muted mark, such as "Not sure", "Discussion" or "Written by AI". */
+@Composable fun Tag(text: String, modifier: Modifier = Modifier) = Text(text, modifier.background(Look.colors.surfaceAlt, RoundedCornerShape(Look.space.chipCorner)).padding(horizontal = Look.space.s, vertical = Look.space.xs), style = Look.type.caption, color = Look.colors.inkMuted)
+
+/** "Checked this morning". */
+@Composable fun Age(text: String, modifier: Modifier = Modifier) = Text(text, modifier, style = Look.type.caption, color = Look.colors.inkMuted)
+
+/** What was just done, with the way back. Sits above the box; the model takes it away after 6 seconds or with the next one. */
+@Composable fun UndoLine(line: String, onUndo: (() -> Unit)?, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth().background(Look.colors.surfaceAlt, RoundedCornerShape(Look.space.cardCorner)).padding(horizontal = Look.space.l, vertical = Look.space.xs).semantics { liveRegion = LiveRegionMode.Polite },
+        horizontalArrangement = Arrangement.spacedBy(Look.space.m), verticalAlignment = Alignment.CenterVertically) {
+        Text(line, Modifier.weight(1f).padding(vertical = Look.space.m), style = Look.type.body, color = Look.colors.ink)
+        if (onUndo != null) PlainButton("Undo", onUndo)
+    }
+}

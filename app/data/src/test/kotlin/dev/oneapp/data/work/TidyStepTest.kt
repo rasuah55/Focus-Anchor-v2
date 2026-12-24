@@ -1,6 +1,12 @@
 package dev.oneapp.data.work
 
 import androidx.room.RoomRawQuery
+import dev.oneapp.core.DAY_MS
+import java.io.File
+import org.junit.Rule
+import org.junit.rules.TemporaryFolder
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import dev.oneapp.core.TestClock
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.model.*
@@ -22,6 +28,7 @@ import kotlin.test.assertNull
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class TidyStepTest {
+    @get:Rule val folder = TemporaryFolder()
     private val clock = TestClock()
     private val store = memoryStore(clock)
     private val runner = ActionRunner(store, listOf(NoteActions(), CommonActions()))
@@ -55,5 +62,21 @@ class TidyStepTest {
         runner.run(Action.AddNote("stays")); tidy.run()
         val rev = store.db.counter().value("rev"); tidy.run()
         assertEquals(rev, store.db.counter().value("rev"))
+    }
+
+    @Test fun aPhotoFileNothingPointsToGoesAfterAWeekAndOnlyThat() = runTest {
+        val dir = folder.newFolder("photos")
+        fun file(name: String, daysAgo: Int) = File(dir, name).apply { writeText("x"); setLastModified(clock.now() - daysAgo * DAY_MS) }
+        val used = "a".repeat(64) + ".jpg"
+        val binned = "b".repeat(64) + ".jpg"
+        runner.run(Action.AddNote("kept", photoShas = listOf(used)))
+        val id = runner.run(Action.AddNote("in the bin", photoShas = listOf(binned))).ids.single()
+        runner.run(Action.Delete(Kind.NOTE, id))
+        val loose = file("c".repeat(64) + ".jpg", 8)
+        val fresh = file("d".repeat(64) + ".jpg", 6)
+        val others = listOf(file(used, 8), file(binned, 8), file("mine.txt", 8))
+        TidyStep(store, SettingsBook(store), dir).run()
+        assertFalse(loose.exists())
+        assertTrue(fresh.exists() && others.all { it.exists() })
     }
 }

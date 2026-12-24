@@ -1,0 +1,111 @@
+package dev.oneapp.app
+
+import android.content.Context
+import androidx.room.Room
+import dev.oneapp.core.AppClock
+import dev.oneapp.core.SystemClock
+import dev.oneapp.core.model.DigestPart
+import dev.oneapp.data.AppDatabase
+import dev.oneapp.data.RunBook
+import dev.oneapp.data.SettingsBook
+import dev.oneapp.data.StatusBook
+import dev.oneapp.data.Store
+import dev.oneapp.data.action.*
+import dev.oneapp.data.work.FeedsStep
+import dev.oneapp.data.work.NightStep
+import dev.oneapp.data.work.TidyStep
+import okhttp3.OkHttpClient
+
+/**
+ * Every shared object, made once and by hand. Tests make their own: testGraph() has a TestClock, a database in memory and a FakeNet.
+ * Each area has a section. Put your lines into your own section and touch nothing else, so packages built side by side don't collide.
+ * Everything is lazy, so the order doesn't matter and nothing is made before it is needed.
+ * Anything a test has to pretend (keys, the mailbox, the ringing) is `open val`, so a test can say `object : AppGraph(…) { override val keys = … }`.
+ */
+open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val db: AppDatabase = open(context), val net: OkHttpClient = OkHttpClient()) {
+    val store = Store(db, clock)
+    val settings = SettingsBook(store)
+    val status = StatusBook(db, clock)
+    val runs = RunBook(db, clock, status)
+    val runner by lazy { ActionRunner(store, listOf(CommonActions(), noteActions, backupActions, desktopActions, projectActions, taskActions, researchActions, topicActions, sourceActions, opportunityActions, postActions, findingActions, growthActions, appActions)) }
+    val nightSteps by lazy { noteNight + desktopNight + projectNight + taskNight + researchNight + topicNight + channelNight + opportunityNight + postNight + digestNight + growthNight + assistantNight + moneyNight + appNight }
+    val feedsSteps by lazy { desktopFeeds + researchFeeds + channelFeeds }
+
+    // ---- notes
+    val noteActions by lazy { NoteActions() }
+    val backupActions by lazy { BackupActions() }
+    val noteNight: List<NightStep> by lazy { listOf() }
+
+
+    // ---- desktop
+    val desktopActions by lazy { DesktopActions() }
+    val desktopNight: List<NightStep> by lazy { listOf() }
+    val desktopFeeds: List<FeedsStep> by lazy { listOf() }
+
+
+    // ---- projects
+    val projectActions by lazy { ProjectActions() }
+    val projectNight: List<NightStep> by lazy { listOf() }
+
+
+    // ---- tasks
+    val taskActions by lazy { TaskActions() }
+    val taskNight: List<NightStep> by lazy { listOf() }
+
+
+    // ---- research
+    val researchActions by lazy { ResearchActions() }
+    val researchNight: List<NightStep> by lazy { listOf() }
+    val researchFeeds: List<FeedsStep> by lazy { listOf() }
+
+
+    // ---- topics
+    val topicActions by lazy { TopicActions() }
+    val topicNight: List<NightStep> by lazy { listOf() }
+
+
+    // ---- channels
+    val sourceActions by lazy { SourceActions() }
+    val channelNight: List<NightStep> by lazy { listOf() }
+    val channelFeeds: List<FeedsStep> by lazy { listOf() }
+
+
+    // ---- opportunities
+    val opportunityActions by lazy { OpportunityActions() }
+    val opportunityNight: List<NightStep> by lazy { listOf() }
+    val huntNow: suspend (topicId: String) -> Unit by lazy { { } }                       // PK-O9; "Look now" on a search for opportunities
+
+
+    // ---- posts
+    val postActions by lazy { PostActions() }
+    val postNight: List<NightStep> by lazy { listOf() }
+    val ideasPart: suspend (lastDigestAt: Long) -> DigestPart? by lazy { { null } }      // PK-PO7; the digest's section "Ideas for posts"
+
+
+    // ---- digest
+    val findingActions by lazy { FindingActions() }
+    val digestNight: List<NightStep> by lazy { listOf() }
+
+
+    // ---- growth
+    val growthActions by lazy { GrowthActions() }
+    val growthNight: List<NightStep> by lazy { listOf() }
+
+
+    // ---- assistant
+    val appActions by lazy { AppActions() }
+    val assistantNight: List<NightStep> by lazy { listOf() }
+
+
+    // ---- money and privacy
+    val moneyNight: List<NightStep> by lazy { listOf() }
+
+
+    // ---- app
+    val appNight: List<NightStep> by lazy { listOf(NightStep("tidy") { TidyStep(store, settings).run() }) }
+
+
+    companion object { fun open(context: Context): AppDatabase = Room.databaseBuilder(context, AppDatabase::class.java, "one.db").build() }
+}
+
+val Context.graph: AppGraph get() = (applicationContext as OneApp).graph

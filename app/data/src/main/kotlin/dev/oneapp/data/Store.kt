@@ -57,7 +57,7 @@ class Store(val db: AppDatabase, val clock: AppClock) {
             val entry = db.logEntry().one(byId(Tables.log, logId))
             if (entry == null || entry.undo != Undo.CAN) return@transact tx to null
             val changes = db.logChange().many(RoomRawQuery("SELECT * FROM log_change WHERE logId = ? ORDER BY position DESC") { it.bindText(1, logId) })
-            for (c in changes) tx.takeBack(Tables.named(c.table)!!, c).let { if (it) restored++ else kept++ }
+            for (c in changes) tx.takeBack(Tables.named(c.table)!!, c).let { if (it != Back.NONE) restored++; if (it != Back.ALL) kept++ }
             db.logEntry().change(entry.copy(undo = Undo.DONE, undoneAt = now, rev = rev))
             tx to null
         }
@@ -73,6 +73,9 @@ class Store(val db: AppDatabase, val clock: AppClock) {
         if (tx.tables.isNotEmpty()) _changed.tryEmit(tx.tables)
         return result
     }
+
+    /** How much of one change undo could take back. */
+    internal enum class Back { ALL, SOME, NONE }
 
     internal class Change(val table: String, val rowId: String, val before: JsonObject?, val after: JsonObject)
 
@@ -115,17 +118,17 @@ class Store(val db: AppDatabase, val clock: AppClock) {
             if (row.deletedAt == null) put(entry) else remove(entry.kind, entry.refId)
         }
 
-        internal suspend fun <T : KeptRow> takeBack(table: Table<T>, c: LogChange): Boolean {
-            val now = db.daoOf(table).one(byId(table, c.rowId)) ?: return false
-            val before = c.before?.let { RowJson.parseToJsonElement(it).jsonObject } ?: return now.deletedAt == null && true.also { bin(table, now) }
+        internal suspend fun <T : KeptRow> takeBack(table: Table<T>, c: LogChange): Back {
+            val now = db.daoOf(table).one(byId(table, c.rowId)) ?: return Back.NONE
+            val before = c.before?.let { RowJson.parseToJsonElement(it).jsonObject } ?: return if (now.deletedAt != null) Back.NONE else Back.ALL.also { bin(table, now) }
             val after = RowJson.parseToJsonElement(c.after!!).jsonObject
             val current = table.toJson(now)
             val touched = after.keys.filter { it != "rev" && before[it] != after[it] }
             val back = touched.filter { current[it] == after[it] }
-            if (back.isEmpty()) return false
+            if (back.isEmpty()) return Back.NONE
             val row = table.fromJson(JsonObject(current + back.associateWith { before[it] ?: JsonNull }))
             save(table, row, (if ("deletedAt" in back) before["deletedAt"] else current["deletedAt"]).asLong())
-            return back.size == touched.size
+            return if (back.size == touched.size) Back.ALL else Back.SOME
         }
     }
 
