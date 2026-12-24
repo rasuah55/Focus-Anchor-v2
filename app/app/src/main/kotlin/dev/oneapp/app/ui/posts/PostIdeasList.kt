@@ -30,6 +30,7 @@ import dev.oneapp.app.ui.theme.Look
     var openId by rememberSaveable { mutableStateOf<String?>(null) }
     var filtering by rememberSaveable { mutableStateOf(false) }
     var more by rememberSaveable { mutableStateOf(false) }
+    var places by rememberSaveable { mutableStateOf(false) }
     if (state.loading) return
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Look.space.m)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.m)) {
@@ -52,9 +53,10 @@ import dev.oneapp.app.ui.theme.Look
     }
     if (filtering) FilterSheet(state, on) { filtering = false }
     if (more) Sheet(onDismiss = { more = false }) {
-        Line("Places and formats", { more = false; on(PostEvent.Places) })
+        Line("Places and formats", { more = false; places = true; on(PostEvent.Places) })
         SettingRows(state.settings, { on(PostEvent.Change(it)) })
     }
+    if (places) PlacesSheet(state, on) { places = false }
 }
 
 /** Place, Format, Project, Field: a tap picks one, a tap on the picked one takes it off. */
