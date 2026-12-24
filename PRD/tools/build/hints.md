@@ -25,7 +25,7 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 ## Digest and Today
 
 - D13 and D15 are in. **D14**: `findingCard(graph, f, online)` in `ui/parts/FindingCards.kt`; `FindingDeck` and `DeckCard` in `ui/parts/FindingDeck.kt`; `DigestModel(graph, day)` draws older days already; `Route.Digests` is still `Later()`; `FindingsModel.setFilter` shows how the use of a filter is counted; Today has a `CatchUp` of its own, which **AP17** replaces with D14's `CatchUpView`. In tests `store.quiet` can't change projects or links, and `connected` has to be overridden. "Search in digests" waits for the box (**A8**). Nothing stores "Sponsored" yet.
-- **T12** replaces `notifier.ringing` in `work/DueWork.kt` (T3).
+- **T12** has a draft in `work/tmp/t12/` (files and `apply.py`, run from a copy's root); its ringing tests passed, `assembleDebug` never ran. K4's `notify/NoticeReceiver.kt` has `Press`, `Tap`, `noticeButton` and `tapped()`; a tap's tag must not be empty. Keep `Notifier.ringing` (`NotifierTest` calls it). `DueWork.ring` runs `StopTimer` by the app right after ringing (`RANG`); only `DONE` means I stopped it.
 - **AP17** words several questions about sleep as one ("3 projects have been quiet. Put them to sleep?").
 - **AP17** places the Next card (Today has only its empty slot) and the timers on Today, groups its questions, and shows suggested links. With **TP12** it also places `Sources()`, `Newsletters()` and `SignUp()` of CH11 and CH12; "Whole issue" opens `Route.OneThing(PAGE, id)` with `id = Ids.from("page|mail|<id>")` for the item `mail:<id>`; the button isn't wired yet.
 
@@ -78,8 +78,9 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 
 ## Small comforts
 
-- K1, K2, K4, K6 and K7 are in. A screen that opens again after Android closed the app stands at its old place only if its list doesn't draw empty first (K7 put that right on Projects, Notes, Today, Tasks and a note; the other screens nobody has looked at).
-- The area is `areas/comforts.md` (K1 to K7), asked for on 24 December. K1, K2, K3 write the same files: one builder, in this order. **K4** touches `Notifier.kt`, like **T12** and **T13**: merge `main` first. The habit's notice has no caller before **G8** or **AP17**.
+- All of `areas/comforts.md` (K1 to K7) is in `main` since the evening of 24 December, and nobody has tried it on a real phone yet: the entry over selected text, the tile, **Add it**, the shortcuts, the widget on a home screen.
+- The widget's "Add a note" looks like a heading: give it the rounded bar that the app's own box has, and set its tick boxes flush with the text (`res/layout/day_widget.xml`).
+- A screen that opens again after Android closed the app stands at its old place only if its list doesn't draw empty first (K7 put that right on Projects, Notes, Today, Tasks and a note; nobody has looked at the others).
 - **A8** (the box): the shortcut **Find** (K3) opens it with the keyboard; until then it opens Notes with its search field ("Find a note"), through the `BoxScreen` line in `Screens.kt`, which A8 replaces.
 
 ## Small faults that are known and still open
