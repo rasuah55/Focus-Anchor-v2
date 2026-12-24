@@ -62,6 +62,7 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 ## Opportunities
 
 - "Look for opportunities" is left out of O7: there is no sheet for its plan, and `CheckNow` has no handler for it yet (it would crash). **O9, O10** bring both.
+- **O9** fetches gaps through `OppSources` (Hacker News, Stack Exchange, GitHub) and reads them with `OppReaders.complaints`; the look-up in the App Store isn't written. Fees: `Rupees.fee` and `Rupees.free`. A deadline is read again from the text, or from `"Deadline: " + deadlineText`; `Deadline.words` is the line on screen. Closing something undated after 45 days isn't built yet.
 - **O10** judges the conditions again when my profile changes, and makes the suggestions for the profile.
 
 ## Posts
