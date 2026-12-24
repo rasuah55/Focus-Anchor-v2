@@ -214,8 +214,11 @@ class ProjectsModelTest {
         waitFor { it.working.count == 1 }
         model.on(ProjectsEvent.SetFilter(Filter(kinds = setOf("ACTIVE"))))
         waitFor { it.filterUse[FilterKey.KIND] == 1 }
+        clock.forward(minutes = 1)
         model.on(ProjectsEvent.SetFilter(Filter()))
         model.on(ProjectsEvent.SetFilter(Filter(kinds = setOf("ACTIVE"))))
+        // Written before the day ends: only a test can use a filter on two days in the same moment, and then the first use may write last.
+        runBlocking { withTimeout(30_000) { graph.status.all().first { all -> all.any { it.id == "filter:kind" && it.at == clock.now() } } } }
         clock.forward(days = 1)
         model.on(ProjectsEvent.SetFilter(Filter()))
         model.on(ProjectsEvent.SetFilter(Filter(kinds = setOf("ACTIVE"))))
