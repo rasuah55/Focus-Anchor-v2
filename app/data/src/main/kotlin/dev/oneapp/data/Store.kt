@@ -64,6 +64,33 @@ class Store(val db: AppDatabase, val clock: AppClock) {
         return UndoResult(restored, kept)
     }
 
+    /**
+     * Restoring (N3.2): every kept and local table is emptied and these lines are written as they are, rev included: no log, no undo.
+     * The search index is built again and "rev" set to the highest. One transaction: all of it, or nothing.
+     */
+    suspend fun replaceAll(lines: (table: String) -> Sequence<String>) {
+        db.withTransaction {
+            val sql = db.openHelper.writableDatabase
+            for (name in Tables.all.map { it.name } + LOCAL) sql.execSQL("DELETE FROM `$name`")
+            var highest = 0L
+            for (table in Tables.all) highest = maxOf(highest, insert(table, lines(table.name)))
+            db.counter().set("rev", highest)
+        }
+        _changed.tryEmit(Tables.all.map { it.name }.toSet())
+    }
+
+    /** Returns the highest rev among the rows. */
+    private suspend fun <T : KeptRow> insert(table: Table<T>, lines: Sequence<String>): Long {
+        var highest = 0L
+        for (line in lines) {
+            val row = table.fromJson(RowJson.parseToJsonElement(line).jsonObject)
+            db.daoOf(table).add(row)
+            if (row.deletedAt == null) searchEntryOf(row)?.let { db.search().add(it) }
+            highest = maxOf(highest, row.rev)
+        }
+        return highest
+    }
+
     private suspend fun transact(block: suspend (Long, Long) -> Pair<Tx, String?>): String? {
         val (tx, result) = db.withTransaction {
             val rev = (db.counter().value("rev") ?: 0) + 1
@@ -135,6 +162,9 @@ class Store(val db: AppDatabase, val clock: AppClock) {
     private fun JsonElement?.asLong(): Long? = (this ?: JsonNull).takeIf { it !is JsonNull }?.jsonPrimitive?.longOrNull
     private fun byId(table: Table<*>, id: String) = RoomRawQuery("SELECT * FROM ${table.name} WHERE id = ?") { it.bindText(1, id) }
 }
+
+/** The tables that never go into a copy. */
+private val LOCAL = listOf("item", "run", "status", "counter", "search_entry")
 
 /** kept = changes left as they are, because something newer has replaced them since. */
 data class UndoResult(val restored: Int, val kept: Int) { val full: Boolean get() = kept == 0 && restored > 0 }
