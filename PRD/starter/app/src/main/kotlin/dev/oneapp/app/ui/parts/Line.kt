@@ -1,0 +1,39 @@
+package dev.oneapp.app.ui.parts
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import dev.oneapp.app.ui.theme.Look
+
+/** One row: a text, a muted end such as "7 more", and an arrow. open = null when it leads somewhere instead of folding. */
+@Composable fun Line(text: String, onTap: () -> Unit, modifier: Modifier = Modifier, end: String? = null, open: Boolean? = null) {
+    Row(
+        modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onTap).semantics(mergeDescendants = true) { if (open != null) stateDescription = if (open) "Open" else "Closed" }
+            .heightIn(min = Look.space.row).padding(vertical = Look.space.s),
+        horizontalArrangement = Arrangement.spacedBy(Look.space.m), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text, Modifier.weight(1f), style = Look.type.body, color = Look.colors.ink)
+        if (end != null) Text(end, style = Look.type.caption, color = Look.colors.inkMuted)
+        Text(if (open == true) "⌃" else if (open == false) "⌄" else "›", Modifier.clearAndSetSemantics {}, style = Look.type.label, color = Look.colors.accent)
+    }
+}
+
+/** A line with its cards folded under it. count = everything inside, also what isn't loaded yet. */
+@Composable fun Section(title: String, count: Int?, open: Boolean, onTap: () -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Look.space.m)) {
+        Line(title, onTap, end = count?.toString(), open = open)
+        if (open) content()
+    }
+}
