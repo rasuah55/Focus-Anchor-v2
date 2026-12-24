@@ -45,6 +45,8 @@ class OneApp : Application() {
         if (last in 1 until code) scope.launch { runCatching { logUpdate(app.versionName.orEmpty()) } }
         if (crash.pending) scope.launch { runCatching { crash.recordPending(graph.status) } }
         if (drafts(this).left().isNotEmpty()) scope.launch { runCatching { applyLeftDrafts(graph) } }
+        graph.smallJobs.follow(graph.store.changed, scope)
+        graph.smallJobs.kickAll()
         return true
     }
 

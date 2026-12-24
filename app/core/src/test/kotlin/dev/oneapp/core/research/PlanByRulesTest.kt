@@ -41,6 +41,17 @@ class PlanByRulesTest {
         assertEquals("gold mining companies until March", PlanByRules.answered("gold until March", 1, today))
     }
 
+    @Test fun theSecondMeaningGetsItsOwnPlanAndNotTheReadyOneAboutTheFirst() {
+        val prices = PlanByRules.plan(PlanByRules.answered("gold", 0, today), First.topics, "IN", today)
+        assertEquals("What moves gold", prices.title)
+        val mining = PlanByRules.plan(PlanByRules.answered("gold until March", 1, today), First.topics, "IN", today)
+        assertNull(mining.preset)
+        assertNull(mining.ask)
+        assertEquals("Gold mining companies", mining.title)
+        assertEquals(listOf("gold mining companies"), mining.plan.must)
+        assertEquals(PlanByRules.plan("gold until March", First.topics, "IN", today).plan.untilDate, mining.plan.untilDate)
+    }
+
     @Test fun hindiGivesOneNewsQueryOfTheFirstSixWords() {
         val p = PlanByRules.plan("भारत में सोने की कीमत आज क्या है", emptyList(), "IN", today)
         assertEquals("भारत में सोने की कीमत आज", p.plan.queries.single().text)

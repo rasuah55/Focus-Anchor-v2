@@ -7,10 +7,14 @@ import androidx.room.Room
 import dev.oneapp.app.phone.KeyVault
 import dev.oneapp.app.phone.PhotoFiles
 import dev.oneapp.app.phone.PhotoWords
+import dev.oneapp.app.work.SmallJobs
 import java.io.File
 import dev.oneapp.core.AppClock
 import dev.oneapp.core.SystemClock
 import dev.oneapp.core.model.DigestPart
+import dev.oneapp.core.feeds.SourceFinder
+import dev.oneapp.core.mail.ImapBox
+import dev.oneapp.core.mail.MailBox
 import dev.oneapp.core.money.Rates
 import dev.oneapp.core.net.Http
 import dev.oneapp.core.research.SearchDesk
@@ -32,11 +36,16 @@ import dev.oneapp.app.notify.Notifier
 import dev.oneapp.data.query.SearchBook
 import dev.oneapp.data.query.Sensitivity
 import dev.oneapp.data.work.AfterLook
+import dev.oneapp.data.work.BackupJob
+import dev.oneapp.data.work.Folder
+import dev.oneapp.data.work.FeedStep
 import dev.oneapp.data.work.FeedsStep
+import dev.oneapp.data.work.MailStep
 import dev.oneapp.data.work.FileJob
 import dev.oneapp.data.work.DigestStep
 import dev.oneapp.data.work.LikesStep
 import dev.oneapp.data.work.NightStep
+import dev.oneapp.data.work.PageJob
 import dev.oneapp.data.work.Places
 import dev.oneapp.data.work.RepoStep
 import dev.oneapp.data.work.TidyStep
@@ -61,7 +70,13 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
 
     // ---- notes
     val noteActions by lazy { NoteActions() }
-    val backupActions by lazy { BackupActions() }
+    val backupActions by lazy { BackupActions { backupJob } }
+    /** The folder I picked for backups; null until there is one (PK-N13 gives it). */
+    open val backupFolder: () -> Folder? = { null }
+    val backupJob by lazy {
+        BackupJob(db, store, backupFolder, { name -> File(context.filesDir, "photos/$name").takeIf { it.isFile }?.inputStream() },
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty(), File(context.filesDir, "backup-index.json"))
+    }
     val photoFiles by lazy { PhotoFiles(File(context.filesDir, "photos")) }
     val photoWords by lazy { PhotoWords(store, File(context.filesDir, "photos")) }
     val noteNight: List<NightStep> by lazy { listOf() }
@@ -69,6 +84,8 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
     val updateEffects by lazy { UpdateEffects(store, runner, clock) }
     val places by lazy { Places(store, sensitivity) }
     val fileJob by lazy { FileJob(store, runner, aiDesk, places, sensitivity, taskFromNote, updateEffects, settings) }
+    val pageJob by lazy { PageJob(store, http, connected) }
+    val smallJobs by lazy { SmallJobs(context) }
 
 
     // ---- desktop
@@ -90,8 +107,9 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
 
     // ---- research
     val researchActions by lazy { ResearchActions() }
-    val researchNight: List<NightStep> by lazy { listOf() }
-    val researchFeeds: List<FeedsStep> by lazy { listOf() }
+    val researchNight: List<NightStep> by lazy { listOf(NightStep("feeds") { feedStep.run(it) }) }
+    val researchFeeds: List<FeedsStep> by lazy { listOf(FeedsStep("picked") { feedStep.run(it) }) }
+    val feedStep by lazy { FeedStep(store, http, clock) }
     val pacer by lazy { Pacer(RestStore(status), clock) { delay(it) } }
     val http by lazy { Http(net, pacer) }
     val searchMeter by lazy { SearchMeterStore(store, settings, moneyBook, status, keys) }
@@ -100,7 +118,7 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
 
 
     // ---- topics
-    val topicActions by lazy { TopicActions() }
+    val topicActions by lazy { TopicActions(aiDesk) }
     val afterLook by lazy { AfterLook(store, status, http, aiDesk) { action, by, why -> runner.run(action, by, why) } }      // research calls it once a look has its cards
     val topicNight: List<NightStep> by lazy {
         listOf(NightStep("watched") {
@@ -111,9 +129,12 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
 
 
     // ---- channels
-    val sourceActions by lazy { SourceActions() }
-    val channelNight: List<NightStep> by lazy { listOf() }
-    val channelFeeds: List<FeedsStep> by lazy { listOf() }
+    val sourceFinder by lazy { SourceFinder(http, searchDesk) }
+    val sourceActions by lazy { SourceActions(sourceFinder) }
+    open val mailBox: (address: String, password: String) -> MailBox = { address, password -> ImapBox(address, password) }
+    val mailStep by lazy { MailStep(store, status, keys, aiDesk, mailBox) }
+    val channelNight: List<NightStep> by lazy { listOf(NightStep("mail") { mailStep.run(it) }) }
+    val channelFeeds: List<FeedsStep> by lazy { listOf(FeedsStep("mail") { mailStep.run(it) }) }
 
 
     // ---- opportunities
@@ -163,7 +184,7 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
 
 
     // ---- app
-    val appNight: List<NightStep> by lazy { listOf(NightStep("tidy") { TidyStep(store, settings).run(); fileJob.lookAgain() }) }
+    val appNight: List<NightStep> by lazy { listOf(NightStep("tidy") { TidyStep(store, settings, File(context.filesDir, "photos")).run(); fileJob.lookAgain() }) }
 
 
     companion object { fun open(context: Context): AppDatabase = Room.databaseBuilder(context, AppDatabase::class.java, "one.db").build() }

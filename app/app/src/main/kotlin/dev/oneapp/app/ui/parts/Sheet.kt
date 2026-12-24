@@ -13,8 +13,10 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import dev.oneapp.app.ui.theme.Look
 
@@ -25,18 +27,24 @@ import dev.oneapp.app.ui.theme.Look
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable fun Sheet(onDismiss: () -> Unit, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     val tallest = LocalConfiguration.current.screenHeightDp.dp * 0.9f
+    val density = LocalDensity.current
     val corners = RoundedCornerShape(topStart = Look.space.sheetCorner, topEnd = Look.space.sheetCorner)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        modifier = modifier.heightIn(max = tallest),
-        sheetState = rememberModalBottomSheetState(),
+        modifier = modifier,
+        // Opens at its full height: a half-open sheet would hide its buttons.
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         shape = corners,
         containerColor = Look.colors.surface,
         dragHandle = { BottomSheetDefaults.DragHandle() },
     ) {
-        Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = Look.space.side).padding(bottom = Look.space.xl),
-            content = content,
-        )
+        // A sheet is a window of its own. It takes the text size from the screen under it, so pictures at 200% show large text here too.
+        CompositionLocalProvider(LocalDensity provides density) {
+            Column(
+                // The limit is on what is inside: on the sheet itself it would lift it off the bottom edge. 48 dp is the drag handle.
+                Modifier.fillMaxWidth().heightIn(max = tallest - 48.dp).verticalScroll(rememberScrollState()).padding(horizontal = Look.space.side).padding(bottom = Look.space.xl),
+                content = content,
+            )
+        }
     }
 }

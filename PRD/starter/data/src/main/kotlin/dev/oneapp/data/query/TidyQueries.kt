@@ -1,0 +1,23 @@
+package dev.oneapp.data.query
+
+import androidx.room.Dao
+import androidx.room.Query
+import dev.oneapp.core.model.LogEntry
+import dev.oneapp.core.model.Page
+
+@Dao interface TidyQueries {
+    @Query("DELETE FROM item WHERE seenAt < :before") suspend fun items(before: Long)
+    @Query("DELETE FROM run WHERE startedAt < :before") suspend fun runs(before: Long)
+    /** Log entries that can still be undone and touched this row. */
+    @Query("SELECT * FROM log WHERE undo = 'CAN' AND id IN (SELECT logId FROM log_change WHERE rowId = :rowId)") suspend fun touching(rowId: String): List<LogEntry>
+    @Query("DELETE FROM log_change WHERE rowId = :rowId") suspend fun forget(rowId: String)
+    /** Old enough to let go: any entry before "all", and changes to a note's wording before "wording". */
+    @Query("SELECT * FROM log WHERE undo = 'CAN' AND (at < :all OR (at < :wording AND action LIKE '{\"type\":\"edit_note\"%'))") suspend fun old(all: Long, wording: Long): List<LogEntry>
+    @Query("DELETE FROM log_change WHERE logId = :logId") suspend fun forgetEntry(logId: String)
+    /** Texts of pages that only hang on findings I never opened, linked or saved, and that rest since long ago. */
+    @Query("""SELECT * FROM page p WHERE p.text IS NOT NULL AND p.deletedAt IS NULL AND p.fetchedAt < :before
+        AND EXISTS (SELECT 1 FROM link l WHERE l.toId = p.id AND l.role = 'HAS_PAGE')
+        AND NOT EXISTS (SELECT 1 FROM link l LEFT JOIN finding f ON f.id = l.fromId WHERE l.toId = p.id AND l.role = 'HAS_PAGE' AND l.deletedAt IS NULL
+            AND (l.fromKind != 'FINDING' OR f.form != 'RESTED' OR f.openedAt IS NOT NULL OR f.state = 'USED'))""")
+    suspend fun restedPages(before: Long): List<Page>
+}
