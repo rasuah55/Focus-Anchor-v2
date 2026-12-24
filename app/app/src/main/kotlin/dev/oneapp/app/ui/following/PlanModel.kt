@@ -53,7 +53,11 @@ sealed interface PlanEvent {
  * something first: then that answer is late and changes nothing. Follow starts the topic with the plan as I left it.
  * While a question waits nothing is saved, so that answering it leaves no second topic behind.
  */
-class PlanModel(private val graph: AppGraph, sentence: String, start: Boolean = true) : ViewModel() {
+class PlanModel(
+    private val graph: AppGraph, sentence: String, start: Boolean = true,
+    /** What is saved for the sentence: a goal's page asks for opportunities for that goal. */
+    private val ask: (String) -> Action.PlanTopic = { Action.PlanTopic(it) },
+) : ViewModel() {
     private val _state = MutableStateFlow(PlanState())
     val state: StateFlow<PlanState> = _state.asStateFlow()
 
@@ -105,7 +109,7 @@ class PlanModel(private val graph: AppGraph, sentence: String, start: Boolean = 
         val mine = ++generation
         val job = viewModelScope.async {
             try {
-                graph.runner.run(Action.PlanTopic(sentence)).ids.singleOrNull()
+                graph.runner.run(ask(sentence)).ids.singleOrNull()
             } catch (e: CantDo) {
                 _state.update { it.copy(problem = e.message) }
                 null

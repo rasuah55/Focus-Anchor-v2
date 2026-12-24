@@ -1,5 +1,7 @@
 package dev.oneapp.app
 
+import dev.oneapp.core.money.allows
+import dev.oneapp.core.money.Doing
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
@@ -24,6 +26,7 @@ import dev.oneapp.core.model.DigestPart
 import dev.oneapp.core.feeds.SourceFinder
 import dev.oneapp.core.mail.ImapBox
 import dev.oneapp.core.mail.MailBox
+import dev.oneapp.core.model.Kind
 import dev.oneapp.core.money.Rates
 import dev.oneapp.data.query.MoneyPage
 import dev.oneapp.data.KeyTest
@@ -50,6 +53,7 @@ import dev.oneapp.data.query.Sensitivity
 import dev.oneapp.data.work.AfterLook
 import dev.oneapp.data.work.BackupJob
 import dev.oneapp.data.work.CardStep
+import dev.oneapp.data.work.Dig
 import dev.oneapp.data.work.DigestStep
 import dev.oneapp.data.work.FeedStep
 import dev.oneapp.data.work.Feeds
@@ -79,6 +83,8 @@ import dev.oneapp.data.work.ProjectsStep
 import dev.oneapp.data.work.WaitingStep
 import dev.oneapp.data.work.lookedAt
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import okhttp3.OkHttpClient
 
 /**
@@ -139,12 +145,21 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
 
 
     // ---- research
-    val researchActions by lazy { ResearchActions() }
+    /** The work the research actions start (PK-R18 gives the real one). Until then nothing starts and nothing runs. */
+    open val researchStarter: ResearchStarter = object : ResearchStarter {
+        override fun dig(kind: Kind, id: String) {}
+        override fun check(topicId: String?) {}
+        override fun once(topicId: String, dig: Boolean) {}
+        override fun redo(findingId: String) {}
+        override fun running(): Flow<Set<String>> = flowOf(emptySet())
+    }
+    val researchActions by lazy { ResearchActions(researchStarter) }
     val researchNight: List<NightStep> by lazy {
         listOf(NightStep("feeds") { feedStep.run(it) }, NightStep("looks") { lookStep.run(it, clock.now() + 12 * HOUR_MS) },
             NightStep("judge") { judgeStep.run(it) }, NightStep("read") { readStep.run(it) }, NightStep("cards") { cardStep.run(it) },
-            NightStep("sources") { sourcesStep.run(it) })
+            NightStep("sources") { sourcesStep.run(it) }, NightStep("dig") { dig.byItself(it) })
     }
+    val dig by lazy { Dig(store, searchDesk, runs, settings, judgeStep, http, aiDesk, { allows(moneyBook.now().level, Doing.AUTO_DIG) }) }
     val researchFeeds: List<FeedsStep> by lazy {
         listOf(FeedsStep("picked") {
             feedStep.run(it)

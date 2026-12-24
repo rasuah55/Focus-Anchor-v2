@@ -29,6 +29,18 @@ import dev.oneapp.app.ui.following.IssueOf
 import dev.oneapp.app.ui.finetuning.FineTuningScreen
 import dev.oneapp.app.ui.likes.LikesModel
 import dev.oneapp.app.ui.likes.LikesScreen
+import dev.oneapp.app.ui.growth.GoalModel
+import dev.oneapp.core.model.TopicKind
+import dev.oneapp.core.action.Action
+import dev.oneapp.app.ui.parts.UndoState
+import dev.oneapp.app.ui.following.PlanSheet
+import dev.oneapp.app.ui.following.PlanModel
+import dev.oneapp.app.ui.growth.GoalEvent
+import dev.oneapp.app.ui.growth.GoalScreen
+import dev.oneapp.app.ui.growth.GrowthSection
+import dev.oneapp.app.ui.growth.StudyEvent
+import dev.oneapp.app.ui.growth.StudyModel
+import dev.oneapp.app.ui.growth.StudyScreen
 import dev.oneapp.app.ui.status.StatusModel
 import dev.oneapp.app.ui.status.StatusScreen
 import dev.oneapp.app.ui.firststart.FirstStartModel
@@ -67,7 +79,7 @@ import dev.oneapp.core.model.Tables
 
         is Route.ProjectOf -> ProjectHome(graph, nav, route.id)
 
-        is Route.GoalOf -> Later()
+        is Route.GoalOf -> GoalOf(graph, nav, route.id)
 
         is Route.TopicOf -> Later()
 
@@ -89,7 +101,7 @@ import dev.oneapp.core.model.Tables
 
         Route.FineTuning -> FineTuningHome(graph)
 
-        is Route.Study -> Later()
+        is Route.Study -> StudyOf(graph, nav, route.subjectId)
 
         is Route.BoxScreen -> Later()
 
@@ -133,7 +145,7 @@ import dev.oneapp.core.model.Tables
 @Composable private fun ProjectsHome(graph: AppGraph, nav: Nav) {
     val model = viewModel<ProjectsModel> { ProjectsModel(graph) }
     val state by model.state.collectAsStateWithLifecycle()
-    ProjectsScreen(state) { event ->
+    ProjectsScreen(state, goals = { GrowthSection(graph, nav.go) }) { event ->
         when (event) {
             is ProjectsEvent.Open -> nav.go(Route.ProjectOf(event.id))
             ProjectsEvent.Import -> nav.go(Route.Import)
@@ -163,6 +175,30 @@ import dev.oneapp.core.model.Tables
     val model = viewModel<NoteModel>(key = "note:$id") { NoteModel(graph, id) }
     val state by model.state.collectAsStateWithLifecycle()
     NoteScreen(state, model::on)
+}
+
+/** A goal: its milestones and what is under it. Once it is deleted the screen goes back. */
+@Composable private fun GoalOf(graph: AppGraph, nav: Nav, id: String) {
+    val model = viewModel<GoalModel>(key = "goal:$id") { GoalModel(graph, id) }
+    val state by model.state.collectAsStateWithLifecycle()
+    LaunchedEffect(state.gone) { if (state.gone) nav.back() }
+    GoalScreen(state) { if (it is GoalEvent.Open) nav.go(routeTo(it.kind, it.id)) else model.on(it) }
+    if (state.planning) {
+        val plan = viewModel<PlanModel>(key = "goal-plan:$id:${state.plans}") {
+            PlanModel(graph, state.title) { Action.PlanTopic(it, TopicKind.OPPORTUNITY, forKind = Kind.GOAL, forId = id) }
+        }
+        val planState by plan.state.collectAsStateWithLifecycle()
+        LaunchedEffect(planState.closed) { if (planState.closed) model.on(GoalEvent.PlanClosed(planState.undo?.let { UndoState(it.line, it.logId) })) }
+        if (!planState.closed) PlanSheet(planState, plan::on)
+    }
+}
+
+/** A study subject: its questions, one at a time, and its settings. Once it is deleted the screen goes back. */
+@Composable private fun StudyOf(graph: AppGraph, nav: Nav, id: String) {
+    val model = viewModel<StudyModel>(key = "study:$id") { StudyModel(graph, id) }
+    val state by model.state.collectAsStateWithLifecycle()
+    LaunchedEffect(state.gone) { if (state.gone) nav.back() }
+    StudyScreen(state) { if (it is StudyEvent.Open) nav.go(it.route) else model.on(it) }
 }
 
 /** Log and status: what isn't running, the settings in their groups, Make a report. part = the group a tap opened it at. */
