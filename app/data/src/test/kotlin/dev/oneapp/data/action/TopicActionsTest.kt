@@ -33,6 +33,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -232,5 +233,31 @@ class TopicActionsTest {
         }
         slow.run(Action.PlanTopic("gold prices"))
         assertTrue(store.get(Tables.topic, id)!!.plan.lookFor != listOf("What moves it"))
+    }
+
+    private suspend fun secretProject(field: String? = null): String {
+        store.write(By.ME, Action.PlanTopic("x")) {
+            did = "made"
+            put(Tables.project, Project(id = "secret", title = "Diabetes diary", sensitive = true, field = field, stateSince = now, lastWorkAt = now, createdAt = now, updatedAt = now))
+        }
+        return "secret"
+    }
+
+    private fun lookFor(project: String) = Action.PlanTopic("Diabetes diary", TopicKind.OPPORTUNITY, forKind = Kind.PROJECT, forId = project)
+
+    @Test fun aSensitiveProjectSearchesForItsFieldAndNeverItsTitle() = runTest {
+        val project = secretProject("health writing")
+        val topic = store.get(Tables.topic, runner.run(lookFor(project)).ids.single())!!
+        val sent = (topic.plan.queries.map { it.text } + topic.plan.must + topic.plan.may + topic.title).joinToString(" ").lowercase()
+        assertFalse("diabetes" in sent, sent)
+        assertFalse("diary" in sent, sent)
+        assertTrue("health writing" in sent, sent)
+    }
+
+    @Test fun aSensitiveProjectWithNoFieldAsksWhatToLookFor() = runTest {
+        val project = secretProject()
+        val refused = assertFailsWith<CantDo> { runner.run(lookFor(project)) }
+        assertEquals("In a few words, what should I look for?", refused.message)
+        assertTrue(rows(Tables.topic).isEmpty())
     }
 }
