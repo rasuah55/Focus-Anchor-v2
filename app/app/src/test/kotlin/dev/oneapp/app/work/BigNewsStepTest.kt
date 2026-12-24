@@ -6,6 +6,7 @@ import dev.oneapp.app.testGraph
 import dev.oneapp.core.TestClock
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.model.*
+import dev.oneapp.data.work.StepContext
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Test
@@ -34,7 +35,8 @@ class BigNewsStepTest {
     /** A topic with [new] items in the last day, [usual] on each of the 14 days before, and [history] days of it. */
     private suspend fun topic(id: String, new: Int, usual: Int = 0, history: Int = 30, sensitive: Boolean = false) {
         val seen = List(new) { ago(0.5) } + (1..14).filter { it < history }.flatMap { day -> List(usual) { ago(day + 0.5) } } + ago(history + 0.01)
-        graph.store.quiet {
+        graph.store.write(By.APP, Action.CheckNow()) {
+            did = "Set up"
             put(Tables.topic, Topic(id = id, kind = TopicKind.entries.first(), title = "Topic $id", sentence = id, stateSince = 0, sensitive = sensitive,
                 createdAt = 0, updatedAt = 0))
         }
@@ -44,7 +46,8 @@ class BigNewsStepTest {
     }
 
     private suspend fun finding(id: String, topic: String?, sites: Int, trust: Int = 1, state: FindingState = FindingState.NEW) {
-        graph.store.quiet {
+        graph.store.write(By.APP, Action.CheckNow()) {
+            did = "Set up"
             put(Tables.finding, Finding(id = id, kind = FindingKind.NEWS, title = "Line $id", what = "w", topicId = topic, foundAt = ago(0.1),
                 confirms = sites, trust = trust, state = state))
         }
@@ -85,7 +88,8 @@ class BigNewsStepTest {
         }
         finding("trusted", null, sites = 1, trust = 4)
         finding("doubtful", null, sites = 1, trust = 3)
-        graph.store.quiet {
+        graph.store.write(By.APP, Action.CheckNow()) {
+            did = "Set up"
             for (id in listOf("trusted", "doubtful")) {
                 put(Tables.link, Link(id = "l-$id", fromKind = Kind.FINDING, fromId = id, toKind = Kind.DECISION, toId = "d", role = LinkRole.CHANGES,
                     createdAt = 0))
