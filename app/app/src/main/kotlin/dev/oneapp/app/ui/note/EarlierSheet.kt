@@ -1,5 +1,7 @@
 package dev.oneapp.app.ui.note
 
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,11 +24,11 @@ import dev.oneapp.app.ui.theme.Look
 
 @Composable fun EarlierContent(items: List<EarlierItem>, on: (NoteEvent) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(Look.space.m)) {
-        Text("Earlier wording", style = Look.type.title, color = Look.colors.ink)
+        Text("Earlier wording", Modifier.semantics { heading() }, style = Look.type.title, color = Look.colors.ink)
         if (items.isEmpty()) Empty("No earlier wording in the last 30 days.")
         items.forEach { item ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.padding(end = Look.space.m)) {
+                Column(Modifier.weight(1f).padding(end = Look.space.m)) {
                     Text(item.firstLine, style = Look.type.body, color = Look.colors.ink)
                     Age(item.muted)
                 }
