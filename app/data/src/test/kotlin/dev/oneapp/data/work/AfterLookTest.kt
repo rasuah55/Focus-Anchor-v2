@@ -249,7 +249,8 @@ class AfterLookTest {
         topic()
         finding("f1", "Central banks bought gold in March.")
         finding("f2", "A new rule taxes gold.")
-        store.quiet {
+        store.write(By.ME, Action.BuildDigest("x")) {
+            did = "Added a project"
             put(Tables.project, Project(id = "p1", title = "Tax papers", sensitive = true, stateSince = now, lastWorkAt = now, createdAt = now, updatedAt = now))
             link(Kind.FINDING to "f2", Kind.PROJECT to "p1", LinkRole.HELPS, By.APP)
         }
