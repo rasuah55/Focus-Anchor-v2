@@ -211,7 +211,9 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
     val sourcesStep by lazy { SourcesStep(store, sourceFinder) }
     val feedStep by lazy { FeedStep(store, http, clock) }
     val lookStep by lazy { LookStep(store, status, runs, searchDesk, settings) }
-    val pacer by lazy { Pacer(RestStore(status), clock) { delay(it) } }
+    /** The waits between requests. A test's clock stands still, so there it waits for nothing. */
+    open val pause: suspend (Long) -> Unit by lazy { { ms -> delay(ms) } }
+    val pacer by lazy { Pacer(RestStore(status), clock, pause) }
     val http by lazy { Http(net, pacer) }
     val searchMeter by lazy { SearchMeterStore(store, settings, moneyBook, status, keys) }
     val searchMemory by lazy { SearchMemoryStore(status) }
