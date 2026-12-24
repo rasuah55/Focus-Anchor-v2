@@ -2,6 +2,8 @@
 
 The app is signed only when you say so. Nothing in the repository holds a key, a password or a keystore file.
 
+The app lies in the folder `app/` of the repository. Paths and commands below start there.
+
 ## Once: make your key (you run this, not the app)
 
 Run `keytool` yourself, and keep the file outside the repository, for example in your user folder:
@@ -23,14 +25,14 @@ Losing this key means existing installs can't be updated, so keep a second copy 
 
 ## Each release
 
-1. Make the version bigger: in `app/build.gradle.kts` raise `versionCode` by 1 and set `versionName`.
+1. Make the version bigger: in `app/build.gradle.kts` (from the repository's top: `app/app/build.gradle.kts`) raise `versionCode` by 1 and set `versionName`.
 2. Point the build at your key (once per terminal session, or set it in your Windows environment variables):
-   `set ONEAPP_KEY=C:\Users\<you>\oneapp\release.properties`
+   PowerShell: `$env:ONEAPP_KEY = "C:\Users\<you>\oneapp\release.properties"`; Command Prompt: `set ONEAPP_KEY=C:\Users\<you>\oneapp\release.properties`
 3. Build the signed release:
-   `./gradlew :app:assembleRelease`
+   `.\gradlew :app:assembleRelease` (Git Bash: `./gradlew`)
    The file is `app/build/outputs/apk/release/app-release.apk`. Without `ONEAPP_KEY` the build still runs, but the APK is unsigned.
 4. Install it on your phone from the desktop: `adb install -r app-release.apk`, or copy the file to the phone, open it and tap **Update**.
-5. Before you publish anything, check that no key ended up in git: `git ls-files` must not list `.jks`, `.keystore`, `.p12` or `keystore.properties`.
+5. Before you publish anything, check that no key ended up in git: `git ls-files` must not list `.jks`, `.keystore`, `.p12`, `keystore.properties` or `release.properties`.
 
 ## What an update does to your notes
 

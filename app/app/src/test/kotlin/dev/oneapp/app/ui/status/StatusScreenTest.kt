@@ -24,6 +24,8 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import dev.oneapp.app.ui.Route
+import dev.oneapp.app.phone.Step
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -77,6 +79,21 @@ class StatusScreenTest {
         compose.onNodeWithText("Backup folder").assertIsDisplayed()
     }
 
+    @Test fun todaysMoneyLineOpensItsGroup() {
+        val state = allGood.copy(groups = listOf(SettingGroup("AI and money", listOf(SettingItem(Settings.monthLimitInr, 2000)))))
+        compose.setContent { OneTheme { StatusScreen(state, {}, {}, startGroup = "money") } }
+        compose.onNodeWithText(Settings.monthLimitInr.label).assertIsDisplayed()
+    }
+
+    @Test fun aSkippedStepSaysItsWordsAndSetItUpOpensIt() {
+        val routes = mutableListOf<Route>()
+        val state = allGood.copy(groups = listOf(SettingGroup("Phone", emptyList())), skipped = listOf(Step.BATTERY))
+        compose.setContent { OneTheme { StatusScreen(state, {}, { routes += it }, startGroup = "Phone") } }
+        compose.onNodeWithText("May I work while the phone sleeps, to search overnight?").assertIsDisplayed()
+        compose.onNodeWithText("Set it up").performClick()
+        assertEquals(listOf<Route>(Route.FirstStart("battery")), routes)
+    }
+
     @Test fun pictureLight() = compose.shot("status-light") { OneTheme { StatusScreen(allGood, {}, {}) } }
     @Test fun pictureDark() = compose.shot("status-dark", dark = true) { OneTheme { StatusScreen(allGood, {}, {}) } }
     @Test fun pictureAt200() = compose.shot("status-200", textSize = 2f) { OneTheme { StatusScreen(allGood, {}, {}) } }
@@ -104,6 +121,25 @@ class StatusModelTest {
         val state = settled()
         assertEquals(listOf("Backed up this morning."), state.folded.filter { it.id == "backup" }.map { it.text })
         assertTrue(state.open.none { it.id == "backup" })
+    }
+
+    private fun waitFor(what: (StatusState) -> Boolean): StatusState = runBlocking { withTimeout(10_000) { model.state.first { !it.loading && what(it) } } }
+
+    private fun StatusState.digestAlert() = groups.first { it.name == "Digest and notifications" }.items.first { it.setting == Settings.notifyDigest }.value
+
+    @Test fun aChangedSettingShowsAtOnceAndCanBeTakenBack() {
+        val before = settled().digestAlert() as Boolean
+        model.on(StatusEvent.Change(Action.ChangeSetting(Settings.notifyDigest.key, Settings.notifyDigest.write(!before))))
+        val changed = waitFor { it.digestAlert() == !before && it.undo?.logId != null }
+        assertTrue(changed.undo!!.line.startsWith("Changed: "))
+        model.on(StatusEvent.Undo)
+        waitFor { it.digestAlert() == before }
+    }
+
+    @Test fun skippedStepsAreListedAndAPhoneThatMayStopMeOffersTheBatteryStep() {
+        runBlocking { graph.status.ok("first:folder", "skipped"); graph.status.ok("first:notes", "done") }
+        // Robolectric's phone does not exempt the app from battery saving.
+        assertEquals(listOf(Step.BATTERY, Step.FOLDER), waitFor { it.skipped.size == 2 }.skipped)
     }
 }
 

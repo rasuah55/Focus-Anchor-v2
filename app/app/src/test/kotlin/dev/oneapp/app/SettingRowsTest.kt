@@ -18,6 +18,10 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.test.performTextInput
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -41,6 +45,24 @@ class SettingRowsTest {
         assertEquals("\"07:30\"", storedValue(Settings.digestReadyAt, "07:30"))
         runBlocking { graph.runner.run(Action.ChangeSetting(Settings.digestReadyAt.key, storedValue(Settings.digestReadyAt, "07:30"))) }
         assertEquals("07:30", runBlocking { graph.settings.get(Settings.digestReadyAt) })
+    }
+
+    @Test fun aTextSettingIsSavedWhenILeaveItsField() {
+        val events = mutableListOf<Action.ChangeSetting>()
+        var shown by mutableStateOf(true)
+        compose.setContent {
+            OneTheme { if (shown) SettingRows(listOf(SettingItem(Settings.desktopRepo, ""), SettingItem(Settings.backupFolder, "")), { events += it }) }
+        }
+        compose.onNodeWithText(Settings.desktopRepo.label).performTextInput("me/sync")
+        assertTrue(events.isEmpty(), "not at each letter")
+        compose.onNodeWithText(Settings.backupFolder.label).performClick()
+        compose.waitForIdle()
+        assertEquals(listOf(Action.ChangeSetting(Settings.desktopRepo.key, Settings.desktopRepo.write("me/sync"))), events)
+        compose.onNodeWithText(Settings.backupFolder.label).performTextInput("Photos")
+        shown = false   // the screen or its group is closed
+        compose.waitForIdle()
+        assertEquals(Action.ChangeSetting(Settings.backupFolder.key, Settings.backupFolder.write("Photos")), events.last())
+        assertEquals(2, events.size, "nothing saved twice")
     }
 
     @Test fun backToNormalOnDigestTopAtEightGivesFive() {

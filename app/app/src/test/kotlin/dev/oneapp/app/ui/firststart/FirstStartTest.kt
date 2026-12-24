@@ -161,6 +161,46 @@ class FirstStartTest {
         assertEquals("done", statusOf("notes")?.detail)
     }
 
+    private fun awaitOver(model: FirstStartModel) = runBlocking { withTimeout(10_000) { model.over.first() } }
+
+    private fun answerAll(model: FirstStartModel) {
+        Step.entries.filter { it != Step.MAKER }.forEach { model.on(FirstStartEvent.Answer(it, false)) }
+        awaitOver(model)
+    }
+
+    @Test fun theLastAnswerSaysItIsOver() {
+        answerAll(FirstStartModel(graph, maker = "google"))
+        assertNotNull(statusOf("end"))
+    }
+
+    @Test fun setItUpWorksASecondTimeForTheSamePage() {
+        answerAll(FirstStartModel(graph, maker = "google"))
+        val again = FirstStartModel(graph, startAt = "notify", maker = "google")
+        repeat(2) {
+            again.on(FirstStartEvent.Shown)
+            awaitPage(again, Step.NOTIFY)
+            again.on(FirstStartEvent.Answer(Step.NOTIFY, false))
+            awaitOver(again)
+        }
+    }
+
+    @Test fun everyPageAnsweredButNotEndedIsEndedWhenShown() {
+        runBlocking { Step.entries.forEach { graph.status.ok("first:${it.page}", "done") } }
+        val model = FirstStartModel(graph, maker = "google")
+        model.on(FirstStartEvent.Shown)
+        awaitOver(model)
+        assertNotNull(statusOf("end"))
+    }
+
+    @Test fun chooseOnTheLastPageAnswersItBeforeLeavingForFollowing() {
+        val events = mutableListOf<FirstStartEvent>()
+        val routes = mutableListOf<Route>()
+        compose.setContent { OneTheme { FirstStartScreen(FirstStartState(false, FirstStartModel.page(Step.FOLLOW)), { events += it }, { routes += it }) } }
+        compose.onNodeWithText("Choose").performClick()
+        assertEquals(FirstStartEvent.Answer(Step.FOLLOW, true), events.last())
+        assertEquals(listOf<Route>(Route.Following), routes)
+    }
+
     @Test fun thePhoneMakersPageWordsAreExact() {
         assertEquals("Add this app to Never sleeping apps: Device care, Battery, Background usage limits.", FirstStartModel.makerWords("samsung"))
         assertEquals("Turn on Autostart and set battery to No restrictions.", FirstStartModel.makerWords("xiaomi"))
@@ -208,6 +248,7 @@ class FirstStartTest {
         assertEquals(listOf<Route>(Route.Restore), routes)
     }
 
+    @Test fun pictureOfTheMakerPageAtDoubleText() = compose.shot("first-maker-200", textSize = 2f) { OneTheme { FirstStartScreen(FirstStartState(false, FirstStartModel.page(Step.MAKER, "samsung")), {}, {}) } }
     @Test fun pictureOfTheFirstPage() = compose.shot("first-what") { OneTheme { FirstStartScreen(FirstStartState(false, FirstStartModel.page(Step.WHAT)), {}, {}) } }
     @Test fun pictureOfTheNotificationPage() = compose.shot("first-notify") { OneTheme { FirstStartScreen(FirstStartState(false, FirstStartModel.page(Step.NOTIFY)), {}, {}) } }
     @Test fun pictureOfTheNotificationPageAtDoubleText() = compose.shot("first-notify-200", textSize = 2f) { OneTheme { FirstStartScreen(FirstStartState(false, FirstStartModel.page(Step.NOTIFY)), {}, {}) } }
