@@ -90,4 +90,15 @@ class AnchorReaderTest {
         assertTrue(AnchorReader.notes("{broken").isEmpty())
         assertTrue(AnchorReader.notes("").isEmpty())
     }
+
+    @Test fun whatTheOldFieldsSayBeyondTheDefaultIsKeptForALastLine() {
+        val record = """{"uid": "app-1", "origin": "app", "path": "Vault/Archived/Old.md",
+          "text": "---\ntitle: \"Drip kit\"\ntype: \"reference\"\nstatus: \"🌳 Evergreen\"\naliases:\n  - \"Drip kit\"\n  - \"Watering\"\ndomain_id: \"d1\"\ntask_id: \"t1\"\n---\nAsk\n"}"""
+        val json = """{"backup_version": 2, "domains": [{"id": "d1", "name": "Home"}], "tasks": [{"id": "t1", "title": "Water the herbs"}], "vault_notes": [$record]}"""
+        val note = AnchorReader.notes(json).single()
+        assertEquals("Was: reference · evergreen · Watering · Home · Water the herbs", note.was)
+        assertEquals(listOf("Archived"), note.tags)
+        assertEquals("Ask", note.text)
+        assertEquals(null, AnchorReader.notes(backup(weekendSoup)).single().was)
+    }
 }

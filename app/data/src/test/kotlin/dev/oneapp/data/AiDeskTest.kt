@@ -1,5 +1,7 @@
 package dev.oneapp.data
 
+import dev.oneapp.core.money.Level
+import dev.oneapp.core.model.Spend
 import androidx.room.RoomRawQuery
 import dev.oneapp.core.FakeNet
 import dev.oneapp.core.TestClock
@@ -336,5 +338,13 @@ class AiDeskTest {
         assertEquals("Asked AI 2 times, ₹$rupees, 2 providers", line.did)
         assertEquals(Undo.NEVER, line.undo)
         assertEquals(By.APP, line.by)
+    }
+
+    @Test fun whenMoneyIsTightNoHeadlinesAreSentForGrouping(): Unit = runBlocking {
+        // 2,000 a month, 1,500 gone on the 4th: less than 30% of what should be left.
+        store.quiet { put(Tables.spend, Spend(id = "s", at = clock.now() - 86_400_000, month = "2027-01", service = "exa", job = "search", units = 1, usd = 18.0, inr = 1500.0, refId = "OTHER")) }
+        assertEquals(Level.TIGHT, money.now().level)
+        desk.ask(Jobs.groupLines, "Group 1:\n- a", "digest:2027-01-04")
+        assertEquals(0, sent().size)
     }
 }
