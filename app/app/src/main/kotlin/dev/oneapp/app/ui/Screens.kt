@@ -33,6 +33,9 @@ import dev.oneapp.app.ui.projects.ProjectsModel
 import dev.oneapp.app.ui.projects.ProjectsScreen
 import dev.oneapp.app.ui.digest.DigestModel
 import dev.oneapp.app.ui.digest.DigestScreen
+import dev.oneapp.app.ui.digest.FindingOneScreen
+import dev.oneapp.app.ui.digest.FindingsModel
+import dev.oneapp.app.ui.digest.FindingsScreen
 import dev.oneapp.app.ui.finetuning.FineTuningModel
 import dev.oneapp.app.ui.following.IssueOf
 import dev.oneapp.app.ui.finetuning.FineTuningScreen
@@ -95,13 +98,13 @@ import dev.oneapp.core.model.Tables
 
         is Route.SourceOf -> Later()
 
-        is Route.Findings -> Later()
+        is Route.Findings -> FindingsHome(graph, nav, route)
 
         Route.Opportunities -> OpportunitiesHome(graph)
 
         is Route.NoteOf -> NoteOf(graph, route.id)
 
-        is Route.OneThing -> OneThing(graph, route)
+        is Route.OneThing -> OneThing(graph, route, nav)
 
         is Route.LogStatus -> StatusHome(graph, route.part, nav)
 
@@ -268,7 +271,21 @@ import dev.oneapp.core.model.Tables
     OpportunitiesScreen(state, model::on)
 }
 
-/** A finding on its own: an opportunity's card, already open. Any other finding's card comes with its own package. */
+/** The findings of a topic, an area or a section of the digest. */
+@Composable private fun FindingsHome(graph: AppGraph, nav: Nav, route: Route.Findings) {
+    val model = viewModel<FindingsModel>(key = "findings:${route.topicId}:${route.section}") { FindingsModel(graph, route.topicId, route.section) }
+    val state by model.state.collectAsStateWithLifecycle()
+    FindingsScreen(state, model::on, nav.go)
+}
+
+/** A finding on its own, already open. One that is an opportunity has the opportunity's card. */
+@Composable private fun FindingOne(graph: AppGraph, id: String, nav: Nav) {
+    val model = viewModel<FindingsModel>(key = "finding:$id") { FindingsModel(graph, one = id) }
+    val state by model.state.collectAsStateWithLifecycle()
+    if (state.opportunity) OpportunityOne(graph, id) else FindingOneScreen(state, model::on, nav.go)
+}
+
+/** An opportunity's card, already open. */
 @Composable private fun OpportunityOne(graph: AppGraph, id: String) {
     val model = viewModel<OpportunitiesModel>(key = "opportunity:$id") { OpportunitiesModel(graph) }
     val state by model.state.collectAsStateWithLifecycle()
@@ -294,7 +311,7 @@ import dev.oneapp.core.model.Tables
 }
 
 /** Anything without a screen of its own, opened as one card. One line per kind; later packages replace their line. */
-@Composable private fun OneThing(graph: AppGraph, route: Route.OneThing) {
+@Composable private fun OneThing(graph: AppGraph, route: Route.OneThing, nav: Nav) {
     when (route.kind) {
         Kind.NOTE -> Later()
         Kind.PHOTO -> Later()
@@ -311,7 +328,7 @@ import dev.oneapp.core.model.Tables
         Kind.STUDY_CARD -> Later()
         Kind.TOPIC -> Later()
         Kind.SOURCE -> Later()
-        Kind.FINDING -> OpportunityOne(graph, route.id)
+        Kind.FINDING -> FindingOne(graph, route.id, nav)
         Kind.DIGEST -> Later()
         Kind.POST_IDEA -> Later()
         Kind.POST_PLACE -> Later()

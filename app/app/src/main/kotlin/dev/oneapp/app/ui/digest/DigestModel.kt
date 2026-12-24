@@ -206,7 +206,8 @@ class DigestModel(private val graph: AppGraph, private val day: String, run: sus
         val seeAll = when (p.key) {
             in NOT_SECTIONS -> null
             "opportunities" -> Route.Opportunities
-            "picked", "other", "posts" -> Route.Findings("", p.key)
+            "posts" -> null                             // every idea is listed; they aren't findings
+            "picked", "other" -> Route.Findings("", p.key)
             else -> Route.Findings(p.key)
         }
         return SectionView(p.key, p.nameOnly(), count, open, if (open) entries.map { row(it, seeAll) } else emptyList(), seeAll)
