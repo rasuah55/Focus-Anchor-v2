@@ -41,9 +41,7 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 
 ## The box, the log, and what the app does alone
 
-- **A8** puts the box into the empty `box` slot of `MainActivity`, with `trail.here.thing()`, and shows the fields of `Shown` (`findMore`, `known`, `alsoYours` came with A6).
 - What the app does alone at night (**P14** sleep, **TP7** pause) reads `alone.sleepProjects` and `alone.pauseTopics`, doesn't repeat what I undid, and asks first after I undid the same kind twice (A7). An `EditTopic` by the app counts too.
-- **A8** adds `Assistant` (A5) to `AppGraph`. **Save as a note** runs `AddNote` directly: `submit(chosenKind = NOTE)` would remember the wording as a correction.
 - Read the action of a log entry with `actionOrNull()`: it is gone once the thing was erased for good.
 - The price of digging deeper (S3.2) isn't shown anywhere yet; it comes with the dig (**R15**, **D14**).
 
@@ -74,7 +72,6 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 
 - All of `areas/comforts.md` (K1 to K7) is in `main` since the evening of 24 December, and nobody has tried it on a real phone yet: the entry over selected text, the tile, **Add it**, the shortcuts, the widget on a home screen.
 - A screen that opens again after Android closed the app stands at its old place only if its list doesn't draw empty first (K7 put that right on Projects, Notes, Today, Tasks and a note; nobody has looked at the others).
-- **A8** (the box): the shortcut **Find** (K3) opens it with the keyboard; until then it opens Notes with its search field ("Find a note"), through the `BoxScreen` line in `Screens.kt`, which A8 replaces.
 
 ## Small faults that are known and still open
 
@@ -92,6 +89,7 @@ Found by the audits. Each belongs to the next team that touches the file; nobody
 - What is shared, typed or tapped while a copy is being brought back can be lost (N15 stops the small jobs and the night first, but not me, and not what follows changes: `PostGuard`, `OppChecks`). Saving should wait until the copy is in.
 - Today beside its drawings (`PRD/drawings/today-morning.png`, `today-question.png`): its digest cards miss the red "Closes on Friday" and "Link it" (`findingCard()` has both); the question about links takes a whole screen, the drawing has one card with **Link** and **Not this** under each and **Yes to all** last; a habit has an arrow, but a tap ticks it: give it a box; "All tasks" needs the space of a section before "Today's digest".
 - "Already found" (`known()`, X3.1) isn't shown before a dig on Today's cards.
+- The search field of `NotesScreen` has no use any more since the box (A8) took over **Find**: take it out. "bring back" in the box lists what was deleted, but not projects.
 - `ShareModel.kt` has grown well past 300 lines with K1 to K3.
 - Not looked at by any audit: whether `DigestBook` pays twice when a digest is built again; the screens of Filters; `TasteWrites`; `RepoStep`; changes of the database's shape.
 
