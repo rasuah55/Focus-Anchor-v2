@@ -3,6 +3,8 @@ package dev.oneapp.app.ui.projects
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.oneapp.app.AppGraph
+import dev.oneapp.app.ui.parts.UndoState
+import dev.oneapp.app.ui.parts.Undoing
 import dev.oneapp.core.DAY_MS
 import dev.oneapp.core.Ids
 import dev.oneapp.core.action.Action
@@ -13,14 +15,11 @@ import dev.oneapp.core.notes.noteKind
 import dev.oneapp.core.projects.ReturnFacts
 import dev.oneapp.core.projects.summary
 import dev.oneapp.core.today
-import dev.oneapp.data.action.CantDo
 import dev.oneapp.data.action.actionOrNull
 import dev.oneapp.data.query.ProjectCounts
 import dev.oneapp.data.query.ProjectQueries
 import dev.oneapp.data.query.SplitRow
 import dev.oneapp.data.query.returnFacts
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -52,7 +51,6 @@ data class DecisionItem(
 data class TaskItem(val id: String, val text: String, val muted: String)
 data class NoteItem(val id: String, val text: String, val muted: String)
 data class FindingItem(val id: String, val title: String, val muted: String)
-data class ProjectUndo(val line: String, val logId: String?)
 
 /** The night's question about a side branch, with what the sheet ticks: ids and the words of each. */
 data class SplitOffer(val askId: String, val question: String, val why: String, val name: String, val notes: List<Pair<String, String>>, val tasks: List<Pair<String, String>>)
@@ -83,7 +81,7 @@ data class ProjectPage(
     val time: List<String> = emptyList(),
     val sensitive: Boolean = false,
     val ended: String? = null,
-    val undo: ProjectUndo? = null,
+    val undo: UndoState? = null,
 ) {
     val state: ProjectState get() = project?.state ?: ProjectState.ACTIVE
 }
@@ -125,8 +123,7 @@ class ProjectModel(private val graph: AppGraph, private val id: String, wake: Bo
     private val dao: ProjectQueries = graph.db.projectQueries()
     private val skipped = MutableStateFlow(0)
     private val shown = MutableStateFlow(emptyMap<Part, Int>())
-    private val undo = MutableStateFlow<ProjectUndo?>(null)
-    private var fading: Job? = null
+    private val acts = Undoing(viewModelScope) { graph.runner.run(it) }
 
     /** Emits whenever any part of this project changes. */
     private val changed: Flow<Unit> = merge(
@@ -134,7 +131,7 @@ class ProjectModel(private val graph: AppGraph, private val id: String, wake: Bo
         dao.noteList(id, PAGE).map { }, dao.findingList(id, PAGE).map { }, dao.timeList(id, PAGE).map { }, dao.splitAsk(id).map { },
     )
 
-    val state: StateFlow<ProjectPage> = combine(changed, skipped, shown, undo) { _, skip, more, u -> build(skip, more).copy(undo = u) }
+    val state: StateFlow<ProjectPage> = combine(changed, skipped, shown, acts.line) { _, skip, more, u -> build(skip, more).copy(undo = u) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ProjectPage())
 
     init {
@@ -155,7 +152,7 @@ class ProjectModel(private val graph: AppGraph, private val id: String, wake: Bo
             is ProjectEvent.AddTask -> if (event.text.isNotBlank()) run(Action.AddTask(event.text.trim(), projectId = id))
             is ProjectEvent.AddTime -> run(Action.AddTime(id, event.minutes, graph.clock.today().toString()))
             is ProjectEvent.ShowMore -> shown.update { it + (event.part to (it[event.part] ?: PAGE) + PAGE) }
-            ProjectEvent.Undo -> undo.value?.logId?.let { run(Action.UndoEntry(it)) }
+            ProjectEvent.Undo -> acts.line.value?.logId?.let { run(Action.UndoEntry(it)) }
             is ProjectEvent.AddDecision -> run(Action.AddDecision(id, event.choice.trim()))
             is ProjectEvent.ChangeDecision -> run(Action.EditDecision(event.decisionId, choice = event.choice.trim()))
             is ProjectEvent.ReplaceDecision -> run(Action.EditDecision(event.decisionId, choice = event.choice.trim(), state = DecisionState.REPLACED))
@@ -187,28 +184,15 @@ class ProjectModel(private val graph: AppGraph, private val id: String, wake: Bo
         val clean = text.trim()
         if (clean.isEmpty()) return
         viewModelScope.launch {
-            try {
-                val noteId = Ids.new()
-                val added = graph.runner.run(Action.AddNote(clean, projectId = id, id = noteId))
-                graph.runner.run(Action.FileNote(noteId, projectIds = listOf(id), filing = Filing.BY_ME, updateKind = noteKind(clean)))
-                graph.updateEffects.applyUpdate(noteId)
-                show(ProjectUndo(added.line, added.logId))
-            } catch (e: CantDo) {
-                show(ProjectUndo(e.message.orEmpty(), null))
-            }
+            val noteId = Ids.new()
+            acts.run(Action.AddNote(clean, projectId = id, id = noteId)) ?: return@launch
+            graph.runner.run(Action.FileNote(noteId, projectIds = listOf(id), filing = Filing.BY_ME, updateKind = noteKind(clean)))
+            graph.updateEffects.applyUpdate(noteId)
         }
     }
 
     private fun run(action: Action) {
-        viewModelScope.launch {
-            show(try { graph.runner.run(action).let { ProjectUndo(it.line, it.logId) } } catch (e: CantDo) { ProjectUndo(e.message.orEmpty(), null) })
-        }
-    }
-
-    private fun show(u: ProjectUndo) {
-        undo.value = u
-        fading?.cancel()
-        fading = viewModelScope.launch { delay(UNDO_MS); undo.value = null }
+        viewModelScope.launch { acts.run(action) }
     }
 
     private suspend fun build(skip: Int, more: Map<Part, Int>): ProjectPage {
@@ -284,7 +268,6 @@ class ProjectModel(private val graph: AppGraph, private val id: String, wake: Bo
 
     private companion object {
         const val PAGE = 50
-        const val UNDO_MS = 6_000L
         const val LOOKS_DAYS = 7L
     }
 }

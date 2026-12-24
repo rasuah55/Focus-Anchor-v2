@@ -75,6 +75,9 @@ class KeyVault(private val dir: File, private val box: SecretBox = KeystoreBox()
         Files.move(part.toPath(), fileOf(name).toPath(), StandardCopyOption.REPLACE_EXISTING)
     }
 
+    /** When the key was last saved, 0 when there is none. Tells a newly typed key from the old one without saying anything about it. */
+    fun changedAt(name: KeyName): Long = fileOf(name).lastModified()
+
     fun remove(name: KeyName) {
         fileOf(name).delete()
     }

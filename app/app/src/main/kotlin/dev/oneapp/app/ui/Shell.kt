@@ -64,7 +64,7 @@ fun Route.tab(): Tab = when (this) {
 
 /**
  * The frame of every screen: the screen, then the Box above the places, then the four places.
- * box is the Box part; it is hidden in the first start. While I type, the keyboard takes the places' room.
+ * box is the Box part; it and the places are hidden in the first start. While I type, the keyboard takes the places' room.
  * The place names stop growing at 130% text; nothing else does.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -73,7 +73,7 @@ fun Route.tab(): Tab = when (this) {
     Column(Modifier.fillMaxSize().background(Look.colors.bg).statusBarsPadding().imePadding()) {
         Box(Modifier.weight(1f).fillMaxWidth()) { content() }
         if (route !is Route.FirstStart) Box(Modifier.fillMaxWidth().padding(horizontal = Look.space.side, vertical = Look.space.s)) { box() }
-        if (!typing) Places(route.tab(), go)
+        if (!typing && route !is Route.FirstStart) Places(route.tab(), go)
     }
 }
 

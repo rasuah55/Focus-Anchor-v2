@@ -5,6 +5,8 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import dev.oneapp.app.checkRules
+import dev.oneapp.app.endModels
+import dev.oneapp.app.mainInPlace
 import dev.oneapp.app.shot
 import dev.oneapp.app.testGraph
 import dev.oneapp.core.TestClock
@@ -12,12 +14,9 @@ import dev.oneapp.core.action.Action
 import dev.oneapp.core.model.DecisionState
 import dev.oneapp.core.model.ProjectState
 import dev.oneapp.core.model.TaskState
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Before
@@ -38,8 +37,10 @@ import kotlin.test.assertTrue
 class ProjectSheetsTest {
     @get:Rule val compose = createComposeRule()
 
-    @Before fun open() = Dispatchers.setMain(Dispatchers.Unconfined)
-    @After fun close() = Dispatchers.resetMain()
+    private val graph by lazy { testGraph(TestClock()) }
+
+    @Before fun open() = mainInPlace()
+    @After fun close() { endModels(); graph.db.close() }
 
     private val standing = DecisionItem(
         "d1", "GreenDrop for watering", "instead of plastic", "because plastic cracked", "2 June",
@@ -80,7 +81,6 @@ class ProjectSheetsTest {
 
     /** P2.2 check 1: "Printly" alone is a decision, with no reason, and it leans on Printly. An empty choice is nothing. */
     @Test fun aChoiceNeedsOnlyItsWords() = runBlocking {
-        val graph = testGraph(TestClock())
         val pid = graph.runner.run(Action.AddProject("Photo book")).ids.single()
         val dao = graph.db.projectQueries()
         val model = ProjectModel(graph, pid)
@@ -97,7 +97,6 @@ class ProjectSheetsTest {
 
     /** P2.2 check 2: a replacement keeps the old choice as replaced; withdrawing alone takes a choice back. */
     @Test fun replaceKeepsTheOldOne_andWithdrawTakesBackAlone() = runBlocking {
-        val graph = testGraph(TestClock())
         val pid = graph.runner.run(Action.AddProject("Photo book")).ids.single()
         graph.runner.run(Action.AddDecision(pid, "Printly"))
         graph.runner.run(Action.AddDecision(pid, "Other"))
@@ -120,7 +119,6 @@ class ProjectSheetsTest {
 
     /** P1.4 checks 1 and 2: finishing with a reason writes the reason as a note, leaves tasks alone; opening again makes it active. */
     @Test fun finishKeepsTasksAndReopenMakesItActive() = runBlocking {
-        val graph = testGraph(TestClock())
         val pid = graph.runner.run(Action.AddProject("Photo book")).ids.single()
         graph.runner.run(Action.AddTask("Write the intro", projectId = pid))
         val dao = graph.db.projectQueries()
@@ -148,7 +146,6 @@ class ProjectSheetsTest {
 
     /** P1.3 and P2.2: a changed purpose keeps what it was, and a withdrawn decision says when. */
     @Test fun thePageSaysWhatWasBefore() = runBlocking {
-        val graph = testGraph(TestClock())
         val pid = graph.runner.run(Action.AddProject("Photo book", purpose = "Sell prints")).ids.single()
         graph.runner.run(Action.EditProject(pid, purpose = "A gift", purposeReason = "Nobody asked"))
         val decision = graph.runner.run(Action.AddDecision(pid, "Printly")).ids.single()

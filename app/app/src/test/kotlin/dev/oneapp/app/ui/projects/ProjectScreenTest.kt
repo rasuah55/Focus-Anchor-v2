@@ -5,6 +5,8 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import dev.oneapp.app.checkRules
+import dev.oneapp.app.endModels
+import dev.oneapp.app.mainInPlace
 import dev.oneapp.app.shot
 import dev.oneapp.app.testGraph
 import dev.oneapp.core.TestClock
@@ -13,11 +15,8 @@ import dev.oneapp.core.model.ProjectState
 import dev.oneapp.core.model.TaskState
 import dev.oneapp.core.model.UpdateKind
 import dev.oneapp.data.query.ProjectCounts
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Before
@@ -36,8 +35,10 @@ import kotlin.test.assertEquals
 class ProjectScreenTest {
     @get:Rule val compose = createComposeRule()
 
-    @Before fun open() = Dispatchers.setMain(Dispatchers.Unconfined)
-    @After fun close() = Dispatchers.resetMain()
+    private val graph by lazy { testGraph(TestClock()) }
+
+    @Before fun open() = mainInPlace()
+    @After fun close() { endModels(); graph.db.close() }
 
     private val photoBook = ProjectPage(
         loading = false, id = "p1", title = "Photo book",
@@ -109,8 +110,6 @@ class ProjectScreenTest {
 
     /** P3.1's sample on a real graph: one line, filed under the project; its effects are the problem and the finished task. */
     @Test fun theSampleLineShowsBothParts() = runBlocking {
-        val clock = TestClock()
-        val graph = testGraph(clock)
         val pid = graph.runner.run(Action.AddProject("Photo book")).ids.single()
         graph.runner.run(Action.AddTask("Write the intro", projectId = pid))
         val model = ProjectModel(graph, pid)
@@ -127,7 +126,6 @@ class ProjectScreenTest {
 
     /** P1.2 check 2 for the open: a sleeper that is opened wakes by the app, and the old "last here" date stays. */
     @Test fun openingASleeperWakesIt() = runBlocking {
-        val graph = testGraph(TestClock())
         val pid = graph.runner.run(Action.AddProject("Balcony garden")).ids.single()
         graph.runner.run(Action.SetProjectState(pid, ProjectState.ASLEEP))
         val before = graph.db.projectQueries().project(pid)!!.lastWorkAt
