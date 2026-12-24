@@ -80,7 +80,8 @@ class PostActions(private val maker: suspend (about: String?, by: By) -> List<St
             }
             val needs = if (old != null && old.format == format) old.needs else startingFor?.needs ?: listOf("opinion", "story")
             val position = if (old != null) old.position else newPosition()
-            put(Tables.postPlace, PostPlace(id = id, name = name, format = format, account = account, subjects = subjects, shape = shape, needs = needs, position = position, on = a.on))
+            val place = PostPlace(id, name, format, account, subjects, shape, needs, position, a.on)
+            put(Tables.postPlace, place)
         }
         return Outcome(line, log, listOf(id))
     }
