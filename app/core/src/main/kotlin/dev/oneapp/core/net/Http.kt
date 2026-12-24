@@ -24,8 +24,11 @@ class Got(val code: Int, val bytes: ByteArray, val headers: Map<String, String>,
 /** A check for people, a login page or "too many requests". The host rests; it is never worked around. */
 class Blocked(val host: String, val why: String) : IOException("$host: $why")
 
+/** A key or another header holds a character no request can carry. Nothing was sent, and the message never holds the value. */
+class Unsendable : IOException("A key has a character that can't be sent")
+
 /** The host was never reached, so nothing was done there and nothing was paid. */
-val IOException.neverSent: Boolean get() = this is ConnectException || this is UnknownHostException || this is SSLHandshakeException
+val IOException.neverSent: Boolean get() = this is ConnectException || this is UnknownHostException || this is SSLHandshakeException || this is Unsendable
 
 /** Every request in the app goes through this one object. */
 class Http(client: OkHttpClient, private val pacer: Pacer) {
@@ -56,6 +59,8 @@ class Http(client: OkHttpClient, private val pacer: Pacer) {
         seconds: Long = 30,
         maxBytes: Long = 5_000_000,
     ): Got {
+        // Checked here: OkHttp's own refusal quotes the value, which may be a key.
+        if (headers.values.any { value -> value.any { it != '\t' && it !in ' '..'~' } }) throw Unsendable()
         val call = net.newBuilder().callTimeout(seconds, TimeUnit.SECONDS).build()
         var at = secure(url)
         var verb = method

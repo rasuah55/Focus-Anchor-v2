@@ -4,16 +4,20 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
 import dev.oneapp.app.ui.theme.Look
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.oneapp.app.AppGraph
+import dev.oneapp.app.ui.notes.NotesEvent
 import dev.oneapp.app.ui.notes.NotesModel
+import dev.oneapp.app.ui.projects.ProjectsEvent
+import dev.oneapp.app.ui.projects.ProjectsModel
+import dev.oneapp.app.ui.projects.ProjectsScreen
 import dev.oneapp.app.ui.finetuning.FineTuningModel
 import dev.oneapp.app.ui.finetuning.FineTuningScreen
+import dev.oneapp.app.ui.likes.LikesModel
+import dev.oneapp.app.ui.likes.LikesScreen
 import dev.oneapp.app.ui.notes.NotesScreen
-import dev.oneapp.app.ui.note.NoteEvent
 import dev.oneapp.app.ui.note.NoteModel
 import dev.oneapp.app.ui.note.NoteScreen
 import dev.oneapp.app.ui.parts.Empty
@@ -27,11 +31,11 @@ import dev.oneapp.core.model.Kind
     when (route) {
         Route.Today -> Later()
 
-        Route.Projects -> Later()
+        Route.Projects -> ProjectsHome(graph, nav)
 
         Route.Following -> Later()
 
-        Route.Notes -> NotesHome(graph)
+        Route.Notes -> NotesHome(graph, nav)
 
         Route.Tasks -> Later()
 
@@ -51,7 +55,7 @@ import dev.oneapp.core.model.Kind
 
         Route.Opportunities -> Later()
 
-        is Route.NoteOf -> NoteOf(graph, route.id, nav)
+        is Route.NoteOf -> NoteOf(graph, route.id)
 
         is Route.OneThing -> OneThing(route.kind)
 
@@ -59,7 +63,7 @@ import dev.oneapp.core.model.Kind
 
         Route.Profile -> Later()
 
-        Route.Likes -> Later()
+        Route.Likes -> LikesHome(graph)
 
         Route.FineTuning -> FineTuningHome(graph)
 
@@ -76,17 +80,29 @@ import dev.oneapp.core.model.Kind
 }
 
 /** The starter's example screen, until its package puts the real Notes here. */
-@Composable private fun NotesHome(graph: AppGraph) {
+@Composable private fun NotesHome(graph: AppGraph, nav: Nav) {
     val model = viewModel<NotesModel> { NotesModel(graph) }
     val state by model.state.collectAsStateWithLifecycle()
-    NotesScreen(state, model::on)
+    NotesScreen(state) { if (it is NotesEvent.Open) nav.go(Route.NoteOf(it.id)) else model.on(it) }
 }
 
-/** A note: its text, where it's filed, and the sheets over it. Deleting it goes back to where I came from. */
-@Composable private fun NoteOf(graph: AppGraph, id: String, nav: Nav) {
+/** The Projects list. Opening a project goes to its page; everything else goes to the model. */
+@Composable private fun ProjectsHome(graph: AppGraph, nav: Nav) {
+    val model = viewModel<ProjectsModel> { ProjectsModel(graph) }
+    val state by model.state.collectAsStateWithLifecycle()
+    ProjectsScreen(state) { event ->
+        when (event) {
+            is ProjectsEvent.Open -> nav.go(Route.ProjectOf(event.id))
+            ProjectsEvent.Import -> nav.go(Route.Import)
+            else -> model.on(event)
+        }
+    }
+}
+
+/** A note: its text, where it's filed, and the sheets over it. After a delete it stays, with Undo. */
+@Composable private fun NoteOf(graph: AppGraph, id: String) {
     val model = viewModel<NoteModel>(key = "note:$id") { NoteModel(graph, id) }
     val state by model.state.collectAsStateWithLifecycle()
-    LaunchedEffect(state.deleted) { if (state.deleted) { model.on(NoteEvent.Left); nav.back() } }
     NoteScreen(state, model::on)
 }
 
@@ -95,6 +111,13 @@ import dev.oneapp.core.model.Kind
     val model = viewModel<FineTuningModel>(key = "fine-tuning") { FineTuningModel(graph) }
     val state by model.state.collectAsStateWithLifecycle()
     FineTuningScreen(state, model::on)
+}
+
+/** What it thinks I like: topics, sources and kinds, each with a choice of weight. */
+@Composable private fun LikesHome(graph: AppGraph) {
+    val model = viewModel<LikesModel>(key = "likes") { LikesModel(graph) }
+    val state by model.state.collectAsStateWithLifecycle()
+    LikesScreen(state, model::on)
 }
 
 /** The first start, one question per page. Unbuilt until its package lands here. */

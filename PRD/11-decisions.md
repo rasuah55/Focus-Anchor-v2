@@ -29,6 +29,7 @@ My words left these open. Each was settled by the first of five questions that p
 | When the mailbox refuses its password, the app doesn't try it again until I change it | Safe: repeated tries can get the account locked |
 | Notes that come in from Keep or FocusAnchor make no tasks and no questions, and don't go to AI by the thousand | Asks less of me; costs less |
 | From FocusAnchor's file, notes, habits and goals come in at once; projects and tasks only after a question | My words: the first projects are those in my list, without old tasks |
+| Bringing in the same file again doubles nothing, and brings back what an undo had taken away. A photo without a name gets a note of its own; a decision without a day gets the day it came in | Nothing is lost |
 | File two brings the radars' interests as filled-in plans, not started. One tap starts all of them | Starting to follow something is mine to decide |
 
 ## AI and searching
@@ -73,6 +74,8 @@ My words left these open. Each was settled by the first of five questions that p
 | Sharing something in offers three guesses and **Somewhere else**; the full list of places is folded away | Asks less of me |
 | The Projects list has no group chips; filters appear from 15 projects on | Simpler |
 | A task made in a note takes the note's project | Asks less of me |
+| When a project is split, a running timer goes along with its task; time already counted stays where it was spent | True to what happened |
+| Opening a finished project again never starts a watch that was only planned, or one I had paused | Starting to follow something is mine to decide |
 | "Nothing changed" is only said after a check really ran; a topic never checked says nothing | Every line has to be true |
 | A deadline within three days is always among the digest's first cards, even past their number | On time comes before short |
 | Undoing a list brought back puts it to rest again, and it still counts as brought back | Asks less of me: it won't come again tomorrow |

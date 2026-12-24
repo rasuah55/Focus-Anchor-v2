@@ -49,6 +49,25 @@ class TidyStepTest {
         assertEquals("That can't be undone any more", runner.run(Action.UndoEntry(gone.logId)).line)
     }
 
+    @Test fun whatIsErasedIsGoneFromTheLogToo() = runTest {
+        val id = runner.run(Action.AddNote("my secret plan")).ids.single()
+        val edit = runner.run(Action.EditNote(id, "my secret plan, longer"))
+        clock.forward(days = 31); tidy.run()           // the edit's changes are let go of before the note is binned
+        runner.run(Action.Delete(Kind.NOTE, id))
+        val kept = runner.run(Action.AddNote("stays as it is"))
+        val before = store.any(Tables.log, edit.logId!!)!!
+        clock.forward(days = 31); tidy.run()
+        val lines = store.db.logEntry().many(RoomRawQuery("SELECT * FROM log"))
+        assertEquals(4, lines.size)
+        assertEquals(0, lines.count { "secret" in it.action })
+        val after = store.any(Tables.log, edit.logId!!)!!
+        assertEquals(before.did to before.at, after.did to after.at)
+        assertEquals("{\"type\":\"edit_note\"}", after.action)
+        assertEquals("That can't be undone any more", runner.run(Action.UndoEntry(edit.logId!!)).line)
+        assertEquals(Undo.CAN, store.any(Tables.log, kept.logId!!)!!.undo)
+        assertTrue("stays as it is" in store.any(Tables.log, kept.logId!!)!!.action)
+    }
+
     @Test fun earlierWordingStaysThirtyDaysAndTheNoteForGood() = runTest {
         val made = runner.run(Action.AddNote("one")); val id = made.ids.single()
         val edit = runner.run(Action.EditNote(id, "two"))
