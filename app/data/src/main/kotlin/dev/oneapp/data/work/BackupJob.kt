@@ -1,11 +1,8 @@
 package dev.oneapp.data.work
 
-import androidx.room.RoomRawQuery
-import androidx.room.withTransaction
 import dev.oneapp.core.model.*
 import dev.oneapp.core.settings.Settings
 import dev.oneapp.core.sync.Bad
-import dev.oneapp.core.sync.Book
 import dev.oneapp.core.sync.CopyIn
 import dev.oneapp.core.sync.CopyOut
 import dev.oneapp.core.sync.CopyWriter
@@ -62,7 +59,7 @@ private val ZIP = Regex("backup-(\\d{4}-\\d{2}-\\d{2})\\.zip")
 class BackupJob(
     private val db: AppDatabase,
     private val store: Store,
-    private val folder: () -> Folder?,
+    private val folder: suspend () -> Folder?,
     private val photo: (String) -> InputStream?,
     private val app: String = "",
     private val index: File? = null,
@@ -87,21 +84,18 @@ class BackupJob(
 
     private suspend fun back(target: Folder): BackedUp {
         tidy(target)
-        val rows = db.withTransaction { Tables.all.associateWith { lines(it) } }
+        val rows = keptLines(db)
         val notes = parse(rows, Tables.note)
         val photos = parse(rows, Tables.photo)
         val there = copyPhotos(target, photos)
         val today = store.clock.today()
         val name = "backup-$today.zip"
         writeZip(target, name, rows, there)
-        readable(target, rows, notes, photos)
+        readable(target, rows)
         clear(target, name)
         val live = photos.filter { it.deletedAt == null }.map { Readable.photoName(it) }.distinct()
         return BackedUp(notes.count { it.deletedAt == null }, live.count { it in there })
     }
-
-    private suspend fun <T : KeptRow> lines(table: Table<T>): List<String> =
-        db.daoOf(table).many(RoomRawQuery("SELECT * FROM ${table.name}")).map { RowJson.encodeToString(table.serializer, it) }
 
     private fun <T : KeptRow> parse(rows: Map<Table<out KeptRow>, List<String>>, table: Table<T>): List<T> =
         rows.getValue(table).map { RowJson.decodeFromString(table.serializer, it) }
@@ -174,9 +168,8 @@ class BackupJob(
     }
 
     /** The files for reading elsewhere. Only changed ones are written; ones whose note or project is gone are taken away. */
-    private suspend fun readable(target: Folder, rows: Map<Table<out KeptRow>, List<String>>, notes: List<Note>, photos: List<Photo>) {
-        val book = Book(notes, photos, parse(rows, Tables.link), parse(rows, Tables.project), parse(rows, Tables.topic), parse(rows, Tables.decision),
-            parse(rows, Tables.finding), parse(rows, Tables.findingSource), parse(rows, Tables.task))
+    private suspend fun readable(target: Folder, rows: Map<Table<out KeptRow>, List<String>>) {
+        val book = bookOf(rows)
         // One folder deeper than in the other copies, where photos/ lies beside notes/: here it lies beside readable/.
         val files = Readable.files(book, store.clock.zone()).mapKeys { "readable/${it.key}" }
             .mapValues { it.value.replace("](../../photos/", "](../../../photos/") }
@@ -205,9 +198,9 @@ class BackupJob(
     }
 }
 
-private fun hex(bytes: ByteArray): String = bytes.joinToString("") { "%02x".format(it) }
+internal fun hex(bytes: ByteArray): String = bytes.joinToString("") { "%02x".format(it) }
 
-private fun sha(input: InputStream): String {
+internal fun sha(input: InputStream): String {
     val digest = MessageDigest.getInstance("SHA-256")
     val buffer = ByteArray(64 * 1024)
     while (true) {
