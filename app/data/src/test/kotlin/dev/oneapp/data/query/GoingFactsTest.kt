@@ -71,7 +71,7 @@ class GoingFactsTest {
         StatusBook(store.db, clock).ok("opened", "2027-01-09,2027-01-10")
         store.quiet {
             put(Tables.digest, Digest(id = "2027-01-09", kind = DigestKind.DAILY, day = "2027-01-09", builtAt = at("2027-01-09T07:00"),
-                openedAt = at("2027-01-09T08:00")))
+                openedAt = at("2027-01-09T08:00"), standing = "Quiet"))
             put(Tables.ask, Ask(id = "a1", kind = AskKind.LINK, title = "Link", why = "Because", action = "{}", createdAt = 0, fadesAt = Long.MAX_VALUE))
         }
         assertEquals(
