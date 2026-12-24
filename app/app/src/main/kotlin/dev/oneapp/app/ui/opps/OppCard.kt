@@ -1,0 +1,106 @@
+package dev.oneapp.app.ui.opps
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.ImeAction
+import dev.oneapp.app.ui.parts.Card
+import dev.oneapp.app.ui.parts.MainButton
+import dev.oneapp.app.ui.parts.PlainButton
+import dev.oneapp.app.ui.parts.Sheet
+import dev.oneapp.app.ui.theme.Look
+import dev.oneapp.core.model.OppState
+
+/** The reasons under "Why not?", in the order shown. */
+val NOT_FOR_ME_REASONS: List<String> = listOf("Wrong subject", "Can't go", "Pays too little", "Not my level", "Just not for me")
+
+/**
+ * One opportunity. Closed: title, pay or place, close date, what I qualify for. Open: what it is, what's asked, what's needed, the buttons for its
+ * state and my own lines. "Not for me" asks why first. The card changes nothing itself: each tap is an OppEvent.
+ */
+@Composable fun OppCard(item: OppItem, open: Boolean, onTap: () -> Unit, on: (OppEvent) -> Unit) {
+    var asking by rememberSaveable(item.id) { mutableStateOf(false) }
+    Card(item.title, open, onTap, line = item.line, muted = item.muted, urgent = item.urgent, inside = {
+        item.what?.let { Body(it) }
+        item.facts.forEach { Body(it) }
+        if (item.asked.isNotEmpty()) {
+            Heading("What's asked")
+            item.asked.forEach { asked ->
+                Column(verticalArrangement = Arrangement.spacedBy(Look.space.xs)) {
+                    Body(asked.line)
+                    asked.why?.let { Text(it, style = Look.type.caption, color = Look.colors.inkMuted) }
+                }
+            }
+        }
+        if (item.needed.isNotEmpty()) {
+            Heading("What's needed")
+            Column { item.needed.forEach { Body(it) } }
+        }
+        item.missing?.let { Text(it, style = Look.type.body, color = Look.colors.inkMuted) }
+        Buttons(item, on) { asking = true }
+        item.mine.forEach { Body(it) }
+        AddLine(item.id, on)
+    })
+    if (asking) {
+        Sheet(onDismiss = { asking = false }) {
+            Text("Why not?", style = Look.type.title, color = Look.colors.ink)
+            NOT_FOR_ME_REASONS.forEach { reason ->
+                PlainButton(reason, { asking = false; on(OppEvent.Set(item.id, OppState.NOT_FOR_ME, reason)) })
+            }
+        }
+    }
+}
+
+@Composable private fun Body(text: String) = Text(text, style = Look.type.body, color = Look.colors.ink)
+
+@Composable private fun Heading(text: String) = Text(text, style = Look.type.label, color = Look.colors.inkMuted)
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable private fun Buttons(item: OppItem, on: (OppEvent) -> Unit, onNotForMe: () -> Unit) {
+    fun set(state: OppState) = on(OppEvent.Set(item.id, state))
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.l), verticalArrangement = Arrangement.spacedBy(Look.space.xs)) {
+        when (item.state) {
+            OppState.NEW -> {
+                MainButton("Interested", { set(OppState.INTERESTED) })
+                PlainButton("Not for me", onNotForMe)
+            }
+            OppState.INTERESTED -> {
+                MainButton("I'm on it", { set(OppState.IN_PROGRESS) })
+                PlainButton("Not for me", onNotForMe)
+            }
+            OppState.IN_PROGRESS -> MainButton("Done", { set(OppState.DONE) })
+            OppState.DONE, OppState.CLOSED, OppState.NOT_FOR_ME -> PlainButton("Bring it back", { set(OppState.NEW) })
+        }
+        item.url?.let { url -> PlainButton("Open the page", { on(OppEvent.OpenPage(url)) }) }
+    }
+}
+
+/** "Add a line" turns into a field; the keyboard's Done saves it. */
+@Composable private fun AddLine(id: String, on: (OppEvent) -> Unit) {
+    var adding by rememberSaveable(id) { mutableStateOf(false) }
+    var draft by rememberSaveable(id) { mutableStateOf("") }
+    if (!adding) {
+        PlainButton("Add a line", { adding = true })
+    } else {
+        OutlinedTextField(
+            value = draft, onValueChange = { draft = it }, modifier = Modifier.fillMaxWidth(), singleLine = true,
+            placeholder = { Text("Add a line", style = Look.type.body, color = Look.colors.inkMuted) },
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = {
+                if (draft.isNotBlank()) { on(OppEvent.AddLine(id, draft.trim())); draft = ""; adding = false }
+            }),
+        )
+    }
+}

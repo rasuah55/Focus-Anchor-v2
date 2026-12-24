@@ -23,9 +23,9 @@ object Rupees {
         """(?i)\b(?:application|entry|submission|reading|registration)\s+fee\s*(?:of|is|:)?\s*(?<amt>(?:₹|INR|Rs\.?|US\$|\$|€|""" +
             """£)\s?\d[\d,]*(?:\.\d+)?|\d[\d,]*(?:\.\d+)?\s*(?:US\s+Dollars?|USD|INR|EUR))""",
     )
-    private val NO_FEE = Regex(
-        """(?i)\b(?:no\s+(?:application|entry|submission|reading|registration)\s+fees?|(?:application|entry|submission|registration)\s+fees?""" +
-            """\s*:?\s*(?:no\s+fee|nil|free|none|(?:₹|INR|Rs\.?|US\$|\$|€|£)?\s?0(?![\d.,])(?:\s*(?:US\s+Dollars?|USD|INR|EUR))?)|""" +
+    internal val NO_FEE = Regex(
+        """(?i)\b(?:no\s+(?:application|entry|submission|reading|registration)\s+fees?|(?:application|entry|submission|reading|registration)\s+fees?""" +
+            """\s*:?\s*(?:is\s+)?(?:no\s+fee|nil|free|none|(?:₹|INR|Rs\.?|US\$|\$|€|£)?\s?0(?![\d.,])(?:\s*(?:US\s+Dollars?|USD|INR|EUR))?)|""" +
             """free\s+to\s+(?:apply|enter|submit))\b""",
     )
     /** Words before a sum that make it something I pay, not something I get. */
@@ -54,7 +54,8 @@ object Rupees {
     /** The page says that applying costs nothing. It wins over a fee named elsewhere. */
     fun free(text: String): Boolean = NO_FEE.containsMatchIn(text)
 
-    private fun fees(text: String): List<Pair<IntRange, Amount>> =
+    /** Each fee to apply with the words that name it; none when applying costs nothing. */
+    internal fun fees(text: String): List<Pair<IntRange, Amount>> =
         if (free(text)) emptyList() else FEE.findAll(text).toList().mapNotNull { m -> feeOf(m.groups["amt"]!!.value)?.let { m.range to it } }
 
     private fun sums(text: String): List<Pair<IntRange, Amount>> {

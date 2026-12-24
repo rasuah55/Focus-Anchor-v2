@@ -4,6 +4,8 @@ import dev.oneapp.core.AppClock
 import dev.oneapp.core.DAY_MS
 import dev.oneapp.core.HOUR_MS
 import dev.oneapp.core.ai.AiRequest
+import dev.oneapp.core.ai.ModelList
+import dev.oneapp.core.ai.ModelRow
 import dev.oneapp.core.ai.Provider
 import dev.oneapp.core.dayOf
 import dev.oneapp.core.net.Http
@@ -89,6 +91,13 @@ class AiProviders(private val http: Http, private val settings: SettingsBook, pr
         .associate { it.id.removePrefix(SENSITIVE) to (it.detail?.toLongOrNull() ?: 0L) }
 
     suspend fun rest(slug: String) = rests.rest("ai:$slug", clock.now() + HOUR_MS)
+
+    /** Every model the saved list offers, at its cheapest allowed provider. Empty when there is no list yet. */
+    suspend fun models(): List<ModelRow> = try {
+        ModelList.models(listFile.readText(), settings.get(Settings.aiMaxInUsd), settings.get(Settings.aiMaxOutUsd))
+    } catch (e: Exception) {
+        emptyList()
+    }
 
     /** Keeps where a group went this week. Callers take turns. */
     fun went(group: String, sensitive: Boolean, slug: String) {

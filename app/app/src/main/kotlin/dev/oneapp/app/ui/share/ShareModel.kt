@@ -1,0 +1,352 @@
+package dev.oneapp.app.ui.share
+
+import android.database.sqlite.SQLiteFullException
+import android.net.Uri
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dev.oneapp.app.AppGraph
+import dev.oneapp.app.ui.note.FilingState
+import dev.oneapp.app.ui.note.NoteEvent
+import dev.oneapp.app.ui.note.PlaceChip
+import dev.oneapp.app.ui.note.guessesFor
+import dev.oneapp.core.Ids
+import dev.oneapp.core.action.Action
+import dev.oneapp.core.model.*
+import dev.oneapp.core.notes.guess
+import dev.oneapp.core.notes.noteKind
+import dev.oneapp.core.notes.taskLines
+import dev.oneapp.core.settings.Settings
+import dev.oneapp.core.text.Urls
+import dev.oneapp.data.action.CantDo
+import dev.oneapp.data.action.inWords
+import dev.oneapp.data.action.splitForNotes
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import java.io.InputStream
+
+/** What the other app handed over. */
+data class Shared(val text: String?, val subject: String?, val photos: List<Uri>)
+
+/**
+ * The share sheet's model. The note is saved as soon as this is made; everything after that changes the saved note.
+ * The work runs in [writes], one at a time and in the order asked, so closing the sheet cuts nothing off.
+ */
+class ShareModel(
+    private val graph: AppGraph,
+    val noteId: String,
+    private val shared: Shared,
+    private val open: (Uri) -> InputStream?,
+    private val talkBack: () -> Boolean,
+) : ViewModel() {
+    private val writes = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val lock = Mutex()
+    private val _state = MutableStateFlow(ShareState())
+    val state: StateFlow<ShareState> = _state
+
+    private var ids = listOf(noteId)
+    private var saved = false
+    private var guesses = emptyList<PlaceChip>()
+    private var places = emptyList<PlaceChip>()
+    private var sure = emptySet<PlaceChip>()
+    private var chosen: Set<PlaceChip>? = null
+    /** The note without my line, and the line as it is in the note now. */
+    private var base = ""
+    private var kept = ""
+    private var fading: Job? = null
+    private var touched = false
+    private var closing = false
+
+    init {
+        // Held before it exists: no small job, and so no AI, sees it before Sensitive can be set.
+        graph.smallJobs.held.add(noteId)
+        inOrder { save() }
+    }
+
+    fun on(event: ShareEvent) {
+        if (event != ShareEvent.Close) touch()
+        when (event) {
+            is ShareEvent.Line -> _state.update { it.copy(line = event.text) }
+            ShareEvent.Touched -> Unit
+            is ShareEvent.Place -> if (event.place in own()) showFiling() else file(setOf(event.place))
+            ShareEvent.Somewhere -> showFiling()
+            is ShareEvent.Filing -> filing(event.event)
+            is ShareEvent.Sensitive -> {
+                _state.update { it.copy(sensitive = event.on) }
+                inOrder { if (saved) ids.forEach { graph.runner.run(Action.TagSensitive(Kind.NOTE, it, event.on)) } }
+            }
+            ShareEvent.Follow -> follow()
+            ShareEvent.Close -> close()
+        }
+    }
+
+    override fun onCleared() = close()
+
+    private fun inOrder(block: suspend () -> Unit) {
+        // Undispatched: each takes its place in the queue at once, so they run in the order they were asked.
+        writes.launch(start = CoroutineStart.UNDISPATCHED) {
+            lock.withLock {
+                withContext(Dispatchers.IO) {
+                    try {
+                        block()
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        if (!e.phoneFull()) throw e
+                        trouble(FULL)
+                    }
+                }
+            }
+        }
+    }
+
+    private suspend fun save() {
+        // A very long text becomes several notes; all of them are held, and all get what I do on the sheet.
+        ids = splitForNotes(noteText(shared.text, shared.subject)).indices.map { if (it == 0) noteId else Ids.from("$noteId|${it + 1}") }
+        graph.smallJobs.held.addAll(ids)
+        // A sheet restored after a kill finds its note saved, and reads no photo again.
+        if (graph.store.get(Tables.note, noteId) == null) add() else show(emptyList())
+    }
+
+    private suspend fun add() {
+        val shas = mutableListOf<String>()
+        var unread = false
+        for (uri in shared.photos.take(MAX_PHOTOS)) {
+            val sha = keep(uri)
+            if (sha == null) unread = true else shas += sha
+        }
+        val text = noteText(shared.text, shared.subject)
+        if (text.isBlank() && shas.isEmpty()) return trouble("There's nothing here I can keep.")
+        ids = graph.runner.run(Action.AddNote(text, photoShas = shas, origin = NoteOrigin.SHARED, id = noteId)).ids
+        show(listOfNotNull(
+            "I kept the first 10 photos.".takeIf { shared.photos.size > MAX_PHOTOS },
+            "Couldn't read that photo. The rest is saved.".takeIf { unread },
+        ))
+    }
+
+    /** Copies one photo while the sharing app still lets us read it. Null when it can't be read. */
+    private suspend fun keep(uri: Uri): String? = try {
+        // Only what another app hands over properly: a file address could point at this app's own files.
+        val input = if (uri.scheme == "content") open(uri) else null
+        input?.let { graph.photoFiles.keep(it) }?.let { "${it.sha}.${it.ext}" }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        if (e.phoneFull()) throw e
+        null
+    }
+
+    private suspend fun show(notices: List<String>) {
+        val note = graph.store.get(Tables.note, noteId) ?: return trouble("There's nothing here I can keep.")
+        saved = true
+        base = note.text
+        val rows = graph.places.all()
+        val rules = guess(note.text, Urls.inText(note.text), rows.map { it.place }, graph.clock.now())
+        places = graph.db.noteQueries().places().first().map { PlaceChip(it.kind, it.id, it.title) }
+        guesses = guessesFor(graph, note.text).take(GUESSES)
+        if (rules.filing == Filing.SURE && graph.settings.get(Settings.aloneFile) != "off") {
+            sure = rules.targets.mapNotNull { t -> places.firstOrNull { it.id == t.id } }.toSet()
+        }
+        val link = Urls.inText(note.text).singleOrNull()?.takeIf { canFollow(it) }
+        _state.update {
+            it.copy(filed = sure.takeIf { s -> s.isNotEmpty() }?.let { s -> "Filed under " + inWords(s.map { p -> p.title }) },
+                about = about(note.text), notices = notices, sensitive = it.sensitive || note.sensitive,
+                follow = link?.let { if (graph.connected()) FollowOffer.READY else FollowOffer.OFFLINE })
+        }
+        chips()
+        // Set going before the sheet shows, so its four seconds start when it does.
+        fade()
+        _state.update { it.copy(loading = false) }
+    }
+
+    private fun trouble(words: String) {
+        fade()
+        _state.update { it.copy(loading = false, trouble = words) }
+    }
+
+    /** Where the note is now: where I put it, else where the rules are sure it goes. A tap on such a chip asks where instead. */
+    private fun own(): Set<PlaceChip> = chosen ?: sure
+
+    private fun chips() {
+        val mine = chosen
+        val shown = mine.orEmpty().filterNot { it in guesses } + guesses
+        // Marked = where the note is. A first guess the rules aren't sure of isn't marked: nothing is there yet.
+        _state.update { it.copy(chips = shown, chosen = own()) }
+    }
+
+    private fun showFiling() = _state.update { it.copy(filing = FilingState(guesses, places, "", false, own())) }
+
+    private fun filing(event: NoteEvent) {
+        val open = _state.value.filing ?: return
+        fun change(next: FilingState) = _state.update { it.copy(filing = next) }
+        when (event) {
+            is NoteEvent.ShowFiling -> if (!event.on) _state.update { it.copy(filing = null) }
+            is NoteEvent.FileTo -> file(setOf(event.place))
+            NoteEvent.FileNowhere -> file(emptySet())
+            NoteEvent.FileTicked -> file(open.ticked)
+            is NoteEvent.Another -> change(open.copy(another = event.on))
+            is NoteEvent.Tick -> change(open.copy(ticked = if (event.on) open.ticked + event.place else open.ticked - event.place))
+            is NoteEvent.Search -> change(open.copy(query = event.query, places = places.filter { it.title.contains(event.query.trim(), ignoreCase = true) }))
+            else -> Unit
+        }
+    }
+
+    /** I put the filing right: filed by me at once, and the note's own update is applied. */
+    private fun file(to: Set<PlaceChip>) {
+        chosen = to
+        _state.update { it.copy(filing = null) }
+        chips()
+        inOrder {
+            val projects = to.filter { it.kind == Kind.PROJECT }.map { it.id }
+            val topics = to.filter { it.kind == Kind.TOPIC }.map { it.id }
+            for (id in ids) {
+                val text = graph.store.get(Tables.note, id)?.text ?: continue
+                try {
+                    val done = graph.runner.run(Action.FileNote(id, projects, topics, Filing.BY_ME, noteKind(text)))
+                    _state.update { it.copy(filed = done.line) }
+                } catch (e: CantDo) {
+                    _state.update { it.copy(filed = e.message) }
+                }
+                graph.updateEffects.applyUpdate(id)
+            }
+        }
+    }
+
+    /** Follows the link instead of keeping it. The note goes to the bin only once the following worked. */
+    private fun follow() {
+        _state.update { it.copy(follow = null, followWhy = null) }
+        inOrder {
+            val link = Urls.inText(base).singleOrNull() ?: return@inOrder
+            try {
+                // My line goes into the note first, so it is in the bin with it and not dropped.
+                saveLine()
+                val done = graph.runner.run(Action.FollowSource(link))
+                // Also what I typed while the feed was looked for.
+                saveLine()
+                ids.forEach { graph.runner.run(Action.Delete(Kind.NOTE, it)) }
+                saved = false
+                _state.update { it.copy(followed = done.line) }
+            } catch (e: CantDo) {
+                _state.update { it.copy(follow = FollowOffer.READY, followWhy = e.message) }
+            }
+        }
+    }
+
+    /** Joins my line below the note. Saving the same line twice changes nothing. */
+    private suspend fun saveLine() {
+        val line = _state.value.line.trim()
+        if (!saved || line == kept) return
+        val now = graph.store.get(Tables.note, noteId)?.text
+        // Changed elsewhere meanwhile: the line goes below what is there now.
+        if (now != null && now != joined(base, kept)) {
+            base = now
+            kept = ""
+        }
+        try {
+            graph.runner.run(Action.EditNote(noteId, joined(base, line)))
+            kept = line
+        } catch (e: CantDo) {
+            // The note is gone or full: the line becomes a note of its own rather than being lost.
+            if (line.isNotEmpty()) graph.runner.run(Action.AddNote(line, origin = NoteOrigin.SHARED, id = Ids.from("share|$noteId|$line")))
+        }
+    }
+
+    private fun joined(text: String, line: String) = listOf(text, line).filter { it.isNotEmpty() }.joinToString("\n")
+
+    private fun close() {
+        if (closing) return
+        closing = true
+        fading?.cancel()
+        inOrder {
+            var lost: String? = null
+            try {
+                saveLine()
+                // Filed by me, so the filing job will not look at it: the tasks in it are picked up here.
+                if (saved && chosen != null) for (id in ids) {
+                    val text = graph.store.get(Tables.note, id)?.text ?: continue
+                    graph.taskFromNote.run(id, taskLines(text))
+                    graph.updateEffects.applyUpdate(id)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (!e.phoneFull()) throw e
+                // The sheet is gone by now: the activity says it on its way out.
+                lost = FULL
+            } finally {
+                ids.forEach { graph.smallJobs.release(it) }
+                _state.update { it.copy(closed = true, lost = lost) }
+            }
+        }
+    }
+
+    /** An untouched sheet closes by itself, never while TalkBack is on. */
+    private fun fade() {
+        viewModelScope.launch {
+            if (touched || closing || talkBack()) return@launch
+            fading = launch { delay(UNTOUCHED_MS); close() }
+        }
+    }
+
+    private fun touch() {
+        touched = true
+        fading?.cancel()
+    }
+
+    private companion object {
+        const val MAX_PHOTOS = 10
+        const val GUESSES = 3
+        const val UNTOUCHED_MS = 4_000L
+        const val FULL = "Not saved. The phone is full."
+    }
+}
+
+/** The note's text for what was shared: a lone link gets the shared subject above it. */
+internal fun noteText(text: String?, subject: String?): String {
+    val body = text.orEmpty()
+    val title = subject?.trim().orEmpty()
+    if (body.isBlank()) return title
+    val link = Urls.inText(body).singleOrNull()
+    return if (link != null && link == body.trim() && title.isNotEmpty() && title != link) "$title\n$link" else body
+}
+
+/** "Printing guide · example.com/a": the first lines of the note, a link without its "https://". Null for photos alone. */
+internal fun about(text: String): String? = text.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.take(2)
+    .map { it.replace(SCHEME, "") }.joinToString(" · ").takeIf { it.isNotEmpty() }
+
+/** A channel, a podcast or a blog, told by its address alone, so it works without a connection. A single video or article isn't one. */
+internal fun canFollow(link: String): Boolean {
+    val address = Urls.canonical(link).removePrefix("https://")
+    return FOLLOWABLE.any { it.containsMatchIn(address) }
+}
+
+private val SCHEME = Regex("^https?://(www\\.)?")
+
+private val FOLLOWABLE = listOf(
+    """^youtube\.com/(@[^/?]+|c/[^/?]+|user/[^/?]+|channel/[^/?]+)(/(videos|featured|streams|podcasts))?$""",
+    """^youtube\.com/playlist\?(.*&)?list=""",
+    """^open\.spotify\.com/(intl-[^/]+/)?show/""",
+    """^podcasts\.apple\.com/.*/id\d+$""",
+    """^medium\.com/@?[^/?]+$""",
+    """^bsky\.app/profile/[^/?]+$""",
+    """^[^/]+\.(substack\.com|blogspot\.com|wordpress\.com|medium\.com)$""",
+    """^blog\.[^/]+$""",
+    """^[^/]+/blog$""",
+    """(/feed|/rss|\.rss|\.atom|/(atom|rss|feed|index)\.xml)$""",
+).map { Regex(it) }
+
+private fun Throwable.phoneFull(): Boolean = generateSequence(this) { it.cause }.any { e ->
+    e is SQLiteFullException || listOf("ENOSPC", "No space left", "disk is full").any { e.message?.contains(it) == true }
+}
