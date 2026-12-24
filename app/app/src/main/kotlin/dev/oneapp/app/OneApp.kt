@@ -54,6 +54,7 @@ class OneApp : Application() {
         nightAlarms(graph)
         FeedsWorker.schedule(this)
         graph.alarmPlanner.follow(graph.store.changed, scope)
+        graph.oppChecks.follow(graph.store.changed, scope)
         graph.alarmPlanner.planSoon()
         return true
     }
