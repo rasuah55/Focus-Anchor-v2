@@ -43,7 +43,7 @@ class FindingCardTest {
     private val bank = SourceLine(2, "rbi.org.in", "Official figures", "this morning", 5, publishedAt = 200)
     private val paper = SourceLine(3, "livemint.com", "Major newspaper", "today", 4, publishedAt = 250)
 
-    private val gold = FindingCardState(
+    private val gold = FindingCardState(sensitive = false, 
         id = "f1", title = "India’s central bank bought more gold",
         what = "It bought 12 tonnes in December, twice what traders expected.",
         muted = "rbi.org.in · this morning · Fits What moves gold",
@@ -57,7 +57,7 @@ class FindingCardTest {
         worthTime = "a quick read", minutes = "18 min", byAi = true, checkWhy = "A personal blog. Nobody else has reported this yet.",
         url = "https://example.com/gold", online = true, lines = listOf("Ask Priya about the printer"),
     )
-    private val one = FindingCardState(id = "f2", title = "Small language models: where things stand", what = "", muted = "")
+    private val one = FindingCardState(sensitive = false, id = "f2", title = "Small language models: where things stand", what = "", muted = "")
 
     private val fiveSources = (1..5).map { SourceLine(it, "site$it.example", "Official source", "today", 5 - it % 2, publishedAt = it.toLong()) }
 

@@ -43,6 +43,10 @@ import kotlinx.coroutines.flow.Flow
     @Query("SELECT * FROM finding_source WHERE findingId = :findingId AND deletedAt IS NULL ORDER BY position")
     fun sourcesOf(findingId: String): Flow<List<FindingSource>>
 
+    /** My own lines about a finding, the newest first (N1.7). */
+    @Query("SELECT text FROM note WHERE aboutKind = 'FINDING' AND aboutId = :findingId AND deletedAt IS NULL ORDER BY createdAt DESC, id")
+    fun linesOn(findingId: String): Flow<List<String>>
+
     /** The findings a filter matches (see findingsQuery). */
     @RawQuery(observedEntities = [Finding::class, FindingSource::class, Link::class])
     fun filteredFindings(query: RoomRawQuery): Flow<List<FindingRow>>

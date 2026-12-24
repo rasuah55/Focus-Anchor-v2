@@ -27,6 +27,7 @@ import dev.oneapp.core.settings.Settings
 import dev.oneapp.core.status.NoticeFacts
 import dev.oneapp.core.status.notice
 import dev.oneapp.app.ui.tasks.pickNextNow
+import dev.oneapp.app.ui.digest.inMyOrder
 import dev.oneapp.core.dayOf
 import dev.oneapp.core.today
 import dev.oneapp.data.action.Outcome
@@ -133,6 +134,7 @@ class TodayModel(private val graph: AppGraph, run: suspend (Action) -> Outcome =
             db.waitingQueries().asks().map { },
             db.appQueries().statuses().map { },
             graph.settings.flow(Settings.todayBlocks).map { },
+            graph.settings.flow(Settings.sectionOrder).map { },
             graph.settings.flow(Settings.todayTop).map { },
             graph.settings.flow(Settings.monthLimitInr).map { },
             graph.settings.flow(Settings.backupFolder).map { },
@@ -220,7 +222,8 @@ class TodayModel(private val graph: AppGraph, run: suspend (Action) -> Outcome =
         // The project that Next is on: the running timer's, else the pick's.
         val nextProject = running.firstOrNull()?.let { r -> allTimers.firstOrNull { it.id == r.id }?.projectId } ?: pickNextNow(graph)?.projectId
         val resume = appQ.resumeProject(nextProject.orEmpty()).first()?.let { ResumeView(it.id, it.title, it.leftOff, it.nextStep) }
-        val digestView = digest?.let { digestView(it, today, if (it.kind == DigestKind.CATCH_UP) catchUpItems else topCount) }
+        val order = graph.settings.get(Settings.sectionOrder)
+        val digestView = digest?.let { digestView(it.copy(parts = inMyOrder(it.parts, order)), today, if (it.kind == DigestKind.CATCH_UP) catchUpItems else topCount) }
         val shownTimers = allTimers.filterNot { gone(it) }
         val rung = shownTimers.filter { it.state == TimerState.RANG && (it.kind == TimerKind.REMINDER || it.kind == TimerKind.COUNTDOWN) }
             .map {

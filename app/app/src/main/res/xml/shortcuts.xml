@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What holding the app's icon offers (K1.3). -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="new_note" android:shortcutShortLabel="@string/new_note">
+        <intent android:action="dev.oneapp.app.NEW_NOTE" android:targetPackage="dev.oneapp.phone" android:targetClass="dev.oneapp.app.ShareActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="new_task" android:shortcutShortLabel="@string/new_task">
+        <intent android:action="dev.oneapp.app.NEW_TASK" android:targetPackage="dev.oneapp.phone" android:targetClass="dev.oneapp.app.ShareActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="find" android:shortcutShortLabel="@string/find">
+        <intent android:action="dev.oneapp.app.FIND" android:targetPackage="dev.oneapp.phone" android:targetClass="dev.oneapp.app.MainActivity" />
+    </shortcut>
+</shortcuts>

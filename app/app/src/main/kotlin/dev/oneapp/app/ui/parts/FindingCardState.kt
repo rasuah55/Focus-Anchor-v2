@@ -28,11 +28,12 @@ data class FindingCardState(
     val rewritten: Rewritten? = null,               // "Written again on 5 January", folded
     val digAsk: String? = null,                     // "Digging deeper will cost about ₹17." — asked before a dig that costs
     val digRunning: String? = null,                 // "Digging into gold. This takes a few minutes; you can leave."
+    val found: List<String> = emptyList(),          // "Already found": what the app had before this dig
     val channel: Boolean = false,                   // "Whole issue" shows
     val cameBack: Boolean = false,                  // "Don't bring this back" instead of "Don't show this again"
     val lines: List<String> = emptyList(),          // my own lines about it, newest first
     val readForMe: Boolean = false,                 // "Read it for me" shows: a video or episode
-    val sensitive: Boolean = false,                 // Share asks first
+    val sensitive: Boolean,                         // Share asks first
 )
 
 /** A small tag; with a why, a tap shows that one sentence. */
