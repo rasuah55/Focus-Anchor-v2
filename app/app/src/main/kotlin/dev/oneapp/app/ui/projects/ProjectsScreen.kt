@@ -50,7 +50,7 @@ import kotlinx.coroutines.delay
  * The Projects list (P1.1): the working projects first, then the folded Asleep, Finished and Dropped, then More.
  * The example for a list screen: it gets a state and sends events, and holds no logic. Only what is open or typed is remembered here.
  */
-@Composable fun ProjectsScreen(state: ProjectsState, on: (ProjectsEvent) -> Unit) {
+@Composable fun ProjectsScreen(state: ProjectsState, goals: @Composable () -> Unit = {}, on: (ProjectsEvent) -> Unit) {
     var asleepOpen by rememberSaveable { mutableStateOf(false) }
     var finishedOpen by rememberSaveable { mutableStateOf(false) }
     var droppedOpen by rememberSaveable { mutableStateOf(false) }
@@ -82,6 +82,7 @@ import kotlinx.coroutines.delay
                     group("Finished", state.finished, finishedOpen, { finishedOpen = !finishedOpen }, on)
                     group("Dropped", state.dropped, droppedOpen, { droppedOpen = !droppedOpen }, on)
                 }
+                item(key = "goals") { goals() }
                 item { Line("More", { moreOpen = !moreOpen }, open = moreOpen) }
                 if (moreOpen) item { SettingRows(state.settings, { on(ProjectsEvent.Change(it)) }) }
             }

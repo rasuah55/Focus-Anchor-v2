@@ -46,6 +46,9 @@ data class HabitRow(
     fun now(today: LocalDate): HabitNow = Habits.of(times, windowDays, tickedDays(), breakRanges(), LocalDate.parse(createdOn), today)
 }
 
+/** One study subject in its list. cards = its questions that aren't binned or suspended. */
+data class SubjectRow(val id: String, val title: String, val isOn: Boolean, val perDay: Int, val cards: Int)
+
 /**
  * A card that may be asked: its subject is on and what it was made from is still there. For the line under the answer,
  * fromTitle is the finding's or page's title and fromAt the day the note was written.
@@ -121,6 +124,13 @@ private fun local(at: Long, zone: ZoneId): LocalDateTime = Instant.ofEpochMilli(
             (SELECT group_concat(b.fromDay || '/' || b.untilDay, ',') FROM habit_break b WHERE b.habitId = h.id AND b.deletedAt IS NULL AND b.untilDay >= :since) AS breaks
         FROM habit h WHERE h.deletedAt IS NULL ORDER BY h.createdOn, h.id""")
     fun habits(since: String): Flow<List<HabitRow>>
+
+    /** Every study subject that isn't binned, oldest first. cards counts its questions that aren't binned or suspended. */
+    @Query("""
+        SELECT s.id, s.title, s."on" AS isOn, s.perDay,
+            (SELECT COUNT(*) FROM study_card c WHERE c.subjectId = s.id AND c.deletedAt IS NULL AND c.state != 'SUSPENDED') AS cards
+        FROM study_subject s WHERE s.deletedAt IS NULL ORDER BY s.createdAt, s.id""")
+    fun subjects(): Flow<List<SubjectRow>>
 
     /** Cards due by `now` in subjects that are on, minus any whose source was binned. pickToday chooses from these. */
     @Query("""

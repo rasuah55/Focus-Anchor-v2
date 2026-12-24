@@ -17,6 +17,13 @@ import dev.oneapp.app.ui.finetuning.FineTuningModel
 import dev.oneapp.app.ui.finetuning.FineTuningScreen
 import dev.oneapp.app.ui.likes.LikesModel
 import dev.oneapp.app.ui.likes.LikesScreen
+import dev.oneapp.app.ui.growth.GoalModel
+import dev.oneapp.app.ui.growth.GoalScreen
+import dev.oneapp.app.ui.growth.GrowthSection
+import dev.oneapp.app.ui.growth.StudyEvent
+import dev.oneapp.app.ui.growth.StudyModel
+import dev.oneapp.app.ui.growth.StudyScreen
+import androidx.compose.runtime.LaunchedEffect
 import dev.oneapp.app.ui.notes.NotesScreen
 import dev.oneapp.app.ui.note.NoteModel
 import dev.oneapp.app.ui.note.NoteScreen
@@ -45,7 +52,7 @@ import dev.oneapp.core.model.Kind
 
         is Route.ProjectOf -> Later()
 
-        is Route.GoalOf -> Later()
+        is Route.GoalOf -> GoalOf(graph, nav, route.id)
 
         is Route.TopicOf -> Later()
 
@@ -67,7 +74,7 @@ import dev.oneapp.core.model.Kind
 
         Route.FineTuning -> FineTuningHome(graph)
 
-        is Route.Study -> Later()
+        is Route.Study -> StudyOf(graph, nav, route.subjectId)
 
         is Route.BoxScreen -> Later()
 
@@ -90,7 +97,7 @@ import dev.oneapp.core.model.Kind
 @Composable private fun ProjectsHome(graph: AppGraph, nav: Nav) {
     val model = viewModel<ProjectsModel> { ProjectsModel(graph) }
     val state by model.state.collectAsStateWithLifecycle()
-    ProjectsScreen(state) { event ->
+    ProjectsScreen(state, goals = { GrowthSection(graph, nav.go) }) { event ->
         when (event) {
             is ProjectsEvent.Open -> nav.go(Route.ProjectOf(event.id))
             ProjectsEvent.Import -> nav.go(Route.Import)
@@ -104,6 +111,22 @@ import dev.oneapp.core.model.Kind
     val model = viewModel<NoteModel>(key = "note:$id") { NoteModel(graph, id) }
     val state by model.state.collectAsStateWithLifecycle()
     NoteScreen(state, model::on)
+}
+
+/** A goal: its milestones and what is under it. Once it is deleted the screen goes back. */
+@Composable private fun GoalOf(graph: AppGraph, nav: Nav, id: String) {
+    val model = viewModel<GoalModel>(key = "goal:$id") { GoalModel(graph, id) }
+    val state by model.state.collectAsStateWithLifecycle()
+    LaunchedEffect(state.gone) { if (state.gone) nav.back() }
+    GoalScreen(state, model::on)
+}
+
+/** A study subject: its questions, one at a time, and its settings. Once it is deleted the screen goes back. */
+@Composable private fun StudyOf(graph: AppGraph, nav: Nav, id: String) {
+    val model = viewModel<StudyModel>(key = "study:$id") { StudyModel(graph, id) }
+    val state by model.state.collectAsStateWithLifecycle()
+    LaunchedEffect(state.gone) { if (state.gone) nav.back() }
+    StudyScreen(state) { if (it is StudyEvent.Open) nav.go(it.route) else model.on(it) }
 }
 
 /** Fine tuning: every setting that sits in the folded list at the end of Log and status. */
