@@ -12,9 +12,8 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 
 ## Research and the night
 
-- **R14** makes the picked items into findings: judge, read, card, then `AfterLook`. After a join, work out "Only one source so far." and "Tried only by its authors" again. `cards` keeps what `LongReader` wrote and passes `helps`. It sets `Finding.aiWeight`; `weighAgain` keeps it. Quotes from people get `Talk.side`.
-- **R14** also fills the lambda of `moneyBackStep` in `AppGraph` (M7): until then nothing is rewritten when there is money again.
-- **R14, R15** dig for topics with `Depth.DIG`.
+- **R15** digs for topics with `Depth.DIG`.
+- **R16** brings the handler of `LookUpOnce`: then the small window of sharing gets its chip **Look into it** (K1.2 in `areas/comforts.md`), if K2 is in and left it out.
 - **R17** registers the night with T3's alarms: `graph.alarmCalls.on(Moment.NIGHT) { }` and `afterRestart("night") { }`.
 - **R17** calls `SearchDesk.newRun()` at the start of every run (nobody does yet, so a service that failed once stays off until the app restarts), puts `TidyStep` before `lookAgain`, and starts a missed night. The night's alarm is registered through `AlarmCalls` of PK-T3.
 - `Feeds` already shares `Night.lock`; no second lock. `plan.everyDays` stays empty unless I asked for a rhythm.
@@ -29,6 +28,7 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 
 - **D13**: the chip row is one row that scrolls sideways. Today's digest cards stay plain until D13 builds a `FindingCardState`.
 - **T12** replaces `notifier.ringing` in `work/DueWork.kt` (T3).
+- **AP17** words several questions about sleep as one ("3 projects have been quiet. Put them to sleep?").
 - **AP17** places the Next card (Today has only its empty slot) and the timers on Today, groups its questions, and shows suggested links. With **TP12** it also places `Sources()`, `Newsletters()` and `SignUp()` of CH11 and CH12; "Whole issue" opens `Route.OneThing(PAGE, id)` with `id = Ids.from("page|mail|<id>")` for the item `mail:<id>`; the button isn't wired yet.
 
 ## Notes, copies and bringing in
@@ -40,10 +40,7 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 
 ## Projects
 
-- **P14** (night: sleep, fade, split) leaves alone a project whose sleep I undid, and turns waiting questions `HELD` when a project sleeps, `WAITING` when it wakes.
-- **P15** (suggest links) skips any pair that already has a link, whatever its state.
-- **P11** wakes a sleeping project when I open it, `by = APP`, why "You opened it"; without that, coming back isn't counted in "How it's going".
-- **P11, P12**: the Projects list has its places for goals and for bringing in my list; they are empty until those packages are there.
+- **P17** (writes `ProjectTop.kt`): a line cut at 110 characters should open on a tap; it doesn't yet. **P18** places `NextCard` with its timer and `TimeSection`; until then a project's time is plain lines with **Add time**.
 - The use of a filter is the status row `filter:<key>` (lowercase) with the days in `detail`, as in `Filters.kt`.
 
 ## The box, the log, and what the app does alone
@@ -54,6 +51,8 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 - Read the action of a log entry with `actionOrNull()`: it is gone once the thing was erased for good.
 - The price of digging deeper (S3.2) isn't shown anywhere yet; it comes with the dig (**R15**, **D14**).
 
+- Left open by the team of **M6** and **A9** (both are in): "Type it again" for a key that can't be read; `KeyTest.freeUsedUp` has no caller; in the log, entries of `AI_CHECK` have no **Delete**, "Pick a day" and "Show less" on `TASTE` are missing, and the diary stops at 50 lines; U1.1 (1 and 3) and U1.2 (2) have no test. **AP18** places the parts for money, keys and the log.
+
 ## Desktop
 
 - **DK3**: the functions in `Mail.kt` are top-level (`parts`, `MailIn`, `deskMail`, `keyOf`). `StatusBook.ok` can't set `lastOkAt`: use `db.status()`. Lines of the rows as in `BackupJob.lines()`. The graph has a section "desktop".
@@ -62,21 +61,25 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 
 ## Opportunities
 
-- "Look for opportunities" is left out of O7: there is no sheet for its plan, and `CheckNow` has no handler for it yet (it would crash). **O9, O10** bring both.
-- **O9** fetches gaps through `OppSources` (Hacker News, Stack Exchange, GitHub) and reads them with `OppReaders.complaints`; the look-up in the App Store isn't written. Fees: `Rupees.fee` and `Rupees.free`. A deadline is read again from the text, or from `"Deadline: " + deadlineText`; `Deadline.words` is the line on screen. Closing something undated after 45 days isn't built yet.
-- **O10** judges the conditions again when my profile changes, and makes the suggestions for the profile. `ProfileHints` (O1) has no caller yet; `SetProfile` finds its row by the key. A free opportunity has `cost = null` and leaves "cost" out of `unknown`; O9 keeps pay and cost in their own currency, the rupees come here.
+- Still missing on screen, for the next team that opens these files: **More** on the open card (`OppCard.kt`) with **Make it a project**, **Make it a goal** and **Follow this** (O1.2), and **Look for opportunities** on the empty list, with the plan sheet for it (`huntNow` in `AppGraph` was an empty stub before O9; `CheckNow` needs its handler).
+- O9 is in: gaps through `OppSources` and `OppReaders.complaints`; the look-up in the App Store isn't written. `Deadline.words` is the line on screen.
+- O10 is in: it judges again when my profile changes (`OneApp`), and closes what has no date after 45 days.
 
 ## Posts
 
 - **PO4** is in: opportunities are left out of the material for posts, and a sensitive opportunity topic sends none of its words.
-- **PO6** plugs `maker(about, by)` into `PostActions` in `AppGraph`; the maker writes the rows and the log. The handler returns no log id for suggestions yet, so its answer has no Undo: let the maker return one. Until then asking for ideas answers "Nothing new worth posting about this week." `Likes` here is `posts.Likes(subjects, places, shapes)`, not the digest's.
-- **PO7** brings `PostGuard` and the fading (A1.3, check 2). `SuggestPosts` seeds the usual places through `seedPlaces(store)`; the night's step calls the maker directly, so it has to seed them too.
+- **PO7** brings `PostGuard` and the fading (A1.3, check 2), `ideasPart`, and what starts PO6's maker on the morning after a project or something I shipped is finished. `SuggestPosts` seeds the usual places through `seedPlaces(store)`; the night's step calls the maker directly, so it has to seed them too.
 
 ## Goals, habits and study
 
 - `GrowthQueries.today(now, zone)` is fixed at `now`: collect it again when time moves on. `habits(since)` wants today minus 34 days. Each question carries its source (`fromKind`, `fromId`, `fromTitle`, `fromAt`) for "From your note of …".
 - **G8** sorts the due habits by strength itself.
 - **G9** needs a flow that lists the study subjects. There is none yet, so it may add one to `GrowthQueries`, though its sheet doesn't name that file.
+
+## Small comforts
+
+- The area is `areas/comforts.md` (K1 to K7), asked for on 24 December. K1, K2, K3 write the same files: one builder, in this order. **K4** touches `Notifier.kt`, like **T12** and **T13**: merge `main` first. The habit's notice has no caller before **G8** or **AP17**.
+- **A8** (the box): the shortcut **Find** (K3) opens it with the keyboard; until then it opens Notes with its search.
 
 ## Small faults that are known and still open
 

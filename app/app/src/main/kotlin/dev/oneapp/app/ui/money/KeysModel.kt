@@ -1,0 +1,74 @@
+package dev.oneapp.app.ui.money
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dev.oneapp.app.AppGraph
+import dev.oneapp.core.net.KeyName
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+/** One service on the page: what it is for, where its key comes from, whether a key is saved, and the words of the last test. Never a key. */
+data class ServiceRow(val name: KeyName, val title: String, val forAndCost: String?, val getAt: String?, val saved: Boolean, val result: String?, val testable: Boolean)
+
+data class KeysState(val services: List<ServiceRow> = emptyList())
+
+sealed interface KeysEvent {
+    /** The typed key goes straight to the vault; the page keeps nothing of it. */
+    data class Save(val name: KeyName, val value: String) : KeysEvent
+    data class Remove(val name: KeyName) : KeysEvent
+    data class Test(val name: KeyName) : KeysEvent
+}
+
+/** The services and keys page. It asks the vault and the test; it never holds a key in its state. */
+class KeysModel(private val graph: AppGraph) : ViewModel() {
+    private val saved = MutableStateFlow(KeyName.values().filter { graph.keys.get(it) != null }.toSet())
+    private val results = MutableStateFlow<Map<KeyName, String>>(emptyMap())
+
+    val state: StateFlow<KeysState> = combine(saved, results) { s, r ->
+        KeysState(PAGE.map { p -> ServiceRow(p.name, p.title, p.forAndCost, p.getAt, p.name in s, r[p.name], p.name in TESTABLE) })
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), KeysState())
+
+    fun on(event: KeysEvent) {
+        when (event) {
+            is KeysEvent.Save -> if (event.value.isNotBlank()) {
+                graph.keys.set(event.name, event.value)
+                saved.update { it + event.name }
+                results.update { it - event.name }
+            }
+            is KeysEvent.Remove -> {
+                graph.keys.remove(event.name)
+                saved.update { it - event.name }
+                results.update { it - event.name }
+            }
+            is KeysEvent.Test -> viewModelScope.launch {
+                val words = graph.keyTest.testKey(event.name)
+                results.update { it + (event.name to words) }
+            }
+        }
+    }
+
+    data class Page(val name: KeyName, val title: String, val forAndCost: String?, val getAt: String?)
+
+    companion object {
+        /** The fields with a Test it button. The three others are only fields. */
+        val TESTABLE = setOf(KeyName.OPENROUTER, KeyName.EXA, KeyName.TAVILY, KeyName.BRAVE, KeyName.GITHUB, KeyName.GITHUB_READ)
+
+        /** The services in the order the page shows them, with the words the sheet gives for each. */
+        val PAGE: List<Page> = listOf(
+            Page(KeyName.OPENROUTER, "OpenRouter", "The AI. About ₹100 a month. Set a monthly limit on the key, leave automatic top-up off, and switch zero data retention on.", "openrouter.ai/settings/keys"),
+            Page(KeyName.EXA, "Exa", "Web search. 2,500 a month free, then about ₹460 per 1,000.", "dashboard.exa.ai/api-keys"),
+            Page(KeyName.TAVILY, "Tavily", "Web search. 1,000 a month free, then about ₹920 per 1,000.", "app.tavily.com"),
+            Page(KeyName.BRAVE, "Brave", "Web search. About 1,000 a month free, then about ₹575 per 1,000. It may ask for a card.", "api-dashboard.search.brave.com"),
+            Page(KeyName.GITHUB, "GitHub copy", "Passes encrypted copies to your desktop. Free.", "github.com/settings/personal-access-tokens"),
+            Page(KeyName.GITHUB_READ, "GitHub reading", "Reads your repositories and searches GitHub. Free.", "github.com/settings/personal-access-tokens"),
+            Page(KeyName.MAIL_ADDRESS, "Mail address", null, null),
+            Page(KeyName.MAIL_PASSWORD, "Mail password", null, null),
+            Page(KeyName.DESKTOP_PASSPHRASE, "Desktop passphrase", null, null),
+        )
+    }
+}
