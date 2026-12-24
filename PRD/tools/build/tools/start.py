@@ -21,5 +21,5 @@ if sdk:
     prop.write_text('sdk.dir=' + str(sdk).replace('\\', '/').replace(':', '\\:', 1) + '\n', encoding='utf-8', newline='\n')
 caches = pathlib.Path(os.environ.get('GRADLE_USER_HOME') or pathlib.Path.home() / '.gradle', 'caches', 'modules-2', 'files-2.1', 'org.robolectric').exists()
 print('\nNot ready yet: ' + '; '.join(missing) if missing else '\nReady. ' + ('' if caches else 'The first build fetches the libraries, so it needs internet and some minutes:\n') + ('Check everything once:' if caches else ''))
-if not missing: print('  cd app && ' + ('' if caches else 'ONLINE=1 ') + 'bash ../PRD/tools/build/tools/g.sh :core:test :data:testDebugUnitTest :app:testDebugUnitTest :app:assembleDebug :desktop:test')
+if not missing: print('  cd app && ' + ('' if caches else 'ONLINE=1 ') + 'bash ../PRD/tools/build/tools/g.sh :core:test :data:testDebugUnitTest :app:testDebugUnitTest :app:assembleDebug :desktop:test :wake:testDebugUnitTest')
 sys.exit(1 if missing else 0)

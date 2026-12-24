@@ -2,7 +2,7 @@
 
 **24 December 2026.** One repository now holds everything: the two documents of the user, the PRD, the drawings, the app with its whole history (`app/`), and these notes. All of it is on the branch `main`, so pushing `main` backs up everything, also what isn't finished (see "Unfinished").
 
-**127 of 206 packages are in `main`**, and its last whole run had 1901 tests, none failed. 14 more are half done on eight branches. 65 haven't been begun.
+**127 of 206 packages are in `main`**, and all 1923 tests passed on 24 December in a fresh clone, built from nothing (96 seconds here). 14 more are half done on eight branches. 65 haven't been begun.
 
 ## On a new computer
 
