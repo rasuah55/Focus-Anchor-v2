@@ -1,0 +1,63 @@
+package dev.oneapp.data.work
+
+import androidx.room.RoomRawQuery
+import androidx.room.withTransaction
+import dev.oneapp.core.DAY_MS
+import dev.oneapp.core.model.*
+import dev.oneapp.core.settings.Settings
+import dev.oneapp.data.AppDatabase
+import dev.oneapp.data.SettingsBook
+import dev.oneapp.data.Store
+
+/**
+ * The night's step "tidy" (03-data.md, "Bin and clearing out"), and the example for every other step: a class with one run() that does its part,
+ * saves as it goes, and can run twice without harm. The night calls it inside RunBook's step(), which sees to time and faults.
+ */
+class TidyStep(private val store: Store, private val settings: SettingsBook) {
+    private val db: AppDatabase get() = store.db
+    private val now get() = store.clock.now()
+
+    suspend fun run() {
+        emptyBin(now - settings.get(Settings.binDays) * DAY_MS)
+        letGoOfOldChanges()
+        db.tidyQueries().items(now - 31 * DAY_MS)
+        db.tidyQueries().runs(now - 60 * DAY_MS)
+        db.tidyQueries().restedPages(now - 90 * DAY_MS).chunked(100).forEach { pages -> store.quiet { pages.forEach { put(Tables.page, it.copy(text = null)) } } }
+    }
+
+    /** Rows binned before that go for good, together with what only makes sense beside them. */
+    private suspend fun emptyBin(before: Long) = Tables.all.forEach { eraseBinned(it, before) }
+
+    private suspend fun <T : KeptRow> eraseBinned(table: Table<T>, before: Long) {
+        val rows = db.daoOf(table).many(RoomRawQuery("SELECT * FROM ${table.name} WHERE deletedAt < ?") { it.bindLong(1, before) })
+        for (row in rows) db.withTransaction { erase(table, row) }
+    }
+
+    private suspend fun <T : KeptRow> erase(table: Table<T>, row: T) {
+        db.tidyQueries().touching(row.id).forEach { noUndo(it) }
+        db.tidyQueries().forget(row.id)
+        db.daoOf(table).erase(row)
+        eraseAll(Tables.link, "fromId = ? OR toId = ?", row.id, row.id)
+        when (table) {
+            Tables.note -> eraseAll(Tables.photo, "noteId = ?", row.id)
+            Tables.project -> { eraseAll(Tables.task, "projectId = ?", row.id); eraseAll(Tables.decision, "projectId = ?", row.id); eraseAll(Tables.timeEntry, "projectId = ?", row.id); eraseAll(Tables.projectChange, "projectId = ?", row.id) }
+            Tables.goal -> eraseAll(Tables.milestone, "goalId = ?", row.id)
+            Tables.habit -> { eraseAll(Tables.habitDay, "habitId = ?", row.id); eraseAll(Tables.habitBreak, "habitId = ?", row.id) }
+            Tables.studySubject -> eraseAll(Tables.studyCard, "subjectId = ?", row.id)
+        }
+    }
+
+    private suspend fun <T : KeptRow> eraseAll(table: Table<T>, where: String, vararg ids: String) {
+        val rows = db.daoOf(table).many(RoomRawQuery("SELECT * FROM ${table.name} WHERE $where") { s -> ids.forEachIndexed { i, id -> s.bindText(i + 1, id) } })
+        rows.forEach { db.tidyQueries().forget(it.id); db.daoOf(table).erase(it); searchForgets(it) }
+    }
+
+    private suspend fun searchForgets(row: KeptRow) { dev.oneapp.core.search.searchEntryOf(row)?.let { db.search().remove(it.kind, it.refId) } }
+
+    /** A note's earlier wording stays 30 days, everything else 400. The line in the log stays for good; it just can't be undone any more. */
+    private suspend fun letGoOfOldChanges() {
+        for (entry in db.tidyQueries().old(all = now - 400 * DAY_MS, wording = now - 30 * DAY_MS)) db.withTransaction { noUndo(entry); db.tidyQueries().forgetEntry(entry.id) }
+    }
+
+    private suspend fun noUndo(entry: LogEntry) = store.quiet { put(Tables.log, entry.copy(undo = Undo.NEVER)) }
+}
