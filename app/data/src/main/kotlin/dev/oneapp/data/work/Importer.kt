@@ -10,8 +10,10 @@ import dev.oneapp.core.notes.Rest
 import dev.oneapp.core.text.Urls
 import dev.oneapp.data.StatusBook
 import dev.oneapp.data.Store
+import dev.oneapp.data.action.inParts
 import dev.oneapp.data.action.link
 import dev.oneapp.data.action.linkId
+import dev.oneapp.data.action.partId
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.File
@@ -175,12 +177,14 @@ class Importer(private val store: Store, private val status: StatusBook, private
         val project = incoming.projectId?.let { get(Tables.project, Ids.from("fa|projects|$it")) }
         // One that was undone with the note comes back with it.
         val back = old?.deletedAt != null
-        val tie = project?.let { any(Tables.link, linkId(r.id, it.id, LinkRole.IN)) }
-        if (project != null && (tie == null || back && tie.deletedAt != null)) {
-            link(Kind.NOTE to r.id, Kind.PROJECT to project.id, LinkRole.IN, By.ME)
-            note = note.copy(filing = Filing.BY_ME)
+        // A text too long for one row comes as several notes; one that was undone comes back with all of them.
+        val parts = if (old == null) note.inParts() else listOf(note) + laterParts(r.id).map { if (back) it.copy(deletedAt = null) else it }
+        for (part in parts) {
+            val tie = project?.let { any(Tables.link, linkId(part.id, it.id, LinkRole.IN)) }
+            val tied = project != null && (tie == null || back && tie.deletedAt != null)
+            if (tied) link(Kind.NOTE to part.id, Kind.PROJECT to project!!.id, LinkRole.IN, By.ME)
+            put(Tables.note, if (tied) part.copy(filing = Filing.BY_ME) else part)
         }
-        put(Tables.note, note)
         var added = 0
         var position = many(Tables.photo, "SELECT * FROM photo WHERE noteId = ?", r.id).size
         for (photo in r.photos) {
@@ -197,6 +201,11 @@ class Importer(private val store: Store, private val status: StatusBook, private
         }
         pages(r.id, incoming.text, previews, link = old == null || back)
         return (old == null) to added
+    }
+
+    private suspend fun Store.Tx.laterParts(noteId: String): List<Note> {
+        val parts = mutableListOf<Note>()
+        while (true) parts += any(Tables.note, partId(noteId, parts.size + 2)) ?: return parts
     }
 
     /** A page row for each link, with what the backup knew of it. It still waits to be read. */
@@ -252,7 +261,7 @@ class Importer(private val store: Store, private val status: StatusBook, private
 
     private suspend fun fromKeepByFocusAnchor(): List<Incoming> = store.db.daoOf(Tables.note)
         .many(RoomRawQuery("SELECT * FROM note WHERE outsideKey LIKE 'fa:%' AND origin = 'KEEP'"))
-        .map { Incoming(it.outsideKey!!, it.title, it.text, it.createdAt, it.updatedAt, it.tags, it.summary, emptyList(), null, it.origin) }
+        .map { Incoming(it.outsideKey!!, it.title, it.text.replaceFirst(PART_LINE, ""), it.createdAt, it.updatedAt, it.tags, it.summary, emptyList(), null, it.origin) }
 
     private suspend fun photosOf(noteId: String): Int = store.db.daoOf(Tables.photo)
         .many(RoomRawQuery("SELECT * FROM photo WHERE noteId = ? AND deletedAt IS NULL") { it.bindText(1, noteId) }).size
@@ -264,6 +273,7 @@ class Importer(private val store: Store, private val status: StatusBook, private
         const val STATUS = "import"
         private const val BATCH = 200
         private const val NAME = 60
+        private val PART_LINE = Regex("^\\d+ of \\d+\n")
         private const val KEEP = "Keep"
         private const val FOCUSANCHOR = "FocusAnchor"
     }
