@@ -50,6 +50,8 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 - Read the action of a log entry with `actionOrNull()`: it is gone once the thing was erased for good.
 - The price of digging deeper (S3.2) isn't shown anywhere yet; it comes with the dig (**R15**, **D14**).
 
+- Left open by the team of **M6** and **A9** (both are in): "Type it again" for a key that can't be read; `KeyTest.freeUsedUp` has no caller; in the log, entries of `AI_CHECK` have no **Delete**, "Pick a day" and "Show less" on `TASTE` are missing, and the diary stops at 50 lines; U1.1 (1 and 3) and U1.2 (2) have no test. **AP18** places the parts for money, keys and the log.
+
 ## Desktop
 
 - **DK3**: the functions in `Mail.kt` are top-level (`parts`, `MailIn`, `deskMail`, `keyOf`). `StatusBook.ok` can't set `lastOkAt`: use `db.status()`. Lines of the rows as in `BackupJob.lines()`. The graph has a section "desktop".
@@ -58,8 +60,8 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 
 ## Opportunities
 
-- "Look for opportunities" is left out of O7: there is no sheet for its plan, and `CheckNow` has no handler for it yet (it would crash). **O9, O10** bring both.
-- **O9** fetches gaps through `OppSources` (Hacker News, Stack Exchange, GitHub) and reads them with `OppReaders.complaints`; the look-up in the App Store isn't written. Fees: `Rupees.fee` and `Rupees.free`. A deadline is read again from the text, or from `"Deadline: " + deadlineText`; `Deadline.words` is the line on screen. Closing something undated after 45 days isn't built yet.
+- Still missing on screen, for **O10**'s team: **More** on the open card (`OppCard.kt`) with **Make it a project**, **Make it a goal** and **Follow this** (O1.2), and **Look for opportunities** on the empty list, with the plan sheet for it (`huntNow` in `AppGraph` was an empty stub before O9; `CheckNow` needs its handler).
+- O9 is in: gaps through `OppSources` and `OppReaders.complaints`; the look-up in the App Store isn't written. `Deadline.words` is the line on screen. Closing something undated after 45 days isn't built yet.
 - **O10** judges the conditions again when my profile changes, and makes the suggestions for the profile. `ProfileHints` (O1) has no caller yet; `SetProfile` finds its row by the key. A free opportunity has `cost = null` and leaves "cost" out of `unknown`; O9 keeps pay and cost in their own currency, the rupees come here.
 
 ## Posts

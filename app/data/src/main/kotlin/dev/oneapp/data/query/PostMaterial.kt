@@ -31,15 +31,16 @@ class PostMaterial(private val db: AppDatabase, private val clock: AppClock) {
         var found = notes(since, projects).filter { it.material.id !in oldIds } +
             decisions(since, projects) + tasks(since, projects) + findings(since) + old
         if (about != null) found = matching(found, about, projects.values)
-        val safe = found.map { it.material }.filter { !isSensitive(it) }
+        val safe = found.map { it.material }.filter { !isSensitive(it.kind, it.id) }
         val (ideas, rest) = safe.partition { it.type == MaterialType.OLD_IDEA }
         return rest + ideas.sortedByDescending { it.day }.take(MAX_OLD)
     }
 
-    private suspend fun isSensitive(m: Material): Boolean {
-        if (sensitivity.of(m.kind, m.id)) return true
-        if (m.kind != Kind.DECISION) return false
-        val noteId = all(Tables.decision, "SELECT * FROM decision WHERE id = ?", m.id).firstOrNull()?.noteId
+    /** [Sensitivity.of], and for a decision also the note it was made from. */
+    suspend fun isSensitive(kind: Kind, id: String): Boolean {
+        if (sensitivity.of(kind, id)) return true
+        if (kind != Kind.DECISION) return false
+        val noteId = all(Tables.decision, "SELECT * FROM decision WHERE id = ?", id).firstOrNull()?.noteId
         return noteId != null && sensitivity.of(Kind.NOTE, noteId)
     }
 
