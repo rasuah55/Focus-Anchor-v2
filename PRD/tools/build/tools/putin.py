@@ -25,7 +25,7 @@ with Gate('in', longest=540) as gate:
         else: riders.append(name)
     def run():
         changed = git(here, 'diff', '--name-only', 'main...HEAD').stdout.split('\n')
-        return gradle([':core:test', ':data:testDebugUnitTest', ':app:testDebugUnitTest', ':app:assembleDebug'] + ([':desktop:test'] if any(c.startswith(('app/desktop/', 'app/core/')) for c in changed) else []), shift=-100000)
+        return gradle([':core:test', ':data:testDebugUnitTest', ':app:testDebugUnitTest', ':app:assembleDebug'] + ([':desktop:test'] if any(c.startswith(('app/desktop/', 'app/core/')) for c in changed) else []))
     code = run()
     if code and riders: print(f'Red together with {", ".join(riders)}. Now {branch} alone.'); git(here, 'reset', '-q', '--hard', alone); riders = []; code = run()
     if code: end('NOT put in. Put it right on your branch, commit, and run this again.', code)
