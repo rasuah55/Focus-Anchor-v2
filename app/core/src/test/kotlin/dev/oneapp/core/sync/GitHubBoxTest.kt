@@ -182,6 +182,15 @@ class GitHubBoxTest {
         }
     }
 
+    @Test fun aHalfUploadedFileThatMayStillBeGoingUpStays() {
+        runBlocking {
+            val half = """{"id": 9, "name": "b.bin", "size": 1, "created_at": "${java.time.Instant.now()}", "state": "starter"}"""
+            val rig = Rig().mailbox(files = assets(half))
+            assertEquals(emptyList(), rig.box.list())
+            assertEquals(0, rig.net.asked.count { it.method == "DELETE" })
+        }
+    }
+
     @Test fun aFileWithoutSizeOrTimeHasNulls() {
         runBlocking {
             val rig = Rig().mailbox(files = assets("""{"id": 5, "name": "a.bin", "state": "uploaded"}"""))

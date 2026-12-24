@@ -62,6 +62,9 @@ import dev.oneapp.data.work.CardStep
 import dev.oneapp.data.work.Dig
 import dev.oneapp.data.work.DigestStep
 import dev.oneapp.data.work.FeedStep
+import dev.oneapp.core.sync.GitHubBox
+import dev.oneapp.data.work.DeskInbox
+import dev.oneapp.data.work.DesktopSync
 import dev.oneapp.data.work.Feeds
 import dev.oneapp.data.work.FeedsStep
 import dev.oneapp.data.work.FileJob
@@ -135,9 +138,17 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
 
 
     // ---- desktop
-    val desktopActions by lazy { DesktopActions() }
-    val desktopNight: List<NightStep> by lazy { listOf() }
-    val desktopFeeds: List<FeedsStep> by lazy { listOf() }
+    val desktopActions by lazy { DesktopActions { desktopSync } }
+    open val onWifi: () -> Boolean = {
+        val net = context.getSystemService(ConnectivityManager::class.java)
+        net.getNetworkCapabilities(net.activeNetwork)?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true
+    }
+    val desktopSync: DesktopSync by lazy {
+        val inbox = DeskInbox(runner) { input -> photoFiles.keep(input).let { "${it.sha}.${it.ext}" } }
+        DesktopSync(db, store, settings, keys, { repo, token -> GitHubBox(http, repo, token, clock = clock) }, clock, context.filesDir, inbox, onWifi)
+    }
+    val desktopNight: List<NightStep> by lazy { listOf(NightStep("desktop") { desktopSync.run() }) }
+    val desktopFeeds: List<FeedsStep> by lazy { listOf(FeedsStep("desktop") { desktopSync.run() }) }
 
 
     // ---- projects

@@ -2,6 +2,10 @@ package dev.oneapp.data.work
 
 import androidx.room.withTransaction
 import dev.oneapp.core.AppClock
+import dev.oneapp.core.Ids
+import dev.oneapp.core.action.Action
+import dev.oneapp.core.model.By
+import dev.oneapp.core.model.NoteOrigin
 import dev.oneapp.core.model.RowJson
 import dev.oneapp.core.model.Status
 import dev.oneapp.core.net.KeyName
@@ -11,6 +15,7 @@ import dev.oneapp.core.sync.BoxFault
 import dev.oneapp.core.sync.BoxFile
 import dev.oneapp.core.sync.CopyIn
 import dev.oneapp.core.sync.DeskMail
+import dev.oneapp.core.sync.DeskNote
 import dev.oneapp.core.sync.Envelope
 import dev.oneapp.core.sync.GitHubBox
 import dev.oneapp.core.sync.KeyFile
@@ -22,17 +27,23 @@ import dev.oneapp.data.AppDatabase
 import dev.oneapp.data.SettingsBook
 import dev.oneapp.data.StatusBook
 import dev.oneapp.data.Store
+import dev.oneapp.data.action.ActionRunner
+import dev.oneapp.data.action.CantDo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
+import java.io.InputStream
 import java.security.GeneralSecurityException
 
 private const val KEY_FILE = "key.json"
 private const val WRONG_PASSPHRASE = "The passphrase doesn't match the one your desktop uses."
 private val MAIL = Regex("d-.+\\.bin")
+
+/** What saving a note from the desktop needs: the door for actions, and the home of photos. keep answers "sha.ext". */
+class DeskInbox(val runner: ActionRunner, val keep: suspend (InputStream) -> String)
 
 /**
  * The phone's side of the desktop copy (N2.1, N2.5, N2.7). One run reads what the desktop sent, clears files nobody took for too long,
@@ -46,6 +57,8 @@ class DesktopSync(
     private val box: (String, String) -> GitHubBox,
     private val clock: AppClock,
     files: File,
+    /** Without it a note stays in the mailbox. */
+    private val inbox: DeskInbox? = null,
     wifi: () -> Boolean,
 ) {
     private val lock = Mutex()
@@ -122,8 +135,22 @@ class DesktopSync(
             }
             mailbox.list().filter { f -> seqOf(f.name).let { it != null && it <= ack.seq } }.forEach { mailbox.remove(it) }
         }
-        // A note stays in the mailbox until it is saved on the phone (PK-DK4).
-        return mail.note == null
+        // A note stays in the mailbox until it is saved on the phone.
+        return mail.note?.let { save(it, copy) } ?: true
+    }
+
+    /** N2.4. The id comes from the sha, so the same file twice is one note, and the desktop can see that it arrived. */
+    private suspend fun save(note: DeskNote, copy: CopyIn): Boolean {
+        val to = inbox ?: return false
+        return try {
+            val photos = note.photo?.let { listOf(to.keep(copy.open("photos/$it") ?: return false)) }.orEmpty()
+            val add = Action.AddNote(note.text, photoShas = photos, origin = NoteOrigin.DESKTOP, id = Ids.from("desk|${note.sha}"), outsideKey = "desk:${note.sha}")
+            to.runner.run(add, By.APP, "From your desktop")
+            true
+        } catch (e: CantDo) {
+            // A picture that can't be read: the other files and the sending go on.
+            false
+        }
     }
 
     /** Status "desktop": lastOkAt is the time of the copy the desktop has, not of reading its answer (N2.7). */
