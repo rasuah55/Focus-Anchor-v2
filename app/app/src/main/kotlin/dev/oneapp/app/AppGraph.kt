@@ -12,6 +12,7 @@ import dev.oneapp.app.phone.PhotoFiles
 import dev.oneapp.app.phone.PhotoWords
 import dev.oneapp.app.work.AlarmCalls
 import dev.oneapp.app.work.AlarmPlanner
+import dev.oneapp.app.work.BigNewsStep
 import dev.oneapp.app.work.DueWork
 import dev.oneapp.app.work.NightStarter
 import dev.oneapp.app.work.SmallJobs
@@ -101,7 +102,7 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
     val runs = RunBook(db, clock, status)
     val runner by lazy { ActionRunner(store, listOf(CommonActions(), noteActions, backupActions, desktopActions, projectActions, taskActions, researchActions, topicActions, sourceActions, opportunityActions, postActions, findingActions, growthActions, studyWork, appActions)) }
     val nightSteps by lazy { noteNight + desktopNight + projectNight + taskNight + researchNight + topicNight + channelNight + opportunityNight + postNight + digestNight + growthNight + assistantNight + moneyNight + appNight }
-    val feedsSteps by lazy { desktopFeeds + researchFeeds + channelFeeds }
+    val feedsSteps by lazy { desktopFeeds + researchFeeds + channelFeeds + taskFeeds }
 
     // ---- notes
     val noteActions by lazy { NoteActions() }
@@ -145,6 +146,7 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
     val alarmPlanner by lazy { AlarmPlanner(context, store, settings) }
     val alarmCalls = AlarmCalls()       // research registers the night's run under Moment.NIGHT
     val dueWork by lazy { DueWork(this) }
+    val taskFeeds by lazy { listOf(FeedsStep("bignews") { BigNewsStep(store, status, settings, sensitivity, notifier, clock).run() }) }
 
 
     // ---- research
