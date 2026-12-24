@@ -7,11 +7,13 @@ import dev.oneapp.core.action.Action
 import dev.oneapp.core.model.Depth
 import dev.oneapp.core.model.Place
 import dev.oneapp.core.model.Tables
+import dev.oneapp.core.model.Topic
 import dev.oneapp.core.model.TopicPlan
 import dev.oneapp.core.research.First
 import dev.oneapp.core.research.PlanByRules
 import dev.oneapp.core.today
 import dev.oneapp.data.action.CantDo
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -55,6 +57,8 @@ sealed interface PlanEvent {
  */
 class PlanModel(
     private val graph: AppGraph, sentence: String, start: Boolean = true,
+    /** A topic that is planned already, such as the watch a project is offered: its plan shows, and nothing is made. */
+    planned: Topic? = null,
     /** What is saved for the sentence: a goal's page asks for opportunities for that goal. */
     private val ask: (String) -> Action.PlanTopic = { Action.PlanTopic(it) },
 ) : ViewModel() {
@@ -72,8 +76,14 @@ class PlanModel(
     private var every = 2.0
 
     init {
-        showRules()
-        if (start && question == null) planSaved()
+        if (planned == null) {
+            showRules()
+            if (start && question == null) planSaved()
+        } else {
+            saved = CompletableDeferred(planned.id)
+            every = planned.everyDays
+            answered(planned.title, planned.plan)
+        }
     }
 
     fun on(event: PlanEvent) {

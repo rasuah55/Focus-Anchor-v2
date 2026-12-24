@@ -72,9 +72,10 @@ import dev.oneapp.core.notes.blocks
     var summaryOpen by rememberSaveable { mutableStateOf(false) }
     var pageOpen by rememberSaveable { mutableStateOf(false) }
     var linesOpen by rememberSaveable { mutableStateOf(false) }
+    val scroll = rememberScrollState()
     Box(Modifier.fillMaxSize().background(Look.colors.bg).safeDrawingPadding()) {
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Look.space.side, vertical = Look.space.xl),
+            Modifier.fillMaxSize().verticalScroll(if (state.loading) rememberScrollState() else scroll).padding(horizontal = Look.space.side, vertical = Look.space.xl),
             verticalArrangement = Arrangement.spacedBy(Look.space.m),
         ) {
             if (state.loading) return@Column
