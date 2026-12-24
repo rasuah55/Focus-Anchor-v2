@@ -17,6 +17,9 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeRight
+import dev.oneapp.app.ui.parts.findingCard
 import dev.oneapp.app.AppGraph
 import dev.oneapp.app.checkRules
 import dev.oneapp.app.endModels
@@ -332,4 +335,31 @@ class DigestScreenTest {
     }
 
     private companion object { const val DAY = "2027-01-05" }
+
+    @Test fun aCardOfASensitiveTopicOrProjectIsMarkedSensitive() {
+        runBlocking {
+            graph.store.write(By.ME, Action.AddNote("x")) {
+                did = "x"
+                put(Tables.topic, Topic("health", TopicKind.INTEREST, "Health", "Health", state = TopicState.ACTIVE, stateSince = 0, sensitive = true, createdAt = 0, updatedAt = 0))
+                put(Tables.project, Project(id = "p1", title = "Clinic", sensitive = true, stateSince = 0, lastWorkAt = 0, createdAt = 0, updatedAt = 0))
+                link(Kind.FINDING to "linked", Kind.PROJECT to "p1", LinkRole.HELPS, By.APP, LinkState.SUGGESTED)
+            }
+        }
+        val byTopic = finding("t", "By topic", topic = "health")
+        val byProject = finding("linked", "By project")
+        val plain = finding("plain", "Plain")
+        put(byTopic, byProject, plain)
+        val marked = runBlocking { listOf(byTopic, byProject, plain).map { findingCard(graph, it, true).card.sensitive } }
+        assertEquals(listOf(true, true, false), marked)
+    }
+
+    @Test fun aTaskOfMyDayPulledRightIsDone() {
+        runBlocking {
+            graph.store.write(By.ME, Action.AddNote("x")) { did = "x"; put(Tables.task, Task(id = "task0", text = "Order paper", createdAt = 0, updatedAt = 0)) }
+        }
+        digest("Nothing urgent.", day("Next: Order paper · Photo book"), end())
+        draw()
+        compose.onNodeWithText("Next: Order paper · Photo book").performTouchInput { swipeRight() }
+        compose.waitUntil(30_000) { runBlocking { graph.store.get(Tables.task, "task0")?.state == TaskState.DONE } }
+    }
 }

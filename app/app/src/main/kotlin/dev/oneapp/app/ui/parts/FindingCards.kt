@@ -61,8 +61,11 @@ suspend fun findingCard(graph: AppGraph, f: Finding, online: Boolean): CardView 
         SourceLine(i + 1, s.site, s.trustWhy.ifBlank { "Not judged yet" }, age(s.publishedAt), s.trust, s.publishedAt, tags, lessTrusted)
     }
     val site = main?.site ?: f.url?.let { Urls.site(it) }
+    val linked = graph.db.link().many(RoomRawQuery("SELECT * FROM link WHERE fromId = ? AND toKind = 'PROJECT' AND state != 'DECLINED' AND deletedAt IS NULL") { it.bindText(1, f.id) })
+    val sensitive = f.topicId?.let { graph.store.get(Tables.topic, it) }?.sensitive == true ||
+        linked.any { graph.store.get(Tables.project, it.toId)?.sensitive == true }
     val card = FindingCardState(
-        id = f.id, title = f.title, what = f.what,
+        id = f.id, title = f.title, what = f.what, sensitive = sensitive,
         muted = listOfNotNull(site?.takeIf { it.isNotBlank() }, age(f.publishedAt), f.whyMe?.trimEnd('.')).joinToString(" · "),
         sources = lines,
         tags = listOfNotNull(foreign?.takeIf { f.by != WroteBy.AI }?.let { CardTag("In " + (LANGUAGES[it] ?: "another language")) }),

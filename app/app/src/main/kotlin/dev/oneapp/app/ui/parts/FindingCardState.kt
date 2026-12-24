@@ -33,7 +33,7 @@ data class FindingCardState(
     val cameBack: Boolean = false,                  // "Don't bring this back" instead of "Don't show this again"
     val lines: List<String> = emptyList(),          // my own lines about it, newest first
     val readForMe: Boolean = false,                 // "Read it for me" shows: a video or episode
-    val sensitive: Boolean = false,                 // Share asks first
+    val sensitive: Boolean,                         // Share asks first
 )
 
 /** A small tag; with a why, a tap shows that one sentence. */
