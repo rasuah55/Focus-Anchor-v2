@@ -109,6 +109,53 @@ class AnswersTest {
         assertEquals(0, sent().size)
     }
 
+    @Test fun anEarlierAnswerIsNeverAnswersSource() = runBlocking {
+        val first = turnOf(answer("zebra"))
+        assertEquals("Nothing of yours answers this.", first.answer)
+        val second = answer("zebra") as AnswerState.Shown
+        assertEquals("Nothing of yours answers this.", turnOf(second).answer)
+        assertEquals("zebra", second.findMore)
+    }
+
+    @Test fun withoutAiNothingIsAskedAndSensitiveThingsAreShown() = runBlocking {
+        note("s1", "Paper tax number 4455 is private.", sensitive = true)
+        assertTrue(turnOf(answer("paper")).answer.contains("4455"))
+        assertFalse(turnOf(answer("paper", allow = false)).answer.contains("4455"))
+        assertEquals(0, sent().size)
+    }
+
+    @Test fun goAheadKeepsTheSensitiveSourceAndListsTheRest() = runBlocking {
+        key = "sk-test"
+        net.on(CHAT, reply("It is private.", emptyList()))
+        note("s1", "Paper tax number 4455 is private.", sensitive = true)
+        note("n2", "Paper is cheap at the shop.")
+        val state = answer("paper", allow = true) as AnswerState.Shown
+        assertEquals(listOf("s1"), turnOf(state).sources.map { it.id })
+        assertEquals(listOf("n2"), state.alsoYours.map { it.id })
+        saver.run(Action.SaveAnswer(state.turnId), Ctx(store, By.ME, null))
+        assertTrue(store.get(Tables.note, Ids.from("answer|${state.turnId}"))!!.sensitive)
+    }
+
+    @Test fun whatIAmLookingAtIsSentAsThis() = runBlocking {
+        key = "sk-test"
+        note("n1", "Order 170 g matte sheets.")
+        answers.answer("is this enough?", Kind.NOTE to "n1", null)
+        assertTrue(input().contains("HERE\n1.") && input().contains("170 g matte"), input())
+    }
+
+    @Test fun aSavedAnswerInTheBinComesBackAsILeftIt() = runBlocking {
+        note("n1", "Paper prices went up again this month.")
+        val turnId = (answer("paper") as AnswerState.Shown).turnId
+        saver.run(Action.SaveAnswer(turnId), Ctx(store, By.ME, null))
+        val id = Ids.from("answer|$turnId")
+        store.write(By.ME, Action.Delete(Kind.NOTE, id)) {
+            did = "Deleted a note"
+            bin(Tables.note, get(Tables.note, id)!!.copy(text = "My own words"))
+        }
+        saver.run(Action.SaveAnswer(turnId), Ctx(store, By.ME, null))
+        assertEquals("My own words", store.get(Tables.note, id)!!.text)
+    }
+
     @Test fun noDecisionsWrittenSaysSo() = runBlocking {
         note("n1", "Paper prices went up again this month.")
         assertTrue(turnOf(answer("what did I decide about paper?")).answer.startsWith("No decisions written yet."))

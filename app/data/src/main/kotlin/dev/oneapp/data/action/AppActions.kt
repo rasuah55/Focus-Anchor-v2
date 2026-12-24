@@ -27,6 +27,8 @@ class AppActions(private val run: suspend (Action, By, String?) -> Outcome) : Ac
         val turn = store.get(Tables.chatTurn, a.chatTurnId) ?: throw CantDo("That answer is gone.")
         val id = Ids.from("answer|${turn.id}")
         if (store.get(Tables.note, id) != null) return Outcome("Already saved as a note")
+        // One in the bin comes back as I left it, not written over.
+        val binned = store.any(Tables.note, id)
         val sensitive = Sensitivity(store.db).of(Kind.CHAT_TURN, turn.id)
         val text = listOf(turn.question, turn.answer, turn.sources.joinToString("\n") { "From: ${it.title}" })
             .filter { it.isNotBlank() }.joinToString("\n\n")
@@ -34,7 +36,8 @@ class AppActions(private val run: suspend (Action, By, String?) -> Outcome) : Ac
         val logId = store.write(ctx.by, a, ctx.why) {
             did = line
             about = Kind.CHAT_TURN to turn.id
-            put(Tables.note, Note(id = id, text = text, origin = NoteOrigin.ANSWER, sensitive = sensitive, createdAt = now, updatedAt = now))
+            if (binned != null) unbin(Tables.note, binned)
+            else put(Tables.note, Note(id = id, text = text, origin = NoteOrigin.ANSWER, sensitive = sensitive, createdAt = now, updatedAt = now))
             put(Tables.chatTurn, turn.copy(noteId = id))
         }
         return Outcome(line, logId)

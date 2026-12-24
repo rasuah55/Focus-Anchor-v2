@@ -93,6 +93,48 @@ class AfterUndoTest {
         assertEquals("off", aloneFiles())
     }
 
+    @Test fun aFilingThatHadChangedSinceStillCounts() = runTest {
+        note("n1"); note("n2")
+        for (id in listOf("n1", "n2")) {
+            val log = filed(id)
+            store.write(By.ME, Action.FileNote(id)) { did = "Filed it myself"; put(Tables.note, get(Tables.note, id)!!.copy(filing = Filing.BY_ME)) }
+            undo(log)
+        }
+        assertEquals("off", aloneFiles())
+    }
+
+    @Test fun afterGoingOnItTakesTwoNewUndosAndAsksAgain() = runTest {
+        note("n1"); note("n2"); note("n3"); note("n4")
+        undo(filed("n1")); undo(filed("n2"))
+        runner.run(Action.AnswerAsk(listOf(repeatedAsks().single().id), yes = true))
+        clock.forward(days = 1)
+        val third = filed("n3")
+        undo(third); undo(third)
+        assertEquals("alone", aloneFiles())
+        undo(filed("n4"))
+        assertEquals("off", aloneFiles())
+        assertEquals(2, repeatedAsks().size)
+    }
+
+    private suspend fun task(id: String, made: Boolean): String = store.write(By.APP, Action.AddTask("Order $id")) {
+        did = if (made) "Added a task" else "Asked whether to add a task: Order $id"
+        if (made) about = Kind.TASK to id
+        put(Tables.task, Task(id = id, text = "Order $id", createdAt = now, updatedAt = now))
+    }!!
+
+    @Test fun twoTasksTheAppAddedMakeItAskButTwoQuestionsDoNot() = runTest {
+        undo(task("t1", made = false)); undo(task("t2", made = false))
+        assertEquals("alone", settings.get(Settings.aloneTasks))
+        undo(task("t3", made = true)); undo(task("t4", made = true))
+        assertEquals("ask", settings.get(Settings.aloneTasks))
+    }
+
+    @Test fun aDeletedAnswerIsListedToo() = runTest {
+        store.quiet { put(Tables.chatTurn, ChatTurn(id = "c1", askedAt = now, question = "paper?", answer = "Yes.")) }
+        runner.run(Action.Delete(Kind.CHAT_TURN, "c1"))
+        assertEquals(listOf("c1"), db.logQueries().deleted(clock.now() - 30 * DAY_MS).first().map { it.aboutId })
+    }
+
     @Test fun undoingMyOwnActionsChangesNothing() = runTest {
         note("n1"); note("n2")
         undo(filed("n1", By.ME))

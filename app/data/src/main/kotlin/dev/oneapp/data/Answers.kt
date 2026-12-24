@@ -10,6 +10,7 @@ import dev.oneapp.core.dayOf
 import dev.oneapp.core.model.*
 import dev.oneapp.core.projects.KnownHit
 import dev.oneapp.core.projects.Known
+import dev.oneapp.core.search.searchEntryOf
 import dev.oneapp.core.text.Words
 import dev.oneapp.data.query.SearchBook
 import dev.oneapp.data.query.Sensitivity
@@ -19,7 +20,10 @@ import java.util.Locale
 /** Where an answer stands: AskSensitive = nothing was sent yet, a sensitive thing is in it; Shown = kept as this chat turn. */
 sealed interface AnswerState {
     data object AskSensitive : AnswerState
-    data class Shown(val turnId: String) : AnswerState
+
+    /** findMore = the web search to offer, or null; known = "Already found", before a web look; alsoYours = found but not sent with the sensitive one. */
+    data class Shown(val turnId: String, val findMore: String? = null, val known: List<KnownHit> = emptyList(),
+        val alsoYours: List<AnswerSource> = emptyList()) : AnswerState
 }
 
 /**
@@ -30,45 +34,47 @@ class Answers(private val store: Store, private val search: SearchBook, private 
     private val clock = store.clock
 
     suspend fun answer(line: String, here: Pair<Kind, String>?, allowSensitive: Boolean?): AnswerState {
-        val hits = ordered(line, search.find(line)).take(MAX_HITS)
-        val flags = hits.map { sensitivity.of(it.kind, it.refId) }
-        val hereSensitive = here?.let { sensitivity.of(it.first, it.second) } == true
-        if ((flags.any { it } || hereSensitive) && allowSensitive == null) return AnswerState.AskSensitive
+        // What I'm looking at comes first. Earlier answers are not things of mine: an answer never rests on an answer.
+        val looking = here?.let { entry(it.first, it.second) }
+        val found = listOfNotNull(looking) + ordered(line, search.find(line)).filter { it.kind != Kind.CHAT_TURN && it.refId != looking?.refId }
+        val hits = found.take(MAX_HITS)
+        val sensitive = hits.filter { sensitivity.of(it.kind, it.refId) }
+        val ai = desk.ready()
+        if (ai && sensitive.isNotEmpty() && allowSensitive == null) return AnswerState.AskSensitive
 
-        // Go ahead sends the one best sensitive thing and nothing else; Leave it sends the rest without the sensitive ones.
-        val bestSensitive = hits.zip(flags).firstOrNull { it.second }?.first
-        val goAhead = allowSensitive == true && (bestSensitive != null || hereSensitive)
-        val sendHits: List<SearchEntry>
-        val sendHere: Boolean
-        if (goAhead) {
-            sendHits = listOfNotNull(bestSensitive)
-            sendHere = bestSensitive == null
-        } else {
-            sendHits = hits.zip(flags).filter { !it.second }.map { it.first }
-            sendHere = here != null && !hereSensitive
+        // Go ahead sends the one best sensitive thing and nothing else; Leave it answers without the sensitive ones.
+        val mine = if (allowSensitive == false) hits - sensitive.toSet() else hits
+        val alone = sensitive.firstOrNull().takeIf { allowSensitive == true }
+        val send = when {
+            !ai -> emptyList()
+            alone != null -> listOf(alone)
+            else -> hits - sensitive.toSet()
         }
+        val reply = if (send.isEmpty()) null else askAi(line, send.indexOfFirst { it.refId == looking?.refId } + 1, send, alone != null)
 
-        val reply = if (sendHits.isEmpty()) null else askAi(line, here.takeIf { sendHere }, sendHits, goAhead)
-        val used = reply?.used?.mapNotNull { sendHits.getOrNull(it - 1) } ?: sendHits.take(MAX_PASSAGES)
-        val answer = when {
-            sendHits.isEmpty() -> NOTHING
-            reply != null -> reply.say
-            else -> passages(line, sendHits)
+        val used = when {
+            reply == null -> mine.take(MAX_PASSAGES)
+            alone != null -> send
+            else -> reply.used.mapNotNull { send.getOrNull(it - 1) }
         }
-        val offerWeb = sendHits.isEmpty() || reply?.findMore != null
-        val known = if (offerWeb) known(line) else emptyList()
-        val sources = (used.map { AnswerSource(title = it.title, kind = it.kind, id = it.refId) } +
-            known.map { AnswerSource(title = it.title, kind = it.kind, id = it.id) }).distinctBy { it.id }
+        val answer = reply?.say ?: if (mine.isEmpty()) NOTHING else passages(line, mine)
+        val findMore = reply?.findMore ?: line.takeIf { reply == null && mine.isEmpty() }
+        val sources = used.map { AnswerSource(title = it.title, kind = it.kind, id = it.refId) }.distinctBy { it.id }
         val turn = ChatTurn(id = Ids.new(), askedAt = clock.now(), question = line, answer = answer, sources = sources,
             aboutKind = here?.first, aboutId = here?.second, by = if (reply != null) WroteBy.AI else WroteBy.RULES)
         store.quiet { put(Tables.chatTurn, turn) }
-        return AnswerState.Shown(turn.id)
+        val others = if (alone == null || reply == null) emptyList() else (hits - alone).map { AnswerSource(title = it.title, kind = it.kind, id = it.refId) }
+        val known = if (findMore == null) emptyList() else known(line).filter { hit -> sources.none { it.id == hit.id } }
+        return AnswerState.Shown(turn.id, findMore, known, others)
     }
 
+    /** The thing as search knows it, or null when it is gone or isn't findable. */
+    private suspend fun entry(kind: Kind, id: String): SearchEntry? = store.get(Tables.of(kind), id)?.let { searchEntryOf(it) }
+
     /** The answer from AI, or null when there is none (no key, no money, no answer): the caller then keeps the passages. */
-    private suspend fun askAi(line: String, here: Pair<Kind, String>?, hits: List<SearchEntry>, sensitive: Boolean): Reply? {
+    private suspend fun askAi(line: String, here: Int, hits: List<SearchEntry>, sensitive: Boolean): Reply? {
         val found = hits.mapIndexed { i, hit -> found(i + 1, hit) }.joinToString("\n\n")
-        val input = "LINE\n$line\n\nHERE\n${here?.let { "${it.first} ${it.second}" } ?: "nothing"}\n\nFOUND\n$found"
+        val input = "LINE\n$line\n\nHERE\n${if (here > 0) "$here." else "nothing"}\n\nFOUND\n$found"
         return desk.ask(Jobs.answer, input, GROUP, sensitive)
     }
 

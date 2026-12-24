@@ -16,13 +16,16 @@ import kotlinx.coroutines.flow.Flow
     fun page(search: String, by: By?, limit: Int): Flow<List<LogEntry>>
 
     /**
-     * Deletes since [since] whose thing is still in the bin: a note, project, topic, task, decision or goal. One line per thing,
+     * Deletes since [since] whose thing is still in the bin. One line per thing,
      * the latest delete of it. A thing brought back again is not listed.
      */
     @Query("""
         SELECT * FROM log l WHERE l.deletedAt IS NULL AND l.at >= :since AND l.action LIKE '{"type":"delete"%' AND l.aboutId IS NOT NULL
             AND EXISTS (SELECT 1 FROM (SELECT id, deletedAt FROM note UNION ALL SELECT id, deletedAt FROM project UNION ALL SELECT id, deletedAt FROM topic
-                UNION ALL SELECT id, deletedAt FROM task UNION ALL SELECT id, deletedAt FROM decision UNION ALL SELECT id, deletedAt FROM goal) r
+                UNION ALL SELECT id, deletedAt FROM task UNION ALL SELECT id, deletedAt FROM decision UNION ALL SELECT id, deletedAt FROM goal
+                UNION ALL SELECT id, deletedAt FROM milestone UNION ALL SELECT id, deletedAt FROM habit UNION ALL SELECT id, deletedAt FROM study_subject
+                UNION ALL SELECT id, deletedAt FROM study_card UNION ALL SELECT id, deletedAt FROM timer UNION ALL SELECT id, deletedAt FROM time_entry
+                UNION ALL SELECT id, deletedAt FROM post_place UNION ALL SELECT id, deletedAt FROM profile_fact UNION ALL SELECT id, deletedAt FROM chat_turn) r
                 WHERE r.id = l.aboutId AND r.deletedAt IS NOT NULL)
             AND NOT EXISTS (SELECT 1 FROM log n WHERE n.aboutId = l.aboutId AND n.action LIKE '{"type":"delete"%'
                 AND (n.at > l.at OR (n.at = l.at AND n.rev > l.rev)))
