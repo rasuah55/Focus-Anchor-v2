@@ -9,7 +9,7 @@ Every night, app closed, it looks things up and says what is new, why it matters
 ### R1.1 · Searches on every active topic by itself, while the app is closed
 Must · covers R1-01, R1-03, R1-06, R3-06
 
-**What happens.** An alarm `night.leadMinutes` before `digest.readyAt` reaches `NightReceiver`: next alarm first, then `NightService`. **Tonight's night** is the latest digest day D whose start is past; done when `status` `night` says D. None is due before the first start is done (`status` `first:end`). The night's steps, in order (S = searches). This table is the only one.
+**What happens.** An alarm `night.leadMinutes` before `digest.readyAt` reaches `AlarmReceiver` (PK-T3): next alarm first, then `NightService`. **Tonight's night** is the latest digest day D whose start is past; done when `status` `night` says D. None is due before the first start is done (`status` `first:end`). The night's steps, in order (S = searches). This table is the only one.
 
 | Step | Min | Does | Package |
 | --- | --- | --- | --- |
@@ -446,8 +446,8 @@ S · after PK-D1, PK-R16, PK-CH6, PK-T8 · covers R2.1
 ### PK-R17 · The night on the phone
 L · after PK-R4, PK-T3, PK-R14 · covers R1.1
 - **Read:** R1.1; Arch "Background work"; `research/android-platform.md` 2
-- **Write:** `app/.../work/NightService.kt`, `work/NightReceiver.kt`, `work/FeedsWorker.kt`, `NightStartTest.kt`, manifest (research's section)
-- **Do:** `specialUse` service, `START_STICKY`, wake lock 150 minutes, silent channel "Work in the background", one at a time, starts per D kept in preferences. `NightStarter.startIfDue()` from `MainActivity`, boot receiver, `FeedsWorker` (2-hourly, network); refused start: `status` `night` bad.
+- **Write:** `app/.../work/NightService.kt`, `work/FeedsWorker.kt`, `NightStartTest.kt`, manifest (research's section)
+- **Do:** `specialUse` service, `START_STICKY`, wake lock 150 minutes, silent channel "Work in the background", one at a time, starts per D counted by `Night`. `NightStarter.startIfDue()` from `MainActivity`, boot receiver, `FeedsWorker` (2-hourly, network); refused start: `status` `night` bad.
 - **Passes when:** done D starts nothing, due D once. On the phone:
   1. ready 2 hours ahead, lead 118, app closed, unplugged: notification within 5 minutes;
   2. restart then: it returns;

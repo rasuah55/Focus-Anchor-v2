@@ -12,10 +12,9 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 
 ## Research and the night
 
-- **R16** brings the handler of `LookUpOnce`: then the small window of sharing gets its chip **Look into it** (K1.2 in `areas/comforts.md`), if K2 is in and left it out.
-- **R17** registers the night with T3's alarms: `graph.alarmCalls.on(Moment.NIGHT) { }` and `afterRestart("night") { }`.
-- **R17** calls `SearchDesk.newRun()` at the start of every run (nobody does yet, so a service that failed once stays off until the app restarts), puts `TidyStep` before `lookAgain`, and starts a missed night. The night's alarm is registered through `AlarmCalls` of PK-T3.
-- `Feeds` already shares `Night.lock`; no second lock. `plan.everyDays` stays empty unless I asked for a rhythm.
+- R14, R15, R16, R17 and R21 are in. `ResearchStarter` does nothing until **R18**, so what I ask to be dug or looked up again waits for it too. No screen calls `cardTap` yet, and "Already found" isn't shown before a dig (**D14**, **AP17**). A dig's account counts as the AI's only when one of its quotes checks out.
+- `Feeds` shares `Night.lock`; no second lock. The night uses the `AlarmReceiver` of T3. `plan.everyDays` stays empty unless I asked for a rhythm.
+- `LookUpOnce` has its handler (R16): the small window of sharing can have its chip **Look into it** (K1.2).
 
 ## Topics
 
