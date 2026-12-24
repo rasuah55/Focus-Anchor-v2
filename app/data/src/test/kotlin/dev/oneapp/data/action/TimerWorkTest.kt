@@ -1,5 +1,6 @@
 package dev.oneapp.data.action
 
+import kotlin.test.assertFailsWith
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import dev.oneapp.core.Ids
@@ -186,5 +187,22 @@ class TimerWorkTest {
     @Test fun aCountdownOutOfRangeIsRefused() = runTest {
         val refused = runCatching { runner.run(Action.StartCountdown(0, "Tea")) }.exceptionOrNull()
         assertEquals("A countdown is 1 to 1440 minutes.", (refused as? CantDo)?.message)
+    }
+
+    @Test fun aStopIsNotTakenBackBesideANewWorkTimerOfTheSameProject() = runTest {
+        project("book", "Photo book")
+        val first = runner.run(Action.StartWork("book")).ids.single()
+        clock.forward(minutes = 10)
+        val stop = runner.run(Action.StopTimer(first)).logId!!
+        val second = runner.run(Action.StartWork("book")).ids.single()
+        assertEquals("Already counting.", assertFailsWith<CantDo> { runner.run(Action.UndoEntry(stop)) }.message)
+        assertEquals(TimerState.DONE, timer(first).state)
+        assertEquals(10, liveEntries().single().minutes)
+
+        // With the new one stopped, the old Stop can be taken back.
+        runner.run(Action.StopTimer(second))
+        assertEquals("Undone", runner.run(Action.UndoEntry(stop)).line)
+        assertEquals(TimerState.RUNNING, timer(first).state)
+        assertEquals(emptyList(), liveEntries())
     }
 }

@@ -1,0 +1,93 @@
+package dev.oneapp.app.ui.tasks
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import dev.oneapp.app.ui.parts.Chip
+import dev.oneapp.app.ui.parts.MainButton
+import dev.oneapp.app.ui.parts.PlainButton
+import dev.oneapp.app.ui.theme.Look
+
+/**
+ * One task in a list: a box and its text, the reason and the length. Tap the text to open it in place. A written next step has no box:
+ * it shows "Make it a task" under its text. start = the filled Start, only when nothing else on the screen is filled.
+ */
+@Composable fun TaskCard(row: TaskRow, open: Boolean, detail: TaskDetail?, on: (TasksEvent) -> Unit, onTap: (() -> Unit)?, startFilled: Boolean) {
+    // Back closes the open row first. A task opened on its own has nothing to close (onTap = null).
+    BackHandler(enabled = open && onTap != null) { onTap?.invoke() }
+    Column(Modifier.fillMaxWidth().padding(vertical = Look.space.s), verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Look.space.m)) {
+            if (!row.step) {
+                Checkbox(checked = false, onCheckedChange = { row.taskId?.let { on(TasksEvent.Tick(it)) } }, modifier = Modifier.semantics { contentDescription = "Done: ${row.text}" })
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Look.space.xs)) {
+                Column(
+                    Modifier.clickable(role = Role.Button, onClickLabel = if (open) "Close" else "Open", enabled = onTap != null, onClick = { onTap?.invoke() })
+                        .semantics(mergeDescendants = true) { stateDescription = if (open) "Open" else "Closed" },
+                    verticalArrangement = Arrangement.spacedBy(Look.space.xs),
+                ) {
+                    Text(row.text, style = Look.type.body, color = Look.colors.ink)
+                    if (row.reason.isNotEmpty()) Text(row.reason, style = Look.type.caption, color = if (row.red) Look.colors.deadline else Look.colors.inkMuted)
+                }
+                if (row.step) PlainButton("Make it a task", { on(TasksEvent.MakeTask(row.text, row.projectId)) })
+            }
+            row.minutes?.let { Text(it, style = Look.type.caption, color = Look.colors.inkMuted) }
+        }
+        if (open && row.taskId != null && detail?.taskId == row.taskId) OpenTask(detail, on, startFilled)
+    }
+}
+
+/**
+ * The opened task, in place (drawings/task-open.png): its six chips, which change one field each; its sub-steps with their own boxes;
+ * Start, Move and Make it smaller; then More: Edit, Check back, Remind me, Let it go and Delete. Delete moves it to the bin.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable fun OpenTask(d: TaskDetail, on: (TasksEvent) -> Unit, startFilled: Boolean) {
+    var moreOpen by rememberSaveable(d.taskId) { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().padding(start = Look.space.l), verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s), verticalArrangement = Arrangement.spacedBy(Look.space.xs)) {
+            d.chips.forEach { c -> Chip(c.label, { on(TasksEvent.OpenSheet(TaskSheet.Field(d.taskId, c.field))) }) }
+        }
+        d.steps.forEach { step ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Look.space.m)) {
+                Checkbox(checked = step.done, onCheckedChange = { if (!step.done) on(TasksEvent.Tick(step.id)) }, modifier = Modifier.semantics { contentDescription = "Done: ${step.text}" })
+                Text(step.text, style = Look.type.body, color = if (step.done) Look.colors.inkMuted else Look.colors.ink)
+            }
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.m), verticalArrangement = Arrangement.spacedBy(Look.space.xs)) {
+            if (startFilled) MainButton("Start", { on(TasksEvent.Start(d.taskId)) }) else PlainButton("Start", { on(TasksEvent.Start(d.taskId)) })
+            PlainButton("Move", { on(TasksEvent.OpenSheet(TaskSheet.Move(d.taskId))) })
+            if (d.isStep) Text("That's already a small step.", style = Look.type.caption, color = Look.colors.inkMuted)
+            else PlainButton("Make it smaller", { on(TasksEvent.OpenSmaller(d.taskId)) })
+            PlainButton(if (moreOpen) "Less" else "More", { moreOpen = !moreOpen })
+        }
+        if (moreOpen) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.m), verticalArrangement = Arrangement.spacedBy(Look.space.xs)) {
+                PlainButton("Edit", { on(TasksEvent.OpenSheet(TaskSheet.Field(d.taskId, TaskField.TEXT))) })
+                PlainButton("Check back", { on(TasksEvent.OpenSheet(TaskSheet.CheckBack(d.taskId))) })
+                PlainButton("Remind me", { on(TasksEvent.OpenSheet(TaskSheet.Remind(d.taskId))) })
+                PlainButton("Let it go", { on(TasksEvent.LetGo(d.taskId)) })
+                PlainButton("Delete", { on(TasksEvent.Delete(d.taskId)) })
+            }
+        }
+    }
+}

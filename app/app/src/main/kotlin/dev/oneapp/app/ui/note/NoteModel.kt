@@ -25,6 +25,7 @@ import dev.oneapp.data.query.PageLine
 import dev.oneapp.data.query.PlaceChoice
 import dev.oneapp.data.query.PlaceLink
 import dev.oneapp.data.query.PhotoRow
+import java.time.LocalDate
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -65,6 +66,7 @@ data class NoteState(
     val filed: List<PlaceChip> = emptyList(), val nearby: List<PlaceChip> = emptyList(), val photos: List<File> = emptyList(),
     val page: PageView? = null, val summary: String? = null, val asks: List<TaskAsk> = emptyList(), val lines: List<LineItem> = emptyList(),
     val filing: FilingState? = null, val more: Boolean = false, val earlier: List<EarlierItem>? = null, val undo: NoteUndo? = null,
+    val checkBackFrom: LocalDate? = null,   // the Check back sheet is open, counting from this day
 )
 
 sealed interface NoteEvent {
@@ -91,7 +93,10 @@ sealed interface NoteEvent {
     data class Sensitive(val on: Boolean) : NoteEvent
     data object MakeTask : NoteEvent
     data object MakeProject : NoteEvent
+    /** Check back: opens the choice of days. */
     data object CheckBack : NoteEvent
+    data class CheckBackOn(val day: LocalDate) : NoteEvent
+    data object CloseCheckBack : NoteEvent
     data object Delete : NoteEvent
     data object Undo : NoteEvent
 }
@@ -99,7 +104,7 @@ sealed interface NoteEvent {
 /** The note screen's model: one StateFlow out, one on(event) in. It runs actions and holds no logic of the screen. */
 class NoteModel(private val graph: AppGraph, private val noteId: String) : ViewModel() {
     private data class Ui(val draft: String? = null, val filing: Boolean = false, val another: Boolean = false, val query: String = "",
-        val ticked: Set<PlaceChip> = emptySet(), val more: Boolean = false, val earlier: List<EarlierItem>? = null, val undo: NoteUndo? = null, val deletedBy: String? = null)
+        val ticked: Set<PlaceChip> = emptySet(), val more: Boolean = false, val earlier: List<EarlierItem>? = null, val undo: NoteUndo? = null, val deletedBy: String? = null, val checkBackFrom: LocalDate? = null)
     private data class Core(val detail: NoteDetail?, val filed: List<PlaceLink>, val guesses: List<PlaceChip>, val ui: Ui)
     private data class Extra(val photos: List<PhotoRow>, val page: PageLine?, val asks: List<NoteAsk>, val lines: List<NoteLine>, val places: List<PlaceChoice>)
 
@@ -110,7 +115,7 @@ class NoteModel(private val graph: AppGraph, private val noteId: String) : ViewM
     private val queries get() = graph.db.noteQueries()
 
     private val detail = queries.detail(noteId)
-    private val guesses = detail.map { d -> d?.let { guessesFor(it.text) }.orEmpty() }
+    private val guesses = detail.map { d -> d?.let { guessesFor(graph, it.text) }.orEmpty() }
     private val core = combine(detail, queries.filedUnder(noteId), guesses, ui) { d, filed, g, u -> Core(d, filed, g, u) }
     private val extra = combine(queries.photos(noteId), queries.page(noteId), queries.asks(noteId), queries.linesAbout(noteId), queries.places()) { p, pg, a, l, pl ->
         Extra(p, pg, a, l, pl)
@@ -152,7 +157,9 @@ class NoteModel(private val graph: AppGraph, private val noteId: String) : ViewM
             is NoteEvent.Sensitive -> run(Action.TagSensitive(Kind.NOTE, noteId, event.on))
             NoteEvent.MakeTask -> run(Action.AddTask(firstLine(state.value.text), fromKind = Kind.NOTE, fromId = noteId))
             NoteEvent.MakeProject -> run(Action.AddProject(firstLine(state.value.text), madeFromKind = Kind.NOTE, madeFromId = noteId))
-            NoteEvent.CheckBack -> run(Action.CheckBack(graph.clock.today().plusDays(CHECK_BACK_DAYS).toString(), Kind.NOTE, noteId))
+            NoteEvent.CheckBack -> ui.update { it.copy(checkBackFrom = graph.clock.today(), more = false) }
+            is NoteEvent.CheckBackOn -> run(Action.CheckBack(event.day.toString(), Kind.NOTE, noteId, label = firstLine(state.value.text)))
+            NoteEvent.CloseCheckBack -> ui.update { it.copy(checkBackFrom = null) }
             NoteEvent.Delete -> delete()
             NoteEvent.Undo -> (ui.value.undo?.logId ?: ui.value.deletedBy)?.let { run(Action.UndoEntry(it)) }
         }
@@ -202,11 +209,14 @@ class NoteModel(private val graph: AppGraph, private val noteId: String) : ViewM
     private fun file(projects: List<String>, topics: List<String>) {
         viewModelScope.launch {
             val line = try {
-                graph.runner.run(Action.FileNote(noteId, projects, topics, Filing.BY_ME)).let { NoteUndo(it.line, it.logId) }
+                graph.updateEffects.together {
+                    val filed = graph.runner.run(Action.FileNote(noteId, projects, topics, Filing.BY_ME))
+                    graph.updateEffects.applyUpdate(noteId)
+                    NoteUndo(filed.line, filed.logId)
+                }
             } catch (e: CantDo) {
                 NoteUndo(e.message!!, null)
             }
-            graph.updateEffects.applyUpdate(noteId)
             ui.update { it.copy(filing = false, another = false, query = "", ticked = emptySet(), undo = line) }
             showUndo()
         }
@@ -244,15 +254,6 @@ class NoteModel(private val graph: AppGraph, private val noteId: String) : ViewM
         return EarlierItem(text, firstLine(text), ageWords(entry.at, now, graph.clock.zone()))
     }
 
-    /** The three best guesses by the rules, then the last worked-on projects to fill up. */
-    private suspend fun guessesFor(text: String): List<PlaceChip> {
-        val rows = graph.places.all()
-        val byId = rows.associateBy { it.place.id }
-        val ranked = scores(text, Urls.inText(text), rows.map { it.place }, graph.clock.now()).map { it.id }
-        val recent = rows.filter { it.place.kind == Kind.PROJECT }.sortedByDescending { it.place.lastWorkAt }.map { it.place.id }
-        return (ranked + recent).distinct().mapNotNull { id -> byId[id]?.place?.let { PlaceChip(it.kind, it.id, it.title) } }
-    }
-
     private fun build(c: Core, e: Extra): NoteState {
         val d = c.detail ?: return NoteState(loading = false, gone = true, deleted = c.ui.deletedBy != null, undo = c.ui.undo)
         val filed = c.filed.map { PlaceChip(it.kind, it.id, it.title) }
@@ -267,7 +268,7 @@ class NoteModel(private val graph: AppGraph, private val noteId: String) : ViewM
             asks = e.asks.map { TaskAsk(it.id, it.title, it.why) },
             lines = e.lines.map { LineItem(it.id, firstLine(it.text), ageWords(it.createdAt, graph.clock.now(), graph.clock.zone())) },
             filing = if (u.filing) FilingState(c.guesses.take(GUESSES), shown, u.query, u.another, u.ticked) else null,
-            more = u.more, earlier = u.earlier, undo = u.undo,
+            more = u.more, earlier = u.earlier, undo = u.undo, checkBackFrom = u.checkBackFrom,
         )
     }
 
@@ -281,13 +282,21 @@ class NoteModel(private val graph: AppGraph, private val noteId: String) : ViewM
     private companion object {
         const val GUESSES = 3
         const val NEARBY = 2
-        const val CHECK_BACK_DAYS = 14L
         const val UNDO_MS = 6_000L
         const val DRAFT_MS = 800L
         const val EARLIER_DAYS = 30L
         val DAY: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMMM", Locale.ENGLISH)
         val DAY_YEAR: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.ENGLISH)
     }
+}
+
+/** Where a note with this text most likely goes: the places the rules score, best first, then the last worked-on projects to fill up. */
+suspend fun guessesFor(graph: AppGraph, text: String): List<PlaceChip> {
+    val rows = graph.places.all()
+    val byId = rows.associateBy { it.place.id }
+    val ranked = scores(text, Urls.inText(text), rows.map { it.place }, graph.clock.now()).map { it.id }
+    val recent = rows.filter { it.place.kind == Kind.PROJECT }.sortedByDescending { it.place.lastWorkAt }.map { it.place.id }
+    return (ranked + recent).distinct().mapNotNull { id -> byId[id]?.place?.let { PlaceChip(it.kind, it.id, it.title) } }
 }
 
 /** The first line of a text, without its heading marks: what a task or a project is called. */
