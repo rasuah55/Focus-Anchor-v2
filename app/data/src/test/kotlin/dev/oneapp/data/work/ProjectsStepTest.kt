@@ -95,7 +95,7 @@ class ProjectsStepTest {
 
     @Test fun offDoesNothing() = runTest {
         val id = project("Photo book")
-        set(Settings.aloneSleep.key, "off")
+        set(Settings.aloneSleep.key, Settings.aloneSleep.write("off"))
         clock.forward(days = 31); step.run()
         assertEquals(ProjectState.ACTIVE, state(id))
         assertEquals(0, asks(AskKind.SLEEP_PROJECT).size)
@@ -103,7 +103,7 @@ class ProjectsStepTest {
 
     @Test fun askFirstAsksOnceAndChangesNothing() = runTest {
         val id = project("Photo book")
-        set(Settings.aloneSleep.key, "ask")
+        set(Settings.aloneSleep.key, Settings.aloneSleep.write("ask"))
         clock.forward(days = 31); step.run(); step.run()
         assertEquals(ProjectState.ACTIVE, state(id))
         assertEquals("Photo book has been quiet. Put it to sleep?", asks(AskKind.SLEEP_PROJECT).single().title)
@@ -135,7 +135,7 @@ class ProjectsStepTest {
         val active = project("Photo book")
         val asleep = project("Tax papers")
         runner.run(Action.SetProjectState(asleep, ProjectState.ASLEEP))
-        set(Settings.aloneSleep.key, "off")
+        set(Settings.aloneSleep.key, Settings.aloneSleep.write("off"))
         suggestion("f1", active); suggestion("f2", asleep)
         clock.forward(days = 13); step.run()
         assertEquals(listOf(LinkState.SUGGESTED, LinkState.SUGGESTED), linkStates())
@@ -157,7 +157,7 @@ class ProjectsStepTest {
 
     @Test fun aFadeITookBackIsNotDoneAgain() = runTest {
         val id = project("Photo book")
-        set(Settings.aloneSleep.key, "off")
+        set(Settings.aloneSleep.key, Settings.aloneSleep.write("off"))
         suggestion("f1", id)
         clock.forward(days = 15); step.run()
         store.undo(lines().last().id)
