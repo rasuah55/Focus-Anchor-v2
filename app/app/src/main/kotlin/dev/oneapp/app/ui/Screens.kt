@@ -1,5 +1,8 @@
 package dev.oneapp.app.ui
 
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Modifier
+import dev.oneapp.app.ui.theme.Look
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -128,4 +131,4 @@ import dev.oneapp.core.model.Kind
     }
 }
 
-@Composable private fun Later() = Empty("This comes later.")
+@Composable private fun Later() = Empty("This comes later.", Modifier.padding(horizontal = Look.space.side))

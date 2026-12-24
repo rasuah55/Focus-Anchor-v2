@@ -1,5 +1,7 @@
 package dev.oneapp.app.ui.note
 
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -51,9 +53,9 @@ import dev.oneapp.app.ui.theme.Look
                     placeholder = { Text("Search projects and topics") })
                 state.places.forEach { place ->
                     val ticked = place in state.ticked
-                    Row(Modifier.fillMaxWidth().clickable(role = Role.Checkbox) { on(NoteEvent.Tick(place, !ticked)) }.heightIn(min = Look.space.touch),
+                    Row(Modifier.fillMaxWidth().toggleable(value = ticked, role = Role.Checkbox) { on(NoteEvent.Tick(place, it)) }.heightIn(min = Look.space.touch),
                         verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(ticked, { on(NoteEvent.Tick(place, it)) })
+                        Checkbox(ticked, null, Modifier.padding(horizontal = Look.space.m))
                         Text(place.title, style = Look.type.body, color = Look.colors.ink)
                     }
                     Divider()
@@ -71,9 +73,9 @@ import dev.oneapp.app.ui.theme.Look
 
 @Composable fun MoreContent(sensitive: Boolean, on: (NoteEvent) -> Unit) {
     Column {
-        Row(Modifier.fillMaxWidth().heightIn(min = Look.space.row), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().toggleable(value = sensitive, role = Role.Switch) { on(NoteEvent.Sensitive(it)) }.heightIn(min = Look.space.row), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text("Sensitive", style = Look.type.body, color = Look.colors.ink)
-            Switch(sensitive, { on(NoteEvent.Sensitive(it)) })
+            Switch(sensitive, null)
         }
         Divider()
         MoreRow("Earlier wording") { on(NoteEvent.ShowEarlier(true)) }
@@ -86,7 +88,7 @@ import dev.oneapp.app.ui.theme.Look
 
 @Composable private fun MoreRow(text: String, onTap: () -> Unit) {
     Column {
-        Text(text, Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onTap).heightIn(min = Look.space.row).padding(vertical = Look.space.s),
+        Text(text, Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onTap).heightIn(min = Look.space.row).wrapContentHeight(Alignment.CenterVertically).padding(vertical = Look.space.s),
             style = Look.type.body, color = Look.colors.ink)
         Divider()
     }

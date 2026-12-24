@@ -1,0 +1,8 @@
+<resources>
+    <!-- Only what shows before the first screen is drawn. Everything else is in ui/theme/Look.kt. -->
+    <style name="Theme.One" parent="@android:style/Theme.DeviceDefault.DayNight">
+        <item name="android:windowActionBar">false</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowBackground">@color/bg</item>
+    </style>
+</resources>
