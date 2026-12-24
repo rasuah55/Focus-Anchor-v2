@@ -65,6 +65,7 @@ class NavTest {
     }
 
     @Test fun backWorksInTheApp() {
+        mainInPlace()
         val graph = testGraph()
         runBlocking { graph.status.ok("first:end") }   // past the first start, which shows until then
         compose.setContent { App(graph) }
@@ -73,5 +74,8 @@ class NavTest {
         tab("Projects").assertIsSelected()
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         tab("Today").assertIsSelected()
+        compose.runOnUiThread { compose.activity.viewModelStore.clear() }
+        endModels()
+        graph.db.close()
     }
 }

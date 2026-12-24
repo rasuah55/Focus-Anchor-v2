@@ -52,12 +52,14 @@ class ComeBackTest {
     private lateinit var where: Where
 
     @Before fun open() {
+        mainInPlace()
         graph = testGraph(clock)
         runBlocking { graph.status.ok("first:end") }   // past the first start, which shows until then
     }
 
     @After fun close() {
-        compose.runOnUiThread { compose.activity.viewModelStore.clear() }   // ends the models before their database closes
+        compose.runOnUiThread { compose.activity.viewModelStore.clear() }
+        endModels()
         graph.db.close()
     }
 
