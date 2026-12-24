@@ -27,7 +27,12 @@ import dev.oneapp.app.ui.theme.Look
     if (state.loading) return
     val card = state.card
     if (card == null) {
-        if (state.closing) Text("That's all that fits. Rest is fine too.", style = Look.type.reading, color = Look.colors.ink)
+        if (!state.closing) return
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
+            Text("That's all that fits. Rest is fine too.", style = Look.type.reading, color = Look.colors.ink)
+            // A chip that left nothing over has to be there to be untapped.
+            if (state.chosen.isNotEmpty()) Chips(state, on)
+        }
         return
     }
     Column(
@@ -42,11 +47,13 @@ import dev.oneapp.app.ui.theme.Look
             if (startFilled) MainButton("Start", onTap = { on(NextEvent.Start) }) else PlainButton("Start", { on(NextEvent.Start) })
             PlainButton("Something else", { on(NextEvent.SomethingElse) })
         }
-        if (state.chipsShown) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s), verticalArrangement = Arrangement.spacedBy(Look.space.xs)) {
-                ChipKind.entries.forEach { chip -> Chip(chip.label, { on(NextEvent.ToggleChip(chip)) }, selected = chip in state.chosen) }
-            }
-        }
-        if (state.closing) Text("That's all that fits. Rest is fine too.", style = Look.type.reading, color = Look.colors.ink)
+        if (state.chipsShown) Chips(state, on)
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable private fun Chips(state: NextCardState, on: (NextEvent) -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s), verticalArrangement = Arrangement.spacedBy(Look.space.xs)) {
+        ChipKind.entries.forEach { chip -> Chip(chip.label, { on(NextEvent.ToggleChip(chip)) }, selected = chip in state.chosen) }
     }
 }

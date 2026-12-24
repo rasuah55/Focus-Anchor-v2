@@ -16,6 +16,9 @@ import dev.oneapp.app.shot
 import dev.oneapp.app.testGraph
 import dev.oneapp.app.ui.theme.Look
 import dev.oneapp.app.ui.theme.OneTheme
+import dev.oneapp.core.model.Timer
+import dev.oneapp.core.dayOf
+import java.time.LocalDate
 import dev.oneapp.core.TestClock
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.model.*
@@ -114,5 +117,21 @@ class NoteModelFilingTest {
         var links = emptyList<Link>()
         graph.store.quiet { links = many(Tables.link, "SELECT * FROM link WHERE fromId = 'n1' AND role = 'IN' AND deletedAt IS NULL") }
         assertEquals(listOf("photo"), links.map { it.toId })
+    }
+
+    @Test fun checkBackAsksForTheDayFirst() = runBlocking {
+        graph.runner.run(Action.AddNote("# Balcony garden\nMeasure the ledge", id = "n2"))
+        val model = NoteModel(graph, "n2")
+        withTimeout(10_000) { model.state.first { !it.loading } }
+
+        model.on(NoteEvent.CheckBack)
+
+        val open = withTimeout(10_000) { model.state.first { it.checkBackFrom != null } }
+        assertEquals(LocalDate.parse("2027-01-04"), open.checkBackFrom)
+        assertEquals(emptyList<Timer>(), graph.db.taskQueries().timers().first())
+        model.on(NoteEvent.CheckBackOn(LocalDate.parse("2027-01-11")))
+        val timer = withTimeout(10_000) { graph.db.taskQueries().timers().first { it.isNotEmpty() } }.single()
+        assertEquals("Balcony garden", timer.label)
+        assertEquals("2027-01-11", clock.dayOf(timer.fireAt!!).toString())
     }
 }

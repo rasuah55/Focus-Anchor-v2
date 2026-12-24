@@ -12,6 +12,12 @@ import androidx.compose.ui.test.performClick
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import dev.oneapp.app.AppGraph
+import dev.oneapp.app.ui.Route
+import dev.oneapp.app.ui.parts.Answers
+import dev.oneapp.core.model.Ask
+import dev.oneapp.core.model.AskKind
+import dev.oneapp.core.model.Note
+import dev.oneapp.data.action.Outcome
 import dev.oneapp.app.checkRules
 import dev.oneapp.app.shot
 import dev.oneapp.core.FakeNet
@@ -93,8 +99,8 @@ class TodayScreenTest {
     }
 
     @Test fun aRunningTimerComesFirstWithPlainButtonsAndNoFilledOne() {
-        val timer = morning.copy(timer = TimerView("t1", "Choose 12 photos", "Photo book · 12 minutes left", paused = false),
-            question = QuestionView("a1", "Confirm your sign-up for The Browser.", "Nothing arrives until you do."))
+        val timer = morning.copy(timers = listOf(TimerView("t1", "Choose 12 photos", "Photo book · 12 minutes left", paused = false)),
+            question = QuestionView("a1", "Might help Photo book?", "It mentions photo sorting.", Answers("Link", "Not this")))
         compose.shot("today-timer") { TodayScreen(timer, noop, {}) }
         compose.onNodeWithText("Choose 12 photos").assertIsDisplayed()
         compose.onNodeWithText("Photo book · 12 minutes left").assertIsDisplayed()
@@ -111,7 +117,7 @@ class TodayScreenTest {
     }
 
     @Test fun thePlaceForNextIsEmptyWhileATimerRuns() {
-        val slot = morning.copy(timer = TimerView("t1", "Choose 12 photos", "Photo book · 12 minutes left", paused = true))
+        val slot = morning.copy(timers = listOf(TimerView("t1", "Choose 12 photos", "Photo book · 12 minutes left", paused = true)))
         compose.setContent { TodayScreen(slot, noop, {}, next = { startFilled -> androidx.compose.material3.Text(if (startFilled) "Start filled" else "Start plain") }) }
         compose.onAllNodesWithText("Start filled").assertCountEquals(0)
         compose.onNodeWithText("All tasks").assertIsDisplayed()
@@ -142,6 +148,41 @@ class TodayScreenTest {
         assertEquals(TodayEvent.SetBlocks(listOf("digest", "resume")), calls.last())
     }
 
+    @Test fun aSlippingQuestionHasThreeButtonsAndItsFirstTwoLeadToTheTask() {
+        val calls = mutableListOf<TodayEvent>()
+        val routes = mutableListOf<Route>()
+        val slipping = morning.copy(question = QuestionView("a1", "“Call the printer” has moved three times.", "Making it smaller often helps.",
+            Answers("Make it smaller", "Pick a day", "Let it go"), taskId = "t1"))
+        compose.setContent { TodayScreen(slipping, { calls += it }, { routes += it }) }
+        compose.onNodeWithText("Make it smaller").performClick()
+        assertEquals<List<TodayEvent>>(listOf(TodayEvent.Answer("a1", false)), calls)
+        assertEquals<List<Route>>(listOf(Route.OneThing(Kind.TASK, "t1")), routes)
+        compose.onNodeWithText("Let it go").performClick()
+        assertEquals(TodayEvent.Answer("a1", true), calls.last())
+        assertEquals(1, routes.size)
+        compose.checkRules()
+    }
+
+    @Test fun onTheFirstDayAQuestionLeavesTheOneFilledButtonToTheStart() {
+        val first = TodayState(loading = false, title = FIRST_SENTENCE, firstDay = true, addSomething = true,
+            question = QuestionView("a1", "Add a task?", "From your note.", Answers("Add it", "No")))
+        compose.setContent { TodayScreen(first, noop, {}) }
+        compose.onNodeWithText("Add it").assertIsDisplayed()
+        compose.checkRules()
+    }
+
+    @Test fun holdingTheFirstLineOpensTheBlocksEvenWithEveryBlockHidden() {
+        compose.setContent { TodayScreen(morning.copy(blocks = emptyList()), noop, {}) }
+        compose.onNodeWithText("Nothing urgent.", substring = true).performTouchInput { longClick() }
+        compose.onNodeWithText("Blocks on Today").assertIsDisplayed()
+    }
+
+    @Test fun theBlocksSheetAtLargeText() {
+        compose.shot("today-blocks-200", textSize = 2f) { TodayScreen(morning, noop, {}) }
+        compose.onNodeWithText("Today's digest").performTouchInput { longClick() }
+        compose.onNodeWithText("Blocks on Today").assertIsDisplayed()
+    }
+
     @Test fun waitingCardsSitUnderTheQuestionWithPlainButtons() {
         val waiting = morning.copy(
             rung = listOf(RungView("r1", "This was for 14:00: Call the printer")),
@@ -165,7 +206,7 @@ class TodayModelTest {
     private val clock = TestClock("2026-12-23T08:04")
     private val graph = phone(clock, online = true)
     private val ran = mutableListOf<Action>()
-    private val model by lazy { TodayModel(graph) { ran += it } }
+    private val model by lazy { TodayModel(graph) { ran += it; Outcome("") } }
 
     /** A graph in memory whose phone is online or not: the one thing a test pretends about the phone. */
     private fun phone(clock: TestClock, online: Boolean): AppGraph = object : AppGraph(ApplicationProvider.getApplicationContext(), clock,
@@ -261,7 +302,7 @@ class TodayModelTest {
                 }
             }
             val calls = mutableListOf<Action>()
-            val m = TodayModel(offline) { calls += it }
+            val m = TodayModel(offline) { calls += it; Outcome("") }
             val s = runBlocking { withTimeout(10_000) { m.state.first { !it.loading && it.lookNow != null } } }
             assertEquals("Needs a connection", s.lookNow!!.label)
             m.on(TodayEvent.LookNow)
@@ -294,9 +335,9 @@ class TodayModelTest {
                     startedAt = clock.now() - 25 * 60_000L, leftMs = 0L, createdAt = clock.now()))
             }
         }
-        val s = waitFor { it.timer != null }
-        assertEquals("Photo book", s.timer!!.label)
-        assertEquals("25 minutes so far", s.timer!!.muted)
+        val s = waitFor { it.timers.isNotEmpty() }
+        assertEquals("Photo book", s.timers.single().label)
+        assertEquals("25 minutes so far", s.timers.single().muted)
     }
 
     @Test fun aCountdownOnATaskSaysTheTaskAndMinutesLeft() {
@@ -309,9 +350,9 @@ class TodayModelTest {
                     state = TimerState.RUNNING, startedAt = clock.now(), fireAt = clock.now() + 12 * 60_000L, lengthMs = 12 * 60_000L, createdAt = clock.now()))
             }
         }
-        val s = waitFor { it.timer != null }
-        assertEquals("Choose 12 photos", s.timer!!.label)
-        assertEquals("Photo book · 12 minutes left", s.timer!!.muted)
+        val s = waitFor { it.timers.isNotEmpty() }
+        assertEquals("Choose 12 photos", s.timers.single().label)
+        assertEquals("Photo book · 12 minutes left", s.timers.single().muted)
     }
 
     @Test fun catchUpShowsTheCatchUpItemsAndItsWelcome() {
@@ -367,10 +408,72 @@ class TodayModelTest {
 
     @Test fun aDueCheckBackShowsItsLabelAndDoneEndsIt() {
         putTimer(timerRow("c1", TimerKind.CHECK_BACK, TimerState.WAITING, "Balcony garden", fireAt = clock.now() - 60_000L,
-            targetKind = Kind.PROJECT, targetId = "p2"))
+            targetKind = Kind.PROJECT, targetId = "p2"), project("p2", "Balcony garden", clock.now()))
         val s = waitFor { it.checkBacks.isNotEmpty() }
         assertEquals("Check back: Balcony garden", s.checkBacks.single().label)
         model.on(TodayEvent.Finish("c1"))
         assertEquals(listOf<Action>(Action.StopTimer("c1")), ran)
+    }
+
+    @Test fun aQuestionHasTheButtonsOfItsKind() {
+        runBlocking {
+            graph.store.write(By.APP, Action.CheckNow()) {
+                did = "Asked"
+                put(Tables.ask, Ask(id = "a1", kind = AskKind.SLEEP_PROJECT, title = "Put Balcony garden to sleep?", why = "Quiet.", action = "{}",
+                    createdAt = clock.now(), fadesAt = clock.now() + 86_400_000L))
+            }
+        }
+        val s = waitFor { it.question != null }
+        assertEquals(Answers("Put to sleep", "Keep awake"), s.question!!.answers)
+    }
+
+    @Test fun aCheckBackShowsFromTheMorningOfItsDay() {
+        putTimer(timerRow("c1", TimerKind.CHECK_BACK, TimerState.WAITING, "Balcony garden", fireAt = clock.now() + 4 * 3_600_000L))
+        assertEquals("Check back: Balcony garden", waitFor { it.checkBacks.isNotEmpty() }.checkBacks.single().label)
+    }
+
+    @Test fun aReminderOnABinnedNoteSaysNothing() {
+        runBlocking {
+            graph.store.write(By.ME, Action.CheckNow()) {
+                did = "Made a binned note"
+                put(Tables.note, Note(id = "n1", text = "Printer", createdAt = clock.now(), updatedAt = clock.now(), deletedAt = clock.now()))
+            }
+        }
+        putTimer(timerRow("r1", TimerKind.REMINDER, TimerState.RANG, "Printer", fireAt = clock.now() - 60_000L, targetKind = Kind.NOTE, targetId = "n1"))
+        putTimer(timerRow("r2", TimerKind.REMINDER, TimerState.RANG, "Paper", fireAt = clock.now() - 60_000L))
+        assertEquals(listOf("r2"), waitFor { it.rung.isNotEmpty() }.rung.map { it.timerId })
+    }
+
+    @Test fun aCountdownThatRangYesterdaySaysSo() {
+        putTimer(timerRow("c1", TimerKind.COUNTDOWN, TimerState.RANG, "Call the printer",
+            fireAt = LocalDate.parse("2026-12-22").atTime(14, 0).atZone(clock.zone()).toInstant().toEpochMilli()))
+        assertEquals("This was for yesterday, 14:00: Call the printer", waitFor { it.rung.isNotEmpty() }.rung.single().text)
+    }
+
+    @Test fun pickUpAgainLeavesOutTheProjectWhoseTimerRuns() {
+        putTimer(timerRow("w1", TimerKind.WORK, TimerState.RUNNING, "Work", fireAt = null, startedAt = clock.now(), projectId = "p2"),
+            project("p2", "Balcony garden", clock.now()))
+        runBlocking {
+            graph.store.write(By.ME, Action.CheckNow()) {
+                did = "Made a project with a task"
+                put(Tables.project, project("p1", "Photo book", clock.now() - 86_400_000L))
+                put(Tables.task, Task(id = "t1", text = "Order paper", projectId = "p1", dueOn = "2026-12-23", createdAt = clock.now(), updatedAt = clock.now()))
+            }
+        }
+        assertEquals("p1", waitFor { it.resume?.id == "p1" }.resume!!.id)
+    }
+
+    @Test fun aWorkTimerPausedAndResumedIsAskedAfterFourHoursInAll() {
+        putTimer(Timer(id = "w1", kind = TimerKind.WORK, label = "Work", projectId = "p1", state = TimerState.RUNNING,
+            startedAt = clock.now() - 3_600_000L, leftMs = 3 * 3_600_000L, createdAt = clock.now()), project("p1", "Photo book", clock.now()))
+        assertEquals("Still working on Photo book?", waitFor { it.stillWorking != null }.stillWorking!!.title)
+    }
+
+    @Test fun twoTimersBothShow() {
+        putTimer(timerRow("w1", TimerKind.WORK, TimerState.RUNNING, "Photo book", fireAt = null, startedAt = clock.now() - 60_000L))
+        putTimer(timerRow("c1", TimerKind.COUNTDOWN, TimerState.RUNNING, "Call the printer", fireAt = clock.now() + 600_000L, startedAt = clock.now()))
+        val s = waitFor { it.timers.size == 2 }
+        assertEquals(listOf("c1", "w1"), s.timers.map { it.id })
+        assertEquals("1 minute so far", s.timers[1].muted)
     }
 }

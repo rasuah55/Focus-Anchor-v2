@@ -47,6 +47,11 @@ class NextCardPictureTest {
         compose.onNodeWithText("That's all that fits. Rest is fine too.").assertIsDisplayed()
     }
 
+    @Test fun aChipThatLeavesNothingCanStillBeUntapped() {
+        compose.setContent { NextCard(NextCardState(loading = false, card = null, chipsShown = true, closing = true, chosen = setOf(ChipKind.FIFTEEN)), {}) }
+        compose.onNodeWithText("15 minutes").assertIsDisplayed()
+    }
+
     @Test fun timeSectionEmpty() {
         compose.shot("time-empty") { TimeSection(TimeState(loading = false), {}) }
         compose.onNodeWithText("No time counted yet.").assertIsDisplayed()
@@ -193,5 +198,13 @@ class TimeModelTest {
         model.on(TimeEvent.Delete(entry.id))
         val gone = runBlocking { withTimeout(10_000) { model.state.first { it.entries.isEmpty() } } }
         assertTrue(gone.entries.isEmpty())
+    }
+
+    @Test fun addTimeForADayThatHasNotComeSaysSo() {
+        val project = runBlocking { graph.runner.run(Action.AddProject("Photo book")).ids.single() }
+        val model = TimeModel(graph, project)
+        model.on(TimeEvent.AddTime(25, java.time.LocalDate.parse("2027-01-05")))
+        val s = runBlocking { withTimeout(10_000) { model.state.first { it.undo != null } } }
+        assertEquals("That day hasn't come yet.", s.undo!!.line)
     }
 }

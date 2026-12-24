@@ -14,6 +14,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import dev.oneapp.app.ui.theme.Look
+import dev.oneapp.core.model.Ask
+import dev.oneapp.core.model.AskKind
 
 /**
  * One sentence, one reason, two buttons; the first one is filled in accent, the others are plain.
@@ -37,4 +39,22 @@ import dev.oneapp.app.ui.theme.Look
             if (third != null) PlainButton(third, onThird)
         }
     }
+}
+
+/** The buttons of a question (S1.5): yes, no, and a third one only for a task that keeps slipping. */
+data class Answers(val yes: String, val no: String, val third: String? = null)
+
+fun answersFor(ask: Ask): Answers = when (ask.kind) {
+    AskKind.AI_CHECK -> Answers(if ("\"type\":\"delete\"" in ask.action) "Delete" else "Do it", "Leave it")
+    AskKind.REPEATED_UNDO -> Answers("No, go on by yourself", "Fine")
+    AskKind.LINK -> Answers("Link", "Not this")
+    AskKind.SLIPPING_TASK -> Answers("Make it smaller", "Pick a day", "Let it go")
+    AskKind.ADD_TASK -> Answers("Add it", "No")
+    AskKind.START_TOPIC -> Answers("Start", "Not now")
+    AskKind.KEEP_TOPIC -> Answers("Keep following", "Let it end")
+    AskKind.FOLLOW_SOURCE -> Answers("Follow it", "No")
+    AskKind.SPLIT_PROJECT -> Answers("Split it", "Keep it together")
+    AskKind.SLEEP_PROJECT -> Answers("Put to sleep", "Keep awake")
+    AskKind.TASTE -> Answers(if (ask.title.startsWith("Show less")) "Show less" else "Show more", "Leave it")
+    AskKind.PROFILE -> Answers("Add it", "No")
 }

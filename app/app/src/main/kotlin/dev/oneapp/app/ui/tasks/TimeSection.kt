@@ -1,6 +1,9 @@
 package dev.oneapp.app.ui.tasks
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
+import dev.oneapp.app.ui.parts.UndoLine
+import java.time.LocalDate
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -39,6 +42,7 @@ import dev.oneapp.app.ui.theme.Look
             Column(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = { selected = if (selected == e.id) null else e.id })) {
                 Text(e.line, style = Look.type.body, color = Look.colors.ink)
                 if (selected == e.id) {
+                    BackHandler { selected = null }
                     Row(Modifier.padding(top = Look.space.xs), horizontalArrangement = Arrangement.spacedBy(Look.space.l)) {
                         PlainButton("Change", { changing = e })
                         PlainButton("Delete", { on(TimeEvent.Delete(e.id)); selected = null })
@@ -50,22 +54,30 @@ import dev.oneapp.app.ui.theme.Look
             PlainButton("Start timing", { on(TimeEvent.StartTiming) })
             PlainButton("Add time", { adding = true })
         }
+        state.undo?.let { u -> UndoLine(u.line, u.logId?.let { { on(TimeEvent.Undo) } }) }
     }
     if (adding) AddTimeSheet(on) { adding = false }
     changing?.let { e -> ChangeTimeSheet(e, on) { changing = null; selected = null } }
 }
 
-/** The minutes by hand: 1 to 1440, or nothing happens. */
+/** The minutes by hand, 1 to 1440, for today or a day I pick. */
 @Composable private fun AddTimeSheet(on: (TimeEvent) -> Unit, onDone: () -> Unit) {
     var text by remember { mutableStateOf("") }
+    var day by remember { mutableStateOf<LocalDate?>(null) }
+    var picking by remember { mutableStateOf(false) }
     Sheet(onDone) {
         Text("Add time", style = Look.type.title, color = Look.colors.ink, modifier = Modifier.padding(vertical = Look.space.m))
         OutlinedTextField(text, { text = it.filter(Char::isDigit) }, Modifier.fillMaxWidth(), label = { Text("Minutes") })
+        Row(horizontalArrangement = Arrangement.spacedBy(Look.space.l)) {
+            PlainButton(if (day == null) "Today ✓" else "Today", { day = null })
+            PlainButton(day?.let { "${it.format(PICKED)} ✓" } ?: "Pick a day", { picking = true })
+        }
         MainButton("Add time", onTap = {
-            text.toIntOrNull()?.takeIf { it in 1..1440 }?.let { on(TimeEvent.AddTime(it)) }
+            text.toIntOrNull()?.takeIf { it in 1..1440 }?.let { on(TimeEvent.AddTime(it, day)) }
             onDone()
         }, modifier = Modifier.padding(top = Look.space.m))
     }
+    if (picking) DayPickerDialog(onPick = { day = it }, onDismiss = { picking = false })
 }
 
 /** Change an entry's minutes: the same 1 to 1440, shown with the entry's own minutes to start with. */

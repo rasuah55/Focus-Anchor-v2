@@ -3,6 +3,8 @@ package dev.oneapp.app.ui.tasks
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,6 +22,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
@@ -31,6 +34,7 @@ import dev.oneapp.app.ui.parts.MainButton
 import dev.oneapp.app.ui.parts.PlainButton
 import dev.oneapp.app.ui.parts.Question
 import dev.oneapp.app.ui.parts.Sheet
+import dev.oneapp.app.ui.parts.UndoLine
 import dev.oneapp.app.ui.today.TimerView
 import dev.oneapp.app.ui.theme.Look
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -42,23 +46,25 @@ import androidx.compose.foundation.layout.FlowRow
  */
 @Composable fun TasksScreen(state: TasksState, on: (TasksEvent) -> Unit, readLine: (String) -> List<String> = { emptyList() }) {
     var adding by rememberSaveable { mutableStateOf(false) }
+    Box(Modifier.fillMaxSize()) {
     Column(
         Modifier.fillMaxSize().background(Look.colors.bg).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = Look.space.side, vertical = Look.space.xl),
         verticalArrangement = Arrangement.spacedBy(Look.space.m),
     ) {
         if (state.loading) return@Column
         Text("Tasks", Modifier.semantics { heading() }, style = Look.type.display, color = Look.colors.ink)
-        state.timer?.let { TimerLine(it, on) }
+        state.timers.forEach { TimerLine(it, on) }
         state.slipping?.let { s ->
             Question(
                 s.title, s.why, yes = "Make it smaller", no = "Pick a day", third = "Let it go",
                 onYes = { on(TasksEvent.Answer(s.askId, s.taskId, SlipChoice.SMALLER)) },
                 onNo = { on(TasksEvent.Answer(s.askId, s.taskId, SlipChoice.DAY)) },
                 onThird = { on(TasksEvent.Answer(s.askId, s.taskId, SlipChoice.LET_GO)) },
+                yesFilled = state.timers.isEmpty(),
             )
         }
         if (state.empty) Empty("Nothing to do right now.")
-        val startFilled = state.slipping == null
+        val startFilled = state.slipping == null && state.timers.isEmpty()
         Group("Soon", state.soon, state, on, startFilled)
         Group("Started", state.started, state, on, startFilled)
         Group("Next steps", state.next, state, on, startFilled)
@@ -72,12 +78,15 @@ import androidx.compose.foundation.layout.FlowRow
         if (state.showMore) Group("More", state.moreRows, state, on, startFilled = false)
         Text("Add a task", Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = { adding = true }).padding(vertical = Look.space.s), style = Look.type.body, color = Look.colors.accent)
     }
+    UndoAbove(state, on)
+    }
     if (adding) AddSheet(on, readLine) { adding = false }
     TaskSheets(state, on)
 }
 
 /** One task on its own (OneThing): its card, open, with the same sheets as the list. */
 @Composable fun OneTaskScreen(state: TasksState, on: (TasksEvent) -> Unit) {
+    Box(Modifier.fillMaxSize()) {
     Column(
         Modifier.fillMaxSize().background(Look.colors.bg).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = Look.space.side, vertical = Look.space.xl),
         verticalArrangement = Arrangement.spacedBy(Look.space.m),
@@ -85,9 +94,17 @@ import androidx.compose.foundation.layout.FlowRow
         if (state.loading) return@Column
         val row = state.focus
         if (row == null) Empty("That task is gone.")
-        else TaskCard(row, open = true, detail = state.detail, on = on, onTap = { }, startFilled = true)
+        else TaskCard(row, open = true, detail = state.detail, on = on, onTap = null, startFilled = true)
+    }
+    UndoAbove(state, on)
     }
     TaskSheets(state, on)
+}
+
+@Composable private fun BoxScope.UndoAbove(state: TasksState, on: (TasksEvent) -> Unit) {
+    state.undo?.let { u ->
+        Box(Modifier.align(Alignment.BottomCenter).padding(Look.space.side)) { UndoLine(u.line, u.logId?.let { { on(TasksEvent.Undo) } }) }
+    }
 }
 
 @Composable private fun Group(title: String, rows: List<TaskRow>, state: TasksState, on: (TasksEvent) -> Unit, startFilled: Boolean) {
@@ -118,7 +135,7 @@ import androidx.compose.foundation.layout.FlowRow
     var line by remember { mutableStateOf("") }
     Sheet(onDone) {
         Text("What needs doing?", Modifier.padding(vertical = Look.space.m).semantics { heading() }, style = Look.type.title, color = Look.colors.ink)
-        OutlinedTextField(line, { line = it }, Modifier.fillMaxWidth(), placeholder = { Text("buy milk tomorrow 3pm 15m") })
+        OutlinedTextField(line, { line = it }, Modifier.fillMaxWidth())
         FlowRow(Modifier.padding(top = Look.space.s), horizontalArrangement = Arrangement.spacedBy(Look.space.s), verticalArrangement = Arrangement.spacedBy(Look.space.xs)) {
             readLine(line).forEach { words -> Chip(words, {}) }
         }

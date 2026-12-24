@@ -4,7 +4,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.oneapp.app.AppGraph
 import dev.oneapp.app.ui.today.TimerView
-import dev.oneapp.app.ui.today.timerViewOf
+import dev.oneapp.app.ui.today.runningTimers
+import dev.oneapp.app.ui.notes.UndoState
+import dev.oneapp.app.ui.parts.Undoing
+import dev.oneapp.data.action.Outcome
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.ai.Jobs
 import dev.oneapp.core.dayOf
@@ -15,7 +18,6 @@ import dev.oneapp.core.model.Project
 import dev.oneapp.core.model.Repeat
 import dev.oneapp.core.model.Task
 import dev.oneapp.core.model.TaskState
-import dev.oneapp.core.model.TimerState
 import dev.oneapp.core.settings.Settings
 import dev.oneapp.core.tasks.Item
 import dev.oneapp.core.tasks.Next
@@ -25,7 +27,6 @@ import dev.oneapp.core.tasks.ProjectName
 import dev.oneapp.core.tasks.Quick
 import dev.oneapp.core.tasks.QuickLine
 import dev.oneapp.core.today
-import dev.oneapp.data.action.CantDo
 import dev.oneapp.data.query.Sensitivity
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -86,7 +87,8 @@ sealed interface TaskSheet {
 /** Tasks: what needs doing. Soon, Started, Next steps, then the rest folded behind a count (or shown in full after the tap). */
 data class TasksState(
     val loading: Boolean = true,
-    val timer: TimerView? = null,
+    val timers: List<TimerView> = emptyList(),
+    val undo: UndoState? = null,
     val slipping: SlippingView? = null,
     val soon: List<TaskRow> = emptyList(),
     val started: List<TaskRow> = emptyList(),
@@ -104,7 +106,7 @@ data class TasksState(
     val zone: ZoneId = ZoneId.systemDefault(),
     val aiOn: Boolean = true,
 ) {
-    val empty: Boolean get() = soon.isEmpty() && started.isEmpty() && next.isEmpty() && more == 0 && timer == null
+    val empty: Boolean get() = soon.isEmpty() && started.isEmpty() && next.isEmpty() && more == 0 && timers.isEmpty()
 }
 
 /** Where a task moves to from "Move". */
@@ -114,6 +116,7 @@ enum class MoveTo { TOMORROW, THIS_WEEKEND, NEXT_WEEK }
 enum class SlipChoice { SMALLER, DAY, LET_GO }
 
 sealed interface TasksEvent {
+    data object Undo : TasksEvent
     data class Tick(val taskId: String) : TasksEvent
     data class Start(val taskId: String) : TasksEvent
     data class Add(val line: String) : TasksEvent
@@ -152,8 +155,9 @@ class TasksModel(
     private val graph: AppGraph,
     focus: String? = null,
     private val askAi: (suspend (input: String, sensitive: Boolean, group: String) -> List<String>?)? = null,
-    private val run: suspend (Action) -> Unit = { graph.runner.run(it) },
+    run: suspend (Action) -> Outcome = { graph.runner.run(it) },
 ) : ViewModel() {
+    private val undoing = Undoing(viewModelScope, run)
     private val _state = MutableStateFlow(TasksState(open = focus, focus = null))
     val state: StateFlow<TasksState> = _state
     private val focusId = focus
@@ -171,6 +175,7 @@ class TasksModel(
             flow { while (true) { emit(Unit); delay(30_000) } },
         )
         viewModelScope.launch { merge(*changes.toTypedArray()).conflate().collect { _state.value = build() } }
+        viewModelScope.launch { undoing.line.collect { _state.value = _state.value.copy(undo = it) } }
     }
 
     /** The state from what is stored. The open row comes from the state (or the one given); the sheets and the More list are read when it is done, so a change made meanwhile is kept. */
@@ -190,7 +195,6 @@ class TasksModel(
         val soon = rows.filter { it.group == Group.SOON }
         val started = rows.filter { it.group == Group.STARTED }
         val next = rows.filter { it.group == Group.NEXT }
-        val running = timers.firstOrNull { it.state == TimerState.RUNNING || it.state == TimerState.PAUSED }
         val slip = asks.firstOrNull { it.kind == AskKind.SLIPPING_TASK }?.let { ask ->
             val task = ask.aboutId?.let { byId[it] }
             SlippingView(ask.id, ask.aboutId.orEmpty(), ask.title, ask.why).takeIf { task != null }
@@ -203,7 +207,8 @@ class TasksModel(
         val cur = _state.value
         return TasksState(
             loading = false,
-            timer = running?.let { timerViewOf(graph, it, projects, now) },
+            timers = runningTimers(graph, timers, projects, now),
+            undo = undoing.line.value,
             slipping = slip,
             soon = soon.map { it.row }, started = started.map { it.row }, next = next.map { it.row },
             more = list.more.size,
@@ -223,6 +228,8 @@ class TasksModel(
 
     fun on(event: TasksEvent) {
         when (event) {
+            TasksEvent.Undo -> viewModelScope.launch { undoing.line.value?.logId?.let { send(Action.UndoEntry(it)) } }
+            is TasksEvent.Add -> viewModelScope.launch { addLine(event.line) }
             TasksEvent.CloseSmaller -> _state.value = _state.value.copy(smaller = null)
             TasksEvent.CloseSheet -> _state.value = _state.value.copy(sheet = null)
             TasksEvent.ShowMore -> viewModelScope.launch {
@@ -271,7 +278,6 @@ class TasksModel(
 
     private suspend fun actionFor(event: TasksEvent): Action = when (event) {
         is TasksEvent.Tick -> Action.SetTaskState(event.taskId, TaskState.DONE)
-        is TasksEvent.Add -> quickAction(event.line)
         is TasksEvent.MakeTask -> Action.AddTask(text = event.text, projectId = event.projectId)
         is TasksEvent.MoveTask -> Action.EditTask(event.taskId, doOn = moveDay(event.to).toString())
         is TasksEvent.LetGo -> Action.SetTaskState(event.taskId, TaskState.DROPPED)
@@ -293,16 +299,23 @@ class TasksModel(
         TaskField.REPEAT -> Action.EditTask(e.taskId, repeat = Repeat.valueOf(e.value))
     }
 
-    private suspend fun send(action: Action) {
-        try { run(action) } catch (e: CantDo) { /* the action did not happen; nothing is shown yet */ }
-    }
+    private suspend fun send(action: Action): Outcome? = undoing.run(action)
 
     private suspend fun taskOf(id: String): Task? = graph.db.taskQueries().task(id).first()
 
-    /** One typed line becomes one task: the words, its project, its days, its length and its repeat (QuickLine.parse does the reading). */
-    private suspend fun quickAction(line: String): Action {
+    /** One typed line becomes one task (QuickLine does the reading), with its sub-steps and its reminder when the line has them. */
+    private suspend fun addLine(line: String) {
         val q = QuickLine.parse(line, nowLocal(), projectList.map { ProjectName(it.id, it.title) })
-        return Action.AddTask(text = q.text, projectId = q.projectId, doOn = q.doOn, dueOn = q.dueOn, dueAt = q.dueAt, minutes = q.minutes, repeat = q.repeat)
+        // Steps that can't be made (one, or more than five) stay in the task's words: nothing typed is lost.
+        val split = q.steps.size in 2..5
+        val text = if (split || q.steps.isEmpty()) q.text else line.trim()
+        val add = Action.AddTask(text = text, projectId = q.projectId, doOn = q.doOn, dueOn = q.dueOn, dueAt = q.dueAt, minutes = q.minutes, repeat = q.repeat)
+        val id = send(add)?.ids?.firstOrNull() ?: return
+        if (split) send(Action.SplitTask(id, q.steps))
+        q.remindAt?.let { time ->
+            val day = q.doOn?.let(LocalDate::parse) ?: graph.clock.today()
+            send(Action.SetReminder(day.atTime(LocalTime.parse(time)).atZone(graph.clock.zone()).toInstant().toEpochMilli(), label = text, targetKind = Kind.TASK, targetId = id))
+        }
     }
 
     /** The words a typed line will set, shown as chips while it is typed: project, day, deadline, time, length, repeat. */
@@ -316,6 +329,8 @@ class TasksModel(
             q.dueAt?.let { "at $it" },
             q.minutes?.let(::minutesWords),
             q.repeat.takeIf { it != Repeat.NONE }?.let(::repeatWords),
+            q.steps.size.takeIf { it in 2..5 }?.let { "$it steps" },
+            q.remindAt?.let { "Reminder" },
         )
     }
 

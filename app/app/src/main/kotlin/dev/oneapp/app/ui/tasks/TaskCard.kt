@@ -1,6 +1,8 @@
 package dev.oneapp.app.ui.tasks
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -29,20 +31,22 @@ import dev.oneapp.app.ui.theme.Look
  * One task in a list: a box and its text, the reason and the length. Tap the text to open it in place. A written next step has no box:
  * it shows "Make it a task" under its text. start = the filled Start, only when nothing else on the screen is filled.
  */
-@Composable fun TaskCard(row: TaskRow, open: Boolean, detail: TaskDetail?, on: (TasksEvent) -> Unit, onTap: () -> Unit, startFilled: Boolean) {
+@Composable fun TaskCard(row: TaskRow, open: Boolean, detail: TaskDetail?, on: (TasksEvent) -> Unit, onTap: (() -> Unit)?, startFilled: Boolean) {
+    // Back closes the open row first. A task opened on its own has nothing to close (onTap = null).
+    BackHandler(enabled = open && onTap != null) { onTap?.invoke() }
     Column(Modifier.fillMaxWidth().padding(vertical = Look.space.s), verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Look.space.m)) {
             if (!row.step) {
-                Checkbox(checked = false, onCheckedChange = { row.taskId?.let { on(TasksEvent.Tick(it)) } })
+                Checkbox(checked = false, onCheckedChange = { row.taskId?.let { on(TasksEvent.Tick(it)) } }, modifier = Modifier.semantics { contentDescription = "Done: ${row.text}" })
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Look.space.xs)) {
                 Column(
-                    Modifier.clickable(role = Role.Button, onClickLabel = if (open) "Close" else "Open", onClick = onTap)
+                    Modifier.clickable(role = Role.Button, onClickLabel = if (open) "Close" else "Open", enabled = onTap != null, onClick = { onTap?.invoke() })
                         .semantics(mergeDescendants = true) { stateDescription = if (open) "Open" else "Closed" },
                     verticalArrangement = Arrangement.spacedBy(Look.space.xs),
                 ) {
                     Text(row.text, style = Look.type.body, color = Look.colors.ink)
-                    Text(row.reason, style = Look.type.caption, color = if (row.red) Look.colors.deadline else Look.colors.inkMuted)
+                    if (row.reason.isNotEmpty()) Text(row.reason, style = Look.type.caption, color = if (row.red) Look.colors.deadline else Look.colors.inkMuted)
                 }
                 if (row.step) PlainButton("Make it a task", { on(TasksEvent.MakeTask(row.text, row.projectId)) })
             }
@@ -65,7 +69,7 @@ import dev.oneapp.app.ui.theme.Look
         }
         d.steps.forEach { step ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Look.space.m)) {
-                Checkbox(checked = step.done, onCheckedChange = { if (!step.done) on(TasksEvent.Tick(step.id)) })
+                Checkbox(checked = step.done, onCheckedChange = { if (!step.done) on(TasksEvent.Tick(step.id)) }, modifier = Modifier.semantics { contentDescription = "Done: ${step.text}" })
                 Text(step.text, style = Look.type.body, color = if (step.done) Look.colors.inkMuted else Look.colors.ink)
             }
         }

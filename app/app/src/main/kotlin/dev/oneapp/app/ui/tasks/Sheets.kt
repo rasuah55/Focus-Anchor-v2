@@ -30,6 +30,8 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /** The sheet over Tasks, if one is open, and the "Smaller steps" sheet. Each closes by its own button or by swiping, and changes nothing by that. */
 @Composable fun TaskSheets(state: TasksState, on: (TasksEvent) -> Unit) {
@@ -37,8 +39,8 @@ import java.time.ZoneOffset
         null -> Unit
         is TaskSheet.Move -> MoveSheet(s.taskId, state, on)
         is TaskSheet.Field -> FieldSheet(s.taskId, s.field, state, on)
-        is TaskSheet.Remind -> RemindSheet(s.taskId, state, on)
-        is TaskSheet.CheckBack -> CheckBackSheet(s.taskId, state, on)
+        is TaskSheet.Remind -> RemindSheet(state.nowMs, state.zone, onPick = { day, time -> on(TasksEvent.Remind(s.taskId, day, time)) }) { on(TasksEvent.CloseSheet) }
+        is TaskSheet.CheckBack -> CheckBackSheet(today(state), onPick = { on(TasksEvent.CheckBackOn(s.taskId, it)) }) { on(TasksEvent.CloseSheet) }
     }
     state.smaller?.let { SmallerSheet(it, on) }
 }
@@ -81,7 +83,7 @@ private fun today(state: TasksState): LocalDate = Instant.ofEpochMilli(state.now
     val close = { on(TasksEvent.CloseSheet) }
     fun save(value: String) { on(TasksEvent.Save(taskId, field, value)); close() }
     var picking by remember { mutableStateOf(false) }
-    var text by remember { mutableStateOf(state.detail?.text.orEmpty()) }
+    var text by remember { mutableStateOf(if (field == TaskField.TEXT) state.detail?.text.orEmpty() else "") }
     Sheet(close) {
         Text(
             when (field) { TaskField.TEXT -> "Edit"; TaskField.PROJECT -> "Project"; TaskField.DAY -> "Day"; TaskField.DEADLINE -> "Deadline"
@@ -126,41 +128,44 @@ private fun today(state: TasksState): LocalDate = Instant.ofEpochMilli(state.now
     if (picking) DayPickerDialog(onPick = { save(it.toString()) }, onDismiss = { picking = false })
 }
 
-/** Remind me: a day (today or tomorrow) and a time (HH:mm). A time that has passed says so, and offers no button. */
-@Composable private fun RemindSheet(taskId: String, state: TasksState, on: (TasksEvent) -> Unit) {
-    val close = { on(TasksEvent.CloseSheet) }
-    val now = today(state)
+/** Remind me: a day (today, tomorrow or one picked) and a time (HH:mm). A time that has passed says so, and offers no button. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable fun RemindSheet(nowMs: Long, zone: ZoneId, onPick: (LocalDate, LocalTime) -> Unit, onDismiss: () -> Unit) {
+    val now = Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate()
     var day by remember { mutableStateOf(now) }
     var clock by remember { mutableStateOf("09:00") }
+    var picking by remember { mutableStateOf(false) }
     val time = runCatching { LocalTime.parse(clock) }.getOrNull()
-    val at = time?.let { day.atTime(it).atZone(state.zone).toInstant().toEpochMilli() }
-    Sheet(close) {
+    val at = time?.let { day.atTime(it).atZone(zone).toInstant().toEpochMilli() }
+    Sheet(onDismiss) {
         Text("Remind me", Modifier.padding(vertical = Look.space.m).semantics { heading() }, style = Look.type.title, color = Look.colors.ink)
-        Row(horizontalArrangement = Arrangement.spacedBy(Look.space.l)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.l)) {
             PlainButton(if (day == now) "Today ✓" else "Today", { day = now })
             PlainButton(if (day == now.plusDays(1)) "Tomorrow ✓" else "Tomorrow", { day = now.plusDays(1) })
+            PlainButton(if (day == now || day == now.plusDays(1)) "Pick a day" else "${day.format(PICKED)} ✓", { picking = true })
         }
         OutlinedTextField(clock, { clock = it.take(5) }, Modifier.fillMaxWidth().padding(top = Look.space.s), label = { Text("Time, like 09:00") })
         when {
             time == null -> Text("Use a time like 09:00.", style = Look.type.caption, color = Look.colors.inkMuted)
-            at != null && at <= state.nowMs -> Text("That time has passed.", style = Look.type.caption, color = Look.colors.deadline)
-            else -> MainButton("Remind me", onTap = { on(TasksEvent.Remind(taskId, day, time)); close() }, modifier = Modifier.padding(top = Look.space.m))
+            at != null && at <= nowMs -> Text("That time has passed.", style = Look.type.caption, color = Look.colors.inkMuted)
+            else -> MainButton("Remind me", onTap = { onPick(day, time); onDismiss() }, modifier = Modifier.padding(top = Look.space.m))
         }
     }
+    if (picking) DayPickerDialog(onPick = { day = it }, onDismiss = { picking = false })
 }
 
-/** Check back: In a week, In two weeks (the one filled button), In a month, or Pick a day. The task comes back on that day. */
-@Composable private fun CheckBackSheet(taskId: String, state: TasksState, on: (TasksEvent) -> Unit) {
-    val close = { on(TasksEvent.CloseSheet) }
-    val now = today(state)
+/** Check back: In a week, In two weeks (the one filled button), In a month, or Pick a day. The thing comes back on that day. */
+@Composable fun CheckBackSheet(today: LocalDate, onPick: (LocalDate) -> Unit, onDismiss: () -> Unit) {
     var picking by remember { mutableStateOf(false) }
-    fun back(day: LocalDate) { on(TasksEvent.CheckBackOn(taskId, day)); close() }
-    Sheet(close) {
+    fun back(day: LocalDate) { onPick(day); onDismiss() }
+    Sheet(onDismiss) {
         Text("Check back", Modifier.padding(vertical = Look.space.m).semantics { heading() }, style = Look.type.title, color = Look.colors.ink)
-        PlainButton("In a week", { back(now.plusWeeks(1)) })
-        MainButton("In two weeks", { back(now.plusWeeks(2)) })
-        PlainButton("In a month", { back(now.plusMonths(1)) })
+        PlainButton("In a week", { back(today.plusWeeks(1)) })
+        MainButton("In two weeks", { back(today.plusWeeks(2)) })
+        PlainButton("In a month", { back(today.plusMonths(1)) })
         PlainButton("Pick a day", { picking = true })
     }
     if (picking) DayPickerDialog(onPick = { back(it) }, onDismiss = { picking = false })
 }
+
+internal val PICKED: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMMM", Locale.ENGLISH)

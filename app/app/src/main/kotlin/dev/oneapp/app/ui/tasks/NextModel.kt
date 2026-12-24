@@ -13,6 +13,9 @@ import dev.oneapp.core.tasks.Next
 import dev.oneapp.core.tasks.TimeWords
 import dev.oneapp.core.today
 import dev.oneapp.data.action.CantDo
+import dev.oneapp.data.action.Outcome
+import dev.oneapp.app.ui.notes.UndoState
+import dev.oneapp.app.ui.parts.Undoing
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,6 +26,8 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -60,6 +65,9 @@ class NextModel(private val graph: AppGraph, private val run: suspend (Action) -
     private val _state = MutableStateFlow(NextCardState())
     val state: StateFlow<NextCardState> = _state
 
+    /** One tap at a time: each one reads what is stored and writes it back. */
+    private val taps = Mutex()
+
     init {
         val db = graph.db
         val changes: List<Flow<Unit>> = listOf(
@@ -96,12 +104,14 @@ class NextModel(private val graph: AppGraph, private val run: suspend (Action) -
 
     fun on(event: NextEvent) {
         viewModelScope.launch {
-            when (event) {
-                NextEvent.SomethingElse -> somethingElse()
-                is NextEvent.ToggleChip -> toggleChip(event.chip)
-                NextEvent.Start -> start()
+            taps.withLock {
+                when (event) {
+                    NextEvent.SomethingElse -> somethingElse()
+                    is NextEvent.ToggleChip -> toggleChip(event.chip)
+                    NextEvent.Start -> start()
+                }
+                _state.value = build()
             }
-            _state.value = build()
         }
     }
 
@@ -146,10 +156,12 @@ class NextModel(private val graph: AppGraph, private val run: suspend (Action) -
 data class TimeLine(val id: String, val line: String, val minutes: Int = 0)
 
 /** The Time section of a project: what was counted this month and in all, the entries, and how to add time. */
-data class TimeState(val loading: Boolean = true, val totals: String? = null, val entries: List<TimeLine> = emptyList())
+data class TimeState(val loading: Boolean = true, val totals: String? = null, val entries: List<TimeLine> = emptyList(),
+    val today: LocalDate? = null, val undo: UndoState? = null)
 
 /** The Time section (T2.2): the totals come from TimeWords; Start timing is one WORK timer on the project; Add time is one entry by hand. */
-class TimeModel(private val graph: AppGraph, private val projectId: String, private val run: suspend (Action) -> Unit = { graph.runner.run(it) }) : ViewModel() {
+class TimeModel(private val graph: AppGraph, private val projectId: String, run: suspend (Action) -> Outcome = { graph.runner.run(it) }) : ViewModel() {
+    private val undoing = Undoing(viewModelScope, run)
     private val _state = MutableStateFlow(TimeState())
     val state: StateFlow<TimeState> = _state
 
@@ -157,6 +169,7 @@ class TimeModel(private val graph: AppGraph, private val projectId: String, priv
         viewModelScope.launch {
             graph.db.taskQueries().times(projectId).map { }.conflate().collect { _state.value = build() }
         }
+        viewModelScope.launch { undoing.line.collect { _state.value = _state.value.copy(undo = it) } }
     }
 
     private suspend fun build(): TimeState {
@@ -167,6 +180,8 @@ class TimeModel(private val graph: AppGraph, private val projectId: String, priv
             loading = false,
             totals = if (rows.isEmpty()) null else TimeWords.spent(inMonth, rows.sumOf { it.minutes }),
             entries = rows.map { TimeLine(it.id, line(it), it.minutes) },
+            today = graph.clock.today(),
+            undo = undoing.line.value,
         )
     }
 
@@ -177,14 +192,14 @@ class TimeModel(private val graph: AppGraph, private val projectId: String, priv
 
     fun on(event: TimeEvent) {
         viewModelScope.launch {
-            try {
-                when (event) {
-                    TimeEvent.StartTiming -> run(Action.StartWork(projectId))
-                    is TimeEvent.AddTime -> run(Action.AddTime(projectId, event.minutes, graph.clock.today().toString(), null))
-                    is TimeEvent.Change -> run(Action.EditTime(event.entryId, event.minutes))
-                    is TimeEvent.Delete -> run(Action.Delete(Kind.TIME_ENTRY, event.entryId))
-                }
-            } catch (e: CantDo) { /* the action did not happen */ }
+            val action = when (event) {
+                TimeEvent.StartTiming -> Action.StartWork(projectId)
+                is TimeEvent.AddTime -> Action.AddTime(projectId, event.minutes, (event.day ?: graph.clock.today()).toString(), null)
+                is TimeEvent.Change -> Action.EditTime(event.entryId, event.minutes)
+                is TimeEvent.Delete -> Action.Delete(Kind.TIME_ENTRY, event.entryId)
+                TimeEvent.Undo -> undoing.line.value?.logId?.let { Action.UndoEntry(it) } ?: return@launch
+            }
+            undoing.run(action)
             _state.value = build()
         }
     }
@@ -194,7 +209,9 @@ class TimeModel(private val graph: AppGraph, private val projectId: String, priv
 
 sealed interface TimeEvent {
     data object StartTiming : TimeEvent
-    data class AddTime(val minutes: Int) : TimeEvent
+    /** By hand; day = null is today. */
+    data class AddTime(val minutes: Int, val day: LocalDate? = null) : TimeEvent
+    data object Undo : TimeEvent
     /** Change an entry's minutes (EditTime; 1 to 1440). */
     data class Change(val entryId: String, val minutes: Int) : TimeEvent
     /** Delete an entry: it goes to the bin. */

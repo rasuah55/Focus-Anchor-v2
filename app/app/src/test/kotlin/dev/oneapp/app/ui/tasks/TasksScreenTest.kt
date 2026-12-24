@@ -15,6 +15,7 @@ import dev.oneapp.core.action.Action
 import dev.oneapp.core.model.By
 import dev.oneapp.core.model.Kind
 import dev.oneapp.core.model.TaskState
+import dev.oneapp.data.action.Outcome
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -51,7 +52,7 @@ private val SMALL = listOf(
 )
 private val FULL = TasksState(
     loading = false,
-    timer = TimerView("tm", "Choose 12 photos", "Photo book · 12 minutes left", paused = false),
+    timers = listOf(TimerView("tm", "Choose 12 photos", "Photo book · 12 minutes left", paused = false)),
     soon = SMALL,
     started = listOf(TaskRow("t3", "t3", "p1", "Sort the photos", "Started yesterday", "1 hour", step = false, red = false)),
     next = listOf(TaskRow("step:p2", null, "p2", "Order paper", "Next in Balcony garden", "20 min", step = true, red = false)),
@@ -279,7 +280,7 @@ class TasksModelTest {
         assertEquals(THREE_STEPS, s.smaller!!.steps)
         assertTrue(s.smaller!!.sensitive)
         val seen = mutableListOf<String>()
-        val ai = TasksModel(graph, askAi = { input, _, _ -> seen += input; listOf("Find the form", "Book the slot") }) { }
+        val ai = TasksModel(graph, askAi = { input, _, _ -> seen += input; listOf("Find the form", "Book the slot") }) { Outcome("") }
         ai.on(TasksEvent.UseAi(id))
         val withAi = runBlocking { withTimeout(10_000) { ai.state.first { it.smaller?.steps == listOf("Find the form", "Book the slot") } } }
         assertEquals(listOf("Find the form", "Book the slot"), withAi.smaller!!.steps)
@@ -311,9 +312,35 @@ class TasksModelTest {
 
     @Test fun oneThingOpensTheTaskItself() {
         val id = addTask("Sort the photos")
-        val one = TasksModel(graph, focus = id) { }
+        val one = TasksModel(graph, focus = id) { Outcome("") }
         val s = runBlocking { withTimeout(10_000) { one.state.first { !it.loading && it.focus != null } } }
         assertEquals(id, s.focus!!.taskId)
         assertEquals(id, s.open)
+    }
+
+    @Test fun aTypedLineKeepsItsStepsAndItsReminder() {
+        model.on(TasksEvent.Add("Send the book: export pages; write note"))
+        model.on(TasksEvent.Add("remind me to stretch at 6pm"))
+        val tasks = runBlocking { withTimeout(10_000) { graph.db.taskQueries().open().first { it.size == 4 } } }
+        val parent = tasks.single { it.text == "Send the book" }
+        assertEquals(listOf("export pages", "write note"), tasks.filter { it.parentId == parent.id }.sortedBy { it.position }.map { it.text })
+        val reminder = runBlocking { withTimeout(10_000) { graph.db.taskQueries().timers().first { it.isNotEmpty() } } }.single()
+        assertEquals(TimerKind.REMINDER, reminder.kind)
+        assertEquals(tasks.single { it.text == "stretch" }.id, reminder.targetId)
+        assertEquals(LocalDateTime.parse("2027-01-04T18:00").atZone(clock.zone()).toInstant().toEpochMilli(), reminder.fireAt)
+    }
+
+    @Test fun aLineWithOneStepKeepsItsWholeWords() {
+        model.on(TasksEvent.Add("Send the book: export pages"))
+        val task = runBlocking { withTimeout(10_000) { graph.db.taskQueries().open().first { it.isNotEmpty() } } }.single()
+        assertEquals("Send the book: export pages", task.text)
+    }
+
+    @Test fun aTickCanBeTakenBack() {
+        val id = addTask("Sort the photos")
+        model.on(TasksEvent.Tick(id))
+        assertEquals("Done: Sort the photos", waitFor { it.undo != null }.undo!!.line)
+        model.on(TasksEvent.Undo)
+        runBlocking { withTimeout(10_000) { graph.db.taskQueries().task(id).first { it?.state == TaskState.OPEN } } }
     }
 }

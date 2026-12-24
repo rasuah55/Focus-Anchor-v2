@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import dev.oneapp.app.ui.parts.Age
+import dev.oneapp.app.ui.tasks.CheckBackSheet
 import dev.oneapp.app.ui.parts.Chip
 import dev.oneapp.app.ui.parts.Empty
 import dev.oneapp.app.ui.parts.PlainButton
@@ -137,6 +138,7 @@ import dev.oneapp.core.notes.blocks
         if (state.filing != null) FilingSheet(state.filing, on)
         if (state.more) MoreSheet(state.sensitive, on)
         state.earlier?.let { EarlierSheet(it, on) }
+        state.checkBackFrom?.let { from -> CheckBackSheet(from, onPick = { on(NoteEvent.CheckBackOn(it)) }) { on(NoteEvent.CloseCheckBack) } }
     }
 }
 
