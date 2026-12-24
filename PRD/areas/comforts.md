@@ -130,7 +130,7 @@ Should · covers K1-03
 3. after midnight the new day's tasks are there;
 4. with no widget placed nothing is worked out.
 
-**For the builder.** `RemoteViews` with two sizes, no new library, no pictures. The tasks come from the query behind "Your day". Drawn again when a task or a digest changes, at most once a second, and with the day's first alarm (`AlarmCalls`). The box is a button for `NoticeReceiver` (K2.1).
+**For the builder.** `RemoteViews` with two sizes, no new library, no pictures. The tasks come from the query behind "Your day". Drawn again when a task or a digest changes, at most once a second, and with every alarm (`AlarmCalls`). The box is a button for `NoticeReceiver` (K2.1).
 
 ### K2.3 · A task moves with one pull
 Should · covers K1-03
