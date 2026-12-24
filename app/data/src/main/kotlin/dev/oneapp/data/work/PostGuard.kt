@@ -12,7 +12,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.onSubscription
 import kotlinx.coroutines.launch
 
 /**
@@ -23,11 +22,11 @@ class PostGuard(private val store: Store) {
     private val db = store.db
     private val material = PostMaterial(db, store.clock)
 
-    /** Checks once now, then after every change to something a source can be, or can belong to. */
+    /** Checks after every change to something a source can be, or can belong to. Nothing is opened before there is one. */
     fun follow(changed: SharedFlow<Set<String>>, scope: CoroutineScope): Job =
         // Undispatched: it listens from this line on, not from whenever a thread gets to it.
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
-            changed.onSubscription { emit(FOLLOWED) }.filter { tables -> tables.any { it in FOLLOWED } }.conflate().collect {
+            changed.filter { tables -> tables.any { it in FOLLOWED } }.conflate().collect {
                 try {
                     check()
                 } catch (e: CancellationException) {
