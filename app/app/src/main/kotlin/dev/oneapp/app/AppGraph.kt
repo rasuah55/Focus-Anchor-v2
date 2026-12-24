@@ -23,7 +23,6 @@ import dev.oneapp.core.model.DigestPart
 import dev.oneapp.core.feeds.SourceFinder
 import dev.oneapp.core.mail.ImapBox
 import dev.oneapp.core.mail.MailBox
-import dev.oneapp.core.model.DigestPart
 import dev.oneapp.core.money.Rates
 import dev.oneapp.data.query.MoneyPage
 import dev.oneapp.data.KeyTest
@@ -74,7 +73,6 @@ import dev.oneapp.data.work.LinkStep
 import dev.oneapp.data.work.ProjectsStep
 import dev.oneapp.data.work.WaitingStep
 import dev.oneapp.data.work.lookedAt
-import java.io.File
 import kotlinx.coroutines.delay
 import okhttp3.OkHttpClient
 
