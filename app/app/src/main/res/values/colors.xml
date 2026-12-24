@@ -1,4 +1,5 @@
 <resources>
     <color name="bg">#FAF8F4</color>
+    <color name="bar">#F1EEE7</color>
     <color name="icon_back">#1F5FAD</color>
 </resources>
