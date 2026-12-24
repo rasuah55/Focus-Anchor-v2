@@ -31,6 +31,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.oneapp.app.ui.theme.Look
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.settings.Setting
@@ -129,9 +132,11 @@ fun storedValue(setting: Setting<*>, value: Any): String = (setting as Setting<A
     }
     val latest by rememberUpdatedState(save)
     DisposableEffect(Unit) { onDispose { latest() } }
+    // At large text a long label takes two lines, and the field only makes room above itself for one.
+    val room = with(LocalDensity.current) { 16.sp.toDp() } - 16.dp
     OutlinedTextField(
         value = text, onValueChange = { text = it; left = false }, singleLine = true, label = { Text(setting.label) },
-        modifier = Modifier.fillMaxWidth().onFocusChanged { if (focused && !it.isFocused) latest(); focused = it.isFocused },
+        modifier = Modifier.padding(top = room.coerceAtLeast(0.dp)).fillMaxWidth().onFocusChanged { if (focused && !it.isFocused) latest(); focused = it.isFocused },
         isError = problem != null, supportingText = problem?.let { { Text(it) } },
         keyboardActions = KeyboardActions(onDone = { latest() }),
     )

@@ -2,7 +2,8 @@ package dev.oneapp.app.ui.log
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -13,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import dev.oneapp.app.ui.parts.Answers
 import dev.oneapp.app.ui.parts.Line
 import dev.oneapp.app.ui.parts.MainButton
 import dev.oneapp.app.ui.parts.PlainButton
@@ -39,10 +41,7 @@ import dev.oneapp.app.ui.theme.Look
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
             Text(group.headline, style = Look.type.body, color = Look.colors.ink)
             item.why?.let { Text(it, style = Look.type.caption, color = Look.colors.inkMuted) }
-            Row {
-                PlainButton(group.yes, { on(LogEvent.Answer(listOf(item.id), yes = true)) })
-                PlainButton(group.no, { on(LogEvent.Answer(listOf(item.id), yes = false)) })
-            }
+            Buttons(group, item, on)
         }
         return
     }
@@ -53,12 +52,26 @@ import dev.oneapp.app.ui.theme.Look
             Column(verticalArrangement = Arrangement.spacedBy(Look.space.xs)) {
                 Text(item.title, style = Look.type.body, color = Look.colors.ink)
                 item.why?.let { Text(it, style = Look.type.caption, color = Look.colors.inkMuted) }
-                Row {
-                    PlainButton(group.yes, { on(LogEvent.Answer(listOf(item.id), yes = true)) })
-                    PlainButton(group.no, { on(LogEvent.Answer(listOf(item.id), yes = false)) })
-                }
+                Buttons(group, item, on)
             }
         }
         if (open && group.yesToAll) MainButton("Yes to all", { on(LogEvent.Answer(group.items.map { it.id }, yes = true)) })
+    }
+}
+
+/** The item's own words. A slipping task has three: the first two answer no and go on at the task, the third lets it go. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable private fun Buttons(group: WaitingGroupView, item: WaitingItem, on: (LogEvent) -> Unit) {
+    val words = item.answers ?: Answers(group.yes, group.no)
+    fun answer(yes: Boolean) = on(LogEvent.Answer(listOf(item.id), yes))
+    fun atTheTask() {
+        answer(false)
+        item.taskId?.let { on(LogEvent.OpenTask(it)) }
+    }
+    val slipping = words.third != null
+    FlowRow {
+        PlainButton(words.yes, { if (slipping) atTheTask() else answer(true) })
+        PlainButton(words.no, { if (slipping) atTheTask() else answer(false) })
+        words.third?.let { PlainButton(it, { answer(true) }) }
     }
 }
