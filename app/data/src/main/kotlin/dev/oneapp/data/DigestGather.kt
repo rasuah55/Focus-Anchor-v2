@@ -1,5 +1,6 @@
 package dev.oneapp.data
 
+import dev.oneapp.core.today
 import dev.oneapp.core.DAY_MS
 import dev.oneapp.core.digest.CatchUpDue
 import dev.oneapp.core.digest.CatchUpInput
@@ -128,7 +129,7 @@ internal suspend fun Store.Tx.digestInput(g: Gathered, zone: java.time.ZoneId, s
     return DigestInput(
         day = g.today, now = now, zone = zone, candidates = candidates,
         topics = g.topics.values.associate { it.id to digestTopic(it, g.topics, taste["topic:${it.id}"] ?: 0.0, zone) },
-        urgentOpportunities = g.urgent, dayItems = dayItems(g, zone), links = linkAsks + suggested, asks = asks.size - linkAsks, settings = settings,
+        urgentOpportunities = g.urgent, dayItems = dayItems(g.today, g.projects, zone), links = linkAsks + suggested, asks = asks.size - linkAsks, settings = settings,
         deadlines = openDeadlines(g),
     )
 }
@@ -150,10 +151,16 @@ private fun digestTopic(t: Topic, all: Map<String, Topic>, weight: Double, zone:
 
 private fun dayIn(at: Long, zone: java.time.ZoneId): LocalDate = Instant.ofEpochMilli(at).atZone(zone).toLocalDate()
 
+/** "Your day" as it is right now, not as the digest kept it: for the widget on the home screen (K2.2). */
+suspend fun Store.yourDay(): List<DayItem> {
+    var items = emptyList<DayItem>()
+    quiet { items = dayItems(clock.today(), rows(Tables.project).associateBy { it.id }, clock.zone()) }
+    return items
+}
+
 /** "Your day": the next step, what is due or planned today, today's reminders and check backs, and what is running (D5.2). */
-private suspend fun Store.Tx.dayItems(g: Gathered, zone: java.time.ZoneId): List<DayItem> {
-    val today = g.today
-    val tasks = rows(Tables.task).filter { (it.state == TaskState.OPEN || it.state == TaskState.STARTED) && (it.projectId == null || it.projectId in g.projects) }
+private suspend fun Store.Tx.dayItems(today: LocalDate, projects: Map<String, Project>, zone: java.time.ZoneId): List<DayItem> {
+    val tasks = rows(Tables.task).filter { (it.state == TaskState.OPEN || it.state == TaskState.STARTED) && (it.projectId == null || it.projectId in projects) }
     val due = tasks.filter { it.dueOn == today.toString() }
     val planned = tasks.filter { it.doOn == today.toString() && it !in due }
     val named = (due + planned).map { it.id }.toSet()
@@ -162,11 +169,11 @@ private suspend fun Store.Tx.dayItems(g: Gathered, zone: java.time.ZoneId): List
     fun setToday(kind: TimerKind) = timers.filter {
         it.kind == kind && (it.state == TimerState.WAITING || it.state == TimerState.RANG) && it.fireAt?.let { at -> dayIn(at, zone) } == today
     }.sortedBy { it.fireAt }
-    val next = Next.list(tasks.map { nextTask(it, zone) }, g.projects.values.map { nextProject(it, zone) }, today, Int.MAX_VALUE)
+    val next = Next.list(tasks.map { nextTask(it, zone) }, projects.values.map { nextProject(it, zone) }, today, Int.MAX_VALUE)
         .shown.firstOrNull { it.taskId == null || it.taskId !in named }
     return buildList {
         next?.let { item ->
-            val text = listOfNotNull(item.text, item.projectId?.let { g.projects[it]?.title }).joinToString(" · ")
+            val text = listOfNotNull(item.text, item.projectId?.let { projects[it]?.title }).joinToString(" · ")
             add(DayItem(if (item.taskId != null) Kind.TASK else Kind.PROJECT, item.taskId ?: item.projectId!!, DayLabel.NEXT, text))
         }
         due.forEach { add(DayItem(Kind.TASK, it.id, DayLabel.DUE_TODAY, it.text)) }

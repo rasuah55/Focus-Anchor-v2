@@ -1,6 +1,7 @@
 package dev.oneapp.app
 
 import android.app.Application
+import dev.oneapp.app.phone.drawDayWidget
 import dev.oneapp.app.phone.lastGoodVersion
 import dev.oneapp.app.phone.openSafely
 import dev.oneapp.app.ui.following.readMailIfDue
@@ -52,6 +53,9 @@ class OneApp : Application() {
         graph.smallJobs.kickAll()
         graph.dueWork.register(graph.alarmCalls)
         nightAlarms(graph)
+        // "My day" on the home screen (K2.2): drawn with the day's alarms, and on changes while one is placed.
+        graph.alarmCalls.onEvery("widget") { drawDayWidget(graph) }
+        graph.dayWidget.follow()
         FeedsWorker.schedule(this)
         graph.alarmPlanner.follow(graph.store.changed, scope)
         graph.oppChecks.follow(graph.store.changed, scope)

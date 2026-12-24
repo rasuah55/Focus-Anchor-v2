@@ -11,6 +11,7 @@ import dev.oneapp.core.settings.Settings
 import dev.oneapp.data.work.BackupStep
 import androidx.room.Room
 import dev.oneapp.app.notify.Notifier
+import dev.oneapp.app.phone.DayWidgetFollow
 import dev.oneapp.app.phone.KeyVault
 import dev.oneapp.app.phone.PhotoFiles
 import dev.oneapp.app.phone.PhotoWords
@@ -155,6 +156,7 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
     val alarmPlanner by lazy { AlarmPlanner(context, store, settings) }
     val alarmCalls = AlarmCalls()       // research registers the night's run under Moment.NIGHT
     val dueWork by lazy { DueWork(this) }
+    val dayWidget by lazy { DayWidgetFollow(this) }
     val taskFeeds by lazy { listOf(FeedsStep("bignews") { BigNewsStep(store, status, settings, sensitivity, notifier, clock).run() }) }
 
 
