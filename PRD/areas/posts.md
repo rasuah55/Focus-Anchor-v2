@@ -159,7 +159,7 @@ Must · covers A2-01, A2-02, A2-04, A2-05
 
 **It passes when**
 1. number and steps give thread, essay, video, carousel in that order;
-2. opinion alone gives essay, Medium, tweet, Threads, and never LinkedIn ahead of them.
+2. opinion alone gives tweet, Threads, essay, Medium, and never LinkedIn ahead of them.
 
 **For the builder.** `Places.kt`: the starting rows (`id = "place-substack"` and so on, `position` = table order, `needs` = the traits) and `fun fit(traits: Set<String>, number: String?, subjectWords: Set<String>, places: List<PostPlace>, likes: Likes): List<PostFit>`. A place with `subjects` is skipped unless one is in the idea's words or fields, and gets 1 more when it is.
 
