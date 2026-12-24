@@ -6,6 +6,12 @@ import android.app.Notification
 import android.app.NotificationManager
 import android.content.Intent
 import android.content.pm.PackageManager
+import androidx.test.core.app.ApplicationProvider
+import androidx.work.ListenableWorker
+import androidx.work.WorkManager
+import androidx.work.testing.TestListenableWorkerBuilder
+import androidx.work.testing.WorkManagerTestInitHelper
+import dev.oneapp.app.OneApp
 import dev.oneapp.app.testGraph
 import dev.oneapp.core.TestClock
 import dev.oneapp.core.action.Action
@@ -111,6 +117,17 @@ class AlarmPlannerTest {
         graph.store.undo(deleted.logId!!)
         graph.alarmPlanner.plan()
         assertEquals(ms("2027-01-04T14:00"), alarm(Moment.RING))
+    }
+
+    @Test fun theTasksOfABinnedProjectNeitherRingNorAreDue() = runTest {
+        val project = run(Action.AddProject("Photo book")).ids.single()
+        val task = run(Action.AddTask("Send the form", projectId = project, dueOn = "2027-01-15")).ids.single()
+        run(Action.SetReminder(ms("2027-01-08T14:00"), "Send the form", Kind.TASK, task))
+        run(Action.Delete(Kind.PROJECT, project))
+        graph.alarmPlanner.plan()
+        assertNull(alarm(Moment.RING))
+        deadlinesOn(8)
+        assertTrue(shown().isEmpty())
     }
 
     @Test fun theDailyMomentsFollowTheSettings() = runTest {
@@ -248,6 +265,16 @@ class AlarmPlannerTest {
         replanned(graph, restarted = true)
         assertEquals(ms("2027-01-08T14:00"), alarm(Moment.RING))
         assertEquals("Due in a week", title(shown().single()))
+    }
+
+    @Test @Config(application = OneApp::class)
+    fun aStartQueuesThePlanningAndThePlanningSetsTheAlarms() = runTest {
+        val app = ApplicationProvider.getApplicationContext<OneApp>()
+        WorkManagerTestInitHelper.initializeTestWorkManager(app)
+        app.start()
+        assertTrue(WorkManager.getInstance(app).getWorkInfosForUniqueWork(AlarmPlanner.WORK).get().isNotEmpty())
+        assertEquals(ListenableWorker.Result.success(), TestListenableWorkerBuilder.from(app, PlanWorker::class.java).build().doWork())
+        assertTrue(alarm(Moment.DIGEST) != null)
     }
 
     @Test fun theBootReceiverIsDeclared() {

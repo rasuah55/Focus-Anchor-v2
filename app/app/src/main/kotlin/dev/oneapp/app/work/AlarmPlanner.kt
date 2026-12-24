@@ -5,6 +5,9 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import androidx.room.RoomRawQuery
+import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequest
+import androidx.work.WorkManager
 import dev.oneapp.app.ui.Route
 import dev.oneapp.app.ui.openIntent
 import dev.oneapp.core.digest.Quiet
@@ -50,6 +53,17 @@ class AlarmPlanner(private val context: Context, private val store: Store, priva
         }
     }
 
+    /**
+     * Plans in the background at the app's start, through WorkManager's queue like the small jobs: the start itself leaves the database
+     * alone once it has opened it, so nothing reads it behind the back of whoever started the app.
+     */
+    fun planSoon() {
+        // The app sets WorkManager up before its own start; a test that doesn't has no queue, and nothing is queued.
+        if (!WorkManager.isInitialized()) return
+        val request = OneTimeWorkRequest.Builder(PlanWorker::class.java).build()
+        WorkManager.getInstance(context).enqueueUniqueWork(WORK, ExistingWorkPolicy.REPLACE, request)
+    }
+
     /** Plans again whenever a table the alarms depend on changes: also a thing a reminder is about, so that binning it and Undo count. */
     fun follow(changed: SharedFlow<Set<String>>, scope: CoroutineScope) {
         // Undispatched: it listens from this line on, not from whenever a thread gets to it.
@@ -66,7 +80,11 @@ class AlarmPlanner(private val context: Context, private val store: Store, priva
     private suspend fun over(kind: Kind?, id: String?): Boolean {
         if (kind == null || id == null) return false
         return when (kind) {
-            Kind.TASK -> store.get(Tables.task, id).let { it == null || it.state == TaskState.DONE || it.state == TaskState.DROPPED }
+            // The tasks of a binned project are gone too, as on every screen.
+            Kind.TASK -> store.get(Tables.task, id).let { task ->
+                task == null || task.state == TaskState.DONE || task.state == TaskState.DROPPED ||
+                    task.projectId?.let { store.get(Tables.project, it) == null } == true
+            }
             Kind.PROJECT -> store.get(Tables.project, id).let { it == null || it.state == ProjectState.FINISHED || it.state == ProjectState.DROPPED }
             Kind.NOTE -> store.get(Tables.note, id) == null
             Kind.TOPIC -> store.get(Tables.topic, id) == null
@@ -109,6 +127,7 @@ class AlarmPlanner(private val context: Context, private val store: Store, priva
     companion object {
         const val ACTION = "dev.oneapp.alarm."
         const val IDS = "ids"
+        const val WORK = "alarms"
         private val NINE = LocalTime.of(9, 0)
         private val WATCHED = listOf(
             Tables.timer, Tables.task, Tables.habit, Tables.studySubject, Tables.setting, Tables.note, Tables.project, Tables.topic,

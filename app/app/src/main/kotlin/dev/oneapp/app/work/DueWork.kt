@@ -108,7 +108,8 @@ class DueWork(private val graph: AppGraph) {
     }
 
     private suspend fun dueTasks(): List<Due> = many(
-        Tables.task, "SELECT * FROM task WHERE state IN ('OPEN', 'STARTED') AND dueOn IS NOT NULL AND deletedAt IS NULL",
+        Tables.task, "SELECT * FROM task WHERE state IN ('OPEN', 'STARTED') AND dueOn IS NOT NULL AND deletedAt IS NULL " +
+            "AND (projectId IS NULL OR projectId IN (SELECT id FROM project WHERE deletedAt IS NULL))",
     ).mapNotNull { task ->
         val day = day(task.dueOn) ?: return@mapNotNull null
         Due(DueKind.TASK, task.id, task.text, day, graph.sensitivity.of(Kind.TASK, task.id), setOn = setOn(task))

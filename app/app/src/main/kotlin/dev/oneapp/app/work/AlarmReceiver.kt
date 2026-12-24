@@ -4,6 +4,8 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.util.Log
+import androidx.work.CoroutineWorker
+import androidx.work.WorkerParameters
 import dev.oneapp.app.AppGraph
 import dev.oneapp.app.OneApp
 import kotlinx.coroutines.CancellationException
@@ -69,6 +71,15 @@ class BootReceiver : BroadcastReceiver() {
         val app = context.applicationContext as OneApp
         if (app.updateFailed) return
         later { replanned(app.graph, restarted) }
+    }
+}
+
+/** The planning of the app's start (AlarmPlanner.planSoon). */
+class PlanWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result {
+        val app = applicationContext as OneApp
+        if (!app.updateFailed) safely("plan") { app.graph.alarmPlanner.plan() }
+        return Result.success()
     }
 }
 
