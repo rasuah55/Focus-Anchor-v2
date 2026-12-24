@@ -35,8 +35,6 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 
 ## Notes, copies and bringing in
 
-- N13 and N14 are in. **N15**: `graph.restore.look(copy, null)` gives `Restore.Found` (`madeAt`, `notes`, `photos`), then `holdsSomething()` (ask only if true) and `apply(found)`, which returns what is missing, as text; a refusal is `CantDo` with the sentence to show. A folder: `BackupFolder(context, uri)`. A zip: copy it to the cache, then `ZipIn(file)`, which throws `IOException` on a broken one ("damaged"), and keep it open until `apply` ends. `apply` runs inside `graph.night.lock.withLock`, and empties `status`, so the first start shows again. A draft that was never compiled: `work/tmp/n14/` (`RestoreModel.kt`, `RestoreScreen.kt`, `RestoreScreenTest.kt`, `apply15.py`; `Found` is now `Restore.Found`).
-- **N15** also closes two gaps of N14: small jobs (page text, filing) that run during a restore could write an old row into the new data: stop them first. And after a kill in the middle everything is old or everything is new, but nothing says which: say it.
 - **AP16** handles `Unknown` and `Newer` before it calls `bringIn`; `Brought.line` is null when nothing was new.
 - **N20**: `Importer(store, status, keepPhoto)`; `keepPhoto` wraps `PhotoFiles.keep` and turns `CantDo` into null. First `run(withProjects = false)`; ask about projects only if `Report.projects + tasks > 0`, and only after my yes run it again with `true`.
 - The same feed written in two ways can still make two sources.
@@ -60,8 +58,9 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 
 ## Desktop
 
-- DK3, DK6 and DK8 are in. Nothing calls `DesktopSync` before **DK4**. **DK10** shows "Use the new phone" (`Poll.once(useNewPhone = true)`). To check in DK4 or DK10: `GitHubBox.list()` deletes half-uploaded files, which could be the other side's upload that is still running. `Mail.kt` has top-level functions; `StatusBook.ok` can't set `lastOkAt`: use `db.status()`.
-- **DK4, DK5, DK10** use what DK7 and DK9 brought: `Inbox(dir, AppClock)` with `ready()`, then `sent(sha)` once the phone's `data/note.jsonl` has `Ids.from("desk|$sha")`; a first look never takes anything, so **Check now** looks twice, 10 seconds apart; `unusable()` feeds the tray. `WindowsDesk()`, `SettingsFile(File(APPDATA, "One/desktop.json"), desk)`, `Saver(file, desk) { repo, token -> GitHubBox(http, repo, token) }`, `SettingsWindow(saver, loaded).show()`. `load()`: null means the first start, an `IOException` means show the window with `null`. After saving, read the settings again. `desk.open(folder)`. Not yet seen by anyone: the window on a screen, the real sign-in shortcut, signing out and in.
+- DK3, DK4, DK6 and DK8 are in. **DK10** shows "Use the new phone" (`Poll.once(useNewPhone = true)`). `Mail.kt` has top-level functions; `StatusBook.ok` can't set `lastOkAt`: use `db.status()`.
+- **DK5**: "Send now" (`SendToDesktop`) answers "" when the copy isn't set up (N2.1 has no sentence for it), so hide the row then. A picture that can't be read stays in the mailbox and is tried again with each run.
+- **DK5, DK10** use what DK7 and DK9 brought: `Inbox(dir, AppClock)` with `ready()`, then `sent(sha)` once the phone's `data/note.jsonl` has `Ids.from("desk|$sha")`; a first look never takes anything, so **Check now** looks twice, 10 seconds apart; `unusable()` feeds the tray. `WindowsDesk()`, `SettingsFile(File(APPDATA, "One/desktop.json"), desk)`, `Saver(file, desk) { repo, token -> GitHubBox(http, repo, token) }`, `SettingsWindow(saver, loaded).show()`. `load()`: null means the first start, an `IOException` means show the window with `null`. After saving, read the settings again. `desk.open(folder)`. Not yet seen by anyone: the window on a screen, the real sign-in shortcut, signing out and in.
 - Tests use `FakeNet`, not a second web server. GitHub's "immutable" releases are known by that word in its answer, which is a guess until tried for real. The pause of one second counts per host.
 
 ## Opportunities
