@@ -24,6 +24,7 @@ import dev.oneapp.core.today
 import dev.oneapp.data.AiDesk
 import dev.oneapp.data.StatusBook
 import dev.oneapp.data.Store
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.io.Closeable
@@ -84,6 +85,8 @@ class MailStep(
             box = open(address, password)
             read(box, ctx)
             status.ok(MAIL)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             // The run's record keeps a fault's message, and the mail library's could hold what I signed in with: only the kind goes on.
             if (!e.isWrongPassword()) throw IOException(e.javaClass.simpleName)

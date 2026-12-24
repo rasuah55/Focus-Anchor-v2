@@ -4,6 +4,7 @@ import dev.oneapp.core.Ids
 import dev.oneapp.core.TestClock
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.model.*
+import dev.oneapp.core.research.Corrections
 import dev.oneapp.core.settings.Settings
 import dev.oneapp.data.Store
 import dev.oneapp.data.memoryStore
@@ -14,6 +15,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.time.LocalDateTime
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
@@ -150,9 +152,9 @@ class OpportunityActionsTest {
         assertEquals(listOf("f1"), store.db.opportunityQueries().urgent("2027-01-27", "2027-02-03").first())
     }
 
-    private suspend fun photoTopic() = store.write(By.ME, Action.AddProject("Photo book")) {
+    private suspend fun photoTopic(id: String = "t1") = store.write(By.ME, Action.AddProject("Photo book")) {
         did = "Started a topic"
-        put(Tables.topic, Topic(id = "t1", kind = TopicKind.OPPORTUNITY, title = "Photo book", sentence = "Photo book grants", stateSince = 0, createdAt = 0, updatedAt = 0))
+        put(Tables.topic, Topic(id = id, kind = TopicKind.OPPORTUNITY, title = "Photo book", sentence = "Photo book grants", stateSince = 0, createdAt = 0, updatedAt = 0))
     }
 
     private suspend fun asksToChange() = store.db.ask().many(androidx.room.RoomRawQuery("SELECT * FROM ask WHERE kind = 'KEEP_TOPIC'"))
@@ -174,6 +176,18 @@ class OpportunityActionsTest {
         runner.run(Action.SetOpportunity("f1", OppState.NOT_FOR_ME), why = "Wrong subject")
         runner.run(Action.SetOpportunity("f2", OppState.NOT_FOR_ME), why = "Wrong subject")
         assertEquals("Photo book grants, less about galleries", asksToChange().single().why)
+    }
+
+    @Test fun everyChangeItSuggestsIsReadWithoutAi() = runTest {
+        for (reason in listOf("Wrong subject", "Can't go", "Pays too little", "Not my level")) {
+            photoTopic(reason)
+            offer("1 $reason", "Senior fund for galleries", topicId = reason)
+            offer("2 $reason", "Senior grant for galleries", topicId = reason)
+            for (n in 1..2) runner.run(Action.SetOpportunity("$n $reason", OppState.NOT_FOR_ME), why = reason)
+        }
+        val changes = asksToChange().map { RowJson.decodeFromString(Action.serializer(), it.action) as Action.CorrectTopic }
+        assertEquals(4, changes.size)
+        for (it in changes) assertNotNull(Corrections.read(it.sentence, TopicPlan(), "Photo book", LocalDateTime.parse("2027-01-04T08:00")), it.sentence)
     }
 
     @Test fun aProfileLineHoldsAtMostTwoHundredLetters() = runTest {

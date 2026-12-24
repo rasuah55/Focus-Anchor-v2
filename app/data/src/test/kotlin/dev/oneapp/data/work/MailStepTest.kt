@@ -17,6 +17,7 @@ import dev.oneapp.data.RestStore
 import dev.oneapp.data.SettingsBook
 import dev.oneapp.data.StatusBook
 import dev.oneapp.data.memoryStore
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.addJsonObject
@@ -34,6 +35,7 @@ import org.robolectric.annotation.Config
 import java.time.LocalDate
 import javax.mail.AuthenticationFailedException
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -65,6 +67,7 @@ class MailStepTest {
     private val spam = mutableListOf<Mail>()
     private var validity = 1L
     private var refuse = false
+    private var stopped = false
     private var opened = 0
     private var typed = "1"
     private val box = object : MailBox {
@@ -72,6 +75,7 @@ class MailStepTest {
         override fun validity(folder: String) = validity
         override fun newAfter(folder: String, uid: Long, since: LocalDate, maxBytes: Long): List<Mail> {
             assertEquals(20_000_000L, maxBytes)
+            if (stopped) throw CancellationException("stopped")
             return (if (folder == "INBOX") inbox else spam).filter { it.uid > uid }
         }
     }
@@ -242,6 +246,11 @@ class MailStepTest {
         assertEquals("The mailbox didn't let me in. Check the app password.", status.get("mail")?.detail)
         run()
         assertEquals(2, opened, "what was refused is not tried again")
+    }
+
+    @Test fun aNightThatIsStoppedIsNoFaultOfTheMailbox() {
+        stopped = true
+        assertFailsWith<CancellationException> { run() }
     }
 
     @Test fun offlineNothingIsOpened(): Unit = runBlocking {
