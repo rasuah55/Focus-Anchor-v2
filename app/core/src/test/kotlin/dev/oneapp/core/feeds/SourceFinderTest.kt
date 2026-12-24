@@ -177,6 +177,35 @@ class SourceFinderTest {
         assertEquals("Hacker News", choice.title)
     }
 
+    // FollowSource looks a choice's address up once more: it has to lead to the same feed.
+
+    @Test fun theAddressOfAChoiceFindsThatChoiceAgain() = runBlocking {
+        val rig = Rig()
+        val feed = rss("A feed", "A post")
+        val story = """{"hits":[{"objectID":"1","title":"A story","url":"https://example.org/a","created_at_i":1796246951,"points":82,"num_comments":9}]}"""
+        rig.net.on("feeds/videos.xml", feed).on("medium.com/feed/@ev", feed).on("hn.algolia.com", story)
+        for (address in listOf(
+            "https://www.youtube.com/feeds/videos.xml?channel_id=UCsBjURrPoezykLs9EqgamOA",
+            "https://www.youtube.com/feeds/videos.xml?playlist_id=PL123abc",
+            "https://medium.com/feed/@ev",
+        )) assertEquals(address, rig.find(address).only().address)
+        val hn = "https://hn.algolia.com/api/v1/search_by_date?tags=story&numericFilters=points>50"
+        assertEquals(hn, rig.find(hn).only().address)
+        for (link in listOf("lobste.rs", "lobste.rs/t/java", "meta.discourse.org/latest", "meta.discourse.org/c/support", "stackoverflow.com/questions/tagged/kotlin")) {
+            rig.net.on(link.substringBefore('/').replace("stackoverflow.com", "api.stackexchange.com"), forumAnswer(link))
+            val first = rig.find(link).only()
+            val again = rig.find(first.address).only()
+            assertEquals(first.address to first.title, again.address to again.title, link)
+            assertEquals(SourceKind.FORUM, again.kind)
+        }
+    }
+
+    private fun forumAnswer(link: String): String = when {
+        link.startsWith("lobste.rs") -> """[{"short_id":"a","title":"A story","url":"https://example.org/a","created_at":"2026-12-22T10:00:00Z","score":9,"comment_count":2,"comments_url":"https://lobste.rs/s/a"}]"""
+        link.startsWith("meta.") -> """{"topic_list":{"topics":[{"id":1,"title":"A topic","slug":"a-topic","created_at":"2026-12-22T10:00:00Z","like_count":9,"posts_count":3}]}}"""
+        else -> """{"items":[{"question_id":1,"title":"A question","link":"https://stackoverflow.com/q/1","creation_date":1796246951,"score":9,"answer_count":1}]}"""
+    }
+
     @Test fun aPageGivesTheFeedItPointsToThenTheUsualPlaces() = runBlocking {
         val rig = Rig()
         rig.net.on("example.substack.com", """<html><head><link rel="alternate" type="application/rss+xml" href="/feed"></head></html>""")
