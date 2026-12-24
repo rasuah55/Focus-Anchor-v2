@@ -220,6 +220,18 @@ class FileJobTest {
         assertEquals(listOf("binding"), activeLinks("mine").map { it.toId })
     }
 
+    @Test fun lookAgainDoesNotMoveANoteAgainAfterITookTheMoveBack() = runTest {
+        note("open", "Paper for the photo book: 170 g, matte")
+        job.run("open")
+        project("photo", "Photo book")
+        job.lookAgain()
+        var log = ""
+        store.quiet { log = many(Tables.log, "SELECT * FROM log WHERE action LIKE '{\"type\":\"file_note\"%' ORDER BY rev DESC").first().id }
+        runner.run(Action.UndoEntry(log))
+        job.lookAgain()
+        assertEquals(emptyList(), activeLinks("open"))
+    }
+
     @Test fun aFilingITookBackIsNotDoneAgain() = runTest {
         project("p1", "Photo book")
         val id = runner.run(Action.AddNote("Photo book: order the paper")).ids.single()
