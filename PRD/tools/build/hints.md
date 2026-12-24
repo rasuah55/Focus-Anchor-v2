@@ -27,6 +27,7 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 
 - **D13**: the chip row is one row that scrolls sideways. Today's digest cards stay plain until D13 builds a `FindingCardState`.
 - **T12** replaces `notifier.ringing` in `work/DueWork.kt` (T3).
+- **AP17** words several questions about sleep as one ("3 projects have been quiet. Put them to sleep?").
 - **AP17** places the Next card (Today has only its empty slot) and the timers on Today, groups its questions, and shows suggested links. With **TP12** it also places `Sources()`, `Newsletters()` and `SignUp()` of CH11 and CH12; "Whole issue" opens `Route.OneThing(PAGE, id)` with `id = Ids.from("page|mail|<id>")` for the item `mail:<id>`; the button isn't wired yet.
 
 ## Notes, copies and bringing in
@@ -38,6 +39,7 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 
 ## Projects
 
+- **P17** (writes `ProjectTop.kt`): a line cut at 110 characters should open on a tap; it doesn't yet. **P18** places `NextCard` with its timer and `TimeSection`; until then a project's time is plain lines with **Add time**.
 - The use of a filter is the status row `filter:<key>` (lowercase) with the days in `detail`, as in `Filters.kt`.
 
 ## The box, the log, and what the app does alone
