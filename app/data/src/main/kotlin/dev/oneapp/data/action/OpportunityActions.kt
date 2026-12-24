@@ -96,7 +96,8 @@ class OpportunityActions : ActionHandler {
             else -> null
         } ?: return
         ask(AskKind.KEEP_TOPIC, title = "Change what I look for?", why = "${topic.sentence.trimEnd('.')}, $phrase",
-            action = Action.CorrectTopic(topic.id, "${topic.sentence.trimEnd('.')}, $phrase"), about = Kind.TOPIC to topic.id)
+            // Only the change itself: that is what the rules read without AI.
+            action = Action.CorrectTopic(topic.id, phrase), about = Kind.TOPIC to topic.id)
     }
 
     /** The first word of [title], as written there, that some other title also has. [candidates] = null means any word. */
