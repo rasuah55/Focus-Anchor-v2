@@ -61,6 +61,8 @@ import dev.oneapp.data.work.RepoStep
 import dev.oneapp.data.work.SourcesStep
 import dev.oneapp.data.work.StepContext
 import dev.oneapp.data.work.TidyStep
+import dev.oneapp.data.work.LinkStep
+import dev.oneapp.data.work.ProjectsStep
 import dev.oneapp.data.work.WaitingStep
 import dev.oneapp.data.work.lookedAt
 import java.io.File
@@ -110,7 +112,9 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
 
     // ---- projects
     val projectActions by lazy { ProjectActions() }
-    val projectNight: List<NightStep> by lazy { listOf() }
+    val projectNight: List<NightStep> by lazy {
+        listOf(NightStep("projects") { ProjectsStep(store, settings).run() }, NightStep("links") { LinkStep(store, places, runner).run() })
+    }
 
 
     // ---- tasks
