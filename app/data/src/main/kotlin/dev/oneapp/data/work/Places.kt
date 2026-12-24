@@ -17,8 +17,9 @@ class PlaceRow(val place: Place, val purpose: String?, val sensitive: Boolean)
  */
 class Places(private val store: Store, private val sensitivity: Sensitivity) {
 
-    suspend fun all(): List<PlaceRow> {
-        val projects = read(Tables.project, "SELECT * FROM project WHERE deletedAt IS NULL AND state != 'DROPPED'")
+    /** withDropped = dropped projects too: what another project taught counts whatever its state (X2.1). */
+    suspend fun all(withDropped: Boolean = false): List<PlaceRow> {
+        val projects = read(Tables.project, "SELECT * FROM project WHERE deletedAt IS NULL" + if (withDropped) "" else " AND state != 'DROPPED'")
         val topics = read(Tables.topic, "SELECT * FROM topic WHERE deletedAt IS NULL AND state != 'STOPPED'")
         val decisions = read(Tables.decision, "SELECT * FROM decision WHERE deletedAt IS NULL")
         val links = read(Tables.link, "SELECT * FROM link WHERE role = 'IN' AND state = 'ACTIVE' AND deletedAt IS NULL AND fromKind = 'NOTE'")
