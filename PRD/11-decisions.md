@@ -29,6 +29,7 @@ My words left these open. Each was settled by the first of five questions that p
 | When the mailbox refuses its password, the app doesn't try it again until I change it | Safe: repeated tries can get the account locked |
 | Notes that come in from Keep or FocusAnchor make no tasks and no questions, and don't go to AI by the thousand | Asks less of me; costs less |
 | From FocusAnchor's file, notes, habits and goals come in at once; projects and tasks only after a question | My words: the first projects are those in my list, without old tasks |
+| Bringing in the same file again doubles nothing, and brings back what an undo had taken away. A photo without a name gets a note of its own; a decision without a day gets the day it came in | Nothing is lost |
 | File two brings the radars' interests as filled-in plans, not started. One tap starts all of them | Starting to follow something is mine to decide |
 
 ## AI and searching
