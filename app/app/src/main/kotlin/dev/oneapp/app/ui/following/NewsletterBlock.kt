@@ -39,8 +39,8 @@ sealed interface NewsletterEvent {
 }
 
 /** The Newsletters block on Following: the address with Copy, or Set up the mailbox; then what came in. Holds no logic. */
-@Composable fun NewsletterBlock(state: NewsletterState, on: (NewsletterEvent) -> Unit, modifier: Modifier = Modifier) {
-    Section("Newsletters", state.lines.size, state.open, { on(NewsletterEvent.Toggle) }, modifier.padding(horizontal = Look.space.side)) {
+@Composable fun NewsletterBlock(state: NewsletterState, on: (NewsletterEvent) -> Unit, modifier: Modifier = Modifier.padding(horizontal = Look.space.side)) {
+    Section("Newsletters", state.lines.size, state.open, { on(NewsletterEvent.Toggle) }, modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
             val address = state.address
             if (address == null) {

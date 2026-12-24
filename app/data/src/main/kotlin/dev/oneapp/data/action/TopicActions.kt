@@ -46,8 +46,9 @@ class TopicActions(private val desk: AiDesk) : ActionHandler {
     private class Made(val title: String, val kind: TopicKind, val plan: TopicPlan, val preset: String?, val every: Double = EVERY_DAYS)
 
     /** Saves the rules' plan at once. AI's plan replaces it when it comes within 8 seconds; otherwise the rules' plan stays. */
-    private suspend fun plan(a: Action.PlanTopic, ctx: Ctx): Outcome {
+    private suspend fun plan(asked: Action.PlanTopic, ctx: Ctx): Outcome {
         val store = ctx.store
+        val a = notItsOwnName(asked, store)
         if (a.sentence.isBlank()) throw CantDo("There's nothing to follow yet.")
         val secret = a.kind == TopicKind.OPPORTUNITY && a.forKind != null && a.forId != null && Sensitivity(store.db).of(a.forKind!!, a.forId!!)
         val field = if (secret && a.forKind == Kind.PROJECT) store.get(Tables.project, a.forId!!)?.field else null
@@ -92,6 +93,19 @@ class TopicActions(private val desk: AiDesk) : ActionHandler {
         }
     }
 
+    /**
+     * Opportunities asked for a topic by its own name would be planned under that name, and refused as followed already. They are looked
+     * for by the topic's main word, or "<title> opportunities". A sensitive topic's words stay where they are.
+     */
+    private suspend fun notItsOwnName(a: Action.PlanTopic, store: Store): Action.PlanTopic {
+        if (a.kind != TopicKind.OPPORTUNITY || a.forKind != Kind.TOPIC) return a
+        val id = a.forId ?: return a
+        val t = store.get(Tables.topic, id) ?: return a
+        if (Words.plain(a.sentence) != Words.plain(t.title) || Sensitivity(store.db).of(Kind.TOPIC, id)) return a
+        val word = t.plan.must.firstOrNull()?.takeIf { Words.plain(it) != Words.plain(t.title) }
+        return a.copy(sentence = word ?: "${t.title} opportunities")
+    }
+
     /** The rules' plan, or for an opportunity the plan of OppPlan. */
     private fun rulesPlan(a: Action.PlanTopic, today: LocalDate, secret: Boolean, field: String?): Made {
         if (a.kind == TopicKind.OPPORTUNITY) {
@@ -100,6 +114,10 @@ class TopicActions(private val desk: AiDesk) : ActionHandler {
                 ?: throw CantDo(if (secret) "In a few words, what should I look for?" else "There's nothing to follow yet.")
             val plan = OppPlan.make(subject, OppPlan.fitting(a.sentence, a.forKind), country(), null)
             return Made(subject.replaceFirstChar { it.uppercase() }.take(TITLE_LETTERS).trim(), TopicKind.OPPORTUNITY, plan, null)
+        }
+        // An area is its name and nothing more: named like a ready plan, it would take that plan's title and sources.
+        if (a.kind == TopicKind.AREA) {
+            return Made(a.sentence.trim().replaceFirstChar { it.uppercase() }.take(TITLE_LETTERS).trim(), TopicKind.AREA, TopicPlan(), null)
         }
         val planned = PlanByRules.plan(a.sentence, First.topics, country(), today)
         val kind = if (a.kind != TopicKind.INTEREST) a.kind else planned.kind

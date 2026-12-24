@@ -67,7 +67,7 @@ Must · covers S3-01, S3-02, S3-03, S3-04, S3-05, S3-06, S3-10, S3-11, S4-05
 - `FollowSource`: follow https://example.org/feed.xml. `PauseTopic`: pause phones until March. `QUESTION`: what did I decide about this? (on Photo book)
 - `SetProjectState`: put the photo book to sleep · wake the podcast plan. `SetNextStep`: next step: order paper (on Photo book)
 - `AddGoal`: new goal: finish the photo book. `AddHabit`: new habit: sketch 4 times a week. `AddStudy`: study statistics
-- On a note: delete this (`Delete`) · this is sensitive (`TagSensitive`) · move this to balcony garden (`FileNote`)
+- On a note: delete this (`Delete`) · this is sensitive (`TagSensitive`) · move this to balcony garden (`FileNote`). A note's own page has no box: its chips and **More** do this there
 - `COMMAND` with `needsAi`: rename the podcast plan to Audio diary · please tidy my garden tasks
 
 A `needsAi` line goes to `understand` with `TODAY`, `LINE`, `HERE`, `THINGS` (projects, topics, open tasks, goals, and my own typed notes when the line speaks of notes; at most 60, most words in common first; none sensitive) and `ACTIONS`, built from `Action`'s serializer without `open_finding`, `build_digest` and `bring_in` (the app's own), `answer_ask` and `answer_card` (a yes is mine to give), `undo`, `back_up`, `send_to_desktop`, `clear_digests`, `edit_note` and `set_profile`: those work by my own tap or a plain command. Of the settings it changes only those in `AI_SETTINGS`. It checks first as `06-ai.md` says; raising `money.monthLimitInr` or `money.askAboveInr` counts as cost.

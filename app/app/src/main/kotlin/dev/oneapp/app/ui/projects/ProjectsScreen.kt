@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import dev.oneapp.app.ui.growth.HabitForm
 import dev.oneapp.app.ui.parts.Empty
 import dev.oneapp.app.ui.parts.FilterRow
 import dev.oneapp.app.ui.parts.Line
@@ -58,6 +59,8 @@ import kotlinx.coroutines.delay
     var moreOpen by rememberSaveable { mutableStateOf(false) }
     var newOpen by rememberSaveable { mutableStateOf(false) }
     var name by rememberSaveable { mutableStateOf("") }
+    var goalOpen by rememberSaveable { mutableStateOf(false) }
+    var habitOpen by rememberSaveable { mutableStateOf(false) }
     val list = rememberLazyListState()
 
     Box(Modifier.fillMaxSize().background(Look.colors.bg).safeDrawingPadding()) {
@@ -86,12 +89,24 @@ import kotlinx.coroutines.delay
                 }
                 item(key = "goals") { goals() }
                 item { Line("More", { moreOpen = !moreOpen }, open = moreOpen) }
+                if (moreOpen) item(key = "add") {
+                    Column {
+                        Line("New goal", { goalOpen = true })
+                        Line("New habit", { habitOpen = true })
+                    }
+                }
                 if (moreOpen) item { SettingRows(state.settings, { on(ProjectsEvent.Change(it)) }) }
             }
         }
         Column(Modifier.align(Alignment.BottomCenter).padding(Look.space.side)) {
             state.undo?.let { u -> UndoLine(u.line, u.logId?.let { { on(ProjectsEvent.Undo) } }) }
         }
+    }
+
+    if (goalOpen) FieldSheet("New goal", "Goal", "Add goal", onDismiss = { goalOpen = false }) { on(ProjectsEvent.NewGoal(it.trim())) }
+    if (habitOpen) HabitForm(null, onDismiss = { habitOpen = false }) { title, times, windowDays, remindAt ->
+        on(ProjectsEvent.NewHabit(title, times, windowDays, remindAt))
+        habitOpen = false
     }
 
     if (newOpen) Sheet(onDismiss = { newOpen = false }) {

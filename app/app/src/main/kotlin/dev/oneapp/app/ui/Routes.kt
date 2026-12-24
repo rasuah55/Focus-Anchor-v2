@@ -34,5 +34,5 @@ import kotlinx.serialization.Serializable
     @Serializable data object Likes : Route { override val layer: Int get() = 3 }
     @Serializable data object FineTuning : Route { override val layer: Int get() = 3 }
     @Serializable data class Study(val subjectId: String) : Route { override val layer: Int get() = 2 }
-    @Serializable data class BoxScreen(val line: String) : Route { override val layer: Int get() = 2 }
+    @Serializable data class BoxScreen(val line: String, val photos: Boolean = false) : Route { override val layer: Int get() = 2 }
 }

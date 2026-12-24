@@ -3,9 +3,21 @@ package dev.oneapp.app.ui.following
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.oneapp.app.ui.Route
+import dev.oneapp.app.ui.routeTo
+import dev.oneapp.app.ui.parts.SettingItem
+import dev.oneapp.core.digest.Shorten
+import dev.oneapp.core.model.Kind
+import dev.oneapp.core.settings.Setting
+import dev.oneapp.core.settings.Settings
+import dev.oneapp.core.settings.Where
+import dev.oneapp.core.today
+import dev.oneapp.data.query.InterestedRow
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.oneapp.app.AppGraph
@@ -32,6 +44,7 @@ import kotlinx.coroutines.launch
 
 /** The folds of Following. Paused and Ended start folded; the rest start open. */
 object FollowSection {
+    const val ANSWERS = "Answers"
     const val PAUSED = "Paused"
     const val ENDED = "Ended"
     const val NOT_STARTED = "Not started yet"
@@ -60,13 +73,23 @@ data class FollowingState(
     /** The sentence whose plan sheet is open. plans counts the sheets, so each starts fresh. */
     val planFor: String? = null,
     val plans: Int = 0,
+    /** Sources, newsletters, opportunities and More show: something is followed or was, or there is a source. */
+    val blocks: Boolean = false,
+    val interested: List<InterestedItem> = emptyList(),
+    /** What I had it look up once. */
+    val answers: List<TopicItem> = emptyList(),
+    val settings: List<SettingItem> = emptyList(),
+    val moreOpen: Boolean = false,
 )
+
+/** An opportunity I'm interested in. by = "By 12 June", or null when no deadline is known. */
+data class InterestedItem(val id: String, val title: String, val by: String?)
 
 /** A topic's line: its name and how long ago it was last checked. */
 data class TopicItem(val id: String, val title: String, val age: String)
 
 /** An area with its topics, in the order of the list, and the ready plans of this area that aren't started. */
-data class TopicGroup(val title: String, val topics: List<TopicItem>, val also: List<ReadyChip> = emptyList())
+data class TopicGroup(val title: String, val topics: List<TopicItem>, val also: List<ReadyChip> = emptyList(), val id: String = "")
 
 /** A plan that is filled in already. A tap shows it; one more follows it. */
 data class ReadyChip(val title: String, val sentence: String)
@@ -87,6 +110,13 @@ sealed interface FollowingEvent {
     data object MoreReady : FollowingEvent
     data object FollowAllReady : FollowingEvent
     data object Undo : FollowingEvent
+    /** **Follow something new**: the host opens the box. */
+    data object New : FollowingEvent
+    data object Opportunities : FollowingEvent
+    /** A tap on an opportunity: the host shows its card. */
+    data class Opportunity(val id: String) : FollowingEvent
+    data object More : FollowingEvent
+    data class Change(val action: Action.ChangeSetting) : FollowingEvent
 }
 
 /**
@@ -95,13 +125,25 @@ sealed interface FollowingEvent {
  */
 class FollowingModel(private val graph: AppGraph) : ViewModel() {
     private data class Ui(val radarAll: Boolean = false, val readyAll: Boolean = false,
-        val open: Set<String> = setOf(FollowSection.NOT_STARTED, FollowSection.RADAR), val planFor: String? = null, val plans: Int = 0)
+        val open: Set<String> = setOf(FollowSection.NOT_STARTED, FollowSection.RADAR), val planFor: String? = null, val plans: Int = 0,
+        val moreOpen: Boolean = false)
+    /** What is below the topics. */
+    private data class Below(val interested: List<InterestedRow>, val sources: Boolean, val settings: List<SettingItem>)
 
     private val ui = MutableStateFlow(Ui())
     private val queries = graph.db.topicQueries()
     private val undoing = Undoing(viewModelScope) { graph.runner.run(it) }
 
-    val state: StateFlow<FollowingState> = combine(queries.list(), queries.questions(), ui, undoing.line) { rows, asks, u, undo -> build(rows, asks, u).copy(undo = undo) }
+    @Suppress("UNCHECKED_CAST")
+    private val settings: Flow<List<SettingItem>> = combine(Settings.all.filter { it.where == Where.FOLLOWING }.map { s ->
+        graph.settings.flow(s as Setting<Any>).map { SettingItem(s, it) }
+    }) { it.toList() }
+
+    private val below: Flow<Below> = combine(queries.interested(), graph.db.channelQueries().picked(), graph.db.channelQueries().newsletters(), settings) { o, p, n, s ->
+        Below(o, p.isNotEmpty() || n.isNotEmpty(), s)
+    }
+
+    val state: StateFlow<FollowingState> = combine(queries.list(), queries.questions(), ui, undoing.line, below) { rows, asks, u, undo, b -> build(rows, asks, u, b).copy(undo = undo) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FollowingState())
 
     fun on(event: FollowingEvent) {
@@ -116,6 +158,9 @@ class FollowingModel(private val graph: AppGraph) : ViewModel() {
             is FollowingEvent.Plan -> ui.update { it.copy(planFor = event.sentence, plans = it.plans + 1) }
             is FollowingEvent.Planned -> { ui.update { it.copy(planFor = null) }; event.undo?.let { undoing.line.value = it } }
             FollowingEvent.Undo -> undoing.line.value?.logId?.let { run(Action.UndoEntry(it)) }
+            FollowingEvent.New, FollowingEvent.Opportunities, is FollowingEvent.Opportunity -> Unit // the host moves there
+            FollowingEvent.More -> ui.update { it.copy(moreOpen = !it.moreOpen) }
+            is FollowingEvent.Change -> run(event.action)
         }
     }
 
@@ -133,7 +178,7 @@ class FollowingModel(private val graph: AppGraph) : ViewModel() {
 
     private fun run(action: Action) = viewModelScope.launch { undoing.run(action) }
 
-    private fun build(rows: List<TopicRow>, asks: List<Ask>, u: Ui): FollowingState {
+    private fun build(rows: List<TopicRow>, asks: List<Ask>, u: Ui, b: Below): FollowingState {
         val now = graph.clock.now()
         val zone = graph.clock.zone()
         fun item(t: TopicRow) = TopicItem(t.id, t.title, t.lastCheckedAt?.let { "Checked " + ageWords(it, now, zone) } ?: "Not checked yet")
@@ -151,7 +196,7 @@ class FollowingModel(private val graph: AppGraph) : ViewModel() {
         val groups = areaRows.mapNotNull { area ->
             val own = active.filter { it.parentId == area.id }
             val also = ready.filter { Words.plain(it.area) == Words.plain(area.title) }.map(::chip)
-            if (own.isEmpty()) null else TopicGroup(area.title, own.map(::item), also)
+            if (own.isEmpty()) null else TopicGroup(area.title, own.map(::item), also, area.id)
         }
         val loose = active.filter { it.parentId == null || it.parentId !in areaIds }.map(::item)
         val planned = live.filter { it.state == TopicState.PLANNED }
@@ -162,14 +207,26 @@ class FollowingModel(private val graph: AppGraph) : ViewModel() {
         val offered = if (following) emptyList() else ready.map(::chip)
         val offeredShown = if (u.readyAll) offered else offered.take(FIRST)
 
+        val (answered, ended) = live.filter { it.state == TopicState.ENDED || it.state == TopicState.STOPPED }
+            .partition { it.kind == TopicKind.QUESTION && it.state == TopicState.ENDED }
+        val paused = live.filter { it.state == TopicState.PAUSED }
+        val today = graph.clock.today()
+        val interested = b.interested.map { o -> InterestedItem(o.id, o.title, o.deadline?.let { "By " + Shorten.dayWords(it, today).removePrefix("on ") }) }
+        val everFollowed = following || paused.isNotEmpty() || ended.isNotEmpty() || answered.isNotEmpty()
+
         return FollowingState(
             loading = false,
             question = asks.firstOrNull()?.let { question(it) },
             following = following,
             areas = groups,
             loose = loose,
-            paused = live.filter { it.state == TopicState.PAUSED }.map(::item),
-            ended = live.filter { it.state == TopicState.ENDED || it.state == TopicState.STOPPED }.map(::item),
+            paused = paused.map(::item),
+            ended = ended.map(::item),
+            answers = answered.map(::item),
+            blocks = everFollowed || b.sources || interested.isNotEmpty(),
+            interested = interested,
+            settings = b.settings,
+            moreOpen = u.moreOpen,
             notStarted = planned.filter { it.preset?.startsWith(RADAR_PRESET) != true }.map(::item),
             radar = radar,
             radarShown = radarShown,
@@ -201,11 +258,36 @@ class FollowingModel(private val graph: AppGraph) : ViewModel() {
     }
 }
 
-/** Following as the shell places it: the screen, and the plan sheet of a ready plan I tapped. */
+/**
+ * Following as the shell places it: the screen with the sources and newsletters in it, and their sheets and the plan sheet over it. The sheets
+ * stand outside the list, so that scrolling or the keyboard can't take one away.
+ */
 @Composable fun Following(graph: AppGraph, go: (Route) -> Unit) {
     val model = viewModel<FollowingModel>(key = "following") { FollowingModel(graph) }
     val state by model.state.collectAsStateWithLifecycle()
-    FollowingScreen(state) { if (it is FollowingEvent.Open) go(Route.TopicOf(it.id)) else model.on(it) }
+    val sources = viewModel<SourcesModel> { SourcesModel(graph) }
+    val sourcesState by sources.state.collectAsStateWithLifecycle()
+    val letters = viewModel<NewsletterModel> { NewsletterModel(graph) }
+    val lettersState by letters.state.collectAsStateWithLifecycle()
+    // Nothing until all of it is read: a list drawn short first loses the place when the app opens again.
+    val loading = state.loading || !sourcesState.loaded || !lettersState.loaded
+    FollowingScreen(
+        state.copy(loading = loading),
+        sources = { SourcesPart(sources, sourcesState, go) },
+        newsletters = { NewsletterBlock(lettersState.block, letters::on, Modifier) },
+        on = { event ->
+            when (event) {
+                is FollowingEvent.Open -> go(Route.TopicOf(event.id))
+                // The box takes a line that starts like this for Follow, and the cursor stands behind it.
+                FollowingEvent.New -> go(Route.BoxScreen("follow "))
+                FollowingEvent.Opportunities -> go(Route.Opportunities)
+                is FollowingEvent.Opportunity -> go(routeTo(Kind.FINDING, event.id))
+                else -> model.on(event)
+            }
+        },
+    )
+    SourcesSheets(graph, sources, sourcesState)
+    lettersState.setup?.let { MailSetupSheet(it, letters::on) }
     state.planFor?.let { sentence ->
         val plan = viewModel<PlanModel>(key = "following-plan:${state.plans}") { PlanModel(graph, sentence) }
         val planState by plan.state.collectAsStateWithLifecycle()
