@@ -48,7 +48,7 @@ class DigService : Service() {
         last = scope.launch {
             try {
                 before?.join()
-                digNow(graph, Kind.valueOf(kind), id)
+                graph.jobs.job { digNow(graph, Kind.valueOf(kind), id) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

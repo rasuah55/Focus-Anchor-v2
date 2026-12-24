@@ -58,6 +58,7 @@ class OneApp : Application() {
         graph.dayWidget.follow()
         FeedsWorker.schedule(this)
         graph.alarmPlanner.follow(graph.store.changed, scope)
+        graph.runningNotes.follow(graph.store.changed, scope)
         graph.oppChecks.follow(graph.store.changed, scope)
         graph.postGuard.follow(graph.store.changed, scope)
         graph.alarmPlanner.planSoon()
@@ -65,7 +66,7 @@ class OneApp : Application() {
     }
 
     fun readMail() {
-        if (!updateFailed) CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { runCatching { readMailIfDue(graph) } }
+        if (!updateFailed) CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { runCatching { graph.jobs.job { readMailIfDue(graph) } } }
     }
 
     /** Opens and closes: any change to the database's shape happens here, while there is a copy to go back to. */

@@ -36,6 +36,8 @@ class DueWork(private val graph: AppGraph) {
         calls.on(Moment.STUDY) { study(it) }
         calls.on(Moment.QUIET_END) { held() }
         calls.afterRestart("due") { held() }
+        // Ongoing notifications don't survive a restart or an update.
+        calls.afterRestart("running") { graph.runningNotes.show() }
     }
 
     /** What the quiet hours or a phone that was off held back. */
@@ -53,6 +55,7 @@ class DueWork(private val graph: AppGraph) {
             if (late < 0) continue
             val sensitive = graph.sensitivity.of(Kind.TIMER, timer.id)
             if (late < HOUR_MS) graph.notifier.ringing(timer.id, timer.label, timer.kind == TimerKind.COUNTDOWN, sensitive)
+                ?.let { graph.ring(timer.id, it) }
             else if (late <= DAY_MS) graph.notifier.missed(timer.id, timer.label, at, sensitive, timer.targetId.takeIf { timer.targetKind == Kind.TASK })
             // By the app: state RANG, and a countdown's time is counted.
             graph.runner.run(Action.StopTimer(timer.id), By.APP)

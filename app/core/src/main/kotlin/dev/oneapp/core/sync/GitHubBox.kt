@@ -1,5 +1,7 @@
 package dev.oneapp.core.sync
 
+import dev.oneapp.core.AppClock
+import dev.oneapp.core.SystemClock
 import dev.oneapp.core.net.Blocked
 import dev.oneapp.core.net.Got
 import dev.oneapp.core.net.Http
@@ -31,6 +33,7 @@ class GitHubBox(
     private val repo: String,
     token: String,
     private val api: String = "https://api.github.com",
+    private val clock: AppClock = SystemClock,
 ) {
     private class Mailbox(val id: Long, val uploadUrl: String)
 
@@ -50,8 +53,17 @@ class GitHubBox(
         mailbox = findOrMakeMailbox()
     }
 
-    /** Every file in the mailbox. A half-uploaded file (state not "uploaded") is deleted and left out. */
+    /**
+     * Every file in the mailbox. A half-uploaded one (state not "uploaded") is left out, and deleted once it is an hour old: a younger one
+     * may be the other side's upload that is still running.
+     */
     suspend fun list(): List<BoxFile> {
+        val all = everything()
+        all.filter { f -> f.state != UPLOADED && f.createdAt.let { it == null || clock.now() - it >= HALF_DEAD_MS } }.forEach { remove(it) }
+        return all.filter { it.state == UPLOADED }
+    }
+
+    private suspend fun everything(): List<BoxFile> {
         val box = ready()
         val all = mutableListOf<BoxFile>()
         var page = 1
@@ -61,8 +73,7 @@ class GitHubBox(
             if (items.size < PER_PAGE) break
             page++
         }
-        all.filter { it.state != UPLOADED }.forEach { remove(it) }
-        return all.filter { it.state == UPLOADED }
+        return all
     }
 
     suspend fun get(f: BoxFile): ByteArray =
@@ -74,7 +85,7 @@ class GitHubBox(
         val url = box.uploadUrl + "?name=" + URLEncoder.encode(name, Charsets.UTF_8).replace("+", "%20")
         var got = upload(url, bytes)
         if (got.code == 422 && !got.mentionsImmutable()) {
-            list().firstOrNull { it.name == name }?.let { remove(it) }
+            everything().firstOrNull { it.name == name }?.let { remove(it) }
             got = upload(url, bytes)
         }
         checked(got, writing = true)
@@ -170,6 +181,7 @@ class GitHubBox(
         const val TAG = "mailbox"
         const val UPLOADED = "uploaded"
         const val PER_PAGE = 100
+        const val HALF_DEAD_MS = 3_600_000L
         const val TRANSFER_SECONDS = 120L
         const val TRANSFER_BYTES = 25_000_000L
 

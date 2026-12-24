@@ -17,6 +17,10 @@ object Words {
     const val DONE = "Done"
     const val TOMORROW = "Tomorrow"
     const val UNDO = "Undo"
+    const val STOP = "Stop"
+    const val FIVE_MORE = "5 more minutes"
+    const val PAUSE = "Pause"
+    const val RESUME = "Resume"
     const val GONE = "That isn't there any more."
 
     /** How near a date is: a week before, or the day before. */
@@ -48,6 +52,9 @@ object Words {
         names.size <= 2 -> names.joinToString(" and ")
         else -> names.take(2).joinToString(", ") + " and ${names.size - 2} more"
     }
+
+    /** "Paused · 12 minutes left"; a work timer has nothing left, so it says what it has counted. */
+    fun paused(minutes: Int, left: Boolean): String = "Paused · $minutes ${if (minutes == 1) "minute" else "minutes"}${if (left) " left" else ""}"
 
     fun studyTitle(count: Int): String = if (count == 1) "1 study question" else "$count study questions"
 

@@ -20,7 +20,7 @@ class FeedsWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         // The night reads the same things and more; a feeds run beside it would only make it wait.
         if (graph.nightStarter.startIfDue()) return Result.success()
         graph.searchDesk.newRun()
-        graph.feeds.run(conditions(graph))
+        graph.jobs.job { graph.feeds.run(conditions(graph)) }
         return Result.success()
     }
 

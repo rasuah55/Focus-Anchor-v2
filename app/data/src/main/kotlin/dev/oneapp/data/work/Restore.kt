@@ -12,6 +12,7 @@ import dev.oneapp.core.sync.Good
 import dev.oneapp.core.sync.Readable
 import dev.oneapp.core.sync.ZipIn
 import dev.oneapp.data.AppDatabase
+import dev.oneapp.data.StatusBook
 import dev.oneapp.data.Store
 import dev.oneapp.data.action.CantDo
 import kotlinx.coroutines.CancellationException
@@ -19,6 +20,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.jsonObject
 import java.io.File
+import java.io.FileOutputStream
 import java.io.IOException
 import java.io.InputStream
 import java.nio.file.Files
@@ -39,6 +41,18 @@ private val BACKUP = Regex("backup-(\\d{4}-\\d{2}-\\d{2})\\.zip(\\.old)?")
 
 /** Tables whose rows alone don't make the app "not empty": the first start writes them. */
 private val NOT_MINE = setOf("setting", "log", "log_change")
+
+/** The status row that lives as long as the old data does: the transaction that brings a copy in empties it. */
+private const val RUNNING = "restore"
+
+/** First start's pages about the phone itself: their answers outlive a restore. The folder is picked again. */
+private val PHONE_PAGES = listOf("notify", "battery", "maker")
+
+/** First start's pages a copy has answered already. */
+private val COPY_PAGES = listOf("what", "notes", "follow")
+
+/** What a restore that was cut off left behind. back = the copy is here; else everything is as it was. */
+class CutOff(val back: Boolean, val missing: List<String>)
 
 /**
  * Brings a copy back (N3.2). Nothing of the phone's data changes before the copy was checked, what is here was kept in a file and
@@ -65,6 +79,12 @@ class Restore(
 
     private val clock = store.clock
     private val photoDir = File(files, "photos")
+    private val status = StatusBook(db, clock)
+    /** There from the start of a restore to its end; holds the answers about the phone that are written back. */
+    private val marker = File(files, "restoring")
+
+    /** True when a restore began and didn't reach its end. */
+    val cutOff: Boolean get() = marker.isFile
     private val schema get() = db.openHelper.readableDatabase.version
 
     /**
@@ -141,6 +161,7 @@ class Restore(
         val missing = try {
             // Left by a run that was killed.
             photoDir.listFiles { f -> f.name.startsWith("restore-") && f.name.endsWith(".part") }?.forEach { it.delete() }
+            mark()
             if (holdsSomething()) keepWhatIsHere()
             val gone = copyPhotos(found, added)
             store.replaceAll { table -> lines(found.data, table) }
@@ -149,12 +170,47 @@ class Restore(
             throw e
         } catch (e: Exception) {
             added.forEach { it.delete() }
+            marker.delete()
             throw CantDo(if (e is SQLiteConstraintException) BROKEN_COPY else NOT_SAVED)
         }
+        finish()
+        missing
+    }
+
+    /** After the phone switched off, or the app was stopped, in the middle: says which it is and ends what was left. Null = nothing was cut off. */
+    suspend fun settle(): CutOff? = withContext(Dispatchers.IO) {
+        if (!cutOff) return@withContext null
+        if (status.get(RUNNING) != null) {
+            marker.delete()
+            return@withContext CutOff(false, emptyList())
+        }
+        val gone = missing(all(Tables.note), all(Tables.photo).filterNot { File(photoDir, Readable.photoName(it)).isFile })
+        finish()
+        CutOff(true, gone)
+    }
+
+    private suspend fun <T : KeptRow> all(table: Table<T>): List<T> = db.daoOf(table).many(RoomRawQuery("SELECT * FROM ${table.name}"))
+
+    /** The row first and safely on disk, then the file: with the file there, a missing row can only mean the copy is in. */
+    private suspend fun mark() {
+        val answers = PHONE_PAGES.mapNotNull { page -> status.get("first:$page")?.let { "$page=${it.detail.orEmpty()}" } }
+        status.ok(RUNNING)
+        db.openHelper.writableDatabase.query("PRAGMA wal_checkpoint(FULL)").use { it.moveToFirst() }
+        FileOutputStream(marker).use {
+            it.write(answers.joinToString("\n").toByteArray())
+            it.fd.sync()
+        }
+    }
+
+    /** What follows the rows. Safe to run twice; the marker goes last. */
+    private suspend fun finish() {
         // The desktop gets every photo again, and a folder picked next gets every file for reading.
         File(files, "backup-index.json").delete()
         File(files, "outbox/sent-photos.txt").delete()
-        missing
+        // The first start then asks only what this phone still has to be asked.
+        COPY_PAGES.forEach { status.ok("first:$it", "done") }
+        marker.readLines().filter { '=' in it }.forEach { status.ok("first:${it.substringBefore('=')}", it.substringAfter('=')) }
+        marker.delete()
     }
 
     /** The backup folder isn't taken over: it is picked again on this phone. */
@@ -165,17 +221,18 @@ class Restore(
     }
 
     private fun copyPhotos(found: Found, added: MutableList<File>): List<String> {
-        val notes = rows(found.data, Tables.note).filter { it.deletedAt == null }.associateBy { it.id }
-        val gone = LinkedHashSet<String>()
-        for ((name, rows) in rows(found.data, Tables.photo).toList().groupBy { Readable.photoName(it) }) {
-            if (File(photoDir, name).isFile || copyPhoto(found, name, added)) continue
-            for (row in rows.filter { it.deletedAt == null }) {
-                val note = notes[row.noteId] ?: continue
-                val head = note.title?.takeIf { it.isNotBlank() } ?: note.text.lineSequence().firstOrNull { it.isNotBlank() }.orEmpty()
-                gone += "A photo in “${head.trim().take(60)}”"
-            }
-        }
-        return gone.toList()
+        val gone = rows(found.data, Tables.photo).toList().groupBy { Readable.photoName(it) }
+            .filterNot { (name, _) -> File(photoDir, name).isFile || copyPhoto(found, name, added) }
+        return missing(rows(found.data, Tables.note).toList(), gone.values.flatten())
+    }
+
+    /** Each photo that couldn't be given, by the note it is in; photos and notes in the bin aren't named. */
+    private fun missing(notes: List<Note>, photos: List<Photo>): List<String> {
+        val byId = notes.filter { it.deletedAt == null }.associateBy { it.id }
+        return photos.filter { it.deletedAt == null }.mapNotNull { byId[it.noteId] }.map { note ->
+            val head = note.title?.takeIf { it.isNotBlank() } ?: note.text.lineSequence().firstOrNull { it.isNotBlank() }.orEmpty()
+            "A photo in “${head.trim().take(60)}”"
+        }.distinct()
     }
 
     /** Under a .part name until it is whole. One that is neither in the manifest nor the picture its name says is not taken. */

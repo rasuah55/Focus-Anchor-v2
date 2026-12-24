@@ -213,6 +213,7 @@ class TodayScreenTest {
 @Config(sdk = [35])
 class TodayModelTest {
     private val clock = TestClock("2026-12-23T08:04")
+    private val phones = mutableListOf<AppGraph>()
     private val graph = phone(clock, online = true)
     private val ran = mutableListOf<Action>()
     private val model by lazy { TodayModel(graph) { ran += it; Outcome("") } }
@@ -221,10 +222,10 @@ class TodayModelTest {
     private fun phone(clock: TestClock, online: Boolean): AppGraph = object : AppGraph(ApplicationProvider.getApplicationContext(), clock,
         Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), AppDatabase::class.java).build(), FakeNet().client()) {
         override val connected: () -> Boolean = { online }
-    }
+    }.also { phones += it }
 
     @Before fun open() = mainInPlace()
-    @After fun close() { endModels(); graph.db.close() }
+    @After fun close() { endModels(); phones.forEach { it.db.close() } }
 
     private fun waitFor(what: (TodayState) -> Boolean): TodayState = runBlocking { withTimeout(30_000) { model.state.first { !it.loading && what(it) } } }
 
@@ -305,21 +306,19 @@ class TodayModelTest {
 
     @Test fun offlineLookNowSaysNeedsAConnectionAndRunsNothing() {
         val offline = phone(clock, online = false)
-        try {
-            runBlocking {
-                offline.store.write(By.ME, Action.CheckNow()) {
-                    did = "Started a topic"
-                    put(Tables.topic, Topic(id = "t1", kind = TopicKind.INTEREST, title = "Photo books", sentence = "photo books",
-                        state = TopicState.ACTIVE, stateSince = clock.now(), createdAt = clock.now(), updatedAt = clock.now()))
-                }
+        runBlocking {
+            offline.store.write(By.ME, Action.CheckNow()) {
+                did = "Started a topic"
+                put(Tables.topic, Topic(id = "t1", kind = TopicKind.INTEREST, title = "Photo books", sentence = "photo books",
+                    state = TopicState.ACTIVE, stateSince = clock.now(), createdAt = clock.now(), updatedAt = clock.now()))
             }
-            val calls = mutableListOf<Action>()
-            val m = TodayModel(offline) { calls += it; Outcome("") }
-            val s = runBlocking { withTimeout(30_000) { m.state.first { !it.loading && it.lookNow != null } } }
-            assertEquals("Needs a connection", s.lookNow!!.label)
-            m.on(TodayEvent.LookNow)
-            assertTrue(calls.isEmpty())
-        } finally { offline.db.close() }
+        }
+        val calls = mutableListOf<Action>()
+        val m = TodayModel(offline) { calls += it; Outcome("") }
+        val s = runBlocking { withTimeout(30_000) { m.state.first { !it.loading && it.lookNow != null } } }
+        assertEquals("Needs a connection", s.lookNow!!.label)
+        m.on(TodayEvent.LookNow)
+        assertTrue(calls.isEmpty())
     }
 
     private fun project(id: String, title: String, lastWork: Long) = Project(id = id, title = title, state = ProjectState.ACTIVE,
