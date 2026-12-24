@@ -220,6 +220,9 @@ class TopicCare(
         }
     }
 
+    /** Whether a watch for this project would have anything to search for. */
+    suspend fun canWatch(projectId: String): Boolean = store.get(Tables.project, projectId)?.let { watchPlan(it).queries.isNotEmpty() } == true
+
     /**
      * The watch a project is offered (I1.1): its PLANNED topic, made when there is none. Null for a sensitive project, for one with a watch
      * that runs, is paused or stopped, and while there is nothing to search for.

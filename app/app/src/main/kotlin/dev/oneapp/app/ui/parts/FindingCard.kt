@@ -55,6 +55,7 @@ import dev.oneapp.app.ui.theme.Look
     var draft by rememberSaveable { mutableStateOf("") }
     var allSources by rememberSaveable { mutableStateOf(false) }
     var beforeShown by rememberSaveable { mutableStateOf(false) }
+    var sharing by rememberSaveable { mutableStateOf(false) }
     var whyShown by rememberSaveable { mutableStateOf<String?>(null) }
     var factShown by remember(state.id) { mutableStateOf<BodyPiece?>(null) }
     val muted = listOfNotNull(
@@ -157,6 +158,8 @@ import dev.oneapp.app.ui.theme.Look
         }
     }
 
+    if (sharing) ShareOut(plain(state), state.sensitive) { sharing = false }
+
     if (moreOpen) Sheet(onDismiss = { moreOpen = false; wrongOpen = false }) {
         if (state.waiting != null && !digging) MoreLine("Dig deeper") { moreOpen = false; on(FindingEvent.DigDeeper) }
         MoreLine("Link to a project") { moreOpen = false; on(FindingEvent.LinkToProject) }
@@ -164,6 +167,7 @@ import dev.oneapp.app.ui.theme.Look
         MoreLine("Make it a task") { moreOpen = false; on(FindingEvent.MakeTask) }
         MoreLine("Remind me") { moreOpen = false; on(FindingEvent.RemindMe) }
         MoreLine("Follow this") { moreOpen = false; on(FindingEvent.FollowThis) }
+        MoreLine("Share") { moreOpen = false; sharing = true }
         MoreLine("More like this") { moreOpen = false; on(FindingEvent.MoreLikeThis) }
         MoreLine("Less of this") { moreOpen = false; on(FindingEvent.LessOfThis) }
         MoreLine("Something's wrong with this") { wrongOpen = true }
@@ -177,6 +181,18 @@ import dev.oneapp.app.ui.theme.Look
         if (state.cameBack) MoreLine("Don't bring this back") { moreOpen = false; on(FindingEvent.DontBringBack) }
         else MoreLine("Don't show this again") { moreOpen = false; on(FindingEvent.DontShowAgain) }
     }
+}
+
+/** **Link to a project**, from More: any number of projects, then **Link it**. projects = id and name. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable fun LinkSheet(projects: List<Pair<String, String>>, onDismiss: () -> Unit, onLink: (List<String>) -> Unit) = Sheet(onDismiss) {
+    var chosen by rememberSaveable { mutableStateOf(listOf<String>()) }
+    Text("Link to a project", style = Look.type.title, color = Look.colors.ink)
+    if (projects.isEmpty()) Text("No projects yet.", style = Look.type.body, color = Look.colors.inkMuted)
+    FlowRow(horizontalArrangement = spacedBy(Look.space.s), verticalArrangement = spacedBy(Look.space.s)) {
+        projects.forEach { (id, name) -> Chip(name, { chosen = if (id in chosen) chosen - id else chosen + id }, selected = id in chosen) }
+    }
+    if (chosen.isNotEmpty()) MainButton("Link it", { onLink(chosen); onDismiss() })
 }
 
 /** One choice in the More sheet; its tap is its own action, the caller closes the sheet first. */

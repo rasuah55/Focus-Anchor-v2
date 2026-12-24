@@ -46,6 +46,8 @@ import dev.oneapp.app.ui.parts.Empty
 import dev.oneapp.app.ui.parts.PlainButton
 import dev.oneapp.app.ui.parts.Question
 import dev.oneapp.app.ui.parts.Section
+import dev.oneapp.app.ui.parts.ShareOut
+import dev.oneapp.app.ui.parts.plain
 import dev.oneapp.app.ui.parts.Tag
 import dev.oneapp.app.ui.parts.UndoLine
 import dev.oneapp.app.ui.theme.Look
@@ -72,9 +74,11 @@ import dev.oneapp.core.notes.blocks
     var summaryOpen by rememberSaveable { mutableStateOf(false) }
     var pageOpen by rememberSaveable { mutableStateOf(false) }
     var linesOpen by rememberSaveable { mutableStateOf(false) }
+    var sharing by rememberSaveable { mutableStateOf(false) }
+    val scroll = rememberScrollState()
     Box(Modifier.fillMaxSize().background(Look.colors.bg).safeDrawingPadding()) {
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Look.space.side, vertical = Look.space.xl),
+            Modifier.fillMaxSize().verticalScroll(if (state.loading) rememberScrollState() else scroll).padding(horizontal = Look.space.side, vertical = Look.space.xl),
             verticalArrangement = Arrangement.spacedBy(Look.space.m),
         ) {
             if (state.loading) return@Column
@@ -140,7 +144,11 @@ import dev.oneapp.core.notes.blocks
             Column(Modifier.align(Alignment.BottomCenter).padding(Look.space.side)) { UndoLine(u.line, u.logId?.let { { on(NoteEvent.Undo) } }) }
         }
         if (state.filing != null) FilingSheet(state.filing, on)
-        if (state.more) MoreSheet(state.sensitive, on)
+        if (state.more) MoreSheet(state.sensitive, on, {
+            on(NoteEvent.More(false))
+            sharing = true
+        }.takeIf { plain(state).isNotBlank() })   // a note of photos alone has nothing to pass on
+        if (sharing) ShareOut(plain(state), state.askFirst) { sharing = false }
         state.earlier?.let { EarlierSheet(it, on) }
         state.checkBackFrom?.let { from -> CheckBackSheet(from, onPick = { on(NoteEvent.CheckBackOn(it)) }) { on(NoteEvent.CloseCheckBack) } }
     }
