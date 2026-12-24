@@ -62,6 +62,8 @@ class Dig(
     private class Target(
         val kind: Kind, val id: String, val subject: String, val heavy: List<String>, val topicId: String?,
         val question: Boolean = false, val unclear: String? = null, val private: Boolean = false,
+        /** Of a sensitive topic only the plan's words may be searched for, never its title (C3.2). Null = the subject may be. */
+        val words: List<String>? = null,
     )
 
     /** A source of what the dig kept, and the words of it that facts are checked against. */
@@ -123,16 +125,24 @@ class Dig(
     private suspend fun target(kind: Kind, id: String): Target? = when (kind) {
         Kind.TOPIC -> store.get(Tables.topic, id)?.let { t ->
             val question = t.kind == TopicKind.QUESTION
-            Target(kind, id, if (question) t.sentence else t.title, t.plan.must + t.plan.may, t.id, question)
+            val private = sensitivity.of(Kind.TOPIC, t.id)
+            Target(kind, id, if (question) t.sentence else t.title, t.plan.must + t.plan.may, t.id, question, private = private,
+                words = if (private) planWords(t.plan) else null)
         }
         Kind.FINDING -> store.get(Tables.finding, id)?.let { f ->
-            Target(kind, id, f.title, emptyList(), f.topicId, unclear = f.unclear, private = sensitivity.of(Kind.FINDING, f.id))
+            // An account is headed by its topic's own title.
+            val topic = f.topicId?.takeIf { f.kind == FindingKind.ACCOUNT || f.kind == FindingKind.ANSWER }?.let { store.get(Tables.topic, it) }
+            Target(kind, id, f.title, emptyList(), f.topicId, unclear = f.unclear, private = sensitivity.of(Kind.FINDING, f.id),
+                words = topic?.takeIf { sensitivity.of(Kind.TOPIC, it.id) }?.let { planWords(it.plan) })
         }
         Kind.CHAT_TURN -> store.get(Tables.chatTurn, id)?.let {
             Target(kind, id, it.question, emptyList(), null, question = true, private = sensitivity.of(Kind.CHAT_TURN, it.id))
         }
         else -> null
     }
+
+    private fun planWords(plan: TopicPlan): List<String> =
+        plan.queries.map { it.text }.ifEmpty { listOf((plan.must + plan.may).joinToString(" ")) }.filter { it.isNotBlank() }.distinct().take(3)
 
     private suspend fun known(subject: String): List<KnownHit> {
         val findings = many(Tables.finding, "SELECT * FROM finding WHERE deletedAt IS NULL")
@@ -148,7 +158,7 @@ class Dig(
         val hits = LinkedHashMap<String, Hit>()
         val seen = HashSet<String>()
         val asked = mutableListOf<String>()
-        val byRules = dev.oneapp.core.research.Dig.roundOne(t.subject, t.heavy, t.question)
+        val byRules = t.words ?: dev.oneapp.core.research.Dig.roundOne(t.subject, t.heavy, t.question)
         var queries = if (t.unclear == null) byRules else aiQueries(t, emptyList(), emptyList()) ?: byRules
         var round = 0
         var pages = 0
@@ -240,6 +250,8 @@ class Dig(
 
     /** The next round's queries by AI: three at most, and none that must not leave the phone. Null = the rules choose. */
     private suspend fun aiQueries(t: Target, pages: List<String>, asked: List<String>): List<String>? {
+        // AI is told the subject, and could write it into a query.
+        if (t.words != null) return null
         val input = buildString {
             appendLine("SUBJECT\n${t.subject}")
             if (pages.isNotEmpty()) appendLine("KNOWN\n" + pages.take(PAGES_A_DIG).joinToString("\n") { AiRequest.outside(1, t.subject, cut(it, 80)) })
