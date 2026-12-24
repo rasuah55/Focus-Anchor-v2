@@ -49,6 +49,8 @@ Their keys (typed into the app, never here), a private repository for the deskto
 
 Nothing is half done: every branch that was begun is in `main`, and there is no `unfinished.bundle`. (Should there be one again: `bash PRD/tools/build/tools/copy.sh w1 <branch>` takes a branch out of it, on any computer.)
 
+The drawings and `To try/The screens, drawn.pdf` were made again on 24 December (`python PRD/drawings/draw.py`, half a minute with Edge and Pillow; the sheets are bound at 110 dots per inch).
+
 What comes next, in this order:
 
 1. The small comforts, because the user asked for them: K1 K2 K3 (one after the other, the same files), K4 K5, K7 K6.
