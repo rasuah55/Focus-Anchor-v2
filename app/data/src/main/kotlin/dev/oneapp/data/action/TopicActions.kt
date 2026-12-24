@@ -47,7 +47,9 @@ class TopicActions(private val desk: AiDesk) : ActionHandler {
     private suspend fun plan(a: Action.PlanTopic, ctx: Ctx): Outcome {
         val store = ctx.store
         if (a.sentence.isBlank()) throw CantDo("There's nothing to follow yet.")
-        val made = rulesPlan(a, store.clock.today())
+        val secret = a.kind == TopicKind.OPPORTUNITY && a.forKind != null && a.forId != null && Sensitivity(store.db).of(a.forKind!!, a.forId!!)
+        val field = if (secret && a.forKind == Kind.PROJECT) store.get(Tables.project, a.forId!!)?.field else null
+        val made = rulesPlan(a, store.clock.today(), secret, field)
         val wanted = Words.plain(made.title)
         var id = Ids.new()
         val given = a.parentId
@@ -65,8 +67,8 @@ class TopicActions(private val desk: AiDesk) : ActionHandler {
                 stateBy = ctx.by, stateWhy = null, stateSince = now, everyDays = made.every, preset = made.preset, updatedAt = now))
             if (forKind != null && forId != null) link(Kind.TOPIC to id, forKind to forId, LinkRole.FOR, ctx.by)
         }
-        // An area is never searched, so it needs no better plan.
-        val answer = if (made.kind == TopicKind.AREA) null else withTimeoutOrNull(AI_WAIT_MS) {
+        // An area is never searched, so it needs no better plan. AI's plan would be made from the private words themselves.
+        val answer = if (made.kind == TopicKind.AREA || secret) null else withTimeoutOrNull(AI_WAIT_MS) {
             desk.ask(Jobs.planTopic, "LINE\n${a.sentence}", group = id, sensitive = Sensitivity(store.db).of(Kind.TOPIC, id))
         }
         if (answer != null && answer.title.isNotBlank() && answer.lookFor.isNotEmpty()) replace(store, a, id, made, answer)
@@ -87,9 +89,11 @@ class TopicActions(private val desk: AiDesk) : ActionHandler {
     }
 
     /** The rules' plan, or for an opportunity the plan of OppPlan. */
-    private fun rulesPlan(a: Action.PlanTopic, today: LocalDate): Made {
+    private fun rulesPlan(a: Action.PlanTopic, today: LocalDate, secret: Boolean, field: String?): Made {
         if (a.kind == TopicKind.OPPORTUNITY) {
-            val subject = OppPlan.subject(a.forKind, a.sentence, null, a.sentence, sensitive = false) ?: throw CantDo("There's nothing to follow yet.")
+            // Of a sensitive thing only a project's field may go into a search.
+            val subject = OppPlan.subject(a.forKind, a.sentence, field, a.sentence, secret)
+                ?: throw CantDo(if (secret) "In a few words, what should I look for?" else "There's nothing to follow yet.")
             val plan = OppPlan.make(subject, OppPlan.fitting(a.sentence, a.forKind), country(), null)
             return Made(subject.replaceFirstChar { it.uppercase() }.take(TITLE_LETTERS).trim(), TopicKind.OPPORTUNITY, plan, null)
         }

@@ -169,7 +169,7 @@ Should · covers C2-05
 1. 30 findings, 25 matching: 20, every deadline among them;
 2. a second night does nothing.
 
-**For the builder.** `work/MoneyBackStep.kt`: pure `fun toRedo(findings: List<Finding>, today: LocalDate, now: Long): List<String>`; rewrite with the same `write_card` caller the night uses, `quiet`, `by = AI`. The step `moneyback` writes `status` `money:said` ("2027-01:TIGHT", read by `notice()` too) when the level is below `NORMAL`, and keeps its own memory in `moneyback`: the low month not yet caught up, emptied once it is.
+**For the builder.** `work/MoneyBackStep.kt`: pure `fun toRedo(findings: List<Finding>, today: LocalDate, now: Long): List<String>`; rewrite with the same `write_card` caller the night uses, `quiet`, `by = AI`. The step `moneyback` writes `status` `money:said` ("2027-01:TIGHT:2027-01-05", read by `notice()` too) when the level is below `NORMAL` and none stands for that month and level, and keeps its own memory in `moneyback`: the low month not yet caught up, emptied once it is.
 
 ### C3.1 · Only providers that keep nothing, in rotation
 Must · covers C3-01, C3-10, C3-13, C3-14, C3-15, C3-16

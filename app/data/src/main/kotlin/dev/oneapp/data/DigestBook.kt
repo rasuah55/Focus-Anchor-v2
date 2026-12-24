@@ -157,16 +157,17 @@ class DigestBook(
         val headlines = groups.map { e -> (listOf(e.id) + e.groupIds).mapNotNull { store.get(Tables.finding, it)?.title } }
         val input = headlines.withIndex().joinToString("\n\n") { (i, titles) -> "Group ${i + 1}:\n" + titles.joinToString("\n") { "- $it" } }
         val lines = desk.ask(Jobs.groupLines, input, group = "digest:$day")?.lines?.takeIf { it.size == groups.size } ?: return
-        val better = groups.indices.filter { fits(lines[it], headlines[it]) }.associate { groups[it].id to lines[it].trim().trimEnd('.') }
+        val better = groups.indices.filter { fits(lines[it], headlines[it], groups[it].line.substringBefore(' ')) }.associate { groups[it].id to lines[it].trim().trimEnd('.') }
         store.quiet {
             val now = get(Tables.digest, day)?.takeIf { it.openedAt == null } ?: return@quiet
             put(Tables.digest, now.copy(parts = now.parts.map { p -> p.copy(entries = p.entries.map { e -> better[e.id]?.let { e.copy(line = it) } ?: e }) }))
         }
     }
 
-    private fun fits(line: String, headlines: List<String>): Boolean {
+    /** count = the first word of the rules' line, "Six": a line that counts differently is not true. */
+    private fun fits(line: String, headlines: List<String>, count: String): Boolean {
         val known = headlines.flatMap(Facts::numbers).toSet()
-        return line.isNotBlank() && "http" !in line && line.trim().split(' ').size <= AI_WORDS && Facts.numbers(line).all { it in known }
+        return line.split(' ').any { it.equals(count, ignoreCase = true) } && line.isNotBlank() && "http" !in line && line.trim().split(' ').size <= AI_WORDS && Facts.numbers(line).all { it in known }
     }
 
     private fun Digest.findingIds(): Set<String> =
