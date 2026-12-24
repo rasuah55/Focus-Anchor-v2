@@ -47,7 +47,7 @@ import dev.oneapp.app.ui.theme.Look
         }
         state.problem?.let { Text(it, Modifier.padding(top = Look.space.l), style = Look.type.body, color = Look.colors.ink) }
         Row(Modifier.padding(top = Look.space.xl), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Look.space.m)) {
-            MainButton("Follow this", { on(PlanEvent.Follow) })
+            MainButton(state.follow, { on(PlanEvent.Follow) })
             PlainButton("Not now", { on(PlanEvent.NotNow) })
         }
     }

@@ -75,6 +75,7 @@ import dev.oneapp.app.ui.tasks.OneTaskScreen
 import dev.oneapp.app.ui.tasks.TasksScreen
 import dev.oneapp.app.ui.today.TodayModel
 import dev.oneapp.app.ui.today.TodayScreen
+import dev.oneapp.app.ui.topic.Topic
 import dev.oneapp.core.model.Kind
 import dev.oneapp.core.model.Tables
 
@@ -102,7 +103,7 @@ import dev.oneapp.core.model.Tables
 
         is Route.GoalOf -> GoalOf(graph, nav, route.id)
 
-        is Route.TopicOf -> Later()
+        is Route.TopicOf -> Topic(graph, nav, route.id)
 
         is Route.SourceOf -> Later()
 
