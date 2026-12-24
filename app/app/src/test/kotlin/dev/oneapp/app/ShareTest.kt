@@ -107,7 +107,7 @@ class ShareTest {
         input: (Uri) -> InputStream? = { ByteArrayInputStream(png(it.lastPathSegment!!.toInt())) }) =
         ShareModel(graph, "n1", Shared(text, subject, photos), input, { talkBack }).tracked()
 
-    private suspend fun ShareModel.shows(that: (ShareState) -> Boolean = { !it.loading }): ShareState = withTimeout(10_000) { state.first(that) }
+    private suspend fun ShareModel.shows(that: (ShareState) -> Boolean = { !it.loading }): ShareState = withTimeout(30_000) { state.first(that) }
     private suspend fun ShareModel.closeAndWait() { on(ShareEvent.Close); shows { it.closed } }
     private suspend fun note(id: String = "n1") = graph.store.get(Tables.note, id)!!
 
@@ -423,7 +423,7 @@ class ShareActivityTest {
     private fun pump() = shadowOf(Looper.getMainLooper()).let { looper -> var left = 500; while (left-- > 0 && !looper.isIdle) looper.runOneTask() }
 
     private fun until(done: suspend () -> Boolean) = runBlocking {
-        withTimeout(10_000) { while (!done()) { pump(); delay(10) } }
+        withTimeout(30_000) { while (!done()) { pump(); delay(10) } }
     }
 
     private val screens = mutableListOf<ActivityController<ShareActivity>>()

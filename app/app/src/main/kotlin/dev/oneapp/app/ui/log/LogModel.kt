@@ -1,0 +1,201 @@
+package dev.oneapp.app.ui.log
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dev.oneapp.app.AppGraph
+import dev.oneapp.app.ui.parts.SettingItem
+import dev.oneapp.core.AppClock
+import dev.oneapp.core.DAY_MS
+import dev.oneapp.core.action.Action
+import dev.oneapp.core.asks.Waiting
+import dev.oneapp.core.asks.WaitingGroup
+import dev.oneapp.core.log.Diary
+import dev.oneapp.core.model.Ask
+import dev.oneapp.core.model.AskKind
+import dev.oneapp.core.model.By
+import dev.oneapp.core.model.Kind
+import dev.oneapp.core.model.Link
+import dev.oneapp.core.model.LogEntry
+import dev.oneapp.core.model.Undo
+import dev.oneapp.core.settings.Settings
+import dev.oneapp.core.text.ageWords
+import dev.oneapp.core.today
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+/** The chips above the diary: All, or one of who did it. */
+enum class LogFilter(val label: String, val by: By?) { ALL("All", null), MINE("Mine", By.ME), BY_APP("By the app", By.APP), IN_APP_AI("In-app AI", By.AI) }
+
+/** One line of the diary: its words, why, who when not me, and what Undo does. ids = the entries it covers, newest first. */
+data class DiaryLine(val text: String, val why: String?, val by: String?, val canUndo: Boolean, val never: Boolean, val done: Boolean, val ids: List<String>, val group: Boolean)
+data class DiaryDayBlock(val title: String, val lines: List<DiaryLine>)
+
+/** A thing deleted and still in the bin. */
+data class DeletedLine(val logId: String, val kind: Kind, val id: String, val name: String, val muted: String)
+
+/** The project sheet: what goes with the project, and whether its own notes go too. */
+data class ProjectDelete(val projectId: String, val title: String, val notes: Int, val onlyHere: List<String>, val deleteNotes: Boolean)
+
+/** One question or one list of questions of a kind. items: one each, or the links of one project. */
+data class WaitingItem(val id: String, val title: String, val why: String?)
+data class WaitingGroupView(val kind: AskKind, val headline: String, val items: List<WaitingItem>, val yes: String, val no: String, val yesToAll: Boolean)
+data class WaitingState(val shown: List<WaitingGroupView> = emptyList(), val folded: List<WaitingGroupView> = emptyList())
+
+data class LogState(
+    val loading: Boolean = true,
+    val search: String = "",
+    val filter: LogFilter = LogFilter.ALL,
+    val days: List<DiaryDayBlock> = emptyList(),
+    val deleted: List<DeletedLine> = emptyList(),
+    val projectDelete: ProjectDelete? = null,
+    val waiting: WaitingState = WaitingState(),
+    val alone: List<SettingItem> = emptyList(),
+)
+
+sealed interface LogEvent {
+    data class Search(val text: String) : LogEvent
+    data class Filter(val filter: LogFilter) : LogEvent
+    data class UndoLine(val ids: List<String>) : LogEvent
+    data class BringBack(val kind: Kind, val id: String) : LogEvent
+    data class AskDeleteProject(val projectId: String, val title: String) : LogEvent
+    data class SetDeleteNotes(val on: Boolean) : LogEvent
+    data object ConfirmDeleteProject : LogEvent
+    data object CancelDeleteProject : LogEvent
+    data class Answer(val ids: List<String>, val yes: Boolean) : LogEvent
+    data class Change(val action: Action.ChangeSetting) : LogEvent
+}
+
+/** The Log and status blocks: the diary, what was deleted, and the questions that wait. It reads and sends; it decides nothing. */
+class LogModel(private val graph: AppGraph) : ViewModel() {
+    private val clock: AppClock get() = graph.clock
+    private val query = MutableStateFlow("" to LogFilter.ALL)
+    private val projectDelete = MutableStateFlow<ProjectDelete?>(null)
+
+    private val diary: Flow<List<DiaryDayBlock>> = query.flatMapLatest { (search, filter) ->
+        graph.db.logQueries().page(search, filter.by, LIMIT).map { days(it) }
+    }
+
+    private val deleted: Flow<List<DeletedLine>> = graph.settings.flow(Settings.binDays).flatMapLatest { days ->
+        graph.db.logQueries().deleted(clock.now() - days * DAY_MS).map { entries -> entries.mapNotNull { deletedLine(it) } }
+    }
+
+    private val waiting: Flow<WaitingState> = combine(
+        graph.db.waitingQueries().asks(), graph.db.waitingQueries().links(), graph.settings.flow(Settings.asksShown),
+    ) { asks, links, shown -> waitingOf(asks, links, shown) }
+
+    private val alone: Flow<List<SettingItem>> = combine(ALONE.map { graph.settings.flow(it) }) { values ->
+        ALONE.mapIndexed { i, s -> SettingItem(s, values[i]) }
+    }
+
+    private data class Content(val days: List<DiaryDayBlock>, val deleted: List<DeletedLine>, val waiting: WaitingState, val alone: List<SettingItem>)
+
+    private val content = combine(diary, deleted, waiting, alone) { d, del, w, a -> Content(d, del, w, a) }
+
+    val state: StateFlow<LogState> = combine(content, projectDelete, query) { c, pd, q ->
+        LogState(false, q.first, q.second, c.days, c.deleted, pd, c.waiting, c.alone)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LogState())
+
+    fun on(event: LogEvent) {
+        when (event) {
+            is LogEvent.Search -> query.value = event.text to query.value.second
+            is LogEvent.Filter -> query.value = query.value.first to event.filter
+            is LogEvent.UndoLine -> viewModelScope.launch { event.ids.forEach { graph.runner.run(Action.UndoEntry(it)) } }
+            is LogEvent.BringBack -> viewModelScope.launch { graph.runner.run(Action.BringBack(event.kind, event.id)) }
+            is LogEvent.AskDeleteProject -> viewModelScope.launch {
+                val notes = graph.db.projectQueries().notes(event.projectId).map { it.id }
+                val only = notes.filter { graph.db.logQueries().otherPlaces(it, event.projectId) == 0 }
+                projectDelete.value = ProjectDelete(event.projectId, event.title, notes.size, only, deleteNotes = false)
+            }
+            is LogEvent.SetDeleteNotes -> projectDelete.value = projectDelete.value?.copy(deleteNotes = event.on)
+            LogEvent.CancelDeleteProject -> projectDelete.value = null
+            LogEvent.ConfirmDeleteProject -> viewModelScope.launch {
+                val sheet = projectDelete.value ?: return@launch
+                projectDelete.value = null
+                graph.runner.run(Action.Delete(Kind.PROJECT, sheet.projectId))
+                if (sheet.deleteNotes) sheet.onlyHere.forEach { graph.runner.run(Action.Delete(Kind.NOTE, it)) }
+            }
+            is LogEvent.Answer -> viewModelScope.launch { graph.runner.run(Action.AnswerAsk(event.ids, event.yes)) }
+            is LogEvent.Change -> viewModelScope.launch { graph.runner.run(event.action) }
+        }
+    }
+
+    private fun days(entries: List<LogEntry>): List<DiaryDayBlock> = Diary.days(entries, clock.zone()).map { day ->
+        DiaryDayBlock(dayTitle(day.day), day.rows.map { row ->
+            val first = row.entries.first()
+            DiaryLine(row.line, first.why, byWords(first.by),
+                canUndo = row.canUndo, never = !row.canUndo && row.entries.any { it.undo == Undo.NEVER },
+                done = row.entries.all { it.undo == Undo.DONE }, ids = row.entries.map { it.id }, group = row.entries.size > 1)
+        })
+    }
+
+    private fun dayTitle(day: LocalDate): String {
+        val today = clock.today()
+        return when (day) {
+            today -> "Today"
+            today.minusDays(1) -> "Yesterday"
+            else -> day.format(DateTimeFormatter.ofPattern(if (day.year == today.year) "EEEE, d MMMM" else "EEEE, d MMMM yyyy", Locale.ENGLISH))
+        }
+    }
+
+    private fun byWords(by: By): String? = when (by) {
+        By.ME -> null
+        By.APP -> "by the app"
+        By.AI -> "in-app AI"
+    }
+
+    private fun deletedLine(e: LogEntry): DeletedLine? {
+        val kind = e.aboutKind ?: return null
+        val id = e.aboutId ?: return null
+        return DeletedLine(e.id, kind, id, e.did, "Deleted ${ageWords(e.at, clock.now(), clock.zone())}")
+    }
+
+    private fun waitingOf(asks: List<Ask>, links: List<Link>, shown: Int): WaitingState {
+        val w = Waiting.group(asks, links, shown)
+        fun view(g: WaitingGroup): WaitingGroupView {
+            val items = g.ids.map { id ->
+                asks.firstOrNull { it.id == id }?.let { WaitingItem(id, it.title, it.why) } ?: WaitingItem(id, "A suggested link", null)
+            }
+            val (yes, no) = BUTTONS.getValue(g.kind)
+            val n = items.size
+            val headline = when {
+                g.kind == AskKind.LINK && n == 1 -> "One link is waiting for a yes"
+                g.kind == AskKind.LINK -> "${word(n)} links are waiting for a yes"
+                n == 1 -> items[0].title
+                else -> "${word(n)} questions are waiting for a yes"
+            }
+            return WaitingGroupView(g.kind, headline.replaceFirstChar { it.uppercase() }, items, yes, no, yesToAll = n > 1 && g.kind != AskKind.AI_CHECK)
+        }
+        return WaitingState(w.shown.map(::view), w.folded.map(::view))
+    }
+
+    private fun word(n: Int): String = listOf("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine").getOrNull(n) ?: n.toString()
+
+    companion object {
+        const val LIMIT = 50
+
+        /** The six settings of "What it may do alone", in the order the page shows them. */
+        val ALONE = listOf(Settings.aloneFile, Settings.aloneRhythm, Settings.aloneLearn, Settings.aloneSleep, Settings.alonePause, Settings.aloneTasks)
+
+        /** The two words of each kind's question: yes runs the stored action, no leaves it. */
+        val BUTTONS: Map<AskKind, Pair<String, String>> = mapOf(
+            AskKind.AI_CHECK to ("Do it" to "Leave it"), AskKind.REPEATED_UNDO to ("No, go on by yourself" to "Fine"),
+            AskKind.LINK to ("Link" to "Not this"), AskKind.SLIPPING_TASK to ("Make it smaller" to "Let it go"),
+            AskKind.ADD_TASK to ("Add it" to "No"), AskKind.START_TOPIC to ("Start" to "Not now"),
+            AskKind.KEEP_TOPIC to ("Keep following" to "Let it end"), AskKind.FOLLOW_SOURCE to ("Follow it" to "No"),
+            AskKind.SPLIT_PROJECT to ("Split it" to "Keep it together"), AskKind.SLEEP_PROJECT to ("Put to sleep" to "Keep awake"),
+            AskKind.TASTE to ("Show more" to "Leave it"), AskKind.PROFILE to ("Add it" to "No"),
+        )
+    }
+}

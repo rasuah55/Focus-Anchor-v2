@@ -49,7 +49,7 @@ The phone does nothing without `desktop.on`, `desktop.repo` and both keys. Then,
 1. Read every `d-` file, apply it (N2.4), delete it. An `ack` with my `phone`: `desktop.confirmed` = `upTo`, counter `deskAcked` = `seq`, delete `p-` files up to that `seq`.
 2. N2.5's clearing.
 3. No `p-` file left but `desktop.sent` above `desktop.confirmed`: set `sent` back to it, and forget photos sent after `deskAcked`.
-4. Stop if 10 `p-` files wait. Else rows with `rev` above `desktop.sent`, up to counter `rev` now, and unsent photos up to 100 MB. Take `deskSeq` + 1, seal parts into `files/outbox/`, upload, then set `desktop.sent`.
+4. Stop if 10 `p-` files wait. Else rows with `rev` above `desktop.sent`, up to counter `rev` now, and unsent photos up to 40 MB. Take `deskSeq` + 1, seal parts into `files/outbox/`, upload, then set `desktop.sent`.
 
 `deskPhone` is a random number made once. Sent photos are lines "name seq" in `files/outbox/sent-photos.txt`.
 

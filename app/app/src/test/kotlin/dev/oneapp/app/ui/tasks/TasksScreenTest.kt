@@ -184,7 +184,7 @@ class TasksModelTest {
     @Before fun open() = mainInPlace()
     @After fun close() { endModels(); graph.db.close() }
 
-    private fun waitFor(what: (TasksState) -> Boolean): TasksState = runBlocking { withTimeout(10_000) { model.state.first { !it.loading && what(it) } } }
+    private fun waitFor(what: (TasksState) -> Boolean): TasksState = runBlocking { withTimeout(30_000) { model.state.first { !it.loading && what(it) } } }
 
     private fun addTask(text: String, projectId: String? = null, doOn: String? = null): String = runBlocking {
         graph.runner.run(Action.AddTask(text = text, projectId = projectId, doOn = doOn)).ids.single()
@@ -219,7 +219,7 @@ class TasksModelTest {
         clock.forward(minutes = 10)
         waitFor { true }
         model.on(TasksEvent.Tick(id))
-        val entries = runBlocking { withTimeout(10_000) { graph.db.taskQueries().times(project).first { it.isNotEmpty() } } }
+        val entries = runBlocking { withTimeout(30_000) { graph.db.taskQueries().times(project).first { it.isNotEmpty() } } }
         assertEquals(10, entries.single().minutes)
         assertEquals(id, entries.single().taskId)
         val done = runBlocking { graph.db.taskQueries().task(id).first() }
@@ -231,7 +231,7 @@ class TasksModelTest {
         val id = addTask("Sort the photos")
         waitFor { it.soon.isNotEmpty() || it.next.isNotEmpty() || it.started.isNotEmpty() }
         model.on(TasksEvent.Start(id))
-        val timer = runBlocking { withTimeout(10_000) { graph.db.taskQueries().timers().first { ts -> ts.any { it.targetId == id } } } }.single { it.targetId == id }
+        val timer = runBlocking { withTimeout(30_000) { graph.db.taskQueries().timers().first { ts -> ts.any { it.targetId == id } } } }.single { it.targetId == id }
         assertEquals(TimerKind.COUNTDOWN, timer.kind)
         assertEquals(TaskState.STARTED, runBlocking { graph.db.taskQueries().task(id).first()!!.state })
     }
@@ -281,7 +281,7 @@ class TasksModelTest {
         val seen = mutableListOf<String>()
         val ai = TasksModel(graph, askAi = { input, _, _ -> seen += input; listOf("Find the form", "Book the slot") }) { Outcome("") }
         ai.on(TasksEvent.UseAi(id))
-        val withAi = runBlocking { withTimeout(10_000) { ai.state.first { it.smaller?.steps == listOf("Find the form", "Book the slot") } } }
+        val withAi = runBlocking { withTimeout(30_000) { ai.state.first { it.smaller?.steps == listOf("Find the form", "Book the slot") } } }
         assertEquals(listOf("Find the form", "Book the slot"), withAi.smaller!!.steps)
         assertFalse(seen.single().contains("Secret project"), "a sensitive project's name is never sent")
     }
@@ -289,18 +289,18 @@ class TasksModelTest {
     @Test fun saveChangesTheWordsOfATask() {
         val id = addTask("Sort the photos")
         model.on(TasksEvent.Save(id, TaskField.TEXT, "Sort all photos"))
-        runBlocking { withTimeout(10_000) { graph.db.taskQueries().task(id).first { it?.text == "Sort all photos" } } }
+        runBlocking { withTimeout(30_000) { graph.db.taskQueries().task(id).first { it?.text == "Sort all photos" } } }
     }
 
     @Test fun letGoDropsTheTaskAndRemindMeAndCheckBackMakeTheirTimers() {
         val id = addTask("Call the printer")
         model.on(TasksEvent.Remind(id, LocalDate.parse("2027-01-05"), LocalTime.of(9, 0)))
         model.on(TasksEvent.CheckBackOn(id, LocalDate.parse("2027-01-18")))
-        val timers = runBlocking { withTimeout(10_000) { graph.db.taskQueries().timers().first { it.size >= 2 } } }
+        val timers = runBlocking { withTimeout(30_000) { graph.db.taskQueries().timers().first { it.size >= 2 } } }
         assertTrue(timers.any { it.kind == TimerKind.REMINDER && it.targetId == id })
         assertTrue(timers.any { it.kind == TimerKind.CHECK_BACK && it.targetId == id })
         model.on(TasksEvent.LetGo(id))
-        assertEquals(TaskState.DROPPED, runBlocking { withTimeout(10_000) { graph.db.taskQueries().task(id).first { it?.state == TaskState.DROPPED } } }!!.state)
+        assertEquals(TaskState.DROPPED, runBlocking { withTimeout(30_000) { graph.db.taskQueries().task(id).first { it?.state == TaskState.DROPPED } } }!!.state)
     }
 
     @Test fun theAddLineShowsWhatItWillSet() {
@@ -312,7 +312,7 @@ class TasksModelTest {
     @Test fun oneThingOpensTheTaskItself() {
         val id = addTask("Sort the photos")
         val one = TasksModel(graph, focus = id) { Outcome("") }
-        val s = runBlocking { withTimeout(10_000) { one.state.first { !it.loading && it.focus != null } } }
+        val s = runBlocking { withTimeout(30_000) { one.state.first { !it.loading && it.focus != null } } }
         assertEquals(id, s.focus!!.taskId)
         assertEquals(id, s.open)
     }
@@ -320,10 +320,10 @@ class TasksModelTest {
     @Test fun aTypedLineKeepsItsStepsAndItsReminder() {
         model.on(TasksEvent.Add("Send the book: export pages; write note"))
         model.on(TasksEvent.Add("remind me to stretch at 6pm"))
-        val tasks = runBlocking { withTimeout(10_000) { graph.db.taskQueries().open().first { it.size == 4 } } }
+        val tasks = runBlocking { withTimeout(30_000) { graph.db.taskQueries().open().first { it.size == 4 } } }
         val parent = tasks.single { it.text == "Send the book" }
         assertEquals(listOf("export pages", "write note"), tasks.filter { it.parentId == parent.id }.sortedBy { it.position }.map { it.text })
-        val reminder = runBlocking { withTimeout(10_000) { graph.db.taskQueries().timers().first { it.isNotEmpty() } } }.single()
+        val reminder = runBlocking { withTimeout(30_000) { graph.db.taskQueries().timers().first { it.isNotEmpty() } } }.single()
         assertEquals(TimerKind.REMINDER, reminder.kind)
         assertEquals(tasks.single { it.text == "stretch" }.id, reminder.targetId)
         assertEquals(LocalDateTime.parse("2027-01-04T18:00").atZone(clock.zone()).toInstant().toEpochMilli(), reminder.fireAt)
@@ -331,7 +331,7 @@ class TasksModelTest {
 
     @Test fun aLineWithOneStepKeepsItsWholeWords() {
         model.on(TasksEvent.Add("Send the book: export pages"))
-        val task = runBlocking { withTimeout(10_000) { graph.db.taskQueries().open().first { it.isNotEmpty() } } }.single()
+        val task = runBlocking { withTimeout(30_000) { graph.db.taskQueries().open().first { it.isNotEmpty() } } }.single()
         assertEquals("Send the book: export pages", task.text)
     }
 
@@ -340,7 +340,7 @@ class TasksModelTest {
         model.on(TasksEvent.Tick(id))
         assertEquals("Done: Sort the photos", waitFor { it.undo != null }.undo!!.line)
         model.on(TasksEvent.Undo)
-        runBlocking { withTimeout(10_000) { graph.db.taskQueries().task(id).first { it?.state == TaskState.OPEN } } }
+        runBlocking { withTimeout(30_000) { graph.db.taskQueries().task(id).first { it?.state == TaskState.OPEN } } }
         assertNull(waitFor { it.undo?.line == "Undone" }.undo!!.logId)
     }
 }

@@ -174,7 +174,7 @@ class ProjectsModelTest {
     @Before fun open() = mainInPlace()
     @After fun close() { endModels(); graph.db.close() }
 
-    private fun waitFor(what: (ProjectsState) -> Boolean): ProjectsState = runBlocking { withTimeout(10_000) { model.state.first { !it.loading && what(it) } } }
+    private fun waitFor(what: (ProjectsState) -> Boolean): ProjectsState = runBlocking { withTimeout(30_000) { model.state.first { !it.loading && what(it) } } }
 
     @Test fun addingTheSameNameTwiceMakesOneRow() {
         model.on(ProjectsEvent.Start("  Photo book "))

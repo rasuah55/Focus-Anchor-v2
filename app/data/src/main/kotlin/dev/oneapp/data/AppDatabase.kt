@@ -146,6 +146,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun tidyQueries(): TidyQueries
     abstract fun waitingQueries(): WaitingQueries
     abstract fun logQueries(): LogQueries
+    abstract fun moneyPageQueries(): MoneyPageQueries
 
     abstract fun search(): SearchDao
     abstract fun note(): NoteDao

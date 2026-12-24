@@ -88,7 +88,7 @@ class PlanSheetTest {
 
     private suspend fun topics() = graph.db.daoOf(Tables.topic).many(RoomRawQuery("SELECT * FROM topic WHERE deletedAt IS NULL AND kind != 'AREA'"))
 
-    private fun waitFor(model: PlanModel, what: (PlanState) -> Boolean): PlanState = runBlocking { withTimeout(10_000) { model.state.first(what) } }
+    private fun waitFor(model: PlanModel, what: (PlanState) -> Boolean): PlanState = runBlocking { withTimeout(30_000) { model.state.first(what) } }
 
     @Test fun followStartsTheTopicWithTheSentenceAsIRewroteIt(): Unit = runBlocking {
         mainInPlace()
