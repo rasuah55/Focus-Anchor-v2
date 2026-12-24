@@ -50,6 +50,7 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 
 - **A8** puts the box into the empty `box` slot of `MainActivity`, with `trail.here.thing()`, and shows the fields of `Shown` (`findMore`, `known`, `alsoYours` came with A6).
 - What the app does alone at night (**P14** sleep, **TP7** pause) reads `alone.sleepProjects` and `alone.pauseTopics`, doesn't repeat what I undid, and asks first after I undid the same kind twice (A7). An `EditTopic` by the app counts too.
+- **A8** adds `Assistant` (A5) to `AppGraph`. **Save as a note** runs `AddNote` directly: `submit(chosenKind = NOTE)` would remember the wording as a correction.
 - Read the action of a log entry with `actionOrNull()`: it is gone once the thing was erased for good.
 - The price of digging deeper (S3.2) isn't shown anywhere yet; it comes with the dig (**R15**, **D14**).
 
@@ -76,6 +77,19 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 - `GrowthQueries.today(now, zone)` is fixed at `now`: collect it again when time moves on. `habits(since)` wants today minus 34 days. Each question carries its source (`fromKind`, `fromId`, `fromTitle`, `fromAt`) for "From your note of …".
 - **G8** sorts the due habits by strength itself.
 - **G9** needs a flow that lists the study subjects. There is none yet, so it may add one to `GrowthQueries`, though its sheet doesn't name that file.
+
+## Small faults that are known and still open
+
+Found by the audits. Each belongs to the next team that touches the file; nobody has begun them.
+
+- `Books.kt` (`inShort`) keeps the message of a failure in `run` and `status`, which go into the backup: keep only the kind of the failure (`BooksTest` line 51 expects the message).
+- `TopicActions`: after 8 seconds the app goes on without the AI, but the call itself runs on. Stopping it in `Http` also needs `AiDesk` to book what it cost.
+- `AppQueries`, `DUE` on Today counts findings that I reported as wrong.
+- "Showing more: you opened 0 of 5" can appear (`LikesStep`), and "You skipped it on …" for a digest I never opened.
+- `Fact.source` counts from 1 in `CardRules` and `LongReader`, from 0 in `AfterLook` and in the contract.
+- `Judge` drops items of feeds that belong to no topic. The starter lists have none, so nothing is lost yet.
+- `FeedReader` leaves `FeedItem.site` empty for the `<source>` of an RSS item.
+- Not looked at by any audit: whether `DigestBook` pays twice when a digest is built again; the screens of Filters; `TasteWrites`; `RepoStep`; changes of the database's shape.
 
 ## Last fine tuning, and checks with the real thing
 
