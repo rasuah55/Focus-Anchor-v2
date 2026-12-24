@@ -24,7 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import dev.oneapp.app.ui.parts.MainButton
 import dev.oneapp.app.ui.parts.PlainButton
 import dev.oneapp.app.ui.theme.Look
 
@@ -55,7 +54,7 @@ import dev.oneapp.app.ui.theme.Look
         } else {
             OutlinedTextField(value = typed, onValueChange = { typed = it }, singleLine = true, label = { Text("Key") },
                 visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
-            MainButton("Save", {
+            PlainButton("Save", {
                 on(KeysEvent.Save(row.name, typed))
                 typed = ""
                 editing = false

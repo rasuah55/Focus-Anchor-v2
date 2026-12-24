@@ -8,6 +8,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import dev.oneapp.app.endModels
+import dev.oneapp.app.mainInPlace
 import dev.oneapp.app.AppGraph
 import dev.oneapp.app.phone.KeyVault
 import dev.oneapp.app.phone.SecretBox
@@ -16,12 +18,9 @@ import dev.oneapp.core.FakeNet
 import dev.oneapp.core.TestClock
 import dev.oneapp.core.net.KeyName
 import dev.oneapp.data.AppDatabase
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Before
@@ -58,7 +57,7 @@ class KeysScreenTest {
     private lateinit var model: KeysModel
 
     @Before fun open() {
-        Dispatchers.setMain(Dispatchers.Unconfined)
+        mainInPlace()
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
         graph = object : AppGraph(context, clock, db, net.client()) {
@@ -67,7 +66,7 @@ class KeysScreenTest {
         model = KeysModel(graph)
     }
 
-    @After fun close() { Dispatchers.resetMain(); graph.db.close() }
+    @After fun close() { endModels(); graph.db.close() }
 
     private fun waitForResult(name: KeyName): String? = runBlocking { withTimeout(10_000) { model.state.first { s -> s.services.any { it.name == name && it.result != null } }.services.first { it.name == name }.result } }
 

@@ -35,7 +35,7 @@ class KeysModel(private val graph: AppGraph) : ViewModel() {
 
     fun on(event: KeysEvent) {
         when (event) {
-            is KeysEvent.Save -> {
+            is KeysEvent.Save -> if (event.value.isNotBlank()) {
                 graph.keys.set(event.name, event.value)
                 saved.update { it + event.name }
                 results.update { it - event.name }
