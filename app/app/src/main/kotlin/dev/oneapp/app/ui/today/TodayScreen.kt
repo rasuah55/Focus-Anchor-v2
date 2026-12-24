@@ -77,7 +77,7 @@ import dev.oneapp.app.ui.theme.Look
                     "digest" -> state.digest?.let { DigestBlock(it, openCard, { id -> openCard = if (openCard == id) null else id }, go, hold) }
                     "resume" -> state.resume?.let { r ->
                         BlockName("Pick up again", hold)
-                        Card(r.title, open = false, onTap = { go(Route.ProjectOf(r.id)) }, line = r.leftOff?.let { "Left off: $it" }, muted = r.nextStep?.let { "Next: $it" })
+                        Card(r.title, open = null, onTap = { go(Route.ProjectOf(r.id)) }, line = r.leftOff?.let { "Left off: $it" }, muted = r.nextStep?.let { "Next: $it" })
                     }
                 }
             }

@@ -1,5 +1,8 @@
 package dev.oneapp.app.ui.today
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.isToggleable
@@ -105,6 +108,13 @@ class TodayScreenTest {
         compose.onNodeWithText("Choose 12 photos").assertIsDisplayed()
         compose.onNodeWithText("Photo book · 12 minutes left").assertIsDisplayed()
         compose.checkRules()
+    }
+
+    @Test fun pickUpAgainLeadsToTheProjectAndIsNotACardThatOpens() {
+        val went = mutableListOf<Route>()
+        compose.setContent { TodayScreen(morning.copy(digest = null), noop, { went += it }) }
+        compose.onNodeWithText("Left off: Compared two printers").assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.StateDescription)).performClick()
+        assertEquals(listOf<Route>(Route.ProjectOf("p1")), went)
     }
 
     @Test fun noDigestYetAndNoMoney() {

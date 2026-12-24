@@ -342,5 +342,6 @@ class TasksModelTest {
         assertEquals("Done: Sort the photos", waitFor { it.undo != null }.undo!!.line)
         model.on(TasksEvent.Undo)
         runBlocking { withTimeout(10_000) { graph.db.taskQueries().task(id).first { it?.state == TaskState.OPEN } } }
+        assertNull(waitFor { it.undo?.line == "Undone" }.undo!!.logId)
     }
 }

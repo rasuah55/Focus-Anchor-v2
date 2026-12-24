@@ -19,7 +19,8 @@ class Undoing(private val scope: CoroutineScope, private val send: suspend (Acti
     suspend fun run(action: Action): Outcome? {
         val out = try { send(action) } catch (e: CantDo) { show(UndoState(e.message!!, null)); return null }
         // Nothing to say, or nothing changed: the line that is there stays.
-        if (out.line.isNotBlank() && out.logId != null) show(UndoState(out.line, out.logId))
+        // Taking it back says so, with no button: the line it replaces offers what is done already.
+        if (out.line.isNotBlank() && (out.logId != null || action is Action.UndoEntry)) show(UndoState(out.line, out.logId))
         return out
     }
 
