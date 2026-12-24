@@ -58,7 +58,7 @@ object OppFit {
     /** No fee: 1. A fee within what I can put in: 0.8. Above it: 0.2. */
     private fun money(input: FitInput): Double {
         val fee = input.fee?.takeIf { it > 0 } ?: return 1.0
-        val money = input.profile["money"]?.toDoubleOrNull() ?: return NEUTRAL
+        val money = Conditions.money(input.profile) ?: return NEUTRAL
         return if (fee <= money) 0.8 else 0.2
     }
 }

@@ -117,10 +117,12 @@ class OpportunityActions : ActionHandler {
         val label = ProfileKeys.label(a.key) ?: throw CantDo("That isn't part of your profile.")
         val typed = a.value.trim()
         checkLine(if (typed.startsWith("+")) typed.drop(1).trim() else typed)
-        val id = Ids.from("profile|${a.key}")
+        var id = Ids.from("profile|${a.key}")
         var line = "Saved to your profile: $label"
         val log = ctx.store.write(ctx.by, a, ctx.why) {
-            val old = get(Tables.profileFact, id)
+            // By key: a line brought in from a file has an id of its own, and there is one line per key.
+            val old = many(Tables.profileFact, "SELECT * FROM profile_fact WHERE key = ? AND deletedAt IS NULL", a.key).firstOrNull()
+            if (old != null) id = old.id
             val next = merged(old?.value, typed)
             if (next.isEmpty()) {
                 line = "Removed from $label"

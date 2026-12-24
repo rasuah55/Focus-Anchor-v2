@@ -113,6 +113,8 @@ class ImapBox internal constructor(private val connect: () -> Store) : MailBox, 
             setProperty("mail.imaps.host", host)
             setProperty("mail.imaps.port", PORT.toString())
             setProperty("mail.imaps.ssl.enable", "true")
+            // Off unless asked for: without it any valid certificate, for any host, would get the app password.
+            setProperty("mail.imaps.ssl.checkserveridentity", "true")
             setProperty("mail.imaps.peek", "true")
             setProperty("mail.imaps.connectiontimeout", "30000")
             setProperty("mail.imaps.timeout", "60000")

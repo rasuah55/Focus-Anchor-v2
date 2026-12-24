@@ -1,6 +1,7 @@
 package dev.oneapp.app.ui.following
 
 import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.room.RoomRawQuery
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -55,6 +56,7 @@ class PlanSheetTest {
         listOf("I'll look for", "Where", "How often", "How deep", "For how long").forEach { compose.onNodeWithText(it).performScrollTo().assertExists() }
         compose.onNodeWithText("Follow this").performScrollTo().assertExists().assertHasClickAction()
         compose.onNodeWithText("Not now").performScrollTo().assertExists().assertHasClickAction()
+        compose.onNodeWithText("News, papers, discussions").performScrollTo().assertHasNoClickAction()
         compose.checkRules()
     }
 

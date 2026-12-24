@@ -116,6 +116,15 @@ class OpportunityActionsTest {
         assertEquals("writing", store.get(Tables.profileFact, Ids.from("profile|skills"))?.value)
     }
 
+    @Test fun aLineBroughtInFromAFileIsAddedToNotDoubled() = runTest {
+        store.write(By.ME, Action.BackUp) {
+            did = "Brought in 1 profile line"
+            put(Tables.profileFact, ProfileFact(id = "brought", key = "skills", label = "Skills", value = "writing", updatedAt = now))
+        }
+        assertEquals(listOf("brought"), runner.run(Action.SetProfile("skills", "Skills", "+Kotlin")).ids)
+        assertEquals("writing, Kotlin", store.get(Tables.profileFact, "brought")?.value)
+    }
+
     @Test fun anEmptyValueRemovesTheLine() = runTest {
         runner.run(Action.SetProfile("city", "City", "Pune"))
         val out = runner.run(Action.SetProfile("city", "City", ""))

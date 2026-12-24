@@ -34,7 +34,10 @@ object Shift {
         val sentences = findings.flatMap { sentencesOf(it, clock) }.filter { it.month <= last }.sortedBy { it.month }
         for (later in sentences.asReversed()) {
             val earlier = sentences.lastOrNull { it.month < later.month && it.unit == later.unit && it.number != later.number && sameSubject(it.words, later.words) } ?: continue
-            val line = "$title: ${earlier.number} in ${monthName(earlier.month)}, ${later.number} in ${monthName(later.month)}"
+            // A year or more apart, "December, December" would say nothing: the years are named.
+            val years = earlier.month.plusMonths(12) <= later.month
+            fun named(m: YearMonth) = if (years) "${monthName(m)} ${m.year}" else monthName(m)
+            val line = "$title: ${earlier.number} in ${named(earlier.month)}, ${later.number} in ${named(later.month)}"
             return ShiftLine(line, listOf(earlier.text, later.text))
         }
         return null

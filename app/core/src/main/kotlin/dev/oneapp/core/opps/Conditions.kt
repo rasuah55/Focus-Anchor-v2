@@ -33,9 +33,6 @@ object Conditions {
     private const val LEVEL = """(?:Bachelor(?:'|’)?s?|Master(?:'|’)?s|Ph\.?\s?D|Diploma|B\.?A\.?|B\.?Tech|M\.?Tech|MBA)"""
     private val DEGREE = Regex("""\b$LEVEL(?:\s*(?:or|/)\s*$LEVEL)*\s+(?:degree|required|holders?)\b(?!\s*(?:is\s+)?(?:preferred|a\s+plus|not\s+required|optional|desirable|program|programme|course|scholarship))""", RegexOption.IGNORE_CASE)
     private val EXPERIENCE = Regex("""(?<!\b(?:under|below|up to|less than)\s)\b(?:(?:minimum|at\s+least)\s+(?:of\s+)?)?(\d{1,2})\s*(?:\+|(?:-|–|to)\s*\d{1,2})?\s*(?:years?|yrs?)(?:\s+of)?(?:\s+[\w\-]+){0,3}?\s+experience\b""", RegexOption.IGNORE_CASE)
-    private const val FEE_NAME = """(?:application|entry|submission|reading|registration)\s+fee"""
-    private val NO_FEE = Regex("""\b(?:no\s+${FEE_NAME}s?|$FEE_NAME\s*:?\s*(?:is\s+)?(?:no\s+fee|nil|free|none|(?:₹|INR|Rs\.?|\$|US\$|€|£)?\s?0(?![\d,.]))|free\s+to\s+(?:apply|enter|submit))""", RegexOption.IGNORE_CASE)
-    private val FEE = Regex("""\b$FEE_NAME\s*(?:of|is|:)?\s*(?:(₹|INR|Rs\.?|\$|US\$|€|£)\s?(\d[\d,]*)|(\d[\d,]*)\s*(US\s+Dollar|USD|INR|EUR))""", RegexOption.IGNORE_CASE)
     private val NUMBER = Regex("""\d[\d,]*""")
 
     /** The conditions in [text], in the order they appear. Each one is judged against [profile] as of [today]; [deadline] is the last day. */
@@ -44,9 +41,10 @@ object Conditions {
         val days = deadline?.let { ChronoUnit.DAYS.between(today, it) } ?: Long.MAX_VALUE
         val found = mutableListOf<Pair<IntRange, Condition>>()
         // Words already read by an earlier pattern are not read a second time: "residents of the US only" is one condition, not also "US only".
-        fun all(regex: Regex, judge: (MatchResult) -> Condition) = regex.findAll(text).forEach { m ->
-            if (found.none { (at, _) -> m.range.first <= at.last && at.first <= m.range.last }) found += m.range to judge(m)
+        fun add(range: IntRange, judge: () -> Condition) {
+            if (found.none { (at, _) -> range.first <= at.last && at.first <= range.last }) found += range to judge()
         }
+        fun all(regex: Regex, judge: (MatchResult) -> Condition) = regex.findAll(text).forEach { m -> add(m.range) { judge(m) } }
         all(AGE_BETWEEN) { age(it.value, it.groupValues[1].toInt(), it.groupValues[2].toInt(), profile) }
         all(AGE_MIN) { m -> age(m.value, m.groupValues.drop(1).first { it.isNotEmpty() }.toInt(), null, profile) }
         all(AGE_MAX) { age(it.value, 0, it.groupValues[1].toInt() - 1, profile) }
@@ -58,9 +56,9 @@ object Conditions {
         all(INDIANS) { indians(it.value, lineFor(it.groupValues[2]), it.groupValues[1].startsWith("only", true) || it.groupValues[3].isNotEmpty(), profile) }
         all(DEGREE) { degree(it.value, profile) }
         all(EXPERIENCE) { experience(it.value, it.groupValues[1].toInt(), profile, days) }
-        // "No fee" wins over a fee amount in the same text.
-        if (NO_FEE.containsMatchIn(text)) all(NO_FEE) { Condition(it.value, Verdict.MET, "No fee.") }
-        else all(FEE) { m -> fee(m.value, m.groupValues[1] + m.groupValues[4], m.groupValues[2] + m.groupValues[3], profile, days) }
+        // What a fee is, and that there is none, are Rupees' rules. "No fee" wins over a fee amount in the same text.
+        if (Rupees.free(text)) all(Rupees.NO_FEE) { Condition(it.value, Verdict.MET, "No fee.") }
+        else Rupees.fees(text).forEach { (range, sum) -> add(range) { fee(text.substring(range), sum, profile, days) } }
         // The same words twice on a page are one thing to check.
         return found.sortedBy { it.first.first }.map { it.second }.distinctBy { if (it.why == "No fee.") it.why else it.text.lowercase() }
     }
@@ -160,13 +158,13 @@ object Conditions {
         return Condition(text, Verdict.SHORT, "It wants $lo ${plural("year", lo)}, you have $have. $time")
     }
 
-    private fun fee(text: String, currency: String, amount: String, profile: Map<String, String>, days: Long): Condition {
-        if (currency != "₹" && currency.uppercase() != "INR" && !currency.startsWith("Rs", ignoreCase = true)) {
-            return Condition(text, Verdict.UNKNOWN, "Depends on the currency.")
-        }
-        val money = profile["money"]?.let { NUMBER.find(it)?.value?.replace(",", "")?.toDoubleOrNull() } ?: return Condition(text, Verdict.UNKNOWN, NO_PROFILE)
-        val fee = amount.replace(",", "").toDouble()
-        if (fee <= money) return Condition(text, Verdict.MET, "Within what you can put in.")
+    /** The money I could put in, as my profile line writes it ("₹2,000"); null when it names no number. */
+    internal fun money(profile: Map<String, String>): Double? = profile["money"]?.let { NUMBER.find(it)?.value?.replace(",", "")?.toDoubleOrNull() }
+
+    private fun fee(text: String, sum: Amount, profile: Map<String, String>, days: Long): Condition {
+        if (sum.currency != "INR") return Condition(text, Verdict.UNKNOWN, "Depends on the currency.")
+        val money = money(profile) ?: return Condition(text, Verdict.UNKNOWN, NO_PROFILE)
+        if (sum.low <= money) return Condition(text, Verdict.MET, "Within what you can put in.")
         val time = if (days >= FEE_DAYS) TIME_LEFT else CANT_CHANGE
         return Condition(text, Verdict.SHORT, "Above what you can put in. $time")
     }

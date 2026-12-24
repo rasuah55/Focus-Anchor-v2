@@ -27,7 +27,8 @@ import java.time.ZoneId
 data class OppRow(val id: String, val title: String, val what: String, val whyMe: String?, val url: String?, val oppKind: OppKind, val state: OppState,
     val deadline: String?, val startsOn: String?, val where: String?, val remote: Boolean?, val pay: String?, val cost: String?, val fit: Double,
     val conditions: List<Condition>, val needs: List<Need>, val unknown: List<String>, val importance: Double, val foundAt: Long,
-    val topicTaste: Double, val sourceTaste: Double, val kindTaste: Double)
+    val topicTaste: Double, val sourceTaste: Double, val kindTaste: Double,
+    val payInr: String? = null, val costInr: String? = null, val deadlineWords: String? = null)
 
 /** One line of my profile: key, its label, and the value I gave it. */
 data class ProfileLine(val key: String, val label: String, val value: String)
@@ -43,7 +44,7 @@ fun opportunitiesQuery(filter: Filter, today: LocalDate, zone: ZoneId): RoomRawQ
     val part = Filters.where(filter, Listing.OPPORTUNITIES, today, zone)
     val sql = """
         SELECT o.id, f.title, f.what, f.whyMe, f.url, o.oppKind, o.state, o.deadline, o.startsOn, o."where" AS "where", o.remote, o.pay,
-            o.cost, o.fit, o.conditions, o.needs, o.unknown, f.importance, f.foundAt,
+            o.cost, o.payInr, o.costInr, o.deadlineWords, o.fit, o.conditions, o.needs, o.unknown, f.importance, f.foundAt,
             COALESCE((SELECT weight FROM taste WHERE id = 'topic:' || f.topicId AND deletedAt IS NULL), 0) AS topicTaste,
             COALESCE((SELECT t.weight FROM finding_source s JOIN taste t ON t.id = 'source:' || s.sourceId AND t.deletedAt IS NULL
                 WHERE s.findingId = o.id AND s.role = 'MAIN' AND s.deletedAt IS NULL LIMIT 1), 0) AS sourceTaste,

@@ -149,6 +149,11 @@ class ConditionsTest {
         assertEquals(1, Conditions.check("US only. Again: US only.", mapOf("country" to "India"), today, inForty).size)
     }
 
+    @Test fun theFitReadsMyMoneyAsTheConditionsDo() {
+        fun score(money: String) = OppFit.score(FitInput("Grant", "", emptyList(), mapOf("money" to money), null, true, null, 200.0, emptyList()))
+        assertEquals(score("2000"), score("₹2,000"), 1e-9)
+    }
+
     @Test fun theFitExampleScoresZeroPointEightSevenFive() {
         val input = FitInput(
             title = "Paid writing fellowship for photo books, online, no fee", text = "", topicWords = listOf("photo", "book", "writing"),

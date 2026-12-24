@@ -69,6 +69,16 @@ class OpportunitiesModelTest {
         assertEquals(listOf("later", "soon", "best"), model.await { it.sort == Sort.NEWEST }.open.map { it.id })
     }
 
+    @Test fun theStoredRupeeAndDeadlineWordsAreShown() = runBlocking {
+        offer("fund", fit = 0.5, deadline = day(5), pay = "USD 450 a month")
+        val words = "closes 1 February at 17:29 your time (23:59 AoE)"
+        graph.store.quiet {
+            put(Tables.opportunity, get(Tables.opportunity, "fund")!!.copy(payInr = "about ₹42,000 a month (USD 450)", deadlineWords = words))
+        }
+        val item = OpportunitiesModel(graph).await { it.open.size == 1 }.open.single()
+        assertEquals("about ₹42,000 a month (USD 450) · $words", item.line)
+    }
+
     @Test fun aFilterNarrowsTheListAndALineIsKeptWithItsOpportunity() = runBlocking {
         offer("work", fit = 0.5, deadline = null, kind = OppKind.WORK)
         offer("fund", fit = 0.5, deadline = day(5))

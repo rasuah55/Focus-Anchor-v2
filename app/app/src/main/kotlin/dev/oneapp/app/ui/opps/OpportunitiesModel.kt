@@ -198,7 +198,8 @@ class OpportunitiesModel(private val graph: AppGraph) : ViewModel() {
 
     private fun item(r: OppRow, today: LocalDate, mine: List<String>): OppItem {
         val left = days(r.deadline, today)?.takeIf { it >= 0 }
-        val closes = if (left == null) null else "closes " + dayText(r.deadline!!, today)
+        // The deadline's words, stored when the page was read, also carry its time.
+        val closes = if (left == null) null else r.deadlineWords ?: ("closes " + dayText(r.deadline!!, today))
         val red = left != null && left <= RED_DAYS
         val place = r.where ?: if (r.remote == true) "Online" else null
         // Work that wants money to apply is a warning, whatever else it says.
@@ -207,7 +208,7 @@ class OpportunitiesModel(private val graph: AppGraph) : ViewModel() {
         val kindWord = if (r.oppKind == OppKind.GAP) "To build for" else null
         return OppItem(
             id = r.id, title = r.title, kind = r.oppKind, state = r.state,
-            line = listOfNotNull(r.pay ?: place, closes.takeIf { !red }).joinToString(" · ").takeIf { it.isNotEmpty() },
+            line = listOfNotNull(r.payInr ?: r.pay ?: place, closes.takeIf { !red }).joinToString(" · ").takeIf { it.isNotEmpty() },
             muted = listOfNotNull(careful ?: qualify(r.conditions), stateWord, kindWord).joinToString(" · ").takeIf { it.isNotEmpty() },
             urgent = closes.takeIf { red },
             what = r.what.takeIf { it.isNotBlank() }, facts = facts(r, today, place) + listOfNotNull(r.whyMe),
@@ -221,8 +222,8 @@ class OpportunitiesModel(private val graph: AppGraph) : ViewModel() {
     private fun facts(r: OppRow, today: LocalDate, place: String?): List<String> = listOfNotNull(
         if (r.oppKind == OppKind.EVENT) listOfNotNull(r.startsOn?.let { dayText(it, today) }, place).joinToString(", ").takeIf { it.isNotEmpty() } else null,
         r.deadline?.takeIf { r.oppKind == OppKind.FUNDING && (days(it, today) ?: -1) >= 0 }?.let { "Apply by " + dayText(it, today) },
-        r.pay?.let { "Pays $it" },
-        r.cost?.let { "Costs $it" },
+        (r.payInr ?: r.pay)?.let { "Pays $it" },
+        (r.costInr ?: r.cost)?.let { "Costs $it" },
         if (r.oppKind == OppKind.WORK && r.conditions.isNotEmpty()) meets(r.conditions) else null,
     )
 

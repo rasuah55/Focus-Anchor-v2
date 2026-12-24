@@ -9,7 +9,6 @@ import dev.oneapp.core.money.Doing
 import dev.oneapp.core.money.Level
 import dev.oneapp.core.money.For
 import dev.oneapp.core.money.allows
-import dev.oneapp.core.Ids
 import dev.oneapp.core.net.KeyName
 import dev.oneapp.core.net.Keys
 import dev.oneapp.core.research.SearchMemory
@@ -72,9 +71,9 @@ class SearchMeterStore(
     }
 
     /** Counts one call before it is sent. Returns its cost in rupees. */
-    override suspend fun used(name: String, usd: Double): Double {
-        // The call goes out even when something else took the money since mayPay, so it is written down either way.
-        val held = money.hold(usd, name, JOB, For.OTHER) ?: Held(Ids.new(), name, JOB, For.OTHER)
+    override suspend fun used(name: String, usd: Double): Double? {
+        // Something else may have taken the money since mayPay: then nothing is sent.
+        val held = money.hold(usd, name, JOB, For.OTHER) ?: return null
         money.book(held, usd, 1)
         return store.get(Tables.spend, held.id)?.inr ?: 0.0
     }
