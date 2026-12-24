@@ -65,6 +65,7 @@ import dev.oneapp.app.ui.restore.RestoreModel
 import dev.oneapp.app.ui.restore.RestoreScreen
 import dev.oneapp.app.ui.status.StatusModel
 import dev.oneapp.app.ui.status.StatusScreen
+import dev.oneapp.app.ui.status.statusBlocks
 import dev.oneapp.app.ui.firststart.FirstStartModel
 import dev.oneapp.app.ui.firststart.FirstStartScreen
 import dev.oneapp.app.ui.notes.NotesScreen
@@ -258,7 +259,7 @@ import dev.oneapp.core.model.Tables
 @Composable private fun StatusHome(graph: AppGraph, part: String?, nav: Nav) {
     val model = viewModel<StatusModel>(key = "log-status") { StatusModel(graph) }
     val state by model.state.collectAsStateWithLifecycle()
-    StatusScreen(state, model::on, nav.go, startGroup = part)
+    StatusScreen(state, model::on, nav.go, startGroup = part, blocks = statusBlocks(graph))
 }
 
 /** Fine tuning: every setting that sits in the folded list at the end of Log and status. */

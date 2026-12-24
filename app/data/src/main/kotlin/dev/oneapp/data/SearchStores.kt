@@ -51,13 +51,22 @@ class SearchMeterStore(
         val allowance = FREE_MONTH[name] ?: return 0
         val today = clock.dayOf(clock.now())
         val month = YearMonth.from(today).toString()
-        val free = store.db.daoOf(Tables.spend).many(RoomRawQuery(FREE_ROWS) { it.bindText(1, name); it.bindText(2, month) })
+        val free = freeRows(name, month)
         val monthLeft = allowance - free.size
         val daysLeft = YearMonth.from(today).lengthOfMonth() - today.dayOfMonth + 1
         val dayCap = floor(monthLeft * 1.5 / daysLeft).toInt()
         val usedToday = free.count { clock.dayOf(it.at) == today }
         return max(0, min(monthLeft, dayCap) - usedToday)
     }
+
+    /** This month's free searches of a service are gone. One without any (Brave) says no: it never had them. */
+    suspend fun freeUsedUp(name: String): Boolean {
+        val allowance = FREE_MONTH[name] ?: return false
+        return freeRows(name, YearMonth.from(clock.dayOf(clock.now())).toString()).size >= allowance
+    }
+
+    private suspend fun freeRows(name: String, month: String) =
+        store.db.daoOf(Tables.spend).many(RoomRawQuery(FREE_ROWS) { it.bindText(1, name); it.bindText(2, month) })
 
     override suspend fun order(): List<String> = settings.get(Settings.searchServices)
 

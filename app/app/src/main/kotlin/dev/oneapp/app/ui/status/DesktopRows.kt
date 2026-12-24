@@ -53,10 +53,19 @@ sealed interface DesktopEvent {
 class DesktopModel(private val graph: AppGraph) : ViewModel() {
     private val send = MutableStateFlow(Pair(false, null as String?))   // sending, the last sentence
 
-    val state: StateFlow<DesktopState> = combine(graph.settings.flow(Settings.desktopOn), graph.settings.flow(Settings.desktopRepo), send) { on, repo, (sending, line) ->
+    /** Keys can't be watched: the keys page says when it saved or removed one. */
+    private val keysChanged = MutableStateFlow(0)
+
+    val state: StateFlow<DesktopState> = combine(graph.settings.flow(Settings.desktopOn), graph.settings.flow(Settings.desktopRepo), send, keysChanged) { on, repo, (sending, line), _ ->
         val keys = !graph.keys.get(KeyName.GITHUB).isNullOrEmpty() && !graph.keys.get(KeyName.DESKTOP_PASSPHRASE).isNullOrEmpty()
         DesktopState(listOf(SettingItem(Settings.desktopOn, on), SettingItem(Settings.desktopRepo, repo)), on && repo.isNotBlank() && keys, sending, line)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DesktopState())
+
+    /** A key or a setting of the copy changed elsewhere on the page: an old sentence says nothing about it. */
+    fun refresh() {
+        send.value = send.value.first to null
+        keysChanged.value++
+    }
 
     fun on(event: DesktopEvent) {
         when (event) {

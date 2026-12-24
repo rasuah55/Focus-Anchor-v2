@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -32,10 +33,15 @@ import dev.oneapp.app.ui.theme.Look
     Box(Modifier.fillMaxSize().background(Look.colors.bg).safeDrawingPadding()) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = Look.space.side, vertical = Look.space.xl), verticalArrangement = Arrangement.spacedBy(Look.space.l)) {
             item { Text("Services and keys", Modifier.semantics { heading() }, style = Look.type.display, color = Look.colors.ink) }
-            items(state.services) { row -> Service(row, on) }
-            item { Leaves() }
+            keysItems(state, on)
         }
     }
+}
+
+/** The page without its title, for a list that holds it: this page, and the group of Log and status. */
+fun LazyListScope.keysItems(state: KeysState, on: (KeysEvent) -> Unit) {
+    items(state.services, key = { it.name }) { row -> Service(row, on) }
+    item { Leaves() }
 }
 
 @Composable private fun Service(row: ServiceRow, on: (KeysEvent) -> Unit) {
@@ -52,6 +58,7 @@ import dev.oneapp.app.ui.theme.Look
                 PlainButton("Remove", { on(KeysEvent.Remove(row.name)) })
             }
         } else {
+            if (row.unreadable) Text("Type it again.", style = Look.type.body, color = Look.colors.ink)
             OutlinedTextField(value = typed, onValueChange = { typed = it }, singleLine = true, label = { Text("Key") },
                 visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
             PlainButton("Save", {
