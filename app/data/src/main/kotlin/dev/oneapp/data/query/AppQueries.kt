@@ -35,6 +35,9 @@ private const val DUE = """WITH due(id, day) AS (
 
 /** Settings, health and runs: read by the books in Books.kt and by Log and status. Today's queries are below them. */
 @Dao interface AppQueries {
+    /** The box's "Earlier answers", newest first. */
+    @Query("SELECT * FROM chat_turn WHERE deletedAt IS NULL ORDER BY askedAt DESC, id DESC LIMIT :limit") fun answers(limit: Int): Flow<List<ChatTurn>>
+
     @Query("SELECT value FROM setting WHERE id = :key AND deletedAt IS NULL") fun setting(key: String): Flow<String?>
     @Query("SELECT * FROM status WHERE id = :id") suspend fun status(id: String): Status?
     @Query("SELECT * FROM status ORDER BY id") fun statuses(): Flow<List<Status>>

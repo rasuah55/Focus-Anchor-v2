@@ -13,6 +13,8 @@ import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.oneapp.app.AppGraph
+import dev.oneapp.app.ui.box.AnswerHome
+import dev.oneapp.app.ui.box.BoxHome
 import dev.oneapp.app.ui.notes.NotesEvent
 import dev.oneapp.app.ui.notes.NotesModel
 import dev.oneapp.app.ui.opps.OpportunitiesModel
@@ -82,7 +84,7 @@ import dev.oneapp.core.model.Tables
  * What each route shows: one paragraph per route. A package that makes a screen replaces its paragraph here.
  * A screen that shows one thing gets a model of its own: viewModel(key = "project:${route.id}") { ProjectModel(graph, route.id) }.
  */
-@Composable fun Screen(route: Route, graph: AppGraph, nav: Nav) {
+@Composable fun Screen(route: Route, graph: AppGraph, nav: Nav, under: Pair<Kind, String>? = null) {
     when (route) {
         Route.Today -> TodayHome(graph, nav)
 
@@ -124,8 +126,7 @@ import dev.oneapp.core.model.Tables
 
         is Route.Study -> StudyOf(graph, nav, route.subjectId)
 
-        // Until the box itself is here (PK-A8): the notes, with a field to search them.
-        is Route.BoxScreen -> NotesHome(graph, nav, find = route.line)
+        is Route.BoxScreen -> BoxHome(graph, nav, route, under)
 
         is Route.FirstStart -> FirstStartHome(graph, route.step, nav)
 
@@ -150,8 +151,8 @@ import dev.oneapp.core.model.Tables
 }
 
 /** The starter's example screen, until its package puts the real Notes here. */
-@Composable private fun NotesHome(graph: AppGraph, nav: Nav, find: String? = null) {
-    val model = viewModel<NotesModel>(key = if (find == null) "notes" else "find") { NotesModel(graph, find) }
+@Composable private fun NotesHome(graph: AppGraph, nav: Nav) {
+    val model = viewModel<NotesModel>(key = "notes") { NotesModel(graph) }
     val state by model.state.collectAsStateWithLifecycle()
     NotesScreen(state) { if (it is NotesEvent.Open) nav.go(Route.NoteOf(it.id)) else model.on(it) }
 }
@@ -351,7 +352,7 @@ import dev.oneapp.core.model.Tables
         Kind.POST_IDEA -> PostIdeaHome(graph, nav, route.id)
         Kind.POST_PLACE -> Later()
         Kind.PROFILE_FACT -> Later()
-        Kind.CHAT_TURN -> Later()
+        Kind.CHAT_TURN -> AnswerHome(graph, nav, route.id)
         Kind.ASK -> Later()
         Kind.SETTING -> Later()
         Kind.LOG -> Later()
