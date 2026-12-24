@@ -80,6 +80,8 @@ data class ProjectPage(
     val findings: List<FindingItem> = emptyList(),
     val time: List<String> = emptyList(),
     val sensitive: Boolean = false,
+    /** The outside check of this project is running. */
+    val checking: Boolean = false,
     val ended: String? = null,
     val undo: UndoState? = null,
 ) {
@@ -131,13 +133,16 @@ class ProjectModel(private val graph: AppGraph, private val id: String, wake: Bo
         dao.noteList(id, PAGE).map { }, dao.findingList(id, PAGE).map { }, dao.timeList(id, PAGE).map { }, dao.splitAsk(id).map { },
     )
 
-    val state: StateFlow<ProjectPage> = combine(changed, skipped, shown, acts.line) { _, skip, more, u -> build(skip, more).copy(undo = u) }
+    val state: StateFlow<ProjectPage> = combine(changed, skipped, shown, acts.line, graph.outsideRun.checking) { _, skip, more, u, busy ->
+        build(skip, more).copy(undo = u, checking = id in busy)
+    }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ProjectPage())
 
     init {
         // Leaving lastWorkAt alone keeps "Last here" true.
         if (wake) viewModelScope.launch {
             if (dao.project(id)?.state == ProjectState.ASLEEP) graph.runner.run(Action.SetProjectState(id, ProjectState.ACTIVE), By.APP, "You opened it")
+            graph.outsideRun.opened(id)
         }
     }
 
