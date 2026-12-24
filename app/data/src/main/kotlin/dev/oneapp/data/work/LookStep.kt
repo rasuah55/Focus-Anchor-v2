@@ -28,6 +28,8 @@ internal const val LOOK_RETRY_MS = 3 * HOUR_MS
 /** A paused topic that found nothing is looked at once a month. */
 private const val PAUSED_NO_NEWS_MS = 30 * DAY_MS
 
+private const val QUESTION_REACH_MS = 30 * DAY_MS
+
 /** The status row that keeps where a topic's quick looks have got to: "looked:<topicId>", the position in its queries. */
 internal fun lookPosition(topicId: String) = "looked:$topicId"
 
@@ -50,12 +52,8 @@ class LookStep(
         if (!c.online) return
         desk.newRun()
         val topics = store.db.daoOf(Tables.topic).many(RoomRawQuery("SELECT * FROM topic WHERE deletedAt IS NULL") { })
-        val projects = store.db.daoOf(Tables.project).many(RoomRawQuery("SELECT * FROM project WHERE deletedAt IS NULL") { })
         val taste = store.db.daoOf(Tables.taste).many(RoomRawQuery("SELECT * FROM taste WHERE deletedAt IS NULL") { })
-        // A project's watch waits while its project isn't ACTIVE, is sensitive, or is gone.
-        val idle = topics.filter { t ->
-            t.kind == TopicKind.PROJECT_WATCH && projects.none { it.id == t.parentId && it.state == ProjectState.ACTIVE && !it.sensitive }
-        }.map { it.id }.toSet()
+        val idle = idle(topics)
         val likes = taste.filter { it.id.startsWith("topic:") }.associate { it.id.removePrefix("topic:") to it.weight }
         // While I'm away nothing counts as not opened.
         val away = away()
@@ -65,17 +63,51 @@ class LookStep(
         }
     }
 
-    private suspend fun look(t: Topic, away: Boolean, one: RunBook.OneRun) {
+    /**
+     * "Look now" and a one-off question (R1.2): this topic, or an area's topics, due or not. Never a search for opportunities, nor the
+     * watch of a project that isn't to be searched for. False when a topic's searches all failed.
+     */
+    suspend fun now(topicId: String, c: StepContext): Boolean {
+        if (!c.online) return false
+        desk.newRun()
+        val topics = store.db.daoOf(Tables.topic).many(RoomRawQuery("SELECT * FROM topic WHERE deletedAt IS NULL") { })
+        val idle = idle(topics)
+        val away = away()
+        var all = true
+        val asked = topics.filter { t ->
+            (t.id == topicId || t.parentId == topicId && t.kind != TopicKind.PROJECT_WATCH) && t.id !in idle &&
+                t.kind != TopicKind.AREA && t.kind != TopicKind.OPPORTUNITY && t.state != TopicState.STOPPED && t.state != TopicState.ENDED
+        }
+        for (topic in asked) {
+            if (c.over()) break
+            var answered = false
+            runs.run(RunKind.ONCE, topic.id) { answered = look(topic, away, this) }
+            all = all && answered
+        }
+        return all
+    }
+
+    /** A project's watch waits while its project isn't ACTIVE, is sensitive, or is gone. */
+    private suspend fun idle(topics: List<Topic>): Set<String> {
+        val projects = store.db.daoOf(Tables.project).many(RoomRawQuery("SELECT * FROM project WHERE deletedAt IS NULL") { })
+        return topics.filter { t ->
+            t.kind == TopicKind.PROJECT_WATCH && projects.none { it.id == t.parentId && it.state == ProjectState.ACTIVE && !it.sensitive }
+        }.map { it.id }.toSet()
+    }
+
+    /** True when a search answered, or there was nothing to ask. */
+    private suspend fun look(t: Topic, away: Boolean, one: RunBook.OneRun): Boolean {
         val now = clock.now()
         val queries = t.plan.queries
         if (queries.isEmpty()) {
             store.quiet { get(Tables.topic, t.id)?.let { put(Tables.topic, it.copy(nextCheckAt = now + LOOK_RETRY_MS)) } }
-            return
+            return true
         }
         val from = status.get(lookPosition(t.id))?.detail?.toIntOrNull() ?: 0
         val turn = Planner.turn(queries, from, settings.get(Settings.quickQueries))
         // The first look reaches back to when the topic was made; later ones to the last look.
-        val since = t.lastCheckedAt ?: t.createdAt
+        // A question looks a month back: what answers it was mostly written before it was asked.
+        val since = t.lastCheckedAt ?: if (t.kind == TopicKind.QUESTION) t.createdAt - QUESTION_REACH_MS else t.createdAt
         val hits = mutableListOf<Hit>()
         var answered = false
         for (query in turn) {
@@ -104,6 +136,7 @@ class LookStep(
                 everyDays = gap, nextCheckAt = now + wait,
             ))
         }
+        return answered
     }
 
     private suspend fun away(): Boolean {
