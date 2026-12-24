@@ -14,6 +14,10 @@ object Words {
     const val TIMES_UP = "Time's up"
     const val REMINDER = "Reminder"
     const val HABIT_TEXT = "Your reminder."
+    const val DONE = "Done"
+    const val TOMORROW = "Tomorrow"
+    const val UNDO = "Undo"
+    const val GONE = "That isn't there any more."
 
     /** How near a date is: a week before, or the day before. */
     enum class Lead { WEEK, TOMORROW }

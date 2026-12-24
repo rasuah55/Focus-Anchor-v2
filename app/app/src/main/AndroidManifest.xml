@@ -44,6 +44,8 @@
 
         <!-- tasks -->
         <receiver android:name=".work.AlarmReceiver" android:exported="false" />
+        <!-- The buttons of notifications (K2.1). -->
+        <receiver android:name=".notify.NoticeReceiver" android:exported="false" />
         <receiver android:name=".work.BootReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
