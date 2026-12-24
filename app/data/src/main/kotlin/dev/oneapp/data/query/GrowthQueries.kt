@@ -2,6 +2,7 @@ package dev.oneapp.data.query
 
 import androidx.room.Dao
 import androidx.room.Query
+import dev.oneapp.core.DAY_MS
 import dev.oneapp.core.growth.HabitNow
 import dev.oneapp.core.growth.Habits
 import dev.oneapp.core.model.CardState
@@ -10,6 +11,7 @@ import dev.oneapp.core.model.Kind
 import dev.oneapp.core.model.TopicKind
 import dev.oneapp.core.study.StudyTime
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -23,7 +25,7 @@ data class GoalDetail(val id: String, val title: String, val why: String?, val t
 
 data class MilestoneRow(val id: String, val title: String, val position: Int, val doneAt: Long?)
 
-/** A project, topic, opportunity, habit or finding put under a goal. topicKind is set for topics only; an OPPORTUNITY is a topic. */
+/** A project, topic, habit or finding (an opportunity) put under a goal. topicKind is set for topics only. */
 data class UnderRow(val kind: Kind, val id: String, val title: String, val topicKind: TopicKind?)
 
 /**
@@ -44,10 +46,14 @@ data class HabitRow(
     fun now(today: LocalDate): HabitNow = Habits.of(times, windowDays, tickedDays(), breakRanges(), LocalDate.parse(createdOn), today)
 }
 
-/** A card that may be asked: its subject's per-day limit and on/off, and the subject's source is still there. */
+/**
+ * A card that may be asked: its subject is on and what it was made from is still there. For the line under the answer,
+ * fromTitle is the finding's or page's title and fromAt the day the note was written.
+ */
 data class QuestionRow(
     val cardId: String, val subjectId: String, val perDay: Int, val state: CardState, val dueAt: Long,
     val question: String, val answer: String, val choices: List<String>, val explain: String?,
+    val fromKind: Kind?, val fromId: String?, val fromTitle: String?, val fromAt: Long?,
 )
 
 /** One answer I gave: which subject it was for, and when. */
@@ -74,7 +80,10 @@ fun pickToday(cards: List<QuestionRow>, answers: List<AnswerRow>, now: Long, zon
 
 private fun local(at: Long, zone: ZoneId): LocalDateTime = Instant.ofEpochMilli(at).atZone(zone).toLocalDateTime()
 
-/** What the Goals, habits and study screens watch. Binned rows, binned ticks, breaks and reviews, and links not active, don't count. */
+/**
+ * What the Goals, habits and study screens watch. Binned rows and links not active do not count.
+ * `+l.state` keeps SQLite off the state index, which holds nearly every link.
+ */
 @Dao interface GrowthQueries {
     @Query("""
         SELECT g.id, g.title, g.state, g.targetOn,
@@ -96,16 +105,18 @@ private fun local(at: Long, zone: ZoneId): LocalDateTime = Instant.ofEpochMilli(
             LEFT JOIN topic t ON t.id = l.fromId AND l.fromKind = 'TOPIC' AND t.deletedAt IS NULL
             LEFT JOIN habit h ON h.id = l.fromId AND l.fromKind = 'HABIT' AND h.deletedAt IS NULL
             LEFT JOIN finding f ON f.id = l.fromId AND l.fromKind = 'FINDING' AND f.deletedAt IS NULL
-        WHERE l.toKind = 'GOAL' AND l.toId = :goalId AND l.role = 'UNDER' AND l.state = 'ACTIVE' AND l.deletedAt IS NULL
+        WHERE l.toKind = 'GOAL' AND l.toId = :goalId AND l.role = 'UNDER' AND +l.state = 'ACTIVE' AND l.deletedAt IS NULL
             AND (p.id IS NOT NULL OR t.id IS NOT NULL OR h.id IS NOT NULL OR f.id IS NOT NULL)
         ORDER BY title, l.fromId""")
     fun under(goalId: String): Flow<List<UnderRow>>
 
-    /** Every habit that isn't binned. Ticks and breaks from `since` on (a day as yyyy-mm-dd, so pass 34 days back at most). */
+    /** Every habit that isn't binned. Ticks and breaks from `since` on: pass the day 34 days before today (yyyy-mm-dd), which the sums need. */
     @Query("""
         SELECT h.id, h.title, h.times, h.windowDays, h.remindAt, h.createdOn,
-            (SELECT l.toId FROM link l WHERE l.fromId = h.id AND l.toKind = 'GOAL' AND l.role = 'UNDER' AND l.state = 'ACTIVE' AND l.deletedAt IS NULL LIMIT 1) AS goalId,
-            (SELECT l.toId FROM link l WHERE l.fromId = h.id AND l.toKind = 'PROJECT' AND l.role = 'UNDER' AND l.state = 'ACTIVE' AND l.deletedAt IS NULL LIMIT 1) AS projectId,
+            (SELECT l.toId FROM link l JOIN goal x ON x.id = l.toId AND x.deletedAt IS NULL
+                WHERE l.fromId = h.id AND l.toKind = 'GOAL' AND l.role = 'UNDER' AND +l.state = 'ACTIVE' AND l.deletedAt IS NULL LIMIT 1) AS goalId,
+            (SELECT l.toId FROM link l JOIN project x ON x.id = l.toId AND x.deletedAt IS NULL
+                WHERE l.fromId = h.id AND l.toKind = 'PROJECT' AND l.role = 'UNDER' AND +l.state = 'ACTIVE' AND l.deletedAt IS NULL LIMIT 1) AS projectId,
             (SELECT group_concat(d.day, ',') FROM habit_day d WHERE d.habitId = h.id AND d.deletedAt IS NULL AND d.day >= :since) AS ticks,
             (SELECT group_concat(b.fromDay || '/' || b.untilDay, ',') FROM habit_break b WHERE b.habitId = h.id AND b.deletedAt IS NULL AND b.untilDay >= :since) AS breaks
         FROM habit h WHERE h.deletedAt IS NULL ORDER BY h.createdOn, h.id""")
@@ -113,7 +124,10 @@ private fun local(at: Long, zone: ZoneId): LocalDateTime = Instant.ofEpochMilli(
 
     /** Cards due by `now` in subjects that are on, minus any whose source was binned. pickToday chooses from these. */
     @Query("""
-        SELECT c.id AS cardId, c.subjectId, s.perDay, c.state, c.dueAt, c.question, c.answer, c.choices, c.explain
+        SELECT c.id AS cardId, c.subjectId, s.perDay, c.state, c.dueAt, c.question, c.answer, c.choices, c.explain, c.fromKind, c.fromId,
+            CASE c.fromKind WHEN 'FINDING' THEN (SELECT f.title FROM finding f WHERE f.id = c.fromId)
+                WHEN 'PAGE' THEN (SELECT p.title FROM page p WHERE p.id = c.fromId) END AS fromTitle,
+            CASE c.fromKind WHEN 'NOTE' THEN (SELECT n.createdAt FROM note n WHERE n.id = c.fromId) END AS fromAt
         FROM study_card c JOIN study_subject s ON s.id = c.subjectId
         WHERE c.deletedAt IS NULL AND s.deletedAt IS NULL AND s."on" = 1 AND c.state != 'SUSPENDED' AND c.dueAt <= :now
             AND (c.fromId IS NULL
@@ -123,9 +137,13 @@ private fun local(at: Long, zone: ZoneId): LocalDateTime = Instant.ofEpochMilli(
         ORDER BY c.dueAt, c.id""")
     fun dueQuestions(now: Long): Flow<List<QuestionRow>>
 
-    /** Answers from `since` on, of cards not binned. Feeds pickToday and the usual time of study. */
+    /** Answers from `since` on. A card binned after its answer ("Not this one") still counts, so the day asks no more for it. */
     @Query("""
         SELECT c.subjectId, r.at FROM study_review r JOIN study_card c ON c.id = r.cardId
-        WHERE r.deletedAt IS NULL AND c.deletedAt IS NULL AND r.at >= :since ORDER BY r.at""")
+        WHERE r.deletedAt IS NULL AND r.at >= :since ORDER BY r.at""")
     fun answers(since: Long): Flow<List<AnswerRow>>
+
+    /** Today's questions at `now`, chosen and in the order they come. */
+    fun today(now: Long, zone: ZoneId): Flow<List<QuestionRow>> =
+        combine(dueQuestions(now), answers(now - 28 * DAY_MS)) { cards, answers -> pickToday(cards, answers, now, zone) }
 }

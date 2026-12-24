@@ -66,7 +66,7 @@ class StudyWork : ActionHandler {
             did = line; about = Kind.STUDY_CARD to a.cardId
             val card = get(Tables.studyCard, a.cardId) ?: throw CantDo("That question is gone.")
             val latest = many(Tables.studyReview, "SELECT * FROM study_review WHERE cardId = ? AND deletedAt IS NULL ORDER BY at DESC LIMIT 1", card.id).firstOrNull()
-            if (latest != null && now - latest.at < RAPID_ANSWER_MS) return@write
+            if (latest != null && now - latest.at in 0 until RAPID_ANSWER_MS) return@write   // a clock set back must not lock the card
             val today = ctx.store.clock.today()
             val lastDay = card.lastReviewAt?.let { ctx.store.clock.dayOf(it) }
             val days = lastDay?.let { ChronoUnit.DAYS.between(it, today).toInt() } ?: 0
@@ -76,7 +76,7 @@ class StudyWork : ActionHandler {
             val due = ctx.store.clock.at(today.plusDays(wait.toLong()), LocalTime.MIDNIGHT)
             val lapse = a.rating == 1 && card.state == CardState.REVIEW
             val state = when {
-                a.rating == 1 && (card.state == CardState.REVIEW || card.state == CardState.RELEARNING) -> CardState.RELEARNING
+                lapse -> CardState.RELEARNING
                 a.rating == 1 -> CardState.LEARNING
                 else -> CardState.REVIEW
             }

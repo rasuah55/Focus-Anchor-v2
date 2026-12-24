@@ -90,6 +90,24 @@ class GrowthQueriesTest {
         assertEquals(3, today(questions(), answersSince()).size)
     }
 
+    @Test fun notThisOneAfterAnAnswerAsksNoExtraQuestion() = runTest {
+        val s = subject(perDay = 3)
+        for (i in 1..5) card(s, "due-$i", dueAt = clock.now() - 10 + i)
+        answer("due-1", clock.now() - 1_000)
+        store.write(By.ME, Action.AddStudy("bin")) { did = "Binned a question"; bin(Tables.studyCard, rows(Tables.studyCard).single { it.id == "due-1" }) }
+        assertEquals(listOf("due-2", "due-3"), queries.today(clock.now(), clock.zone()).first().map { it.cardId })
+    }
+
+    @Test fun aQuestionCarriesWhatItWasMadeFrom() = runTest {
+        val s = subject()
+        seed("Added a note") { put(Tables.note, Note(id = "n", text = "1,045 tonnes", createdAt = 42, updatedAt = 42)) }
+        card(s, "q", dueAt = clock.now() - 1, fromKind = Kind.NOTE, fromId = "n")
+        val q = questions().single()
+        assertEquals(Kind.NOTE to "n", q.fromKind to q.fromId)
+        assertEquals(42L, q.fromAt)
+        assertNull(q.fromTitle)
+    }
+
     @Test fun newCardsComeAfterDueOnes() = runTest {
         val s = subject(perDay = 3)
         card(s, "new", dueAt = clock.now() - 10, state = CardState.NEW)
@@ -212,6 +230,15 @@ class GrowthQueriesTest {
         runner.run(Action.UndoEntry(brk.logId!!))
         assertNull(nowOf(h).onBreakUntil)
         assertEquals(4, nowOf(h).need)
+    }
+
+    @Test fun aBinnedGoalIsNotCarriedAndUndoBringsItBack() = runTest {
+        val g = runner.run(Action.AddGoal("Fit")).ids.single()
+        val h = habit(goal = g)
+        val gone = store.write(By.ME, Action.AddGoal("bin")) { did = "Deleted a goal"; bin(Tables.goal, rows(Tables.goal).single()) }
+        assertNull(queries.habits("2026-11-18").first().single { it.id == h }.goalId)
+        store.undo(gone!!)
+        assertEquals(g, queries.habits("2026-11-18").first().single { it.id == h }.goalId)
     }
 
     @Test fun aHabitUnderAGoalCarriesItsGoal() = runTest {

@@ -92,6 +92,14 @@ class StudyWorkTest {
         assertEquals(before, card(c))
     }
 
+    @Test fun aClockSetBackDoesNotLockTheCard() = runTest {
+        val c = seedCard(subject())
+        runner.run(Action.AnswerCard(c, 3))
+        clock.set("2026-12-21T10:00")
+        runner.run(Action.AnswerCard(c, 4))
+        assertEquals(2, activeReviews(c).size)
+    }
+
     @Test fun anAnswerAfterTheTwoSecondsCounts() = runTest {
         val c = seedCard(subject())
         runner.run(Action.AnswerCard(c, 3))
@@ -119,11 +127,11 @@ class StudyWorkTest {
         assertEquals(4, card(c).reps)
     }
 
-    @Test fun aMissedAgainWhileRelearningDoesNotCountAnotherLapse() = runTest {
+    @Test fun aMissWhileNotInReviewIsLearningAndCountsNoLapse() = runTest {
         val c = seedCard(subject(), state = CardState.RELEARNING, reps = 4, stability = 1.0, difficulty = 6.0, lastReviewAt = clock.now() - DAY_MS)
         clock.forward(days = 1)
         runner.run(Action.AnswerCard(c, 1))
-        assertEquals(CardState.RELEARNING, card(c).state)
+        assertEquals(CardState.LEARNING, card(c).state)
         assertEquals(0, card(c).lapses)
     }
 
