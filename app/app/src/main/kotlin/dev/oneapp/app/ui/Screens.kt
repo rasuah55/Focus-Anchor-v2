@@ -11,6 +11,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.oneapp.app.AppGraph
 import dev.oneapp.app.ui.notes.NotesModel
 import dev.oneapp.app.ui.finetuning.FineTuningModel
+import dev.oneapp.app.ui.following.IssueOf
 import dev.oneapp.app.ui.finetuning.FineTuningScreen
 import dev.oneapp.app.ui.notes.NotesScreen
 import dev.oneapp.app.ui.note.NoteEvent
@@ -53,7 +54,7 @@ import dev.oneapp.core.model.Kind
 
         is Route.NoteOf -> NoteOf(graph, route.id, nav)
 
-        is Route.OneThing -> OneThing(route.kind)
+        is Route.OneThing -> OneThing(graph, route)
 
         is Route.LogStatus -> Later()
 
@@ -102,11 +103,11 @@ import dev.oneapp.core.model.Kind
 @Composable fun FirstStart(step: String? = null) = Later()
 
 /** Anything without a screen of its own, opened as one card. One line per kind; later packages replace their line. */
-@Composable private fun OneThing(kind: Kind) {
-    when (kind) {
+@Composable private fun OneThing(graph: AppGraph, route: Route.OneThing) {
+    when (route.kind) {
         Kind.NOTE -> Later()
         Kind.PHOTO -> Later()
-        Kind.PAGE -> Later()
+        Kind.PAGE -> IssueOf(graph, route.id) { Later() }
         Kind.PROJECT -> Later()
         Kind.DECISION -> Later()
         Kind.TASK -> Later()

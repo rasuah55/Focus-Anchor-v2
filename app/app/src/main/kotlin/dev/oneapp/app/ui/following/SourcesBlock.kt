@@ -67,7 +67,9 @@ fun checkedAge(checkedAt: Long?, clock: AppClock): String {
     Section("Sources you picked", state.lines.size, state.open, { on(SourcesEvent.Toggle) }, modifier.padding(horizontal = Look.space.side)) {
         Column(verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
             if (state.lines.isEmpty()) {
-                Empty("Nothing yet. Add a link, or a name.", button = "Add a source", onButton = { on(SourcesEvent.Add) })
+                Empty("Nothing yet. Add a link, or a name.")
+                // Plain: this block shares its screen with a question, and only one button there is filled.
+                PlainButton("Add a source", { on(SourcesEvent.Add) })
             } else {
                 state.lines.forEach { line -> SourceRow(line) { on(SourcesEvent.Open(line.id)) } }
                 PlainButton("Add a source", { on(SourcesEvent.Add) })

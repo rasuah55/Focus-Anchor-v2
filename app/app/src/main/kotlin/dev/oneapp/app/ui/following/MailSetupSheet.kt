@@ -12,6 +12,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -20,11 +25,18 @@ import dev.oneapp.app.ui.parts.Sheet
 import dev.oneapp.app.ui.theme.Look
 
 /** The set-up sheet. result = what the check said, once it has said something. */
-data class MailSetupState(val address: String = "", val password: String = "", val result: String? = null)
+data class MailSetupState(val address: String = "", val password: String = "", val result: String? = null) {
+    /** The password never reaches a log or a status line through a printed state. */
+    override fun toString(): String = "MailSetupState(address=$address, password=…, result=$result)"
+}
 
 sealed interface MailSetupEvent {
     data class Address(val text: String) : MailSetupEvent
-    data class Password(val text: String) : MailSetupEvent
+    data class Password(val text: String) : MailSetupEvent {
+        override fun toString(): String = "Password(…)"
+    }
+    /** The page in step 3, on my tap. */
+    data object OpenPasswords : MailSetupEvent
     data class Check(val address: String, val password: String) : MailSetupEvent {
         /** The password never reaches a log or a status line through a printed event. */
         override fun toString(): String = "Check(address=$address, password=…)"
@@ -39,7 +51,15 @@ sealed interface MailSetupEvent {
         Column(Modifier.padding(top = Look.space.l), verticalArrangement = Arrangement.spacedBy(Look.space.m)) {
             Text("1. Make a new Gmail account. Use it for newsletters only.", style = Look.type.body, color = Look.colors.ink)
             Text("2. In that account, turn on 2-Step Verification.", style = Look.type.body, color = Look.colors.ink)
-            Text("3. Open myaccount.google.com/apppasswords. Name it Mail. Copy the 16 letters.", style = Look.type.body, color = Look.colors.ink)
+            val link = TextLinkStyles(SpanStyle(color = Look.colors.accent))
+            Text(
+                buildAnnotatedString {
+                    append("3. Open ")
+                    withLink(LinkAnnotation.Clickable("passwords", link) { on(MailSetupEvent.OpenPasswords) }) { append("myaccount.google.com/apppasswords") }
+                    append(". Name it Mail. Copy the 16 letters.")
+                },
+                style = Look.type.body, color = Look.colors.ink,
+            )
             Text("4. Paste them here.", style = Look.type.body, color = Look.colors.ink)
         }
         OutlinedTextField(

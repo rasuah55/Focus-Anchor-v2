@@ -107,6 +107,7 @@ class SourcesBlockTest {
             put(Tables.source, Source(id = "b", kind = SourceKind.FEED, title = "Alpha blog", address = "https://a.example/feed", picked = true, createdAt = clock.now()))
             put(Tables.source, Source(id = "c", kind = SourceKind.FEED, title = "Stopped one", address = "https://s.example/feed", picked = true,
                 state = SourceState.STOPPED, createdAt = clock.now()))
+            put(Tables.source, Source(id = "e", kind = SourceKind.NEWSLETTER, title = "A letter", address = "mail:a@x.com", picked = true, createdAt = clock.now()))
             put(Tables.source, Source(id = "d", kind = SourceKind.FEED, title = "Not mine", address = "https://n.example/feed", createdAt = clock.now()))
         }
         val rows = graph.db.channelQueries().picked().first()

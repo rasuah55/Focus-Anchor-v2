@@ -62,7 +62,7 @@ class NewsletterBlockTest {
     @Test fun anIssueShowsItsPartsAndPicturesOnlyWhenTapped() {
         val issue = IssueState("Gold, quietly", "The Browser", "12 March", listOf(
             IssuePiece.Heading("Central banks"), IssuePiece.Paragraph("Banks bought more gold this year."),
-            IssuePiece.PictureSlot("A gold bar", shown = false), IssuePiece.LinkLine("Read the report", "https://example.org/report"),
+            IssuePiece.PictureSlot("A gold bar", "https://example.org/gold.png"), IssuePiece.LinkLine("Read the report", "https://example.org/report"),
         ))
         compose.shot("issue-light") { IssueView(issue, on = {}) }
         compose.onNodeWithText("Show picture").assertHasClickAction()

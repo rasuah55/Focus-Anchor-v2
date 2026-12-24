@@ -42,6 +42,12 @@ class MainActivity : ComponentActivity() {
         setContent { if (app.updateFailed) FailedUpdate(app) else App(app.graph, asked) { asked = null } }
     }
 
+    /** A sign-up to confirm shows right away, not at the next two-hourly look. */
+    override fun onStart() {
+        super.onStart()
+        (application as OneApp).readMail()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)

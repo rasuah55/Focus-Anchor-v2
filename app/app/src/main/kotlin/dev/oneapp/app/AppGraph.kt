@@ -17,6 +17,7 @@ import dev.oneapp.core.mail.ImapBox
 import dev.oneapp.core.mail.MailBox
 import dev.oneapp.core.money.Rates
 import dev.oneapp.core.net.Http
+import dev.oneapp.core.net.KeyName
 import dev.oneapp.core.research.SearchDesk
 import dev.oneapp.core.net.Pacer
 import dev.oneapp.data.AiDesk
@@ -132,7 +133,7 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
     val sourceFinder by lazy { SourceFinder(http, searchDesk) }
     val sourceActions by lazy { SourceActions(sourceFinder) }
     open val mailBox: (address: String, password: String) -> MailBox = { address, password -> ImapBox(address, password) }
-    val mailStep by lazy { MailStep(store, status, keys, aiDesk, mailBox) }
+    val mailStep by lazy { MailStep(store, status, keys, aiDesk, { "${keys.changedAt(KeyName.MAIL_ADDRESS)}:${keys.changedAt(KeyName.MAIL_PASSWORD)}" }, mailBox) }
     val channelNight: List<NightStep> by lazy { listOf(NightStep("mail") { mailStep.run(it) }) }
     val channelFeeds: List<FeedsStep> by lazy { listOf(FeedsStep("mail") { mailStep.run(it) }) }
 

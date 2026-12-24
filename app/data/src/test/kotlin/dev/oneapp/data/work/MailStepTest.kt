@@ -66,6 +66,7 @@ class MailStepTest {
     private var validity = 1L
     private var refuse = false
     private var opened = 0
+    private var typed = "1"
     private val box = object : MailBox {
         override fun folders() = listOf("INBOX", "Spam")
         override fun validity(folder: String) = validity
@@ -75,7 +76,7 @@ class MailStepTest {
         }
     }
     private val step by lazy {
-        MailStep(store, status, keys, ai) { _, _ ->
+        MailStep(store, status, keys, ai, { typed }) { _, _ ->
             opened++
             if (refuse) throw AuthenticationFailedException("no")
             box
@@ -222,11 +223,25 @@ class MailStepTest {
         val said = runBlocking { status.get("mail") }!!
         assertEquals("The mailbox didn't let me in. Check the app password.", said.detail)
         assertEquals(1, said.fails)
+        assertEquals("1", runBlocking { status.get("mail:refused") }?.detail, "nothing made from the password is kept")
         refuse = false
         password = "wxyzwxyzwxyzwxyz"
+        typed = "2"
         run()
         assertEquals(2, opened)
         assertEquals(true, runBlocking { status.get("mail") }?.ok)
+    }
+
+    @Test fun checkItSignsInAndReadsNothing(): Unit = runBlocking {
+        inbox += mail(1, "A <a@a.com>", "Monday", "<p>A short note.</p>")
+        assertTrue(step.signIn())
+        assertEquals(true, status.get("mail")?.ok)
+        assertTrue(rows(Tables.source).isEmpty())
+        refuse = true
+        assertEquals(false, step.signIn())
+        assertEquals("The mailbox didn't let me in. Check the app password.", status.get("mail")?.detail)
+        run()
+        assertEquals(2, opened, "what was refused is not tried again")
     }
 
     @Test fun offlineNothingIsOpened(): Unit = runBlocking {

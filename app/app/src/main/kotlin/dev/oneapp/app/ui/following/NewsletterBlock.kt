@@ -13,6 +13,8 @@ import dev.oneapp.app.ui.parts.Age
 import dev.oneapp.app.ui.parts.Empty
 import dev.oneapp.app.ui.parts.PlainButton
 import dev.oneapp.app.ui.parts.Section
+import dev.oneapp.app.ui.parts.UndoLine
+import dev.oneapp.app.ui.notes.UndoState
 import dev.oneapp.app.ui.theme.Look
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.mail.Way
@@ -20,6 +22,8 @@ import dev.oneapp.core.mail.Way
 /** The mailbox's address and its refused line, and the newsletters that came in. address = null until it is set up. */
 data class NewsletterState(
     val address: String? = null, val refused: String? = null, val lines: List<NewsletterLine> = emptyList(), val open: Boolean = true,
+    /** What the last Stop did. unsubscribe = the request couldn't be sent, so the button to send it shows. */
+    val done: UndoState? = null, val unsubscribe: Boolean = false,
 )
 
 /** One newsletter: its name, its Age line, and the StopSource it sends when I tap Stop. */
@@ -31,6 +35,8 @@ sealed interface NewsletterEvent {
     /** Copy the address; the host puts it on the clipboard. */
     data class Copy(val address: String) : NewsletterEvent
     data class Stop(val action: Action.StopSource) : NewsletterEvent
+    data object Undo : NewsletterEvent
+    data object Unsubscribe : NewsletterEvent
 }
 
 /** The Newsletters block on Following: the address with Copy, or Set up the mailbox; then what came in. Holds no logic. */
@@ -39,7 +45,7 @@ sealed interface NewsletterEvent {
         Column(verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
             val address = state.address
             if (address == null) {
-                Empty("Set up a mailbox for newsletters, and they arrive here.", button = "Set up the mailbox", onButton = { on(NewsletterEvent.Setup) })
+                Empty("Set up a mailbox for newsletters, and they arrive here.")
             } else {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Look.space.m)) {
                     Text(address, Modifier.weight(1f), style = Look.type.body, color = Look.colors.ink)
@@ -47,6 +53,8 @@ sealed interface NewsletterEvent {
                 }
             }
             state.refused?.let { Text(it, style = Look.type.body, color = Look.colors.ink) }
+            // Also after a refusal: it is where a new password is typed.
+            if (address == null || state.refused != null) PlainButton("Set up the mailbox", { on(NewsletterEvent.Setup) })
             state.lines.forEach { line ->
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Look.space.m)) {
                     Column(Modifier.weight(1f)) {
@@ -56,6 +64,8 @@ sealed interface NewsletterEvent {
                     PlainButton("Stop", { on(NewsletterEvent.Stop(line.stop)) })
                 }
             }
+            state.done?.let { u -> UndoLine(u.line, u.logId?.let { { on(NewsletterEvent.Undo) } }) }
+            if (state.unsubscribe) PlainButton("Unsubscribe", { on(NewsletterEvent.Unsubscribe) })
         }
     }
 }
