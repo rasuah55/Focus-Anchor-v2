@@ -50,6 +50,8 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 - Read the action of a log entry with `actionOrNull()`: it is gone once the thing was erased for good.
 - The price of digging deeper (S3.2) isn't shown anywhere yet; it comes with the dig (**R15**, **D14**).
 
+- Left open by the team of **M6** and **A9** (both are in): "Type it again" for a key that can't be read; `KeyTest.freeUsedUp` has no caller; in the log, entries of `AI_CHECK` have no **Delete**, "Pick a day" and "Show less" on `TASTE` are missing, and the diary stops at 50 lines; U1.1 (1 and 3) and U1.2 (2) have no test. **AP18** places the parts for money, keys and the log.
+
 ## Desktop
 
 - **DK3**: the functions in `Mail.kt` are top-level (`parts`, `MailIn`, `deskMail`, `keyOf`). `StatusBook.ok` can't set `lastOkAt`: use `db.status()`. Lines of the rows as in `BackupJob.lines()`. The graph has a section "desktop".
