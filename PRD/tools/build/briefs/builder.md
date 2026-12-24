@@ -55,3 +55,15 @@ You are a builder. You get one or more packages of an Android app and build them
 ## Your report (short, plain)
 
 For each package one block: **built** (files), **tests** (how many, all passing?), **outside my files**, **decided** (with reason), **left or unclear** (exact place in the sheet). Then the last line of your last test run. Report failures as they are.
+
+## When you build alone
+
+Your prompt says "alone": you have no lead, and nobody looks at your work before it is in the app. So, besides all of the above:
+
+- **Read** `01-product.md` and `02-architecture.md` in the PRD once, before the first package.
+- **Your files** are all those a sheet lists under **Write**, also `AndroidManifest.xml`, `ui/Screens.kt` and your area's section in `AppGraph.kt`. Other teams write there too: add lines, move nothing.
+- **Be your own stranger.** When a package is green, read `git diff main...HEAD` with the sheet beside it, line by line: every "It passes when" has a test with exactly those values; words, numbers, names and order letter by letter; the same when it runs twice, stops halfway, is offline, has no AI and no money; nothing sensitive leaves; nothing added, nothing left out. Look at every new picture, also at 200%.
+- **Put it in**, with everything committed: `bash putin.sh`, in the background, `timeout` 600000. It waits its turn, brings `main` into your branch, runs every test once, and puts the branch in only if all is green. Red: put it right, commit, again. A clash: `git merge main`, keep both sides, commit, again. "Still waiting": run it again at once, your place is kept. A package that others wait for (your prompt says so) goes in as soon as it is right, the others two or three together. Then go on on the same branch.
+- **When the documents are wrong or silent**, this order counts: my words (intent document), the contracts in the code, the area file, the shared documents. For what nothing covers, take the first of these that points one way: my data can't be lost or exposed; it costs less; it asks less of me; it can be undone; it's simpler. Don't edit the PRD: name the sentence that has to change in your report.
+- **Told to finish up?** Start no further package, finish and put in what is begun, commit everything, report.
+- **Your report**, under 200 words and only after your last build has answered: per package in `main` or not, and what you put right; decisions with reasons; sentences in the PRD that must change (file, old, new); what is open; the last line of the last full run.
