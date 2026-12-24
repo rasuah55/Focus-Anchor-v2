@@ -219,4 +219,17 @@ class FileJobTest {
         assertEquals(Filing.BY_ME, noteRow("mine").filing)
         assertEquals(listOf("binding"), activeLinks("mine").map { it.toId })
     }
+
+    @Test fun aFilingITookBackIsNotDoneAgain() = runTest {
+        project("p1", "Photo book")
+        val id = runner.run(Action.AddNote("Photo book: order the paper")).ids.single()
+        job.run(id)
+        var log = ""
+        store.quiet { log = many(Tables.log, "SELECT * FROM log WHERE action LIKE '{\"type\":\"file_note\"%'").single().id }
+        runner.run(Action.UndoEntry(log))
+        job.run(id)
+        var links = 0
+        store.quiet { links = many(Tables.link, "SELECT * FROM link WHERE fromId = ? AND role = 'IN' AND deletedAt IS NULL", id).size }
+        assertEquals(0, links)
+    }
 }
