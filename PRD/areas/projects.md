@@ -18,9 +18,9 @@ A project: name, top lines (P2.3), suggestions (X1.1), offers, then folded secti
 - Tasks: by `dueOn`, then newest; "Done · 11". "No tasks here." **Add a task**
 - Notes, newest first. "No notes here yet."
 - Findings, linked ones. "Nothing linked yet."
-- Time: "12 hours 40 minutes in all", a line per month. "No time counted yet." **Add time**
+- Time: this month and in all, then each entry. "No time counted yet." **Add time**
 
-On this page the box says "Add to Photo book, or ask anything", and what I add there belongs to the project. All empty: "Nothing here yet. Add a line about where it stands." After **Start** the card itself becomes the running timer, with **Pause** and **Stop**. **More**: **Rename**, "What it's for", **Look for opportunities**, **Put to sleep**, **Finish**, **Drop**, **Download**, **Delete**; folded "Add to it" (**New goal**, **New habit**, **New study subject**, **Check back**) and folded "Settings of this project": "Other names", "Field", "Repository link", "Goal", "Add tasks by itself", "Sensitive".
+On this page the box says "Add to Photo book, or ask anything", and what I add there belongs to the project. All empty: "Nothing here yet. Add a line about where it stands." After **Start** the card itself becomes the running timer, with **Pause** and **Stop**. **More**: **Rename**, **Share**, "What it's for", **Look for opportunities**, **Put to sleep**, **Finish**, **Drop**, **Download**, **Delete**; folded "Add to it" (**New goal**, **New habit**, **New study subject**, **Check back**) and folded "Settings of this project": "Other names", "Field", "Repository link", "Goal", "Add tasks by itself", "Sensitive".
 
 Folded offers, for 14 days after it's made or woken (never while asleep):
 - "Watch for things that help Photo book?" Opening it calls `offerWatch` (areas/topics.md I1.1) and shows its plan. Hidden while a watch that isn't ended or `PLANNED` exists, and for a sensitive project.

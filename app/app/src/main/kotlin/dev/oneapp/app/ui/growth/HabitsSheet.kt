@@ -104,7 +104,7 @@ import dev.oneapp.app.ui.theme.Look
 }
 
 /** Name, "4 days in 7", "Remind me" and Save. A habit counts 1 to 30 days; the action refuses anything else. */
-@Composable private fun HabitForm(editing: HabitLine?, onDismiss: () -> Unit, onSave: (String, Int, Int, String) -> Unit) {
+@Composable internal fun HabitForm(editing: HabitLine?, onDismiss: () -> Unit, onSave: (String, Int, Int, String) -> Unit) {
     var title by rememberSaveable { mutableStateOf(editing?.title.orEmpty()) }
     var times by rememberSaveable { mutableStateOf((editing?.times ?: 4).toString()) }
     var windowDays by rememberSaveable { mutableStateOf((editing?.windowDays ?: 7).toString()) }
