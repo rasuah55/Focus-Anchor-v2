@@ -33,19 +33,15 @@ class NotesModelTest {
 
     private fun waitFor(what: (NotesState) -> Boolean): NotesState = runBlocking { withTimeout(10_000) { model.state.first { !it.loading && what(it) } } }
 
-    @Test fun showsNotesByMonthAndTakesADeleteBack() {
+    @Test fun showsNotesByMonthWithTheYearOnlyWhenItIsNotThisOne() {
         runBlocking {
             clock.set("2026-12-30T10:00"); graph.runner.run(Action.AddNote("# Clay pots\ncrack less"))
             clock.set("2027-01-04T09:00"); graph.runner.run(Action.AddNote("Paper samples"))
         }
         val both = waitFor { it.months.size == 2 }
-        assertEquals(listOf("January 2027", "December 2026"), both.months.map { it.name })
+        assertEquals(listOf("January", "December 2026"), both.months.map { it.name })
         assertEquals("Clay pots", both.months[1].notes.single().line)
-        assertEquals("Not filed anywhere · on Wednesday", both.months[1].notes.single().muted)
+        assertEquals("Not filed · on Wednesday", both.months[1].notes.single().muted)
 
-        model.on(NotesEvent.Delete(both.months[0].notes.single().id))
-        assertEquals("Deleted a note", waitFor { it.months.size == 1 && it.undo != null }.undo!!.line)
-        model.on(NotesEvent.Undo)
-        waitFor { it.months.size == 2 && it.undo?.line == "Undone" }
     }
 }

@@ -33,19 +33,20 @@ import dev.oneapp.app.ui.theme.Look
 /**
  * The one card for everything: a finding, an opportunity, a task, a note, an idea for a post.
  * Closed it shows title, line and a muted line (source, age, why it's here), with a close deadline at its end in its own colour. A tap opens it where it is and shows what is inside.
+ * [open] = null: the card leads to a screen of its own. [tag] is a small mark under the muted line.
  */
-@Composable fun Card(title: String, open: Boolean, onTap: () -> Unit, modifier: Modifier = Modifier, line: String? = null, muted: String? = null, urgent: String? = null, below: @Composable ColumnScope.() -> Unit = {}, inside: @Composable ColumnScope.() -> Unit = {}) {
+@Composable fun Card(title: String, open: Boolean?, onTap: () -> Unit, modifier: Modifier = Modifier, line: String? = null, muted: String? = null, urgent: String? = null, tag: String? = null, below: @Composable ColumnScope.() -> Unit = {}, inside: @Composable ColumnScope.() -> Unit = {}) {
     // Back closes the open card first; with several open, the last one.
-    BackHandler(enabled = open, onBack = onTap)
+    BackHandler(enabled = open == true, onBack = onTap)
     Column(modifier.fillMaxWidth().clip(RoundedCornerShape(Look.space.cardCorner)).background(Look.colors.surface)) {
         Column(
-            Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = if (open) "Close" else "Open", onClick = onTap)
-                .semantics(mergeDescendants = true) { stateDescription = if (open) "Open" else "Closed" }
+            Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = if (open == true) "Close" else "Open", onClick = onTap)
+                .semantics(mergeDescendants = true) { if (open != null) stateDescription = if (open) "Open" else "Closed" }
                 .heightIn(min = Look.space.row).padding(Look.space.l),
             verticalArrangement = Arrangement.spacedBy(Look.space.xs, androidx.compose.ui.Alignment.CenterVertically),
         ) {
-            Text(title, style = Look.type.title, color = Look.colors.ink, maxLines = if (open) Int.MAX_VALUE else 3, overflow = TextOverflow.Ellipsis)
-            if (line != null) Text(line, style = Look.type.body, color = Look.colors.ink, maxLines = if (open) Int.MAX_VALUE else 3, overflow = TextOverflow.Ellipsis)
+            Text(title, style = Look.type.title, color = Look.colors.ink, maxLines = if (open == true) Int.MAX_VALUE else 3, overflow = TextOverflow.Ellipsis)
+            if (line != null) Text(line, style = Look.type.body, color = Look.colors.ink, maxLines = if (open == true) Int.MAX_VALUE else 3, overflow = TextOverflow.Ellipsis)
             if (muted != null || urgent != null) {
                 val soon = Look.colors.deadline
                 Text(buildAnnotatedString {
@@ -54,10 +55,11 @@ import dev.oneapp.app.ui.theme.Look
                     if (urgent != null) withStyle(SpanStyle(color = soon)) { append(urgent) }
                 }, style = Look.type.caption, color = Look.colors.inkMuted)
             }
+            if (tag != null) Tag(tag)
         }
         // Outside the tap area above, so a button in here is its own tap and reads on its own (used by FindingCard's closed extras).
         Column(Modifier.fillMaxWidth().padding(start = Look.space.l, end = Look.space.l), verticalArrangement = Arrangement.spacedBy(Look.space.m), content = below)
-        AnimatedVisibility(open, enter = if (Look.motion) expandVertically(tween(300, easing = EmphasizedIn)) else EnterTransition.None, exit = if (Look.motion) shrinkVertically(tween(250, easing = EmphasizedOut)) else ExitTransition.None) {
+        AnimatedVisibility(open == true, enter = if (Look.motion) expandVertically(tween(300, easing = EmphasizedIn)) else EnterTransition.None, exit = if (Look.motion) shrinkVertically(tween(250, easing = EmphasizedOut)) else ExitTransition.None) {
             Column(Modifier.fillMaxWidth().padding(start = Look.space.l, end = Look.space.l, bottom = Look.space.l), verticalArrangement = Arrangement.spacedBy(Look.space.m), content = inside)
         }
     }

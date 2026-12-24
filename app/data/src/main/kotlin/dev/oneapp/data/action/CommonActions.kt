@@ -51,6 +51,7 @@ class CommonActions : ActionHandler {
 
     private suspend fun setting(a: Action.ChangeSetting, ctx: Ctx): Outcome {
         val s = Settings.all.firstOrNull { it.key == a.key } ?: throw CantDo("There is no such setting.")
+        Settings.refusal(s, a.value)?.let { throw CantDo(it) }
         return Outcome("Changed: ${s.label}", ctx.store.write(ctx.by, a, ctx.why) {
             did = "Changed: ${s.label}"; about = Kind.SETTING to a.key
             put(Tables.setting, (any(Tables.setting, a.key) ?: SettingRow(a.key, "")).copy(value = a.value, deletedAt = null))

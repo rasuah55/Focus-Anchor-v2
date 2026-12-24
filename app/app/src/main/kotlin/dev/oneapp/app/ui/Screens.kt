@@ -4,16 +4,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
 import dev.oneapp.app.ui.theme.Look
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.oneapp.app.AppGraph
+import dev.oneapp.app.ui.notes.NotesEvent
 import dev.oneapp.app.ui.notes.NotesModel
 import dev.oneapp.app.ui.finetuning.FineTuningModel
 import dev.oneapp.app.ui.finetuning.FineTuningScreen
 import dev.oneapp.app.ui.notes.NotesScreen
-import dev.oneapp.app.ui.note.NoteEvent
 import dev.oneapp.app.ui.note.NoteModel
 import dev.oneapp.app.ui.note.NoteScreen
 import dev.oneapp.app.ui.parts.Empty
@@ -31,7 +30,7 @@ import dev.oneapp.core.model.Kind
 
         Route.Following -> Later()
 
-        Route.Notes -> NotesHome(graph)
+        Route.Notes -> NotesHome(graph, nav)
 
         Route.Tasks -> Later()
 
@@ -51,7 +50,7 @@ import dev.oneapp.core.model.Kind
 
         Route.Opportunities -> Later()
 
-        is Route.NoteOf -> NoteOf(graph, route.id, nav)
+        is Route.NoteOf -> NoteOf(graph, route.id)
 
         is Route.OneThing -> OneThing(route.kind)
 
@@ -76,17 +75,16 @@ import dev.oneapp.core.model.Kind
 }
 
 /** The starter's example screen, until its package puts the real Notes here. */
-@Composable private fun NotesHome(graph: AppGraph) {
+@Composable private fun NotesHome(graph: AppGraph, nav: Nav) {
     val model = viewModel<NotesModel> { NotesModel(graph) }
     val state by model.state.collectAsStateWithLifecycle()
-    NotesScreen(state, model::on)
+    NotesScreen(state) { if (it is NotesEvent.Open) nav.go(Route.NoteOf(it.id)) else model.on(it) }
 }
 
-/** A note: its text, where it's filed, and the sheets over it. Deleting it goes back to where I came from. */
-@Composable private fun NoteOf(graph: AppGraph, id: String, nav: Nav) {
+/** A note: its text, where it's filed, and the sheets over it. After a delete it stays, with Undo. */
+@Composable private fun NoteOf(graph: AppGraph, id: String) {
     val model = viewModel<NoteModel>(key = "note:$id") { NoteModel(graph, id) }
     val state by model.state.collectAsStateWithLifecycle()
-    LaunchedEffect(state.deleted) { if (state.deleted) { model.on(NoteEvent.Left); nav.back() } }
     NoteScreen(state, model::on)
 }
 
