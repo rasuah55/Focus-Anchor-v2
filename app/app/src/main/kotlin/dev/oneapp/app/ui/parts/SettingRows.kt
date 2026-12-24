@@ -31,11 +31,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import dev.oneapp.app.ui.theme.Look
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.settings.Setting
+import dev.oneapp.core.settings.Settings
 
 /** A setting as a screen shows it: which one, and the value it has now (its default until it is changed). */
 class SettingItem(val setting: Setting<*>, val value: Any)
@@ -90,7 +89,7 @@ fun storedValue(setting: Setting<*>, value: Any): String = (setting as Setting<A
                     words.forEach { w -> Chip(BLOCKS[w].takeIf { s.key == "today.blocks" } ?: w, { change(moveLater(words, w)) }) }
                 }
             }
-            else -> TextRow(s.label, s.key, item.value as String, ::change)
+            else -> TextRow(s, item.value as String, ::change)
         }
         if (item.value != default) PlainButton("Back to normal", { change(default!!) })
     }
@@ -111,19 +110,30 @@ fun storedValue(setting: Setting<*>, value: Any): String = (setting as Setting<A
     }
 }
 
-/** Free text: saved by the keyboard's Done, and when I leave the field: for another one, or by leaving the screen, the group or the app. */
-@Composable private fun TextRow(label: String, key: String, value: String, change: (Any) -> Unit) {
-    var text by rememberSaveable(key, value) { mutableStateOf(value) }
+/**
+ * Free text: saved by the keyboard's Done, when I leave the field, and when the row goes away.
+ * What [Settings.refusal] turns down is not saved; why is said under the field once I am done with it.
+ */
+@Composable private fun TextRow(setting: Setting<*>, value: String, change: (Any) -> Unit) {
+    var text by rememberSaveable(setting.key, value) { mutableStateOf(value) }
     var sent by remember(value) { mutableStateOf(value) }
+    var left by remember(value) { mutableStateOf(false) }
     var focused by remember { mutableStateOf(false) }
-    // Read at the moment of leaving, not when the row was first drawn.
-    val save by rememberUpdatedState { if (text != sent) { sent = text; change(text) } }
-    DisposableEffect(Unit) { onDispose { save() } }
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { save() }
+    val problem = if (left) Settings.refusal(setting, storedValue(setting, text.trim())) else null
+    val save = {
+        val typed = text.trim()
+        if (typed != sent) {
+            left = true
+            if (Settings.refusal(setting, storedValue(setting, typed)) == null) { sent = typed; change(typed) }
+        }
+    }
+    val latest by rememberUpdatedState(save)
+    DisposableEffect(Unit) { onDispose { latest() } }
     OutlinedTextField(
-        value = text, onValueChange = { text = it }, singleLine = true, label = { Text(label) },
-        modifier = Modifier.fillMaxWidth().onFocusChanged { if (focused && !it.isFocused) save(); focused = it.isFocused },
-        keyboardActions = KeyboardActions(onDone = { save() }),
+        value = text, onValueChange = { text = it; left = false }, singleLine = true, label = { Text(setting.label) },
+        modifier = Modifier.fillMaxWidth().onFocusChanged { if (focused && !it.isFocused) latest(); focused = it.isFocused },
+        isError = problem != null, supportingText = problem?.let { { Text(it) } },
+        keyboardActions = KeyboardActions(onDone = { latest() }),
     )
 }
 

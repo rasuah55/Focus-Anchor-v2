@@ -11,6 +11,10 @@ import dev.oneapp.app.ui.parts.SettingItem
 import dev.oneapp.app.ui.theme.OneTheme
 import dev.oneapp.core.TestClock
 import dev.oneapp.core.action.Action
+import dev.oneapp.core.model.Ask
+import dev.oneapp.core.model.AskKind
+import dev.oneapp.core.model.Tables
+import dev.oneapp.core.model.Task
 import dev.oneapp.core.settings.Settings
 import dev.oneapp.core.status.HealthLine
 import dev.oneapp.app.AppGraph
@@ -134,6 +138,16 @@ class StatusModelTest {
         assertTrue(changed.undo!!.line.startsWith("Changed: "))
         model.on(StatusEvent.Undo)
         waitFor { it.digestAlert() == before }
+    }
+
+    @Test fun onlyAQuestionWaitsForMyYesNotADeadline() {
+        runBlocking {
+            graph.store.quiet {
+                put(Tables.task, Task(id = "t1", text = "Send the form", dueOn = "2027-01-04", createdAt = 0, updatedAt = 0))
+                put(Tables.ask, Ask(id = "a1", kind = AskKind.LINK, title = "Link", why = "Because", action = "{}", createdAt = 0, fadesAt = Long.MAX_VALUE))
+            }
+        }
+        assertEquals("Waiting for your yes now: 1", settled().going.last())
     }
 
     @Test fun skippedStepsAreListedAndAPhoneThatMayStopMeOffersTheBatteryStep() {

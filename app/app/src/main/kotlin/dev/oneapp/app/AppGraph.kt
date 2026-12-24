@@ -51,6 +51,8 @@ import dev.oneapp.data.work.PageJob
 import dev.oneapp.data.work.Places
 import dev.oneapp.data.work.RepoStep
 import dev.oneapp.data.work.TidyStep
+import dev.oneapp.data.work.MoneyBackStep
+import dev.oneapp.data.work.WaitingStep
 import dev.oneapp.data.work.lookedAt
 import kotlinx.coroutines.delay
 import okhttp3.OkHttpClient
@@ -66,7 +68,7 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
     val settings = SettingsBook(store)
     val status = StatusBook(db, clock)
     val runs = RunBook(db, clock, status)
-    val runner by lazy { ActionRunner(store, listOf(CommonActions(), noteActions, backupActions, desktopActions, projectActions, taskActions, researchActions, topicActions, sourceActions, opportunityActions, postActions, findingActions, growthActions, appActions)) }
+    val runner by lazy { ActionRunner(store, listOf(CommonActions(), noteActions, backupActions, desktopActions, projectActions, taskActions, researchActions, topicActions, sourceActions, opportunityActions, postActions, findingActions, growthActions, studyWork, appActions)) }
     val nightSteps by lazy { noteNight + desktopNight + projectNight + taskNight + researchNight + topicNight + channelNight + opportunityNight + postNight + digestNight + growthNight + assistantNight + moneyNight + appNight }
     val feedsSteps by lazy { desktopFeeds + researchFeeds + channelFeeds }
 
@@ -169,13 +171,15 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
 
     // ---- growth
     val growthActions by lazy { GrowthActions() }
+    val studyWork by lazy { StudyWork() }
     val growthNight: List<NightStep> by lazy { listOf() }
 
 
     // ---- assistant
     val appActions: AppActions by lazy { AppActions(run = { action, by, why -> runner.run(action, by, why) }) }
     val searchBook by lazy { SearchBook(db, clock) }
-    val assistantNight: List<NightStep> by lazy { listOf(NightStep("waiting") { fadeQuestions(store, settings) }) }
+    val waitingStep by lazy { WaitingStep(store, settings, aiDesk) }
+    val assistantNight: List<NightStep> by lazy { listOf(NightStep("waiting") { waitingStep.run(it.day) }) }
 
 
     // ---- money and privacy
@@ -187,7 +191,9 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
         net.getNetworkCapabilities(net.activeNetwork)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
     }
     val aiDesk by lazy { AiDesk(http, keys, moneyBook, settings, store, File(context.noBackupFilesDir, "ai"), connected) }
-    val moneyNight: List<NightStep> by lazy { listOf() }
+    // Empty until the night's card writer (write_card, PK-R14) is here: nothing is rewritten, the step claims nothing and keeps its memory.
+    val moneyBackStep by lazy { MoneyBackStep(store, settings, status, moneyBook) { _ -> 0 } }
+    val moneyNight: List<NightStep> by lazy { listOf(NightStep("moneyback") { moneyBackStep.run(it.day) }) }
 
 
     // ---- app

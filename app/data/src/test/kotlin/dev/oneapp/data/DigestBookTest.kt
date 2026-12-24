@@ -255,5 +255,48 @@ class DigestBookTest {
         clock.forward(days = 1)
         DigestBook(store, ai = desk).build("2027-01-05")
         assertTrue("40%" !in digest("2027-01-05").group())
+
+        answer = "Five more on gold, mostly about mints"      // there are two
+        net.on("openrouter.ai/api/v1/chat/completions", chat())
+        clock.forward(days = 1)
+        DigestBook(store, ai = desk).build("2027-01-06")
+        assertTrue("Five" !in digest("2027-01-06").group())
+    }
+
+    // The digest's standing line counts what Today's does: a task due tomorrow is urgent, a suggested link waits for a yes.
+    @Test fun theStandingLineCountsTasksAndSuggestedLinks() = runTest {
+        finding("a")
+        store.write(By.ME, Action.BuildDigest("x")) {
+            did = "Added a task"
+            put(Tables.task, Task(id = "t1", text = "Pay the rent", dueOn = "2027-01-05", createdAt = now, updatedAt = now))
+            link(Kind.FINDING to "a", Kind.PROJECT to "p", LinkRole.HELPS, By.APP, LinkState.SUGGESTED)
+        }
+        book.build("2027-01-04")
+        assertEquals("One thing is urgent. One link is waiting for a yes.", digest("2027-01-04").standing)
+    }
+
+    // An opened catch-up that was since replaced still says when I was last there.
+    @Test fun aBinnedCatchUpThatIOpenedStillCounts() = runTest {
+        store.quiet {
+            put(Tables.digest, Digest(id = "2027-01-01", kind = DigestKind.DAILY, day = "2027-01-01", builtAt = 0, standing = "", openedAt = at("2027-01-01T08:00")))
+            put(Tables.digest, Digest(id = "back-2027-01-03", kind = DigestKind.CATCH_UP, day = "2027-01-03", builtAt = 0, standing = "", openedAt = at("2027-01-03T08:00")))
+            bin(Tables.digest, get(Tables.digest, "back-2027-01-03")!!)
+        }
+        book.build("2027-01-04")
+        assertEquals(emptyList(), catchUps())
+    }
+
+    // "Two more sources report it now": two pages of one site are one source.
+    @Test fun twoPagesOfOneSiteAreNotTwoMoreSources() = runTest {
+        finding("a", form = Form.RESTED, confirms = 3, foundAt = at("2026-12-28T08:00"), lastShownAt = at("2026-12-29T08:00"))
+        store.quiet {
+            listOf("one.example", "two.example", "three.example", "three.example").forEachIndexed { i, site ->
+                put(Tables.findingSource, FindingSource(id = "s$i", findingId = "a", position = i, url = "https://$site/$i", canonicalUrl = "https://$site/$i",
+                    title = "T$i", site = site, publishedAt = at(if (i < 2) "2026-12-28T08:00" else "2026-12-30T08:00")))
+            }
+        }
+        book.build("2027-01-04")
+        assertEquals(0, get("a").cameBack)
     }
 }
+

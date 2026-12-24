@@ -240,13 +240,16 @@ private fun sectionName(key: String, input: DigestInput): String = when (key) {
     else -> input.topics[key]?.title ?: key
 }
 
-/** Deadlines of the findings this digest is made from, as they are now: urgent = today or tomorrow. Carry writes the three sentences. */
+/** Every open deadline as it is now, the same ones Today counts: urgent = today or tomorrow. Carry writes the three sentences. */
 private fun standing(live: List<DigestCandidate>, input: DigestInput): String {
-    val days = live.mapNotNull { c -> daysTo(c.finding, input.day)?.toInt() }
+    val dates = input.deadlines ?: live.mapNotNull { it.finding.deadline }
+    val days = dates.mapNotNull { daysTo(it, input.day)?.toInt() }
     val urgent = days.count { it in 0..1 }
     return Carry.standing(urgent, days, input.links, input.asks, input.day)
 }
 
-private fun daysTo(f: Finding, today: LocalDate): Long? = f.deadline?.let { runCatching { today.until(LocalDate.parse(it), ChronoUnit.DAYS) }.getOrNull() }
+private fun daysTo(f: Finding, today: LocalDate): Long? = f.deadline?.let { daysTo(it, today) }
+
+private fun daysTo(date: String, today: LocalDate): Long? = runCatching { today.until(LocalDate.parse(date), ChronoUnit.DAYS) }.getOrNull()
 
 private fun found(f: Finding, zone: java.time.ZoneId): LocalDate = Instant.ofEpochMilli(f.foundAt).atZone(zone).toLocalDate()

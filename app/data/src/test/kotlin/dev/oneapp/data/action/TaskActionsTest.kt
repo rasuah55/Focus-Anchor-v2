@@ -15,6 +15,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -108,6 +109,26 @@ class TaskActionsTest {
         runner.run(Action.SplitTask(parent, listOf("Tape", "Label")))
         assertNull(runner.run(Action.SplitTask(parent, listOf("Tape", "Label"))).logId)
         assertEquals(3, liveTasks().size)
+    }
+
+    @Test fun theLinesSayWhatThePrdSays() = runTest {
+        val mine = runner.run(Action.AddTask("Pack the boxes", doOn = "2027-01-05"))
+        assertEquals("Added a task", mine.line)
+        assertEquals("Added a task: Send the form", runner.run(Action.AddTask("Send the form"), By.APP).line)
+        val id = mine.ids.single()
+        assertEquals("Moved: Pack the boxes", runner.run(Action.EditTask(id, doOn = "2027-01-06")).line)
+        assertEquals("Changed a task", runner.run(Action.EditTask(id, minutes = 15)).line)
+        assertEquals("Added 2 smaller steps", runner.run(Action.SplitTask(id, listOf("Tape", "Label"))).line)
+        assertEquals("Added 1 smaller step", runner.run(Action.SplitTask(id, listOf("Tape", "Stack"))).line)
+        assertEquals("Already added", runner.run(Action.SplitTask(id, listOf("Tape", "Label"))).line)
+    }
+
+    @Test fun aSettingThatIsNonsenseIsRefused() = runTest {
+        for (bad in listOf("\"a model\"", "\"\"")) assertFailsWith<CantDo> { runner.run(Action.ChangeSetting("ai.model", bad)) }
+        assertFailsWith<CantDo> { runner.run(Action.ChangeSetting("desktop.repo", "\"just-a-name\"")) }
+        runner.run(Action.ChangeSetting("desktop.repo", "\"asha/copies\""))
+        runner.run(Action.ChangeSetting("desktop.repo", "\"\""))
+        runner.run(Action.ChangeSetting("ai.model", "\"z-ai/glm-5.3-flash\""))
     }
 
     @Test fun movingEarlierDoesNotCountAsSlipping() = runTest {

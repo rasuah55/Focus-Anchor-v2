@@ -5,6 +5,12 @@ import android.content.ClipboardManager
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import dev.oneapp.core.status.openedDetail
+import dev.oneapp.core.today
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -41,6 +47,16 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) asked = intent.route()
         val app = application as OneApp
         setContent { if (app.updateFailed) FailedUpdate(app) else App(app.graph, asked) { asked = null } }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        val app = application as OneApp
+        if (app.updateFailed) return
+        val graph = app.graph
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            runCatching { graph.status.ok("opened", openedDetail(graph.status.get("opened")?.detail, graph.clock.today())) }
+        }
     }
 
     override fun onNewIntent(intent: Intent) {

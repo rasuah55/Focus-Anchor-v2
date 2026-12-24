@@ -15,13 +15,13 @@ import dev.oneapp.core.report.ReportFacts
 import dev.oneapp.core.report.report
 import dev.oneapp.core.settings.Setting
 import dev.oneapp.core.settings.Settings
-import dev.oneapp.core.status.GoingFacts
 import dev.oneapp.core.status.HealthFacts
 import dev.oneapp.core.status.HealthLine
 import dev.oneapp.core.status.going
 import dev.oneapp.core.status.health
 import dev.oneapp.core.today
 import dev.oneapp.data.action.CantDo
+import dev.oneapp.data.query.goingFacts
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -33,7 +33,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.time.LocalDate
 import kotlin.math.roundToInt
 
 /** A settings group of Log and status: its name, and its rows. */
@@ -110,14 +109,7 @@ class StatusModel(private val graph: AppGraph) : ViewModel() {
         val today = graph.clock.today()
         val facts = healthFacts(statuses, now)
         val lines = health(facts, now, graph.clock.zone())
-        val waiting = graph.db.appQueries().standingCounts(today.toString()).first().let { it.urgent + it.links + it.otherAsks }
-        val going = going(
-            GoingFacts(
-                openedDays = statuses.firstOrNull { it.id == "opened" }?.detail.orEmpty().split(',').mapNotNull { runCatching { LocalDate.parse(it) }.getOrNull() },
-                digestDays = emptyList(), missedDeadlines = null, backMinutes = emptyList(), waitingYes = waiting,
-            ),
-            today,
-        )
+        val going = going(graph.db.appQueries().goingFacts(graph.clock), today)
         val groups = GROUPS.map { (name, settings) -> SettingGroup(name, settings.map { s -> SettingItem(s, graph.settings.get(s) as Any) }) }
         // The battery question comes back whenever the phone may stop me, so that the Phone line always leads to something to do.
         val skipped = Step.entries.filter { step ->

@@ -10,6 +10,7 @@ import dev.oneapp.core.settings.Settings
 import dev.oneapp.data.SettingsBook
 import dev.oneapp.data.StatusBook
 import dev.oneapp.data.Store
+import dev.oneapp.data.action.actionOrNull
 import dev.oneapp.data.action.ask
 import dev.oneapp.data.action.computedWeight
 import dev.oneapp.data.action.nextStep
@@ -121,7 +122,7 @@ class LikesStep(private val store: Store, private val settings: SettingsBook, pr
         var lines = emptyList<LogEntry>()
         store.quiet {
             lines = many(Tables.log, "SELECT * FROM log WHERE action LIKE '%set_taste%' AND at > ? ORDER BY at DESC", "${now - 2 * HELD_DAYS * DAY_MS}")
-                .filter { it.by == By.APP && (RowJson.decodeFromString(Action.serializer(), it.action) as? Action.SetTaste)?.tasteId == id }
+                .filter { it.by == By.APP && (it.actionOrNull() as? Action.SetTaste)?.tasteId == id }
         }
         return lines
     }

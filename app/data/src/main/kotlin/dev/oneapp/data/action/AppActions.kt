@@ -2,11 +2,13 @@ package dev.oneapp.data.action
 
 import androidx.room.withTransaction
 import dev.oneapp.core.DAY_MS
+import dev.oneapp.core.Ids
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.model.*
 import dev.oneapp.core.settings.Settings
 import dev.oneapp.data.SettingsBook
 import dev.oneapp.data.Store
+import dev.oneapp.data.query.Sensitivity
 
 /**
  * The assistant's own actions (S1.5): answering what waits for a yes. [run] runs the action a yes stands for, through the one door,
@@ -15,7 +17,30 @@ import dev.oneapp.data.Store
 class AppActions(private val run: suspend (Action, By, String?) -> Outcome) : ActionHandler {
     override suspend fun run(action: Action, ctx: Ctx): Outcome? = when (action) {
         is Action.AnswerAsk -> answer(action, ctx)
+        is Action.SaveAnswer -> saveAnswer(action, ctx)
         else -> null
+    }
+
+    /** Keeps an answer as a note of its own. Saving it again gives the same note; the note is sensitive when the answer is. */
+    private suspend fun saveAnswer(a: Action.SaveAnswer, ctx: Ctx): Outcome {
+        val store = ctx.store
+        val turn = store.get(Tables.chatTurn, a.chatTurnId) ?: throw CantDo("That answer is gone.")
+        val id = Ids.from("answer|${turn.id}")
+        if (store.get(Tables.note, id) != null) return Outcome("Already saved as a note")
+        // One in the bin comes back as I left it, not written over.
+        val binned = store.any(Tables.note, id)
+        val sensitive = Sensitivity(store.db).of(Kind.CHAT_TURN, turn.id)
+        val text = listOf(turn.question, turn.answer, turn.sources.joinToString("\n") { "From: ${it.title}" })
+            .filter { it.isNotBlank() }.joinToString("\n\n")
+        val line = "Saved an answer as a note"
+        val logId = store.write(ctx.by, a, ctx.why) {
+            did = line
+            about = Kind.CHAT_TURN to turn.id
+            if (binned != null) unbin(Tables.note, binned)
+            else put(Tables.note, Note(id = id, text = text, origin = NoteOrigin.ANSWER, sensitive = sensitive, createdAt = now, updatedAt = now))
+            put(Tables.chatTurn, turn.copy(noteId = id))
+        }
+        return Outcome(line, logId)
     }
 
     private suspend fun answer(a: Action.AnswerAsk, ctx: Ctx): Outcome = if (a.yes) yes(a, ctx) else no(a, ctx)

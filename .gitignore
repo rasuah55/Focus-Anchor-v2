@@ -1,5 +1,5 @@
 # Working copies, logs and builds. Nothing in here is needed to go on.
-work/
+/work/
 __pycache__/
 .obsidian/
 # Signing keys never go into the repository (app/docs/releasing.md).

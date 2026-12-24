@@ -115,7 +115,7 @@ class FileJob(
         })
         for (note in open) {
             val fresh = guess(note.text, Urls.inText(note.text), rows, now)
-            if (fresh.targets.none { it.id in new }) continue
+            if (fresh.targets.none { it.id in new } || takenBack(note.id)) continue
             val pick = Pick(fresh.filing, fresh.targets)
             runner.run(Action.FileNote(note.id, pick.ids(Kind.PROJECT), pick.ids(Kind.TOPIC), pick.filing), By.APP, fresh.targets.first().why)
         }
