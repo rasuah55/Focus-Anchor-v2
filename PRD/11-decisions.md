@@ -154,6 +154,9 @@ Smaller choices, made while the areas were written. Each area file has its own.
 | An outside result needs a change word | Asks less of me |
 | Offers last 14 days | Asks less of me |
 | Reopening doesn't restart the watch | Can be undone |
+| "Ask first" about sleep: one question per project and quiet spell | Asks less of me |
+| A suggested link counts as new for 7 days | Asks less of me |
+| One question about splitting waits per project, never more | Asks less of me |
 
 **Research**
 

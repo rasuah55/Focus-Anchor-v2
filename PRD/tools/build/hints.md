@@ -12,9 +12,7 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 
 ## Research and the night
 
-- **R14** makes the picked items into findings: judge, read, card, then `AfterLook`. After a join, work out "Only one source so far." and "Tried only by its authors" again. `cards` keeps what `LongReader` wrote and passes `helps`. It sets `Finding.aiWeight`; `weighAgain` keeps it. Quotes from people get `Talk.side`.
-- **R14** also fills the lambda of `moneyBackStep` in `AppGraph` (M7): until then nothing is rewritten when there is money again.
-- **R14, R15** dig for topics with `Depth.DIG`.
+- **R15** digs for topics with `Depth.DIG`.
 - **R17** registers the night with T3's alarms: `graph.alarmCalls.on(Moment.NIGHT) { }` and `afterRestart("night") { }`.
 - **R17** calls `SearchDesk.newRun()` at the start of every run (nobody does yet, so a service that failed once stays off until the app restarts), puts `TidyStep` before `lookAgain`, and starts a missed night. The night's alarm is registered through `AlarmCalls` of PK-T3.
 - `Feeds` already shares `Night.lock`; no second lock. `plan.everyDays` stays empty unless I asked for a rhythm.
@@ -29,6 +27,7 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 
 - **D13**: the chip row is one row that scrolls sideways. Today's digest cards stay plain until D13 builds a `FindingCardState`.
 - **T12** replaces `notifier.ringing` in `work/DueWork.kt` (T3).
+- **AP17** words several questions about sleep as one ("3 projects have been quiet. Put them to sleep?").
 - **AP17** places the Next card (Today has only its empty slot) and the timers on Today, groups its questions, and shows suggested links. With **TP12** it also places `Sources()`, `Newsletters()` and `SignUp()` of CH11 and CH12; "Whole issue" opens `Route.OneThing(PAGE, id)` with `id = Ids.from("page|mail|<id>")` for the item `mail:<id>`; the button isn't wired yet.
 
 ## Notes, copies and bringing in
@@ -40,10 +39,7 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 
 ## Projects
 
-- **P14** (night: sleep, fade, split) leaves alone a project whose sleep I undid, and turns waiting questions `HELD` when a project sleeps, `WAITING` when it wakes.
-- **P15** (suggest links) skips any pair that already has a link, whatever its state.
-- **P11** wakes a sleeping project when I open it, `by = APP`, why "You opened it"; without that, coming back isn't counted in "How it's going".
-- **P11, P12**: the Projects list has its places for goals and for bringing in my list; they are empty until those packages are there.
+- **P17** (writes `ProjectTop.kt`): a line cut at 110 characters should open on a tap; it doesn't yet. **P18** places `NextCard` with its timer and `TimeSection`; until then a project's time is plain lines with **Add time**.
 - The use of a filter is the status row `filter:<key>` (lowercase) with the days in `detail`, as in `Filters.kt`.
 
 ## The box, the log, and what the app does alone
