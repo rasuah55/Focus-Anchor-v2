@@ -2,7 +2,12 @@ package dev.oneapp.data.query
 
 import androidx.room.Dao
 import androidx.room.Query
+import dev.oneapp.core.AppClock
+import dev.oneapp.core.dayOf
 import dev.oneapp.core.model.*
+import dev.oneapp.core.status.GoingFacts
+import dev.oneapp.core.status.openedDays
+import dev.oneapp.core.today
 import kotlinx.coroutines.flow.Flow
 
 /** What "Pick up again" shows: the project, the first line of its newest note (leftOff) and its next step. */
@@ -69,6 +74,35 @@ private const val DUE = """WITH due(id, day) AS (
     @Query(DUE + "SELECT day FROM due WHERE day <= date(:today, '+7 day') ORDER BY day")
     fun deadlineDays(today: String): Flow<List<String>>
 
+    /** When digests and catch-ups were opened (epoch milliseconds). */
+    @Query("SELECT openedAt FROM digest WHERE deletedAt IS NULL AND openedAt IS NOT NULL")
+    suspend fun digestsOpened(): List<Long>
+
+    /** Important findings (importance 0.6 up) whose deadline passed before :today and that I never saw. */
+    @Query("""SELECT foundAt, deadline FROM finding WHERE deletedAt IS NULL AND state IN ('NEW', 'READ') AND importance >= 0.6
+        AND deadline < :today AND shown = 0 AND openedAt IS NULL""")
+    suspend fun unseenPassed(today: String): List<Passed>
+
+    /** Each time opening a project woke it, with the first thing I did in it afterwards. */
+    @Query("""SELECT w.at AS wokeAt, (SELECT MIN(l.at) FROM log l WHERE l.deletedAt IS NULL AND l.`by` = 'ME' AND l.at >= w.at
+            AND ((l.aboutKind = 'PROJECT' AND l.aboutId = w.aboutId)
+                OR EXISTS (SELECT 1 FROM log_change c WHERE c.logId = l.id AND c.`table` = 'project' AND c.rowId = w.aboutId))) AS doneAt
+        FROM log w WHERE w.deletedAt IS NULL AND w.`by` = 'APP' AND w.why = 'You opened it' AND w.aboutKind = 'PROJECT' AND w.undo != 'DONE'
+        ORDER BY w.at""")
+    suspend fun wakes(): List<Wake>
+
+    /** Questions and suggested links waiting for my yes. */
+    @Query("""SELECT (SELECT COUNT(*) FROM ask WHERE deletedAt IS NULL AND state = 'WAITING')
+        + (SELECT COUNT(*) FROM link WHERE deletedAt IS NULL AND state = 'SUGGESTED' AND role = 'HELPS')""")
+    suspend fun waitingForYes(): Int
+
+    /** What the app thinks I like, the most liked first. A topic or source that is gone has no line. */
+    @Query("""SELECT * FROM taste WHERE deletedAt IS NULL
+        AND (id NOT LIKE 'topic:%' OR substr(id, 7) IN (SELECT id FROM topic WHERE deletedAt IS NULL))
+        AND (id NOT LIKE 'source:%' OR substr(id, 8) IN (SELECT id FROM source WHERE deletedAt IS NULL))
+        ORDER BY weight DESC, label""")
+    fun tastes(): Flow<List<Taste>>
+
     @Query(DUE + """SELECT
             (SELECT COUNT(*) FROM due WHERE day <= date(:today, '+1 day')) AS urgent,
             (SELECT COUNT(*) FROM ask WHERE deletedAt IS NULL AND state = 'WAITING' AND kind = 'LINK')
@@ -85,3 +119,15 @@ private const val DUE = """WITH due(id, day) AS (
     /** The last time any search worked, from the status rows "search:<name>"; null = never. */
     @Query("SELECT MAX(lastOkAt) FROM status WHERE id LIKE 'search:%'") suspend fun lastSearchOkAt(): Long?
 }
+
+class Passed(val foundAt: Long, val deadline: String)
+class Wake(val wokeAt: Long, val doneAt: Long?)
+
+/** The facts for going(). A deadline that had already passed when the finding was found is not one I missed. */
+suspend fun AppQueries.goingFacts(clock: AppClock): GoingFacts = GoingFacts(
+    openedDays = openedDays(status("opened")?.detail),
+    digestDays = digestsOpened().map { clock.dayOf(it) },
+    missedDeadlines = unseenPassed(clock.today().toString()).count { it.deadline >= clock.dayOf(it.foundAt).toString() },
+    backMinutes = wakes().mapNotNull { w -> w.doneAt?.let { ((it - w.wokeAt) / 60_000).toInt() } },
+    waitingYes = waitingForYes(),
+)

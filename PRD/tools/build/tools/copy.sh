@@ -4,6 +4,8 @@
 set -e
 T="$(cd "$(dirname "$0")" && pwd)"; P="$(dirname "$(git -C "$T" rev-parse --path-format=absolute --git-common-dir)")"; W="$P/work/$1"
 git -C "$P" worktree prune; git -C "$P" config extensions.worktreeConfig true
+U="$P/PRD/tools/build/unfinished.bundle"   # unfinished branches travel in this file, because only main is pushed
+git -C "$P" show-ref -q --verify "refs/heads/$2" || { [ -f "$U" ] && git -C "$P" fetch -q "$U" "refs/heads/$2:refs/heads/$2" 2>/dev/null; } || true
 if git -C "$P" show-ref -q --verify "refs/heads/$2"; then GO=("$2"); NEW=(); else GO=(main); NEW=(-B "$2"); fi
 if [ -e "$W/.git" ]; then [ -z "$(git -C "$W" status --porcelain)" ] || { echo "$1 has work that isn't committed:"; git -C "$W" status --short | head; exit 1; }; git -C "$W" checkout -q "${NEW[@]}" "${GO[@]}"; else git -C "$P" worktree add -q "${NEW[@]}" "$W" "${GO[@]}"; fi
 git -C "$W" config --worktree user.name One; git -C "$W" config --worktree user.email one@localhost

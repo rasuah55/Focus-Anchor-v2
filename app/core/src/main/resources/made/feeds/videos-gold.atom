@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns:media="http://search.yahoo.com/mrss/" xmlns="http://www.w3.org/2005/Atom">
+ <link rel="self" href="https://www.youtube.com/feeds/videos.xml?channel_id=UCgoldExampleChannel0001"/>
+ <id>yt:channel:goldExampleChannel0001</id>
+ <yt:channelId>UCgoldExampleChannel0001</yt:channelId>
+ <title>Gold Ledger</title>
+ <link rel="alternate" href="https://www.youtube.com/channel/UCgoldExampleChannel0001"/>
+ <author>
+  <name>Gold Ledger</name>
+  <uri>https://www.youtube.com/channel/UCgoldExampleChannel0001</uri>
+ </author>
+ <published>2026-11-20T09:00:00+00:00</published>
+ <entry>
+  <id>yt:video:Xk3pQ9aLbW1</id>
+  <yt:videoId>Xk3pQ9aLbW1</yt:videoId>
+  <yt:channelId>UCgoldExampleChannel0001</yt:channelId>
+  <title>Why central banks keep buying gold</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=Xk3pQ9aLbW1"/>
+  <author>
+   <name>Gold Ledger</name>
+   <uri>https://www.youtube.com/channel/UCgoldExampleChannel0001</uri>
+  </author>
+  <published>2027-01-04T13:00:00+00:00</published>
+  <updated>2027-01-04T19:12:00+00:00</updated>
+  <media:group>
+   <media:title>Why central banks keep buying gold</media:title>
+   <media:content url="https://www.youtube.com/v/Xk3pQ9aLbW1?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i.ytimg.com/vi/Xk3pQ9aLbW1/hqdefault.jpg" width="480" height="360"/>
+   <media:description>A look at reserve buying over three years, with the numbers from the last quarter. Invented example text.</media:description>
+   <media:community>
+    <media:starRating count="812" average="4.90" min="1" max="5"/>
+    <media:statistics views="6092"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:Rq7vB2mZc4D</id>
+  <yt:videoId>Rq7vB2mZc4D</yt:videoId>
+  <yt:channelId>UCgoldExampleChannel0001</yt:channelId>
+  <title>Gold vs bonds: what a rate cut does</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=Rq7vB2mZc4D"/>
+  <author>
+   <name>Gold Ledger</name>
+   <uri>https://www.youtube.com/channel/UCgoldExampleChannel0001</uri>
+  </author>
+  <published>2026-12-29T16:30:00+00:00</published>
+  <updated>2026-12-30T08:05:00+00:00</updated>
+  <media:group>
+   <media:title>Gold vs bonds: what a rate cut does</media:title>
+   <media:content url="https://www.youtube.com/v/Rq7vB2mZc4D?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i.ytimg.com/vi/Rq7vB2mZc4D/hqdefault.jpg" width="480" height="360"/>
+   <media:description>Two charts and one simple rule of thumb. Invented example text.</media:description>
+   <media:community>
+    <media:starRating count="205" average="4.70" min="1" max="5"/>
+    <media:statistics views="1034"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:Lp2sK8nWq0T</id>
+  <yt:videoId>Lp2sK8nWq0T</yt:videoId>
+  <yt:channelId>UCgoldExampleChannel0001</yt:channelId>
+  <title>Gold in 2026: the year in five charts</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=Lp2sK8nWq0T"/>
+  <author>
+   <name>Gold Ledger</name>
+   <uri>https://www.youtube.com/channel/UCgoldExampleChannel0001</uri>
+  </author>
+  <published>2026-12-21T10:00:00+00:00</published>
+  <updated>2026-12-22T11:40:00+00:00</updated>
+  <media:group>
+   <media:title>Gold in 2026: the year in five charts</media:title>
+   <media:content url="https://www.youtube.com/v/Lp2sK8nWq0T?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i.ytimg.com/vi/Lp2sK8nWq0T/hqdefault.jpg" width="480" height="360"/>
+   <media:description>Five charts, one per quarter, and what each one changed. Invented example text.</media:description>
+   <media:community>
+    <media:starRating count="1410" average="4.95" min="1" max="5"/>
+    <media:statistics views="205089"/>
+   </media:community>
+  </media:group>
+ </entry>
+</feed>

@@ -47,6 +47,7 @@ data class DayItem(val kind: Kind, val id: String, val label: DayLabel, val text
  * What the night gathers for one day's digest. day = its date and id; now = when it is built (builtAt); zone = the phone's zone, for days.
  * urgentOpportunities = finding ids of OpportunityQueries.urgent: they move up in "Opportunities". posts = the section "Ideas for posts" as the posts area made it.
  * links and asks = how many links and other things wait for a yes.
+ * deadlines = the day of everything still open that has one (tasks, findings, opportunities), for the standing line; null = the candidates' own.
  */
 data class DigestInput(
     val day: LocalDate,
@@ -59,6 +60,7 @@ data class DigestInput(
     val posts: DigestPart? = null,
     val links: Int = 0,
     val asks: Int = 0,
+    val deadlines: List<String>? = null,
     val settings: DigestSettings = DigestSettings(),
 )
 

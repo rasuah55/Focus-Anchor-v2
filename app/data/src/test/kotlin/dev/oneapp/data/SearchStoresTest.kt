@@ -107,11 +107,12 @@ class SearchStoresTest {
         assertEquals(1, logLines().size)
     }
 
-    @Test fun aPaidCallIsWrittenDownEvenWhenTheMoneyWentMeanwhile(): Unit = runBlocking {
+    /** "The limit is never crossed": money taken between mayPay and the call means the call isn't made. */
+    @Test fun aPaidCallIsRefusedWhenTheMoneyWentMeanwhile(): Unit = runBlocking {
         limit("0")
         assertEquals(false, meter.mayPay(0.004))
-        assertEquals(true, meter.used("brave", 0.004) > 0.0)
-        assertEquals(listOf(0.004), spendRows().map { it.usd })
+        assertEquals(null, meter.used("brave", 0.004))
+        assertEquals(0, spendRows().size)
     }
 
     /** ₹310 a month from 1 January: a day's share is about ₹11, of which ₹6.6 is for anything but the digest. */

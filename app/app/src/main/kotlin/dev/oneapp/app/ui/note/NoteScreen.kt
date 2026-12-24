@@ -78,7 +78,11 @@ import dev.oneapp.core.notes.blocks
             verticalArrangement = Arrangement.spacedBy(Look.space.m),
         ) {
             if (state.loading) return@Column
-            if (state.gone) { Empty("That note is gone."); return@Column }
+            if (state.gone) {
+                Empty(if (state.deleted) "You deleted this note." else "That note is gone.")
+                if (state.deleted) PlainButton("Undo", { on(NoteEvent.Undo) })
+                return@Column
+            }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text(state.day, style = Look.type.caption, color = Look.colors.inkMuted)
                 PlainButton("More", { on(NoteEvent.More(true)) })
