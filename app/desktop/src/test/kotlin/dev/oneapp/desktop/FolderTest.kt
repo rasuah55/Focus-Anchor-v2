@@ -2,6 +2,7 @@ package dev.oneapp.desktop
 
 import dev.oneapp.core.AppClock
 import dev.oneapp.core.DAY_MS
+import dev.oneapp.core.dayOf
 import dev.oneapp.core.model.Note
 import dev.oneapp.core.model.Photo
 import dev.oneapp.core.model.Tables
@@ -155,6 +156,66 @@ class FolderTest {
         assertEquals(names.size, names.map { it.lowercase() }.toSet().size)
     }
 
+    /** Every file as it is, but not the program's own notes on itself. */
+    private fun visible(folder: File) = snapshot(folder).filterKeys { !it.startsWith(".one/") }
+
+    @Test fun aKillBeforeAnyStepIsFinishedByTheNextApply() {
+        val photo = byteArrayOf(7, 7, 7)
+        val oldRows = mapOf(
+            "note" to lines(note("a", "Plan")),
+            "photo" to listOf(Tables.photo.toJson(Photo(id = "p", noteId = "a", sha = sha(photo), ext = "jpg", createdAt = base)).toString()),
+        )
+        val (h1, c1) = send(1, 1, 0, 1, oldRows, listOf("${sha(photo)}.jpg" to photo), notes = 1)
+        // A new phone with a file of mine in the way: things are set aside, deleted and moved in.
+        val (h2, c2) = send(2, 1, 0, 2, mapOf("note" to lines(note("b", "Other"), note("c", "More"))), notes = 2)
+
+        fun prepared(name: String): File = File(tmp.root, name).apply {
+            mkdirs()
+            assertIs<Applied.Done>(Folder(this, clock).apply(h1, c1))
+            File(this, "data/link.jsonl").writeText("mine")
+        }
+        val clean = prepared("clean")
+        var steps = 0
+        assertIs<Applied.Done>(Folder(clean, clock) { steps = it + 1 }.apply(h2, c2))
+        val day = clock.dayOf(clock.now())
+        assertEquals(sha(photo), shaOf(File(clean, "old/$day/photos/${sha(photo)}.jpg")))
+        assertTrue(File(clean, "old/$day/manifest.json").isFile)
+
+        for (cut in 0 until steps) {
+            val killed = prepared("killed$cut")
+            assertFails { Folder(killed, clock) { if (it == cut) throw IOException("cut off") }.apply(h2, c2) }
+            assertIs<Applied.Done>(Folder(killed, clock).apply(h2, c2), "cut before step $cut")
+            assertEquals(visible(clean), visible(killed), "cut before step $cut")
+        }
+    }
+
+    @Test fun aTitleThatOnlyChangesItsCaseKeepsTheFile() {
+        val folder = Folder(dir, clock)
+        val (h1, c1) = send(1, 1, 0, 1, mapOf("note" to lines(note("n1", "plan"))), notes = 1)
+        folder.apply(h1, c1)
+        val (h2, c2) = send(1, 2, 1, 2, mapOf("note" to lines(note("n1", "Plan", rev = 2))), notes = 1)
+        folder.apply(h2, c2)
+        assertEquals(1, File(dir, "notes/2026").list()!!.size)
+    }
+
+    @Test fun aManifestOfMineIsNotWrittenOverAndNothingItListsIsDeleted() {
+        File(dir, "photos").mkdirs()
+        File(dir, "photos/holiday.jpg").writeText("mine")
+        val mine = "{\"format\":1,\"app\":\"x\",\"schema\":1,\"madeAt\":0,\"counts\":{},\"files\":{\"photos/holiday.jpg\":\"0\"}}"
+        File(dir, "manifest.json").writeText(mine)
+        val (h, c) = send(1, 1, 0, 1, mapOf("note" to lines(note("a", "One"))), notes = 1)
+        assertIs<Applied.Done>(Folder(dir, clock).apply(h, c))
+        assertEquals("mine", File(dir, "photos/holiday.jpg").readText())
+        assertEquals(mine, File(dir, "old/${clock.dayOf(clock.now())}/manifest.json").readText())
+    }
+
+    @Test fun theAckCarriesTheTimeOfTheCopy() {
+        val (h, c) = send(1, 1, 0, 1, mapOf("note" to lines(note("a", "One"))), notes = 1)
+        val made = clock.at
+        clock.at += 3 * DAY_MS
+        assertEquals(made, (Folder(dir, clock).apply(h, c) as Applied.Done).ack.at)
+    }
+
     @Test fun binnedNotesAreReadableInDeletedUntilThirtyDaysPass() {
         clock.at = base + 2 * DAY_MS
         val rows = listOf(
@@ -167,7 +228,7 @@ class FolderTest {
 
         assertEquals(listOf("2026-01-04 Gone.md"), File(dir, "notes/Deleted").list()!!.toList())
         assertEquals(1, File(dir, "data/note.jsonl").readLines().size)
-        assertFalse(folder.has("a"))
+        assertTrue(folder.has("a"))     // binned on the phone, but it has arrived there
         assertFalse(folder.has("b"))
     }
 }

@@ -73,10 +73,11 @@ class Folder(private val dir: File, private val clock: AppClock, private val ste
 
     /** Writes the copy of the folder as one zip for a new phone: manifest.json, data/ and photos/. The file must not exist yet. */
     fun zip(to: File) {
-        val manifest = readManifest(dir) ?: throw IOException("The folder has no copy yet")
+        finishCommit()
+        val manifest = ownManifest(dir) ?: throw IOException("The folder has no copy yet")
         if (to.exists()) throw IOException("${to.name} is already there")
-        one.mkdirs()
-        val tmp = File(one, "zip.part")
+        // Beside the target, so the last step is a rename also on another drive; the name is new, so nothing of mine is hit.
+        val tmp = File.createTempFile("one-", ".part", to.absoluteFile.parentFile)
         ZipOut(FileOutputStream(tmp)).use { zip ->
             zip.file("manifest.json") { it.write(File(dir, "manifest.json").readBytes()) }
             for (path in manifest.files.keys.sorted()) {
@@ -86,10 +87,11 @@ class Folder(private val dir: File, private val clock: AppClock, private val ste
         Files.move(tmp.toPath(), to.toPath(), ATOMIC_MOVE)
     }
 
-    /** Whether the folder holds this note as a live note (one that is not in the bin). */
-    fun has(noteId: String): Boolean = readIndex(dir).notes.containsKey(noteId)
+    /** Whether the phone's copy holds this note, also in its bin: either way the note has reached the phone. */
+    fun has(noteId: String): Boolean = readIndex(dir).let { noteId in it.notes || noteId in it.binned }
 
-    private fun ack(first: BatchHead): Ack = Ack(first.phone, first.seq, first.upTo, clock.now())
+    /** "at" is the time of the copy the folder now has, not of answering. */
+    private fun ack(first: BatchHead): Ack = Ack(first.phone, first.seq, first.upTo, first.at)
 
     private fun complete(head: List<BatchHead>, parts: List<CopyIn>): Boolean {
         if (head.isEmpty() || head.size != parts.size) return false
@@ -119,7 +121,7 @@ class Folder(private val dir: File, private val clock: AppClock, private val ste
     /** The rows the folder holds now, from its own data files; a file that isn't listed in the manifest is not read. */
     private fun readRows(): Rows {
         val rows = Rows()
-        for (path in readManifest(dir)?.files?.keys.orEmpty().sorted()) {
+        for (path in ownManifest(dir)?.files?.keys.orEmpty().sorted()) {
             if (!path.startsWith("data/") || !path.endsWith(".jsonl")) continue
             val file = File(dir, path)
             if (!file.isFile) continue
@@ -167,12 +169,10 @@ class Folder(private val dir: File, private val clock: AppClock, private val ste
         if (!source.isFile) return
         val target = File(dir, op.to)
         target.parentFile.mkdirs()
-        if (replace) {
-            Files.move(source.toPath(), target.toPath(), REPLACE_EXISTING, ATOMIC_MOVE)
-        } else {
-            if (target.exists()) throw IOException("${op.to} is already there")
-            Files.move(source.toPath(), target.toPath(), ATOMIC_MOVE)
-        }
+        // A file set aside has a name chosen free: if it is taken now, an earlier run of this plan did this step,
+        // and what lies at the source is the new file.
+        if (!replace && target.exists()) return
+        if (replace) Files.move(source.toPath(), target.toPath(), REPLACE_EXISTING, ATOMIC_MOVE) else Files.move(source.toPath(), target.toPath(), ATOMIC_MOVE)
     }
 
     /** Only a file of the program's is deleted; a folder is removed only when it is empty. */
@@ -200,7 +200,7 @@ private class Planner(
     private val readme: String?,
 ) {
     private val old = readIndex(dir)
-    private val oldFiles: Set<String> = readManifest(dir)?.files?.keys.orEmpty()
+    private val oldFiles: Set<String> = ownManifest(dir)?.files?.keys.orEmpty()
     private val rows: Map<String, Map<String, Row>> = rows
     private val book = bookOf(rows)
     private val taken = LinkedHashSet(filesOf(dir).filter { it !in oldFiles && it !in old.texts })
@@ -220,12 +220,11 @@ private class Planner(
         texts[readmePath] = READ_ME
         planData()
         planPhotos()
-        for ((path, body) in texts) {
-            stageText(path, body)
-            ops += Op(OpKind.MOVE, stageRel(path), path)
-        }
+        for ((path, body) in texts) put(path, body)
+        // Windows takes two names that differ in case for one file, so such an old name is the new file and stays.
+        val written = texts.keys.map { it.lowercase() }.toSet()
         for (path in old.texts) {
-            if (path !in texts && File(dir, path).isFile) ops += Op(OpKind.DELETE, path)
+            if (path.lowercase() !in written && File(dir, path).isFile) ops += Op(OpKind.DELETE, path)
         }
         writeCopyFiles(readmePath)
         return Plan(ops)
@@ -257,13 +256,13 @@ private class Planner(
     }
 
     private fun planData() {
-        val written = HashSet<String>()
+        val written = LinkedHashMap<String, String>()
         for ((table, map) in rows.filterValues { it.isNotEmpty() }) {
             val path = "data/$table.jsonl"
-            stageText(path, map.values.joinToString("") { it.line + "\n" })
-            written += path
+            val body = map.values.joinToString("") { it.line + "\n" }
+            written[path] = body
             counts[table] = map.size
-            files[path] = shaOf(stageFile(path))
+            files[path] = sha(body.toByteArray(Charsets.UTF_8))
         }
         val oldData = oldFiles.filter { it.startsWith("data/") }.toSet()
         // A new phone's copy replaces the old one, which is kept aside whole.
@@ -276,7 +275,18 @@ private class Planner(
                 ops += Op(OpKind.DELETE, path)
             }
         }
-        for (path in written) ops += Op(OpKind.MOVE, stageRel(path), path)
+        // A new phone's manifest goes with its data; one that isn't ours is never written over.
+        if (File(dir, "manifest.json").isFile && (newPhone || readState(dir) == null)) aside("manifest.json")
+        for ((path, body) in written) put(path, body)
+    }
+
+    /** Stages a text and plans its move, unless the file already holds exactly this. */
+    private fun put(path: String, body: String) {
+        val target = File(dir, path)
+        val bytes = body.toByteArray(Charsets.UTF_8)
+        if (path !in asides && target.isFile && target.length() == bytes.size.toLong() && target.readBytes().contentEquals(bytes)) return
+        stageText(path, body)
+        ops += Op(OpKind.MOVE, stageRel(path), path)
     }
 
     /** A file in the way that isn't ours goes to old/<day>/, under a name that is not taken. */
@@ -306,7 +316,7 @@ private class Planner(
                 continue
             }
             val copied = parts.any { part ->
-                part.open(path)?.use { input -> stageFile(path).outputStream().use { input.copyTo(it) } } != null
+                part.open(path)?.use { input -> writeSynced(stageFile(path)) { input.copyTo(it) } } != null
             }
             if (copied) {
                 ops += Op(OpKind.MOVE, stageRel(path), path)
@@ -315,7 +325,10 @@ private class Planner(
         }
         val wantedPaths = wanted.map { "photos/$it" }.toSet()
         for (path in oldFiles) {
-            if (path.startsWith("photos/") && path !in wantedPaths && File(dir, path).isFile) ops += Op(OpKind.DELETE, path)
+            if (path.startsWith("photos/") && path !in wantedPaths && File(dir, path).isFile) {
+                // The old phone's pictures stay with its data.
+                if (newPhone) aside(path) else ops += Op(OpKind.DELETE, path)
+            }
         }
     }
 
@@ -339,7 +352,7 @@ private class Planner(
     }
 
     private fun stageText(path: String, body: String) {
-        stageFile(path).writeText(body, Charsets.UTF_8)
+        writeSynced(stageFile(path)) { it.write(body.toByteArray(Charsets.UTF_8)) }
     }
 }
 
@@ -347,7 +360,8 @@ private fun readIndex(dir: File): Index = readJson(File(dir, ".one/index.json"),
 
 private fun readState(dir: File): State? = readJson(File(dir, ".one/state.json"), State.serializer())
 
-private fun readManifest(dir: File): Manifest? = readJson(File(dir, "manifest.json"), Manifest.serializer())
+/** manifest.json, but only when the program wrote it: without state.json a file of that name is not ours. */
+private fun ownManifest(dir: File): Manifest? = if (readState(dir) == null) null else readJson(File(dir, "manifest.json"), Manifest.serializer())
 
 private fun readmeOf(dir: File): String? = readIndex(dir).readme
 
@@ -357,6 +371,11 @@ private fun <T> readJson(file: File, serializer: KSerializer<T>): T? =
 /** Written whole: a temporary file of the program's, then a move over the target. */
 private fun writeWhole(target: File, text: String) {
     val tmp = File(target.parentFile, target.name + ".tmp")
-    tmp.writeText(text, Charsets.UTF_8)
+    writeSynced(tmp) { it.write(text.toByteArray(Charsets.UTF_8)) }
     Files.move(tmp.toPath(), target.toPath(), REPLACE_EXISTING, ATOMIC_MOVE)
+}
+
+/** On the disk before it is renamed into place, so a power cut can't leave an empty file under the right name. */
+private fun writeSynced(file: File, write: (FileOutputStream) -> Unit) {
+    FileOutputStream(file).use { write(it); it.fd.sync() }
 }
