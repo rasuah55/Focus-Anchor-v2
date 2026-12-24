@@ -9,6 +9,7 @@ import dev.oneapp.core.action.Action
 import dev.oneapp.core.model.*
 import dev.oneapp.data.AppDatabase
 import dev.oneapp.data.Store
+import dev.oneapp.data.work.MadeIdeas
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Test
@@ -28,7 +29,7 @@ class PostActionsTest {
     private val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), AppDatabase::class.java).build()
     private val store = Store(db, clock)
     private var asked: Pair<String?, By>? = null
-    private var made: List<String> = emptyList()
+    private var made = MadeIdeas(emptyList(), null)
     private val runner = ActionRunner(store, listOf(PostActions { about, by -> asked = about to by; made }, CommonActions()))
 
     @After fun close() = db.close()
@@ -53,16 +54,16 @@ class PostActionsTest {
     // ---- SuggestPosts: the maker does the work, the handler says what came out
 
     @Test fun suggestingHandsOverToTheMakerAndSaysWhatCameOut() = runTest {
-        made = listOf("idea-1", "idea-2")
+        made = MadeIdeas(listOf("idea-1", "idea-2"), "log-1")
         val out = runner.run(Action.SuggestPosts("plants"), by = By.AI)
         assertEquals("Came up with 2 ideas for posts", out.line)
-        assertNull(out.logId)
+        assertEquals("log-1", out.logId)
         assertEquals(listOf("idea-1", "idea-2"), out.ids)
         assertEquals("plants" to By.AI, asked)
     }
 
     @Test fun oneIdeaIsSingular() = runTest {
-        made = listOf("idea-1")
+        made = MadeIdeas(listOf("idea-1"), null)
         assertEquals("Came up with 1 idea for posts", runner.run(Action.SuggestPosts()).line)
     }
 

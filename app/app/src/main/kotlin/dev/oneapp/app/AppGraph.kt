@@ -9,9 +9,12 @@ import dev.oneapp.app.phone.PhotoFiles
 import dev.oneapp.app.phone.PhotoWords
 import dev.oneapp.app.work.SmallJobs
 import java.io.File
+import java.time.DayOfWeek
+import java.time.LocalDate
 import dev.oneapp.core.AppClock
 import dev.oneapp.core.HOUR_MS
 import dev.oneapp.core.SystemClock
+import dev.oneapp.core.model.By
 import dev.oneapp.core.model.DigestPart
 import dev.oneapp.core.feeds.SourceFinder
 import dev.oneapp.core.mail.ImapBox
@@ -47,6 +50,7 @@ import dev.oneapp.data.work.DigestStep
 import dev.oneapp.data.work.LikesStep
 import dev.oneapp.data.work.LookStep
 import dev.oneapp.data.work.NightStep
+import dev.oneapp.data.work.PostMaker
 import dev.oneapp.data.work.PageJob
 import dev.oneapp.data.work.Places
 import dev.oneapp.data.work.RepoStep
@@ -153,8 +157,15 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
 
 
     // ---- posts
-    val postActions by lazy { PostActions() }
-    val postNight: List<NightStep> by lazy { listOf() }
+    val postMaker by lazy { PostMaker(store, clock, aiDesk, moneyBook, settings) }
+    val postActions by lazy { PostActions { about, by -> postMaker.make(about, by) } }
+    // Tuesday and Friday; the morning after a project finished or a note said "shipped" is not yet here (PK-PO6 leaves it out).
+    val postNight: List<NightStep> by lazy {
+        listOf(NightStep("posts") {
+            val day = LocalDate.parse(it.day).dayOfWeek
+            if (day == DayOfWeek.TUESDAY || day == DayOfWeek.FRIDAY) postMaker.make(null, By.APP)
+        })
+    }
     val ideasPart: suspend (lastDigestAt: Long) -> DigestPart? by lazy { { null } }      // PK-PO7; the digest's section "Ideas for posts"
 
 
