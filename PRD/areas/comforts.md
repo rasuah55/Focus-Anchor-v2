@@ -19,7 +19,7 @@ Must · covers K1-01, K1-02
 
 **Without internet or money.** Same.
 
-**Log and undo.** "Saved a note". **Undo** in the window takes that entry back. A link I already have logs nothing until I add a line.
+**Log and undo.** "Saved a note". **Undo** in the window deletes the note, and the log's own Undo brings it back. A link I already have logs nothing until I add a line.
 
 **Costs.** Nothing.
 
@@ -154,7 +154,7 @@ Should · covers K1-03
 2. a full pull to the right ticks the task, and **Undo** brings it back to its place;
 3. a full pull to the left changes the day and never the deadline.
 
-**For the builder.** One part, `ui/parts/PullRow.kt`, around the rows that are there; `SwipeToDismissBox`. The row's `customActions` for TalkBack.
+**For the builder.** One part, `ui/parts/PullRow.kt`, around the rows that are there; its own horizontal drag, because a short flick passes a `SwipeToDismissBox`. The row's `customActions` for TalkBack.
 
 ### K2.4 · Passes things on as clean text
 Should · covers K1-03

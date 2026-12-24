@@ -10,6 +10,7 @@ import dev.oneapp.app.ui.note.FilingState
 import dev.oneapp.app.ui.note.NoteEvent
 import dev.oneapp.app.ui.note.PlaceChip
 import dev.oneapp.app.ui.note.guessesFor
+import dev.oneapp.app.ui.tasks.addTyped
 import dev.oneapp.core.Ids
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.dayOf
@@ -18,9 +19,11 @@ import dev.oneapp.core.notes.guess
 import dev.oneapp.core.notes.noteKind
 import dev.oneapp.core.notes.taskLines
 import dev.oneapp.core.settings.Settings
+import dev.oneapp.core.tasks.ProjectName
 import dev.oneapp.core.text.Urls
 import dev.oneapp.core.today
 import dev.oneapp.data.action.CantDo
+import dev.oneapp.data.action.Outcome
 import dev.oneapp.data.action.inWords
 import dev.oneapp.data.action.splitForNotes
 import kotlinx.coroutines.CancellationException
@@ -45,6 +48,9 @@ import java.util.Locale
 /** What the other app handed over. */
 data class Shared(val text: String?, val subject: String?, val photos: List<Uri>)
 
+/** What the window was opened for: something sent here, a new note, or a new task (K1.3). */
+enum class ShareMode { SHARED, NEW_NOTE, NEW_TASK }
+
 /**
  * The share sheet's model. The note is saved as soon as this is made; everything after that changes the saved note.
  * The work runs in [writes], one at a time and in the order asked, so closing the sheet cuts nothing off.
@@ -55,10 +61,17 @@ class ShareModel(
     private val shared: Shared,
     private val open: (Uri) -> InputStream?,
     private val talkBack: () -> Boolean,
+    madeTask: String? = null,
+    private val mode: ShareMode = ShareMode.SHARED,
 ) : ViewModel() {
+    /** The task made on this sheet. Kept in the saved state like the note's id. */
+    var taskId = madeTask
+        private set
+    private var sensitivePlaces = emptySet<PlaceChip>()
     private val writes = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val lock = Mutex()
-    private val _state = MutableStateFlow(ShareState())
+    // An empty window is there at once; after something was sent, only once it is saved.
+    private val _state = MutableStateFlow(ShareState(loading = mode == ShareMode.SHARED, mode = mode, fresh = mode != ShareMode.SHARED))
     val state: StateFlow<ShareState> = _state
 
     private var ids = listOf(noteId)
@@ -79,7 +92,7 @@ class ShareModel(
     init {
         // Held before it exists: no small job, and so no AI, sees it before Sensitive can be set.
         graph.smallJobs.held.add(noteId)
-        inOrder { save() }
+        inOrder { if (mode == ShareMode.SHARED) save() else restore() }
     }
 
     fun on(event: ShareEvent) {
@@ -97,6 +110,13 @@ class ShareModel(
             ShareEvent.Follow -> follow()
             ShareEvent.Undo -> takeBack()
             ShareEvent.OpenIt -> close(open = true)
+            ShareEvent.MakeTask -> makeTask()
+            is ShareEvent.Day -> moveTask(event.day)
+            ShareEvent.LookUp -> lookUp()
+            ShareEvent.Save -> inOrder { saveNew() }
+            is ShareEvent.Paste -> _state.update {
+                it.copy(line = listOf(it.line, event.text).filter(String::isNotEmpty).joinToString(if (mode == ShareMode.NEW_TASK) " " else "\n"))
+            }
             ShareEvent.Close -> close()
         }
     }
@@ -126,9 +146,42 @@ class ShareModel(
         ids = splitForNotes(noteText(shared.text, shared.subject)).indices.map { if (it == 0) noteId else Ids.from("$noteId|${it + 1}") }
         graph.smallJobs.held.addAll(ids)
         // A sheet restored after a kill finds its note saved, and reads no photo again.
-        if (graph.store.get(Tables.note, noteId) != null) return show(emptyList())
+        if (graph.store.get(Tables.note, noteId) != null) {
+            show(emptyList())
+            return showTask()
+        }
         val had = heldAlready()
         if (had == null) add() else showOld(had)
+    }
+
+    /** A window that was empty, put back after a kill: what it had saved, if anything. */
+    private suspend fun restore() {
+        if (graph.store.get(Tables.note, noteId) != null) {
+            _state.update { it.copy(fresh = false) }
+            show(emptyList())
+            showTask()
+        } else if (taskId != null) {
+            _state.update { it.copy(fresh = false) }
+            showTask()
+        }
+    }
+
+    /** What I typed into the empty window becomes a note in my words, or a task as the box reads it. An empty one saves nothing. */
+    private suspend fun saveNew() {
+        val typed = _state.value.line
+        if (!_state.value.fresh || typed.isBlank()) return
+        if (mode == ShareMode.NEW_TASK) {
+            val projects = graph.db.taskQueries().projects().first().map { ProjectName(it.id, it.title) }
+            taskId = addTyped(graph, typed, projects, { tried(it) }) ?: return
+            showTask()
+        } else {
+            val parts = splitForNotes(typed).indices.map { if (it == 0) noteId else Ids.from("$noteId|${it + 1}") }
+            graph.smallJobs.held.addAll(parts)
+            ids = graph.runner.run(Action.AddNote(typed, origin = NoteOrigin.TYPED, id = noteId)).ids
+        }
+        // What I typed while it was being saved stays in the field, for the line.
+        _state.update { it.copy(fresh = false, trouble = null, line = it.line.removePrefix(typed)) }
+        if (mode == ShareMode.NEW_NOTE) show(emptyList())
     }
 
     /** The newest note that already holds the link, when a link by itself is all that was sent. */
@@ -199,6 +252,7 @@ class ShareModel(
         val rules = guess(note.text, Urls.inText(note.text), rows.map { it.place }, graph.clock.now())
         places = graph.db.noteQueries().places().first().map { PlaceChip(it.kind, it.id, it.title) }
         guesses = guessesFor(graph, note.text).take(GUESSES)
+        sensitivePlaces = places.filter { graph.sensitivity.of(it.kind, it.id) }.toSet()
         if (rules.filing == Filing.SURE && graph.settings.get(Settings.aloneFile) != "off") {
             sure = rules.targets.mapNotNull { t -> places.firstOrNull { it.id == t.id } }.toSet()
         }
@@ -226,7 +280,7 @@ class ShareModel(
         val mine = chosen
         val shown = mine.orEmpty().filterNot { it in guesses } + guesses
         // Marked = where the note is. A first guess the rules aren't sure of isn't marked: nothing is there yet.
-        _state.update { it.copy(chips = shown, chosen = own()) }
+        _state.update { it.copy(chips = shown, chosen = own(), inSensitive = own().any { place -> place in sensitivePlaces }) }
     }
 
     private fun showFiling() = _state.update { it.copy(filing = FilingState(guesses, places, "", false, own())) }
@@ -287,6 +341,47 @@ class ShareModel(
         }
     }
 
+    /** "Make it a task": the note's first line, in the note's project, on the day my words name. The note stays. */
+    private fun makeTask() = inOrder {
+        saveLine()
+        val line = noteLine() ?: return@inOrder
+        val project = own().firstOrNull { it.kind == Kind.PROJECT }?.id
+        taskId = if (line.mine) {
+            addTyped(graph, line.text, emptyList(), { tried(it) }, project, noteId)
+        } else {
+            tried(Action.AddTask(line.text, projectId = project, fromKind = Kind.NOTE, fromId = noteId))?.ids?.firstOrNull()
+        }
+        showTask()
+    }
+
+    private fun moveTask(day: String) = inOrder {
+        taskId?.let { tried(Action.EditTask(it, doOn = day)) }
+        showTask()
+    }
+
+    /** "Look into it": nothing of a sensitive note is ever searched for. */
+    private fun lookUp() = inOrder {
+        saveLine()
+        if (_state.value.sensitive || _state.value.inSensitive || ids.any { graph.sensitivity.of(Kind.NOTE, it) }) return@inOrder
+        val line = noteLine() ?: return@inOrder
+        val words = try { graph.runner.run(Action.LookUpOnce(line.text)).line } catch (e: CantDo) { e.message }
+        _state.update { it.copy(looked = words) }
+    }
+
+    private suspend fun noteLine(): FirstLine? =
+        if (saved) graph.store.get(Tables.note, noteId)?.let { firstLine(graph, it.text) } else null
+
+    private suspend fun tried(action: Action): Outcome? = try { graph.runner.run(action) } catch (e: CantDo) { null }
+
+    /** The task as it is now. Deleted meanwhile: the chip that makes one is back. */
+    private suspend fun showTask() {
+        val task = taskId?.let { graph.store.get(Tables.task, it) }
+        if (task == null) taskId = null
+        val day = task?.doOn ?: task?.dueOn
+        // The chips stay as they were first shown, so the day from my words can be chosen again.
+        _state.update { s -> s.copy(made = task?.let { MadeTask(s.made?.days ?: dayChips(graph.clock.today(), day), day) }) }
+    }
+
     /** Joins my line below the note. Saving the same line twice changes nothing. */
     private suspend fun saveLine() {
         val line = _state.value.line.trim()
@@ -317,6 +412,7 @@ class ShareModel(
         inOrder {
             var lost: String? = null
             try {
+                saveNew()
                 saveLine()
                 // Filed by me, so the filing job will not look at it: the tasks in it are picked up here.
                 if (saved && chosen != null) for (id in ids) {

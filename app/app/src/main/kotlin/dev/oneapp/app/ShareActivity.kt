@@ -19,6 +19,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.oneapp.app.ui.share.ShareEvent
+import dev.oneapp.app.ui.share.ShareMode
 import dev.oneapp.app.ui.share.ShareModel
 import dev.oneapp.app.ui.share.ShareSheet
 import dev.oneapp.app.ui.share.Shared
@@ -29,7 +30,10 @@ import dev.oneapp.core.Ids
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-/** What another app shares lands here (N1.1, K1.1): saved at once, then a small sheet over the app I came from. */
+/**
+ * The small window. What another app shares lands here (N1.1, K1.1): saved at once, then a sheet over the app I came from.
+ * "New note" and "New task" (K1.3) open it empty.
+ */
 class ShareActivity : ComponentActivity() {
     internal var model by mutableStateOf<ShareModel?>(null)
         private set
@@ -42,7 +46,7 @@ class ShareActivity : ComponentActivity() {
         // A second share that came as a new copy: what I typed in the first sheet is saved before this one starts.
         if (savedInstanceState == null) open?.on(ShareEvent.Close)
         // Made once and kept, so a turned or restored sheet saves the same note, not a second one.
-        take(savedInstanceState?.getString(NOTE_ID) ?: Ids.new())
+        take(savedInstanceState?.getString(NOTE_ID) ?: Ids.new(), savedInstanceState?.getString(TASK_ID))
         setContent {
             OneTheme {
                 model?.let { sheet ->
@@ -64,12 +68,17 @@ class ShareActivity : ComponentActivity() {
         take(Ids.new())
     }
 
-    private fun take(id: String) {
+    private fun take(id: String, task: String? = null) {
         val app = application as OneApp
         val talkBack = app.getSystemService(AccessibilityManager::class.java)
+        val mode = when (intent.action) {
+            NEW_NOTE -> ShareMode.NEW_NOTE
+            NEW_TASK -> ShareMode.NEW_TASK
+            else -> ShareMode.SHARED
+        }
         val made = ViewModelProvider(this, viewModelFactory {
             initializer {
-                ShareModel(app.graph, id, shared(intent), { app.contentResolver.openInputStream(it) }, { talkBack.isTouchExplorationEnabled })
+                ShareModel(app.graph, id, shared(intent), { app.contentResolver.openInputStream(it) }, { talkBack.isTouchExplorationEnabled }, task, mode)
             }
         })[id, ShareModel::class.java]
         model = made
@@ -87,7 +96,10 @@ class ShareActivity : ComponentActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        model?.let { outState.putString(NOTE_ID, it.noteId) }
+        model?.let {
+            outState.putString(NOTE_ID, it.noteId)
+            outState.putString(TASK_ID, it.taskId)
+        }
     }
 
     /** I left the app: what I typed is saved and the sheet closes. It isn't among the recent apps, so there is no way back to it. */
@@ -112,10 +124,13 @@ class ShareActivity : ComponentActivity() {
         return Shared(text?.toString(), intent.getStringExtra(Intent.EXTRA_SUBJECT), uris)
     }
 
-    private companion object {
-        const val NOTE_ID = "noteId"
+    companion object {
+        const val NEW_NOTE = "dev.oneapp.app.NEW_NOTE"
+        const val NEW_TASK = "dev.oneapp.app.NEW_TASK"
+        private const val NOTE_ID = "noteId"
+        private const val TASK_ID = "taskId"
 
         /** The sheet that is on screen now, if any. */
-        var open: ShareModel? = null
+        private var open: ShareModel? = null
     }
 }

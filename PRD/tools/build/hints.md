@@ -24,7 +24,6 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 
 ## Digest and Today
 
-- **D13**: the chip row is one row that scrolls sideways. Today's digest cards stay plain until D13 builds a `FindingCardState`.
 - **T12** replaces `notifier.ringing` in `work/DueWork.kt` (T3).
 - **AP17** words several questions about sleep as one ("3 projects have been quiet. Put them to sleep?").
 - **AP17** places the Next card (Today has only its empty slot) and the timers on Today, groups its questions, and shows suggested links. With **TP12** it also places `Sources()`, `Newsletters()` and `SignUp()` of CH11 and CH12; "Whole issue" opens `Route.OneThing(PAGE, id)` with `id = Ids.from("page|mail|<id>")` for the item `mail:<id>`; the button isn't wired yet.
@@ -38,7 +37,9 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 
 ## Projects
 
-- **P17** (writes `ProjectTop.kt`): a line cut at 110 characters should open on a tap; it doesn't yet. **P18** places `NextCard` with its timer and `TimeSection`; until then a project's time is plain lines with **Add time**.
+- P13 and P16 are in. **P17** has a draft on the branch `pk-p17-draft` (`BackSummary` with its test, `Summary.whole` in `Return.kt`, `ProjectModel`, `ProjectTop`, `AppGraph.backSummary`; 106 of its tests passed, nobody has read it): start the copy on that branch, merge `main` first (its P16 parts are there already), read it against the sheet, put it in. Traps: waking a project changes `updatedAt`; `Facts.numbers` misses "450 rupees"; a sensitive note also reaches `nextStep` and the decisions; the last lambda of `ProjectScreen` is `on`. A line cut at 110 characters should open on a tap.
+- **P18** places `NextCard` with its timer and `TimeSection`; until then a project's time is plain lines with **Add time**. **AP17** places `SuggestionGroups` on Today; `LinkSheet` is in `FindingCard.kt`.
+- **DK11**: the outside check (P2.2) also asks for my repository as "owner/name", but a result there has only that as its title, so none of the words that make it count ever appears. DK11 reads the repository itself: take that question out of `OutsideRun` when DK11 answers it.
 - The use of a filter is the status row `filter:<key>` (lowercase) with the days in `detail`, as in `Filters.kt`.
 
 ## The box, the log, and what the app does alone
@@ -74,8 +75,9 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 
 ## Small comforts
 
+- K1, K2, K4, K6 and K7 are in. A screen that opens again after Android closed the app stands at its old place only if its list doesn't draw empty first (K7 put that right on Projects, Notes, Today, Tasks and a note; the other screens nobody has looked at).
 - The area is `areas/comforts.md` (K1 to K7), asked for on 24 December. K1, K2, K3 write the same files: one builder, in this order. **K4** touches `Notifier.kt`, like **T12** and **T13**: merge `main` first. The habit's notice has no caller before **G8** or **AP17**.
-- **A8** (the box): the shortcut **Find** (K3) opens it with the keyboard; until then it opens Notes with its search.
+- **A8** (the box): the shortcut **Find** (K3) opens it with the keyboard; until then it opens Notes with its search field ("Find a note"), through the `BoxScreen` line in `Screens.kt`, which A8 replaces.
 
 ## Small faults that are known and still open
 
@@ -89,6 +91,8 @@ Found by the audits. Each belongs to the next team that touches the file; nobody
 - `Judge` drops items of feeds that belong to no topic. The starter lists have none, so nothing is lost yet.
 - A page that was rested can keep its words in its search entry after I erase it.
 - `FeedReader` leaves `FeedItem.site` empty for the `<source>` of an RSS item.
+- `ShareModel.kt` has grown well past 300 lines with K1 to K3.
+- `TodayModelTest`, the test that the app says when there is money again, timed out in one full run and passed in the next: find out whether that is the test or the screen.
 - Not looked at by any audit: whether `DigestBook` pays twice when a digest is built again; the screens of Filters; `TasteWrites`; `RepoStep`; changes of the database's shape.
 
 ## Last fine tuning, and checks with the real thing

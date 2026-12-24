@@ -43,8 +43,9 @@ data class NoteLine(val id: String, val text: String, val createdAt: Long)
                 WHERE l.fromId = n.id AND l.role = 'IN' AND l.state = 'ACTIVE' AND l.deletedAt IS NULL) AS places,
             (SELECT sha || '.' || ext FROM photo WHERE noteId = n.id AND deletedAt IS NULL ORDER BY position LIMIT 1) AS photo
         FROM note n WHERE n.deletedAt IS NULL AND (:unsure = 0 OR n.filing IN ('UNSURE', 'NOWHERE'))
+            AND (:search = '' OR instr(lower(COALESCE(n.title, '') || ' ' || n.text), lower(:search)) > 0)
         ORDER BY n.createdAt DESC, n.id LIMIT :limit""")
-    fun list(unsure: Boolean, limit: Int): Flow<List<NoteRow>>
+    fun list(unsure: Boolean, limit: Int, search: String = ""): Flow<List<NoteRow>>
 
     @Query("SELECT id, text, summary, filing, filingWhy, updateKind, sensitive, createdAt FROM note WHERE id = :id AND deletedAt IS NULL")
     fun detail(id: String): Flow<NoteDetail?>

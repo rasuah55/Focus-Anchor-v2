@@ -55,6 +55,7 @@ import dev.oneapp.app.ui.theme.Look
     var draft by rememberSaveable { mutableStateOf("") }
     var allSources by rememberSaveable { mutableStateOf(false) }
     var beforeShown by rememberSaveable { mutableStateOf(false) }
+    var sharing by rememberSaveable { mutableStateOf(false) }
     var whyShown by rememberSaveable { mutableStateOf<String?>(null) }
     var factShown by remember(state.id) { mutableStateOf<BodyPiece?>(null) }
     val muted = listOfNotNull(
@@ -108,6 +109,10 @@ import dev.oneapp.app.ui.theme.Look
                     }
                 }
             }
+            if (state.found.isNotEmpty()) {
+                Text("Already found", style = Look.type.label, color = Look.colors.inkMuted)
+                state.found.forEach { Text(it, style = Look.type.body, color = Look.colors.ink) }
+            }
             state.digRunning?.let { Text(it, style = Look.type.body, color = Look.colors.inkMuted) }
             state.digAsk?.let { ask ->
                 Text(ask, style = Look.type.body, color = Look.colors.ink)
@@ -153,6 +158,8 @@ import dev.oneapp.app.ui.theme.Look
         }
     }
 
+    if (sharing) ShareOut(plain(state), state.sensitive) { sharing = false }
+
     if (moreOpen) Sheet(onDismiss = { moreOpen = false; wrongOpen = false }) {
         if (state.waiting != null && !digging) MoreLine("Dig deeper") { moreOpen = false; on(FindingEvent.DigDeeper) }
         MoreLine("Link to a project") { moreOpen = false; on(FindingEvent.LinkToProject) }
@@ -160,6 +167,7 @@ import dev.oneapp.app.ui.theme.Look
         MoreLine("Make it a task") { moreOpen = false; on(FindingEvent.MakeTask) }
         MoreLine("Remind me") { moreOpen = false; on(FindingEvent.RemindMe) }
         MoreLine("Follow this") { moreOpen = false; on(FindingEvent.FollowThis) }
+        MoreLine("Share") { moreOpen = false; sharing = true }
         MoreLine("More like this") { moreOpen = false; on(FindingEvent.MoreLikeThis) }
         MoreLine("Less of this") { moreOpen = false; on(FindingEvent.LessOfThis) }
         MoreLine("Something's wrong with this") { wrongOpen = true }

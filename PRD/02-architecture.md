@@ -206,7 +206,7 @@ Nothing else. No storage permission (the backup folder is picked through Android
 - A comment says why, not what. One short KDoc line on anything public that isn't obvious.
 - Files up to about 300 lines, functions up to about 40. One screen per file, its parts below it.
 - `suspend` for anything that reads or writes. Never `runBlocking` outside tests and `main`.
-- All text on screen is written in the code, exactly as the PRD gives it. There is one language and no `strings.xml` apart from `app_name`.
+- All text on screen is written in the code, exactly as the PRD gives it. There is one language, and `strings.xml` holds only `app_name` and the labels Android needs as resources (the entry over selected text, the tile, the shortcuts).
 - Nulls are answers ("not known"), never faults. Show a gap as a gap.
 - Never log the content of notes, questions, pages or keys. Log ids and counts.
 

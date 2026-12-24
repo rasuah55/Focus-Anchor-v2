@@ -18,6 +18,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import dev.oneapp.app.ui.parts.PullRow
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -113,10 +115,16 @@ import androidx.compose.foundation.layout.FlowRow
     if (rows.isEmpty()) return
     Text(title, Modifier.padding(top = Look.space.s), style = Look.type.label, color = Look.colors.inkMuted)
     rows.forEach { row ->
-        val id = row.taskId
-        val open = id != null && state.open == id
-        TaskCard(row, open = open, detail = state.detail, on = on,
-            onTap = { if (id != null) on(if (open) TasksEvent.CloseRow else TasksEvent.OpenRow(id)) }, startFilled = startFilled)
+        key(row.key) {
+            val id = row.taskId
+            val open = id != null && state.open == id
+            val card: @Composable (Modifier) -> Unit = { actions ->
+                TaskCard(row, open = open, detail = state.detail, on = on,
+                    onTap = { if (id != null) on(if (open) TasksEvent.CloseRow else TasksEvent.OpenRow(id)) }, startFilled = startFilled, actions = actions)
+            }
+            // A written next step is no task yet: there is nothing to tick or move.
+            if (id == null) card(Modifier) else PullRow({ on(TasksEvent.Tick(id)) }, { on(TasksEvent.MoveTask(id, MoveTo.TOMORROW)) }, card)
+        }
     }
 }
 
