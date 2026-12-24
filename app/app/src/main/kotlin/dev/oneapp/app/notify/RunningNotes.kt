@@ -42,8 +42,6 @@ class RunningNotes(
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
             changed.collect { tables -> if (tables.any { it in WATCHED }) runCatching { show() } }
         }
-        // A forced stop takes them away without a restart of the phone.
-        scope.launch { runCatching { show() } }
     }
 
     private suspend fun post(timer: Timer) {
