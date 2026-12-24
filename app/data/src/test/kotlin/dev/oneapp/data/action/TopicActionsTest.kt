@@ -236,9 +236,9 @@ class TopicActionsTest {
     }
 
     private suspend fun secretProject(field: String? = null): String {
-        store.write(By.USER, Action.PlanTopic("x")) {
+        store.write(By.ME, Action.PlanTopic("x")) {
             did = "made"
-            put(Tables.project, Project(id = "secret", title = "Diabetes diary", sensitive = true, field = field, stateSince = now, createdAt = now, updatedAt = now))
+            put(Tables.project, Project(id = "secret", title = "Diabetes diary", sensitive = true, field = field, stateSince = now, lastWorkAt = now, createdAt = now, updatedAt = now))
         }
         return "secret"
     }
