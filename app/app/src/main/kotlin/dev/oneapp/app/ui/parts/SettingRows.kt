@@ -97,7 +97,7 @@ fun storedValue(setting: Setting<*>, value: Any): String = (setting as Setting<A
 
 /** A time such as 08:00: its value is a button that opens a clock and a Save. */
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable private fun TimeRow(label: String, value: String, change: (Any) -> Unit) {
+@Composable internal fun TimeRow(label: String, value: String, change: (Any) -> Unit) {
     var open by rememberSaveable { mutableStateOf(false) }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f), style = Look.type.body, color = Look.colors.ink)
