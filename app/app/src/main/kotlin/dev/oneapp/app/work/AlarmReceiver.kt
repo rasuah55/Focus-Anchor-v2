@@ -23,8 +23,15 @@ class AlarmCalls {
     private val moments = ConcurrentHashMap<Moment, suspend (ids: List<String>) -> Unit>()
     private val restarts = ConcurrentHashMap<String, suspend () -> Unit>()
 
+    private val every = ConcurrentHashMap<String, suspend () -> Unit>()
+
     fun on(moment: Moment, run: suspend (ids: List<String>) -> Unit) {
         moments[moment] = run
+    }
+
+    /** Runs with every alarm, whichever moment it is. */
+    fun onEvery(name: String, run: suspend () -> Unit) {
+        every[name] = run
     }
 
     fun afterRestart(name: String, run: suspend () -> Unit) {
@@ -32,6 +39,7 @@ class AlarmCalls {
     }
 
     suspend fun ring(moment: Moment, ids: List<String>) {
+        every.forEach { (name, run) -> safely(name) { run() } }
         moments[moment]?.let { run -> safely(moment.name) { run(ids) } }
     }
 
