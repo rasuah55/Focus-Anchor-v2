@@ -82,6 +82,8 @@ data class ProjectPage(
     val sensitive: Boolean = false,
     /** The outside check of this project is running. */
     val checking: Boolean = false,
+    /** "Outside changes not checked since 3 October." */
+    val unchecked: String? = null,
     val ended: String? = null,
     val undo: UndoState? = null,
 ) {
@@ -233,6 +235,7 @@ class ProjectModel(private val graph: AppGraph, private val id: String, wake: Bo
             findings = dao.findingList(id, limit(Part.FINDINGS)).first().map { FindingItem(it.id, it.title, day(it.foundAt)) },
             time = timeLines(dao.timeList(id, limit(Part.TIME)).first().map { it.day to it.minutes }, counts.minutes),
             sensitive = p.sensitive,
+            unchecked = graph.outsideRun.missedSince(id)?.let { "Outside changes not checked since ${day(it)}." },
             ended = when (p.state) {
                 ProjectState.FINISHED -> "Finished on ${day(p.stateSince)}."
                 ProjectState.DROPPED -> "Dropped on ${day(p.stateSince)}."
