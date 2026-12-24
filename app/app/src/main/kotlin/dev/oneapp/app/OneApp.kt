@@ -6,15 +6,17 @@ import dev.oneapp.app.phone.openSafely
 import dev.oneapp.app.ui.following.readMailIfDue
 import dev.oneapp.app.ui.note.applyLeftDrafts
 import dev.oneapp.app.ui.note.drafts
+import dev.oneapp.app.work.FeedsWorker
+import dev.oneapp.app.work.nightAlarms
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.model.By
 import dev.oneapp.core.model.Undo
 import dev.oneapp.data.CrashFile
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import java.io.File
 
 /** The app's process. Starts nothing that a screen or an alarm doesn't need. */
 class OneApp : Application() {
@@ -49,6 +51,8 @@ class OneApp : Application() {
         graph.smallJobs.follow(graph.store.changed, scope)
         graph.smallJobs.kickAll()
         graph.dueWork.register(graph.alarmCalls)
+        nightAlarms(graph)
+        FeedsWorker.schedule(this)
         graph.alarmPlanner.follow(graph.store.changed, scope)
         graph.alarmPlanner.planSoon()
         return true

@@ -11,6 +11,7 @@ import dev.oneapp.app.phone.PhotoWords
 import dev.oneapp.app.work.AlarmCalls
 import dev.oneapp.app.work.AlarmPlanner
 import dev.oneapp.app.work.DueWork
+import dev.oneapp.app.work.NightStarter
 import dev.oneapp.app.work.SmallJobs
 import dev.oneapp.core.AppClock
 import dev.oneapp.core.HOUR_MS
@@ -45,6 +46,7 @@ import dev.oneapp.data.work.BackupJob
 import dev.oneapp.data.work.CardStep
 import dev.oneapp.data.work.DigestStep
 import dev.oneapp.data.work.FeedStep
+import dev.oneapp.data.work.Feeds
 import dev.oneapp.data.work.FeedsStep
 import dev.oneapp.data.work.FileJob
 import dev.oneapp.data.work.Folder
@@ -53,6 +55,7 @@ import dev.oneapp.data.work.LikesStep
 import dev.oneapp.data.work.LookStep
 import dev.oneapp.data.work.MailStep
 import dev.oneapp.data.work.MoneyBackStep
+import dev.oneapp.data.work.Night
 import dev.oneapp.data.work.NightStep
 import dev.oneapp.data.work.PageJob
 import dev.oneapp.data.work.Places
@@ -149,6 +152,9 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
     val longReader by lazy { LongReader(store, http, aiDesk, moneyBook, RestStore(status)) }
     val readStep by lazy { ReadStep(store, http, longReader, keys) }
     val cardStep by lazy { CardStep(store, aiDesk, moneyBook) }
+    val night by lazy { Night(store, runs, status, settings, clock, nightSteps) }
+    val feeds by lazy { Feeds(runs, clock, night, feedsSteps) }
+    val nightStarter by lazy { NightStarter(this) }
     val sourcesStep by lazy { SourcesStep(store, sourceFinder) }
     val feedStep by lazy { FeedStep(store, http, clock) }
     val lookStep by lazy { LookStep(store, status, runs, searchDesk, settings) }
