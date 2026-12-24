@@ -184,7 +184,7 @@ class PostMaterialTest {
         val queries = store.db.postQueries()
         assertEquals(listOf("i1"), queries.open().first().map { it.id })
         assertTrue(queries.kept(50).first().isEmpty())
-        assertEquals(setOf("Sent the proofs", "Printly"), queries.sources().first().map { it.title }.toSet())
+        assertEquals(setOf("Sent the proofs", "Printly"), queries.sources("").first().map { it.title }.toSet())
         assertEquals(listOf(IdeaProject("i1", "p1", "Photo book")), queries.projects().first())
     }
 }
