@@ -18,7 +18,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import dev.oneapp.app.ui.Nav
@@ -64,6 +63,8 @@ class MainActivity : ComponentActivity() {
             runCatching { graph.status.ok("opened", openedDetail(graph.status.get("opened")?.detail, graph.clock.today())) }
             // A night that was missed is made up now.
             runCatching { graph.nightStarter.startIfDue() }
+            // Notes put into the desktop's folder are fetched when the app is opened (N2.4).
+            runCatching { graph.jobs.job { graph.desktopSync.run() } }
         }
     }
 
@@ -100,8 +101,13 @@ class MainActivity : ComponentActivity() {
         BackHandler(enabled = up != null) { up?.let(where::show) }
         val nav = Nav(go = { where.show(where.trail.go(it)) }, back = { up?.let(where::show) })
         // The first start shows until it has been answered through (first:end); a fresh install starts there.
-        val finished by produceState<Boolean?>(null, graph) { value = graph.status.get("first:end") != null }
-        LaunchedEffect(finished) { if (finished == false && trail.here == Route.Today) where.show(Trail(listOf(Route.FirstStart()))) }
+        // A restore that was cut off comes first: its screen says whether the copy is here. Looked at again on each return to Today,
+        // since a restore leaves the first start open for what this phone still has to be asked.
+        LaunchedEffect(graph) { if (graph.restore.cutOff) where.show(where.trail.go(Route.Restore)) }
+        val today = trail.here == Route.Today
+        LaunchedEffect(graph, today) {
+            if (today && !graph.restore.cutOff && graph.status.get("first:end") == null) where.show(Trail(listOf(Route.FirstStart())))
+        }
         // The box is still empty: its part goes in here (PK-A8), with trail.here.thing() as where I am.
         Shell(trail.here, nav.go, box = {}, content = { where.pages.SaveableStateProvider(trail.here.toText()) { Screen(trail.here, graph, nav) } })
     }

@@ -61,6 +61,8 @@ import dev.oneapp.app.ui.growth.GrowthSection
 import dev.oneapp.app.ui.growth.StudyEvent
 import dev.oneapp.app.ui.growth.StudyModel
 import dev.oneapp.app.ui.growth.StudyScreen
+import dev.oneapp.app.ui.restore.RestoreModel
+import dev.oneapp.app.ui.restore.RestoreScreen
 import dev.oneapp.app.ui.status.StatusModel
 import dev.oneapp.app.ui.status.StatusScreen
 import dev.oneapp.app.ui.firststart.FirstStartModel
@@ -72,6 +74,7 @@ import dev.oneapp.app.ui.parts.Empty
 import dev.oneapp.app.ui.tasks.TasksModel
 import dev.oneapp.app.ui.tasks.OneTaskScreen
 import dev.oneapp.app.ui.tasks.TasksScreen
+import dev.oneapp.app.ui.topic.Topic
 import dev.oneapp.core.model.Kind
 import dev.oneapp.core.model.Tables
 
@@ -99,7 +102,7 @@ import dev.oneapp.core.model.Tables
 
         is Route.GoalOf -> GoalOf(graph, nav, route.id)
 
-        is Route.TopicOf -> Later()
+        is Route.TopicOf -> Topic(graph, nav, route.id)
 
         is Route.SourceOf -> Later()
 
@@ -126,7 +129,7 @@ import dev.oneapp.core.model.Tables
 
         is Route.FirstStart -> FirstStartHome(graph, route.step, nav)
 
-        Route.Restore -> Later()
+        Route.Restore -> RestoreHome(graph)
 
         Route.Import -> Later()
     }
@@ -353,6 +356,13 @@ import dev.oneapp.core.model.Tables
         Kind.SETTING -> Later()
         Kind.LOG -> Later()
     }
+}
+
+/** Bring back a copy: from the first start's "I have a copy", or from Log and status. */
+@Composable private fun RestoreHome(graph: AppGraph) {
+    val model = viewModel<RestoreModel>(key = "restore") { RestoreModel(graph) }
+    val state by model.state.collectAsStateWithLifecycle()
+    RestoreScreen(state, model::on)
 }
 
 @Composable private fun Later() = Empty("This comes later.", Modifier.padding(horizontal = Look.space.side))

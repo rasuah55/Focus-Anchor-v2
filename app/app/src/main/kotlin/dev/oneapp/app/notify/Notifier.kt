@@ -10,6 +10,9 @@ import dev.oneapp.app.R
 import dev.oneapp.app.notify.Words.Lead
 import dev.oneapp.app.ui.Route
 import dev.oneapp.app.ui.openIntent
+import dev.oneapp.app.work.RingActivity
+import dev.oneapp.app.work.RingService
+import dev.oneapp.app.work.RingState
 import dev.oneapp.core.AppClock
 import dev.oneapp.core.digest.Quiet
 import dev.oneapp.core.model.Kind
@@ -79,12 +82,38 @@ class Notifier(private val context: Context, private val settings: SettingsBook,
         return true
     }
 
-    /** A countdown or reminder that rings: its label, then "Time's up" or "Reminder". */
-    suspend fun ringing(timerId: String, label: String, countdown: Boolean, sensitive: Boolean) {
-        if (!settings.get(Settings.notifyTimers)) return
-        if (sensitive) post(Channel.TIMERS, "ring:$timerId", Words.SENSITIVE_TITLE, null, Route.OneThing(Kind.TIMER, timerId))
-        else post(Channel.TIMERS, "ring:$timerId", label, if (countdown) Words.TIMES_UP else Words.REMINDER, Route.OneThing(Kind.TIMER, timerId))
+    /** A countdown or reminder that rings: its label, then "Time's up" or "Reminder". Returns what was posted; null when switched off. */
+    suspend fun ringing(timerId: String, label: String, countdown: Boolean, sensitive: Boolean): Notification? {
+        if (!settings.get(Settings.notifyTimers)) return null
+        val title = if (sensitive) Words.SENSITIVE_TITLE else label
+        val text = if (sensitive) null else if (countdown) Words.TIMES_UP else Words.REMINDER
+        val tag = "ring:$timerId"
+        val screen = PendingIntent.getActivity(context, tag.hashCode(), RingActivity.intent(context, RingState(timerId, title, text)),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val buttons = listOf(
+            Words.STOP to noticeButton(context, Tap(Press.STOP, timerId, tag)),
+            Words.FIVE_MORE to noticeButton(context, Tap(Press.FIVE_MORE, timerId, tag)),
+        )
+        val note = build(Channel.TIMERS, tag, title, text, Route.OneThing(Kind.TIMER, timerId), buttons = buttons)
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setFullScreenIntent(screen, true)
+            .setAutoCancel(false)
+            // The service shows it a second time; that one is quiet.
+            .setOnlyAlertOnce(true)
+            .build()
+        // By id alone, as a service shows it.
+        manager.notify(RingService.noteId(timerId), note)
+        return note
     }
+
+    /** Takes a ringing timer's notification away. While it still rings, its service does that. */
+    fun silence(timerId: String) = manager.cancel(RingService.noteId(timerId))
+
+    /** The start of a running timer's notification (RunningNotes). */
+    fun timerNote(): NotificationCompat.Builder = NotificationCompat.Builder(context, Channel.TIMERS.id)
+        .setSmallIcon(R.drawable.ic_notify)
+        .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+        .setOnlyAlertOnce(true)
 
     /** A timer that was for an hour ago or more, up to a day: said without sound. [at] = when it was for, [taskId] = the task it was about. */
     suspend fun missed(timerId: String, label: String, at: Long, sensitive: Boolean, taskId: String? = null) {
@@ -150,9 +179,16 @@ class Notifier(private val context: Context, private val settings: SettingsBook,
 
     private fun post(channel: Channel, tag: String, title: String, text: String?, route: Route, silent: Boolean = false,
         buttons: List<Pair<String, PendingIntent>> = emptyList(), goneAfter: Long? = null) {
+        val note = build(channel, tag, title, text, route, silent, buttons)
+        goneAfter?.let { note.setTimeoutAfter(it) }
+        manager.notify(tag, 0, note.build())
+    }
+
+    private fun build(channel: Channel, tag: String, title: String, text: String?, route: Route, silent: Boolean = false,
+        buttons: List<Pair<String, PendingIntent>> = emptyList()): NotificationCompat.Builder {
         val open = PendingIntent.getActivity(context, tag.hashCode(), openIntent(context, route),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        val note = NotificationCompat.Builder(context, channel.id)
+        return NotificationCompat.Builder(context, channel.id)
             .setSmallIcon(R.drawable.ic_notify)
             .setContentTitle(title)
             .setContentText(text)
@@ -160,12 +196,7 @@ class Notifier(private val context: Context, private val settings: SettingsBook,
             .setAutoCancel(true)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setSilent(silent)
-            .apply {
-                buttons.forEach { (label, tap) -> addAction(0, label, tap) }
-                goneAfter?.let { setTimeoutAfter(it) }
-            }
-            .build()
-        manager.notify(tag, 0, note)
+            .apply { buttons.forEach { (label, tap) -> addAction(0, label, tap) } }
     }
 
     private companion object {

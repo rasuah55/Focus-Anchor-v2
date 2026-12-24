@@ -1,6 +1,6 @@
 """One Gradle build at a time on this computer. From a working copy:  bash g.sh :core:test --tests "dev.oneapp.core.tasks.*"
 The very first build on a new computer has to fetch the libraries:  ONLINE=1 bash g.sh :core:test
-Builds queue: first come, first served, and putting something into main goes first. Prints only what matters; the whole output is in build.log."""
+Builds queue: first come, first served. Prints only what matters; the whole output is in build.log."""
 import ctypes, glob, html, json, os, pathlib, re, subprocess, sys, threading, time
 WIN = os.name == 'nt'
 def root():
@@ -28,10 +28,10 @@ ROOM = 1.7   # GB that must be free before a second build may run beside the fir
 
 class Gate:
     """One at a time, in the order of asking. A waiting or running process keeps its file fresh; one that was killed drops out by itself."""
-    def __init__(self, name, shift=0, longest=480):
+    def __init__(self, name, longest=480):
         self.dir = B / f'queue-{name}'; self.dir.mkdir(exist_ok=True); self.lock = None
         self.locks = [B / f'{name}.run'] + ([B / f'{name}2.run'] if name == 'gradle' else [])
-        self.copy, self.shift, self.longest, self.waited = top().parent.name, shift, 7200 if TINY else longest, 0
+        self.copy, self.longest, self.waited = top().parent.name, 7200 if TINY else longest, 0
         self.ticket = self.dir / f'{self.copy}-{os.getpid()}.t'; self.place = self.dir / f'{self.copy}.place'; self.stop = threading.Event()
     def fresh(self, p, s):
         try: return time.time() - p.stat().st_mtime < s
@@ -41,7 +41,7 @@ class Gate:
         try: return time.time() - float(p.read_text().split()[-1]) > s
         except (OSError, ValueError, IndexError): return False
     def __enter__(self):
-        asked = time.time() + self.shift
+        asked = time.time()
         if self.fresh(self.place, 240): asked = min(asked, float(self.place.read_text()))
         self.place.unlink(missing_ok=True); self.ticket.write_text(str(asked)); start = time.time()
         while True:
@@ -72,10 +72,10 @@ class Gate:
         threading.Thread(target=beat, daemon=True).start(); return self
     def __exit__(self, *_): self.stop.set(); self.lock.unlink(missing_ok=True)
 
-def gradle(args, shift=0):
+def gradle(args):
     """Runs the build of this working copy; returns its exit code."""
     here = top(); os.chdir(here); web = bool(os.environ.get('ONLINE'))
-    with Gate('gradle', shift) as gate:
+    with Gate('gradle') as gate:
         start = time.time()
         for f in glob.glob('*/build/test-results/**/*.xml', recursive=True):
             try: os.remove(f)
