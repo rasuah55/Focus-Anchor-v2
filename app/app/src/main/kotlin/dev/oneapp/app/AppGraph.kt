@@ -73,6 +73,7 @@ import dev.oneapp.data.work.RepoStep
 import dev.oneapp.data.work.SourcesStep
 import dev.oneapp.data.work.StepContext
 import dev.oneapp.data.work.TidyStep
+import dev.oneapp.data.work.TopicCare
 import dev.oneapp.data.work.LinkStep
 import dev.oneapp.data.work.ProjectsStep
 import dev.oneapp.data.work.WaitingStep
@@ -184,8 +185,9 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
         listOf(NightStep("watched") {
             for (topicId in lookedAt(db, clock.now() - 12 * 3_600_000L, clock)) if (!it.over()) afterLook.run(topicId)
             RepoStep(store, status, http, keys).run(it)
-        })
+        }, NightStep("topics") { topicCare.run(it.day) })
     }
+    val topicCare by lazy { TopicCare(store, settings, sensitivity) { action, by, why -> runner.run(action, by, why) } }      // projects call offerWatch
 
 
     // ---- channels
