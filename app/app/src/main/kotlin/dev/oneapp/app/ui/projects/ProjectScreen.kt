@@ -37,7 +37,14 @@ import dev.oneapp.core.model.ProjectState
  * One project's page (P2.1, P2.3, P3.1): its top, then the folded sections with their counts, then the button that adds a line here.
  * It holds only what is open; every change goes to the model as an event.
  */
-@Composable fun ProjectScreen(state: ProjectPage, go: (Route) -> Unit = {}, on: (ProjectEvent) -> Unit) {
+@Composable fun ProjectScreen(
+    state: ProjectPage, go: (Route) -> Unit = {},
+    /** Suggestions, then offers: they stand between the top lines and the sections. */
+    offered: @Composable () -> Unit = {},
+    /** Their lines with Undo, above the box. */
+    said: @Composable () -> Unit = {},
+    on: (ProjectEvent) -> Unit,
+) {
     var sheet by rememberSaveable { mutableStateOf(OpenSheet.NONE) }
     var target by rememberSaveable { mutableStateOf("") }
     val open = { which: OpenSheet -> sheet = which }
@@ -58,11 +65,13 @@ import dev.oneapp.core.model.ProjectState
                 }
             }
             item { Column(verticalArrangement = Arrangement.spacedBy(Look.space.m)) { Top(state, go, on, open) } }
+            item(key = "offered") { Column(verticalArrangement = Arrangement.spacedBy(Look.space.m)) { offered() } }
             item(key = "sections") { Sections(state, go, on) { which, id -> target = id; sheet = which } }
             item(key = "line") { PlainButton("Add a line", { sheet = OpenSheet.ADD_LINE }) }
         }
         Column(Modifier.align(Alignment.BottomCenter).padding(Look.space.side)) {
             state.undo?.let { u -> UndoLine(u.line, u.logId?.let { { on(ProjectEvent.Undo) } }) }
+            said()
         }
     }
     Sheets(state, sheet, target, on, open)

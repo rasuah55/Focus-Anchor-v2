@@ -1,5 +1,6 @@
 package dev.oneapp.app.ui.notes
 
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,8 +23,9 @@ import dev.oneapp.app.ui.theme.Look
 
 /** The example for every screen: it gets a state and sends events, and holds no logic. A tap on a note asks to open it. */
 @Composable fun NotesScreen(state: NotesState, on: (NotesEvent) -> Unit) {
+    val list = rememberLazyListState()
     Box(Modifier.fillMaxSize().background(Look.colors.bg).safeDrawingPadding()) {
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = Look.space.side, vertical = Look.space.xl), verticalArrangement = Arrangement.spacedBy(Look.space.m)) {
+        LazyColumn(Modifier.fillMaxSize(), if (state.loading) rememberLazyListState() else list, contentPadding = PaddingValues(horizontal = Look.space.side, vertical = Look.space.xl), verticalArrangement = Arrangement.spacedBy(Look.space.m)) {
             item { Text("Notes", Modifier.semantics { heading() }, style = Look.type.display, color = Look.colors.ink) }
             item { Line(if (state.unsureOnly) "Show all notes" else "Not sure where", { on(NotesEvent.ShowUnsure(!state.unsureOnly)) }) }
             if (!state.loading && state.months.isEmpty()) item { Empty(if (state.unsureOnly) "Every note has its place." else "Everything you add lands here.") }
