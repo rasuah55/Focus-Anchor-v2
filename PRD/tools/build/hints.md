@@ -43,8 +43,8 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 ## Posts
 
 - **PO4** is the safety package of this area: a Sonnet builds it. It fills `Material.project` (without one there is no "Where … stands"). A decision's text is the choice, `rejected` comes first; a finding's text is its title line, then the summary.
-- **PO6**'s maker writes the rows and the log; `PostActions(maker)` and `seedPlaces(store)` are there. `Likes` here is `posts.Likes(subjects, places, shapes)`, not the digest's.
-- **PO7** brings `PostGuard` and the fading.
+- **PO6** plugs `maker(about, by)` into `PostActions` in `AppGraph`; the maker writes the rows and the log. The handler returns no log id for suggestions yet, so its answer has no Undo: let the maker return one. Until then asking for ideas answers "Nothing new worth posting about this week." `Likes` here is `posts.Likes(subjects, places, shapes)`, not the digest's.
+- **PO7** brings `PostGuard` and the fading (A1.3, check 2). `SuggestPosts` seeds the usual places through `seedPlaces(store)`; the night's step calls the maker directly, so it has to seed them too.
 
 ## Last fine tuning, and checks with the real thing
 
