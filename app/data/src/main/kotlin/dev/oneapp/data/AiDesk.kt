@@ -4,6 +4,7 @@ import dev.oneapp.core.action.Action
 import dev.oneapp.core.ai.AiRequest
 import dev.oneapp.core.ai.Job
 import dev.oneapp.core.ai.Jobs
+import dev.oneapp.core.ai.ModelRow
 import dev.oneapp.core.ai.Provider
 import dev.oneapp.core.dayOf
 import dev.oneapp.core.model.*
@@ -41,6 +42,9 @@ class AiDesk(private val http: Http, private val keys: Keys, private val money: 
     private val clock = store.clock
     private val status = StatusBook(store.db, clock)
     private val providers = AiProviders(http, settings, status, clock, dir, base)
+
+    /** Every model the saved list offers, for the money page. */
+    suspend fun models(): List<ModelRow> = providers.models()
 
     /** Choosing, holding the money and marking happen for one request at a time. */
     private val turn = Mutex()
