@@ -192,7 +192,7 @@ Must · covers F3-03, S2-06, N1-10
 ### U1.1 · A diary of everything, with undo
 Must · covers U1-01, U1-02, U1-03, U1-06
 
-**What happens.** All entries, newest first, by day, 50 at a time. Neighbours of one day with the same action, `by` and `undo` group.
+**What happens.** All entries, newest first, by day, 50 at a time. **Show older** adds 50. Neighbours of one day with the same action, `by` and `undo` group.
 
 **What I see.** "Today", "Yesterday", "Monday, 4 January". Row: `did`, `why` under it, "by the app" or "in-app AI" if not me, **Undo**. Groups: "Filed 3 notes", "Saved 3 notes", "Deleted 3 things", "Linked 3 findings", "Paused 3 topics", "Dismissed 3 findings", else newest `did` + " and 2 more like it"; open for rows, **Undo all**. `NEVER`: "That can't be taken back." `DONE`: "Undone". "Search the log"; chips **All**, **Mine**, **By the app**, **In-app AI**. Empty: "What the app does will be listed here."
 
