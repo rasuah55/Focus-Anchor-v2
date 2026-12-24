@@ -37,9 +37,10 @@ class ProjectActions : ActionHandler {
     }
 
     private suspend fun editProject(a: Action.EditProject, ctx: Ctx): Outcome {
-        val project = ctx.store.get(Tables.project, a.projectId) ?: throw CantDo("That project is gone.")
-        val name = a.title?.let { cleanName(it) } ?: project.title
+        var name = ""
         val log = ctx.store.write(ctx.by, a, ctx.why) {
+            val project = get(Tables.project, a.projectId) ?: throw CantDo("That project is gone.")
+            name = a.title?.let { cleanName(it) } ?: project.title
             did = "Changed $name"; about = Kind.PROJECT to project.id
             if (name != project.title) checkNameFree(name, exceptId = project.id)
             val purpose = if (a.purpose == null) project.purpose else blankToNull(a.purpose)
@@ -54,21 +55,22 @@ class ProjectActions : ActionHandler {
                 repoUrl = if (a.repoUrl == null) project.repoUrl else blankToNull(a.repoUrl),
                 autoTasks = a.autoTasks ?: project.autoTasks, updatedAt = now))
         }
-        return Outcome("Changed $name", log, listOf(project.id))
+        return Outcome("Changed $name", log, listOf(a.projectId))
     }
 
     private suspend fun setNextStep(a: Action.SetNextStep, ctx: Ctx): Outcome {
-        val project = ctx.store.get(Tables.project, a.projectId) ?: throw CantDo("That project is gone.")
         val text = blankToNull(a.text)
-        val line = if (text == null) "Cleared the next step for ${project.title}" else "Next step for ${project.title}: $text"
+        var line = ""
         val log = ctx.store.write(ctx.by, a, ctx.why) {
+            val project = get(Tables.project, a.projectId) ?: throw CantDo("That project is gone.")
+            line = if (text == null) "Cleared the next step for ${project.title}" else "Next step for ${project.title}: $text"
             did = line; about = Kind.PROJECT to project.id
             // The same step again is no news: nothing to log or undo.
             if (text == project.nextStep) return@write
             put(Tables.project, project.copy(nextStep = text, nextStepAt = if (text == null) null else now, updatedAt = now))
             if (text != null) workedOn(project.id)
         }
-        return Outcome(line, log, listOf(project.id))
+        return Outcome(line, log, listOf(a.projectId))
     }
 
     private suspend fun addDecision(a: Action.AddDecision, ctx: Ctx): Outcome {
@@ -94,9 +96,10 @@ class ProjectActions : ActionHandler {
             return Outcome("Replaced a decision", null, listOfNotNull(old.replacedById, old.id))
         }
         if (a.state == DecisionState.REPLACED) return replace(a, old, ctx)
-        val choice = a.choice?.let { blankToNull(it) ?: throw CantDo("Write what you chose.") } ?: old.choice
         val line = "Changed a decision"
         val log = ctx.store.write(ctx.by, a, ctx.why) {
+            val old = get(Tables.decision, a.decisionId) ?: throw CantDo("That decision is gone.")
+            val choice = a.choice?.let { blankToNull(it) ?: throw CantDo("Write what you chose.") } ?: old.choice
             did = line; about = Kind.DECISION to old.id
             put(Tables.decision, old.copy(choice = choice,
                 rejected = a.rejected?.mapNotNull { blankToNull(it) } ?: old.rejected,
@@ -111,7 +114,10 @@ class ProjectActions : ActionHandler {
         val choice = blankToNull(a.choice) ?: throw CantDo("What did you choose?")
         val id = Ids.new()
         val line = "Replaced a decision"
+        var done: List<String>? = null
         val log = ctx.store.write(ctx.by, a, ctx.why) {
+            val old = get(Tables.decision, a.decisionId) ?: throw CantDo("That decision is gone.")
+            if (old.state == DecisionState.REPLACED) { done = listOfNotNull(old.replacedById, old.id); return@write }
             did = line; about = Kind.DECISION to old.id
             val rejected = a.rejected?.mapNotNull { blankToNull(it) } ?: emptyList()
             val reason = blankToNull(a.reason)
@@ -120,7 +126,7 @@ class ProjectActions : ActionHandler {
             put(Tables.decision, old.copy(state = DecisionState.REPLACED, replacedById = id))
             workedOn(old.projectId)
         }
-        return Outcome(line, log, listOf(id, old.id))
+        return Outcome(line, log, done ?: listOf(id, old.id))
     }
 
     /**

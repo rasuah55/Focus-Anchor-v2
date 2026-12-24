@@ -71,7 +71,7 @@ fun Route.tab(): Tab = when (this) {
 @Composable fun Shell(route: Route, go: (Route) -> Unit, box: @Composable () -> Unit, content: @Composable () -> Unit) {
     val typing = WindowInsets.isImeVisible
     Column(Modifier.fillMaxSize().background(Look.colors.bg).statusBarsPadding().imePadding()) {
-        Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = Look.space.side)) { content() }
+        Box(Modifier.weight(1f).fillMaxWidth()) { content() }
         if (route !is Route.FirstStart) Box(Modifier.fillMaxWidth().padding(horizontal = Look.space.side, vertical = Look.space.s)) { box() }
         if (!typing) Places(route.tab(), go)
     }
