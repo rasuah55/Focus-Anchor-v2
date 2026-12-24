@@ -78,6 +78,7 @@ import dev.oneapp.data.work.PageJob
 import dev.oneapp.data.work.Places
 import dev.oneapp.data.work.ReadStep
 import dev.oneapp.data.work.RepoStep
+import dev.oneapp.data.work.Restore
 import dev.oneapp.data.work.SourcesStep
 import dev.oneapp.data.work.StepContext
 import dev.oneapp.data.work.TidyStep
@@ -116,6 +117,9 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
     val backupJob by lazy {
         BackupJob(db, store, backupFolder, { name -> File(context.filesDir, "photos/$name").takeIf { it.isFile }?.inputStream() },
             context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty(), File(context.filesDir, "backup-index.json"))
+    }
+    val restore by lazy {
+        Restore(db, store, context.filesDir, context.cacheDir, backupFolder, context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty())
     }
     val photoFiles by lazy { PhotoFiles(File(context.filesDir, "photos")) }
     val photoWords by lazy { PhotoWords(store, File(context.filesDir, "photos")) }
