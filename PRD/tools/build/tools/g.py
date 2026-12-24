@@ -20,9 +20,10 @@ def top():
 SMALL = ['-Dorg.gradle.jvmargs=-Xmx2g -Dfile.encoding=UTF-8', '-Pkotlin.daemon.jvmargs=-Xmx1536m', '-Dorg.gradle.workers.max=8']
 
 class Mem(ctypes.Structure): _fields_ = [('l', ctypes.c_ulong), ('load', ctypes.c_ulong)] + [(n, ctypes.c_ulonglong) for n in ('tp', 'ap', 'tc', 'ac', 'tv', 'av', 'x')]
-def free_gb():
-    if not WIN: return 99
-    m = Mem(); m.l = ctypes.sizeof(Mem); ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m)); return min(m.ap / 2**30, m.ac / 2**30 - 4)
+def mem(): m = Mem(); m.l = ctypes.sizeof(Mem); ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m)); return m
+def free_gb(): return min(mem().ap / 2**30, mem().ac / 2**30 - 4) if WIN else 99
+TINY = WIN and mem().tp / 2**30 < 12   # 8 GB: Kotlin compiles inside Gradle's helper, at most two things at a time, and all of it takes longer. Builds are started in the background there, so they may wait
+if TINY: SMALL = ['-Dorg.gradle.jvmargs=-Xmx1800m -XX:MaxMetaspaceSize=768m -XX:+UseSerialGC -Dfile.encoding=UTF-8', '-Pkotlin.compiler.execution.strategy=in-process', '-Dorg.gradle.workers.max=2']
 ROOM = 1.7   # GB that must be free before a second build may run beside the first
 
 class Gate:
@@ -30,7 +31,7 @@ class Gate:
     def __init__(self, name, shift=0, longest=480):
         self.dir = B / f'queue-{name}'; self.dir.mkdir(exist_ok=True); self.lock = None
         self.locks = [B / f'{name}.run'] + ([B / f'{name}2.run'] if name == 'gradle' else [])
-        self.copy, self.shift, self.longest, self.waited = top().parent.name, shift, longest, 0
+        self.copy, self.shift, self.longest, self.waited = top().parent.name, shift, 7200 if TINY else longest, 0
         self.ticket = self.dir / f'{self.copy}-{os.getpid()}.t'; self.place = self.dir / f'{self.copy}.place'; self.stop = threading.Event()
     def fresh(self, p, s):
         try: return time.time() - p.stat().st_mtime < s
@@ -79,7 +80,7 @@ def gradle(args, shift=0):
         for f in glob.glob('*/build/test-results/**/*.xml', recursive=True):
             try: os.remove(f)
             except OSError: pass
-        whole = ':app:assembleDebug' in args; most = 3600 if web else 420 if whole else 240
+        whole = ':app:assembleDebug' in args; most = 3600 if web else (420 if whole else 240) * (5 if TINY else 1)
         with open('build.log', 'wb') as out:
             run = subprocess.Popen([str(here / ('gradlew.bat' if WIN else 'gradlew')), *([] if web else ['--offline']), '--console=plain', *SMALL, *args], stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, env=dict(os.environ, TMP=str(B / 'tmp'), TEMP=str(B / 'tmp'), TMPDIR=str(B / 'tmp')))
             try: code = run.wait(most)

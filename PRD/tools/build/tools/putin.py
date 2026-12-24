@@ -2,6 +2,7 @@
 One at a time: brings main into the branch, runs every test once, and puts the branch in only when all is green.
 Branches that wait at the same moment ride along, so one run serves them all. If that run is red, each goes alone. main is what the project folder shows; only this script changes the code there."""
 import os, pathlib, subprocess, sys, time
+sys.path.insert(0, __file__.replace('\\', '/').rpartition('/')[0] or '.')   # some Pythons don't look beside the script
 from g import B, ME, ROOT, Gate, gradle, top
 sys.stdout.reconfigure(encoding='utf-8'); here = top().parent
 def git(at, *a): return subprocess.run(['git', '-C', str(at), *a], capture_output=True, text=True, encoding='utf-8', errors='replace', env=dict(os.environ, **ME))
