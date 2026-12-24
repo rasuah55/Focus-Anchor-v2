@@ -16,6 +16,7 @@ import dev.oneapp.app.ui.projects.ProjectsEvent
 import dev.oneapp.app.ui.projects.ProjectsModel
 import dev.oneapp.app.ui.projects.ProjectsScreen
 import dev.oneapp.app.ui.finetuning.FineTuningModel
+import dev.oneapp.app.ui.following.IssueOf
 import dev.oneapp.app.ui.finetuning.FineTuningScreen
 import dev.oneapp.app.ui.likes.LikesModel
 import dev.oneapp.app.ui.likes.LikesScreen
@@ -63,7 +64,7 @@ import dev.oneapp.core.model.Kind
 
         is Route.NoteOf -> NoteOf(graph, route.id)
 
-        is Route.OneThing -> OneThing(route.kind)
+        is Route.OneThing -> OneThing(graph, route)
 
         is Route.LogStatus -> StatusHome(graph, route.part, nav)
 
@@ -144,11 +145,11 @@ import dev.oneapp.core.model.Kind
 }
 
 /** Anything without a screen of its own, opened as one card. One line per kind; later packages replace their line. */
-@Composable private fun OneThing(kind: Kind) {
-    when (kind) {
+@Composable private fun OneThing(graph: AppGraph, route: Route.OneThing) {
+    when (route.kind) {
         Kind.NOTE -> Later()
         Kind.PHOTO -> Later()
-        Kind.PAGE -> Later()
+        Kind.PAGE -> IssueOf(graph, route.id) { Later() }
         Kind.PROJECT -> Later()
         Kind.DECISION -> Later()
         Kind.TASK -> Later()

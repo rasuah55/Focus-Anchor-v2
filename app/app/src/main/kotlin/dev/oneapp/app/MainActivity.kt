@@ -53,6 +53,8 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         val app = application as OneApp
         if (app.updateFailed) return
+        // A sign-up to confirm shows right away, not at the next two-hourly look.
+        app.readMail()
         val graph = app.graph
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             runCatching { graph.status.ok("opened", openedDetail(graph.status.get("opened")?.detail, graph.clock.today())) }

@@ -3,6 +3,7 @@ package dev.oneapp.app
 import android.app.Application
 import dev.oneapp.app.phone.lastGoodVersion
 import dev.oneapp.app.phone.openSafely
+import dev.oneapp.app.ui.following.readMailIfDue
 import dev.oneapp.app.ui.note.applyLeftDrafts
 import dev.oneapp.app.ui.note.drafts
 import dev.oneapp.core.action.Action
@@ -51,6 +52,10 @@ class OneApp : Application() {
         graph.alarmPlanner.follow(graph.store.changed, scope)
         graph.alarmPlanner.planSoon()
         return true
+    }
+
+    fun readMail() {
+        if (!updateFailed) CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { runCatching { readMailIfDue(graph) } }
     }
 
     /** Opens and closes: any change to the database's shape happens here, while there is a copy to go back to. */
