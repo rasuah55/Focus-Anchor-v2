@@ -329,7 +329,7 @@ class OppHunt(
         }
         finding(
             topic, id, item.title, short(sentences), whyMe, item.url, item.publishedAt, deadline?.day, fit,
-            listOf(item.url to item.text.take(300)), emptyList(),
+            listOf(item.url to item.text.take(300)), emptyList(), body = item.text.take(4000),
         )
         val opportunity = Opportunity(
             id = id, oppKind = item.kind, organiser = item.organiser, where = item.where, remote = item.remote, pay = item.pay,
@@ -358,10 +358,10 @@ class OppHunt(
 
     private suspend fun Store.Tx.finding(
         topic: Topic, id: String, title: String, what: String, whyMe: String?, url: String, publishedAt: Long?, deadline: String?, fit: Double,
-        sources: List<Pair<String, String>>, facts: List<Fact>,
+        sources: List<Pair<String, String>>, facts: List<Fact>, body: String = "",
     ) {
         put(Tables.finding, Finding(
-            id = id, kind = FindingKind.OPPORTUNITY, title = title, what = what, whyMe = whyMe, facts = facts, topicId = topic.id, url = url,
+            id = id, kind = FindingKind.OPPORTUNITY, title = title, what = what, body = body, whyMe = whyMe, facts = facts, topicId = topic.id, url = url,
             publishedAt = publishedAt, foundAt = now, deadline = deadline, importance = fit, relevance = fit,
         ))
         sources.forEachIndexed { i, (address, excerpt) ->

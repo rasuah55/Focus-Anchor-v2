@@ -50,6 +50,7 @@ class OneApp : Application() {
         graph.smallJobs.kickAll()
         graph.dueWork.register(graph.alarmCalls)
         graph.alarmPlanner.follow(graph.store.changed, scope)
+        graph.oppChecks.follow(graph.store.changed, scope)
         graph.alarmPlanner.planSoon()
         return true
     }

@@ -54,6 +54,7 @@ import dev.oneapp.data.work.LookStep
 import dev.oneapp.data.work.MailStep
 import dev.oneapp.data.work.MoneyBackStep
 import dev.oneapp.data.work.NightStep
+import dev.oneapp.data.work.OppChecks
 import dev.oneapp.data.work.OppHunt
 import dev.oneapp.data.work.PageJob
 import dev.oneapp.data.work.Places
@@ -187,8 +188,14 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
     // ---- opportunities
     val opportunityActions by lazy { OpportunityActions() }
     val oppHunt by lazy { OppHunt(store, http, searchDesk, status) }
-    val opportunityNight: List<NightStep> by lazy { listOf(NightStep("opps") { if (it.online) oppHunt.look(over = it::over) }) }
-    val huntNow: suspend (topicId: String) -> Unit by lazy { { id -> oppHunt.look(id) } }   // "Look now" on a search for opportunities
+    val oppChecks by lazy { OppChecks(store, http, aiDesk) }
+    val opportunityNight: List<NightStep> by lazy {
+        listOf(NightStep("opps") {
+            if (it.online) oppHunt.look(over = it::over)
+            oppChecks.run(it.online, it::over)
+        })
+    }
+    val huntNow: suspend (topicId: String) -> Unit by lazy { { id -> oppHunt.look(id); oppChecks.run(online = true) } }   // "Look now" on a search for opportunities
 
 
     // ---- posts
