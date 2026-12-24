@@ -10,6 +10,7 @@ import dev.oneapp.app.phone.PhotoWords
 import dev.oneapp.app.work.SmallJobs
 import java.io.File
 import dev.oneapp.core.AppClock
+import dev.oneapp.core.HOUR_MS
 import dev.oneapp.core.SystemClock
 import dev.oneapp.core.model.DigestPart
 import dev.oneapp.core.feeds.SourceFinder
@@ -44,6 +45,7 @@ import dev.oneapp.data.work.MailStep
 import dev.oneapp.data.work.FileJob
 import dev.oneapp.data.work.DigestStep
 import dev.oneapp.data.work.LikesStep
+import dev.oneapp.data.work.LookStep
 import dev.oneapp.data.work.NightStep
 import dev.oneapp.data.work.PageJob
 import dev.oneapp.data.work.Places
@@ -109,9 +111,14 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
 
     // ---- research
     val researchActions by lazy { ResearchActions() }
-    val researchNight: List<NightStep> by lazy { listOf(NightStep("feeds") { feedStep.run(it) }) }
-    val researchFeeds: List<FeedsStep> by lazy { listOf(FeedsStep("picked") { feedStep.run(it) }) }
+    val researchNight: List<NightStep> by lazy {
+        listOf(NightStep("feeds") { feedStep.run(it) }, NightStep("looks") { lookStep.run(it, clock.now() + 12 * HOUR_MS) })
+    }
+    val researchFeeds: List<FeedsStep> by lazy {
+        listOf(FeedsStep("picked") { feedStep.run(it) }, FeedsStep("due") { lookStep.run(it, clock.now()) })
+    }
     val feedStep by lazy { FeedStep(store, http, clock) }
+    val lookStep by lazy { LookStep(store, status, runs, searchDesk, settings) }
     val pacer by lazy { Pacer(RestStore(status), clock) { delay(it) } }
     val http by lazy { Http(net, pacer) }
     val searchMeter by lazy { SearchMeterStore(store, settings, moneyBook, status, keys) }
