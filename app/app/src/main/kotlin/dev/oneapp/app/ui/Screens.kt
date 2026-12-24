@@ -12,6 +12,11 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.oneapp.app.AppGraph
 import dev.oneapp.app.ui.notes.NotesEvent
 import dev.oneapp.app.ui.notes.NotesModel
+import dev.oneapp.app.ui.opps.OpportunitiesModel
+import dev.oneapp.app.ui.opps.OpportunitiesScreen
+import dev.oneapp.app.ui.opps.OpportunityScreen
+import dev.oneapp.app.ui.opps.ProfileModel
+import dev.oneapp.app.ui.opps.ProfileScreen
 import dev.oneapp.app.ui.projects.ProjectsEvent
 import dev.oneapp.app.ui.projects.ProjectsModel
 import dev.oneapp.app.ui.projects.ProjectsScreen
@@ -60,7 +65,7 @@ import dev.oneapp.core.model.Kind
 
         is Route.Findings -> Later()
 
-        Route.Opportunities -> Later()
+        Route.Opportunities -> OpportunitiesHome(graph)
 
         is Route.NoteOf -> NoteOf(graph, route.id)
 
@@ -68,7 +73,7 @@ import dev.oneapp.core.model.Kind
 
         is Route.LogStatus -> StatusHome(graph, route.part, nav)
 
-        Route.Profile -> Later()
+        Route.Profile -> ProfileHome(graph)
 
         Route.Likes -> LikesHome(graph)
 
@@ -127,6 +132,28 @@ import dev.oneapp.core.model.Kind
     FineTuningScreen(state, model::on)
 }
 
+/** My profile: the lines I gave the app, and the ones not filled in. */
+@Composable private fun ProfileHome(graph: AppGraph) {
+    val model = viewModel<ProfileModel>(key = "profile") { ProfileModel(graph) }
+    val state by model.state.collectAsStateWithLifecycle()
+    ProfileScreen(state, model::on)
+}
+
+/** The list of opportunities: chips, the filter, then the groups. */
+@Composable private fun OpportunitiesHome(graph: AppGraph) {
+    val model = viewModel<OpportunitiesModel>(key = "opportunities") { OpportunitiesModel(graph) }
+    val state by model.state.collectAsStateWithLifecycle()
+    OpportunitiesScreen(state, model::on)
+}
+
+/** A finding on its own: an opportunity's card, already open. Any other finding's card comes with its own package. */
+@Composable private fun OpportunityOne(graph: AppGraph, id: String) {
+    val model = viewModel<OpportunitiesModel>(key = "opportunity:$id") { OpportunitiesModel(graph) }
+    val state by model.state.collectAsStateWithLifecycle()
+    val item = state.all.firstOrNull { it.id == id }
+    if (item != null) OpportunityScreen(item, state.undo, model::on) else if (!state.loading) Later()
+}
+
 /** What it thinks I like: topics, sources and kinds, each with a choice of weight. */
 @Composable private fun LikesHome(graph: AppGraph) {
     val model = viewModel<LikesModel>(key = "likes") { LikesModel(graph) }
@@ -162,7 +189,7 @@ import dev.oneapp.core.model.Kind
         Kind.STUDY_CARD -> Later()
         Kind.TOPIC -> Later()
         Kind.SOURCE -> Later()
-        Kind.FINDING -> Later()
+        Kind.FINDING -> OpportunityOne(graph, route.id)
         Kind.DIGEST -> Later()
         Kind.POST_IDEA -> Later()
         Kind.POST_PLACE -> Later()
