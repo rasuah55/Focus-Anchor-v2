@@ -27,7 +27,16 @@ class CommonActions : ActionHandler {
 
     private suspend fun <T : KeptRow> Store.Tx.moveRow(table: Table<T>, id: String, toBin: Boolean) {
         val row = any(table, id) ?: throw CantDo("That's already gone for good.")
-        if (toBin) { if (row.deletedAt == null) bin(table, row) } else unbin(table, row)
+        if (toBin) { if (row.deletedAt == null) bin(table, row) } else {
+            unbin(table, row)
+            row.deletedAt?.let { unbinWith(id, it) }
+        }
+    }
+
+    /** What went to the bin in the same moment as the row (an undo takes a note's photos and links with it) comes back with it. */
+    private suspend fun Store.Tx.unbinWith(id: String, at: Long) {
+        many(Tables.photo, "SELECT * FROM photo WHERE noteId = ? AND deletedAt = ?", id, at.toString()).forEach { unbin(Tables.photo, it) }
+        many(Tables.link, "SELECT * FROM link WHERE (fromId = ? OR toId = ?) AND deletedAt = ?", id, id, at.toString()).forEach { unbin(Tables.link, it) }
     }
 
     private suspend fun tag(a: Action.TagSensitive, ctx: Ctx): Outcome {
