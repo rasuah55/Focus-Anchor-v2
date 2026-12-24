@@ -1,5 +1,6 @@
 package dev.oneapp.app
 
+import android.app.Notification
 import dev.oneapp.core.money.allows
 import dev.oneapp.core.money.Doing
 import android.content.Context
@@ -11,6 +12,7 @@ import dev.oneapp.core.settings.Settings
 import dev.oneapp.data.work.BackupStep
 import androidx.room.Room
 import dev.oneapp.app.notify.Notifier
+import dev.oneapp.app.notify.RunningNotes
 import dev.oneapp.app.phone.DayWidgetFollow
 import dev.oneapp.app.phone.KeyVault
 import dev.oneapp.app.phone.PhotoFiles
@@ -20,6 +22,7 @@ import dev.oneapp.app.work.AlarmPlanner
 import dev.oneapp.app.work.BigNewsStep
 import dev.oneapp.app.work.DueWork
 import dev.oneapp.app.work.NightStarter
+import dev.oneapp.app.work.RingService
 import dev.oneapp.app.work.SmallJobs
 import dev.oneapp.app.work.Starter
 import java.io.File
@@ -159,6 +162,8 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
     val alarmPlanner by lazy { AlarmPlanner(context, store, settings) }
     val alarmCalls = AlarmCalls()       // research registers the night's run under Moment.NIGHT
     val dueWork by lazy { DueWork(this) }
+    val runningNotes by lazy { RunningNotes(context, store, settings, sensitivity, notifier, clock) }
+    open val ring: (timerId: String, note: Notification) -> Unit = { id, note -> RingService.start(context, id, note) }
     val dayWidget by lazy { DayWidgetFollow(this) }
     val taskFeeds by lazy { listOf(FeedsStep("bignews") { BigNewsStep(store, status, settings, sensitivity, notifier, clock).run() }) }
 
