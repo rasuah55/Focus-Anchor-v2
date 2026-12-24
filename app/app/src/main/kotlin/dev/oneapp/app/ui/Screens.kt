@@ -12,6 +12,7 @@ import dev.oneapp.app.AppGraph
 import dev.oneapp.app.ui.notes.NotesModel
 import dev.oneapp.app.ui.opps.OpportunitiesModel
 import dev.oneapp.app.ui.opps.OpportunitiesScreen
+import dev.oneapp.app.ui.opps.OpportunityScreen
 import dev.oneapp.app.ui.opps.ProfileModel
 import dev.oneapp.app.ui.opps.ProfileScreen
 import dev.oneapp.app.ui.finetuning.FineTuningModel
@@ -57,7 +58,7 @@ import dev.oneapp.core.model.Kind
 
         is Route.NoteOf -> NoteOf(graph, route.id, nav)
 
-        is Route.OneThing -> OneThing(route.kind)
+        is Route.OneThing -> OneThing(graph, route.kind, route.id)
 
         is Route.LogStatus -> Later()
 
@@ -115,12 +116,20 @@ import dev.oneapp.core.model.Kind
     OpportunitiesScreen(state, model::on)
 }
 
+/** A finding on its own: an opportunity's card, already open. Any other finding's card comes with its own package. */
+@Composable private fun OpportunityOne(graph: AppGraph, id: String) {
+    val model = viewModel<OpportunitiesModel>(key = "opportunity:$id") { OpportunitiesModel(graph) }
+    val state by model.state.collectAsStateWithLifecycle()
+    val item = state.all.firstOrNull { it.id == id }
+    if (item != null) OpportunityScreen(item, state.undo, model::on) else if (!state.loading) Later()
+}
+
 /** The first start, one question per page. Unbuilt until its package lands here. */
 @Suppress("UNUSED_PARAMETER")
 @Composable fun FirstStart(step: String? = null) = Later()
 
 /** Anything without a screen of its own, opened as one card. One line per kind; later packages replace their line. */
-@Composable private fun OneThing(kind: Kind) {
+@Composable private fun OneThing(graph: AppGraph, kind: Kind, id: String) {
     when (kind) {
         Kind.NOTE -> Later()
         Kind.PHOTO -> Later()
@@ -137,7 +146,7 @@ import dev.oneapp.core.model.Kind
         Kind.STUDY_CARD -> Later()
         Kind.TOPIC -> Later()
         Kind.SOURCE -> Later()
-        Kind.FINDING -> Later()
+        Kind.FINDING -> OpportunityOne(graph, id)
         Kind.DIGEST -> Later()
         Kind.POST_IDEA -> Later()
         Kind.POST_PLACE -> Later()

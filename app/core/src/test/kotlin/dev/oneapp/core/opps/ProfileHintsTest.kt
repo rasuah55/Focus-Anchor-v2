@@ -31,4 +31,13 @@ class ProfileHintsTest {
         assertTrue(ProfileHints.find("I live in .").isEmpty())
         assertTrue(ProfileHints.find("Pune is a nice place to walk.").isEmpty())
     }
+
+    @Test fun finishingSomethingThatIsNoCourseSaysNothingAboutMySkills() {
+        assertTrue(ProfileHints.find("Finished the report.").isEmpty())
+        assertEquals("Design", ProfileHints.find("I finished a course in Design yesterday").single().value)
+    }
+
+    @Test fun theValueEndsWhereTheSentenceGoesOn() {
+        assertEquals("Pune", ProfileHints.find("I live in Pune and work from home").single().value)
+    }
 }

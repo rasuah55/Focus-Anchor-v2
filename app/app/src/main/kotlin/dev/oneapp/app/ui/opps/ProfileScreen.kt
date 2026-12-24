@@ -4,8 +4,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -23,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import dev.oneapp.app.ui.parts.Chip
 import dev.oneapp.app.ui.parts.Line
 import dev.oneapp.app.ui.parts.MainButton
 import dev.oneapp.app.ui.parts.PlainButton
@@ -62,15 +64,22 @@ import dev.oneapp.app.ui.theme.Look
 }
 
 /** The sheet of one line: its label, what it is used for, the field, Save and Remove. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable private fun ProfileSheet(line: ProfileLineItem, onDismiss: () -> Unit, onSave: (String) -> Unit, onRemove: () -> Unit) {
     var draft by rememberSaveable(line.key) { mutableStateOf(line.value.orEmpty()) }
     Sheet(onDismiss = onDismiss) {
         Text(line.label, style = Look.type.title, color = Look.colors.ink)
         Text(line.usedFor, style = Look.type.body, color = Look.colors.inkMuted)
+        // Where only certain words can be judged, they are there to tap; "Studying: …" can still be typed.
+        if (line.choices.isNotEmpty()) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s), verticalArrangement = Arrangement.spacedBy(Look.space.xs)) {
+                line.choices.forEach { choice -> Chip(choice, { draft = choice }, selected = draft == choice) }
+            }
+        }
         OutlinedTextField(draft, { draft = it }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-        Row(horizontalArrangement = Arrangement.spacedBy(Look.space.m)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.m)) {
             MainButton("Save", { onSave(draft.trim()) })
-            PlainButton("Remove", onRemove)
+            if (line.value != null) PlainButton("Remove", onRemove)
         }
     }
 }

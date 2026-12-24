@@ -7,6 +7,7 @@ import dev.oneapp.core.model.*
 import dev.oneapp.core.settings.Settings
 import dev.oneapp.data.Store
 import dev.oneapp.data.memoryStore
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Test
@@ -130,5 +131,46 @@ class OpportunityActionsTest {
             assertFailsWith<CantDo> { runner.run(Action.SetProfile("skills", "Skills", "reach me at a@b.com")) }.message)
         assertEquals("Leave that out: no names, addresses or numbers.",
             assertFailsWith<CantDo> { runner.run(Action.SetProfile("skills", "Skills", "call 9876543210")) }.message)
+    }
+
+    @Test fun aReadOneDueInFiveDaysIsUrgentAndADeclinedOneIsNot() = runTest {
+        offer("f1", "Small Grants Fund")
+        offer("f2", "Other Fund")
+        store.quiet { put(Tables.finding, get(Tables.finding, "f1")!!.copy(openedAt = now)) }
+        runner.run(Action.SetOpportunity("f2", OppState.NOT_FOR_ME), why = "Just not for me")
+        assertEquals(listOf("f1"), store.db.opportunityQueries().urgent("2027-01-27", "2027-02-03").first())
+    }
+
+    private suspend fun photoTopic() = store.write(By.ME, Action.AddProject("Photo book")) {
+        did = "Started a topic"
+        put(Tables.topic, Topic(id = "t1", kind = TopicKind.OPPORTUNITY, title = "Photo book", sentence = "Photo book grants", stateSince = 0, createdAt = 0, updatedAt = 0))
+    }
+
+    private suspend fun asksToChange() = store.db.ask().many(androidx.room.RoomRawQuery("SELECT * FROM ask WHERE kind = 'KEEP_TOPIC'"))
+
+    @Test fun aReasonThatWasTakenBackDoesNotCount() = runTest {
+        photoTopic()
+        offer("f1", "Photo fund", topicId = "t1")
+        offer("f2", "Photo grant", topicId = "t1")
+        val first = runner.run(Action.SetOpportunity("f1", OppState.NOT_FOR_ME), why = "Can't go")
+        store.undo(first.logId!!)
+        runner.run(Action.SetOpportunity("f2", OppState.NOT_FOR_ME), why = "Can't go")
+        assertEquals(0, asksToChange().size)
+    }
+
+    @Test fun theWordBothTitlesShareIsAskedAsWritten() = runTest {
+        photoTopic()
+        offer("f1", "Galleries fund", topicId = "t1")
+        offer("f2", "Grant for Galleries", topicId = "t1")
+        runner.run(Action.SetOpportunity("f1", OppState.NOT_FOR_ME), why = "Wrong subject")
+        runner.run(Action.SetOpportunity("f2", OppState.NOT_FOR_ME), why = "Wrong subject")
+        assertEquals("Photo book grants, less about galleries", asksToChange().single().why)
+    }
+
+    @Test fun aProfileLineHoldsAtMostTwoHundredLetters() = runTest {
+        runner.run(Action.SetProfile("skills", "Skills", "a".repeat(150)))
+        assertEquals("That's more than 200 letters.",
+            assertFailsWith<CantDo> { runner.run(Action.SetProfile("skills", "Skills", "+" + "b".repeat(60))) }.message)
+        assertEquals("a".repeat(150), store.get(Tables.profileFact, Ids.from("profile|skills"))?.value)
     }
 }

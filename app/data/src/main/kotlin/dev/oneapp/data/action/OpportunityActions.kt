@@ -20,6 +20,8 @@ class OpportunityActions : ActionHandler {
         val opp = ctx.store.get(Tables.opportunity, a.findingId) ?: throw CantDo("That opportunity is gone.")
         val finding = ctx.store.get(Tables.finding, a.findingId) ?: throw CantDo("That opportunity is gone.")
         val line = stateLine(a.state, finding.title)
+        // Tapped twice: nothing more to count or to ask.
+        if (opp.state == a.state) return Outcome(line, ids = listOf(opp.id))
         val log = ctx.store.write(ctx.by, a, ctx.why) {
             did = line; about = Kind.FINDING to opp.id
             put(Tables.opportunity, opp.copy(state = a.state))
@@ -74,12 +76,16 @@ class OpportunityActions : ActionHandler {
         if (reason != null) askAboutReason(finding, reason)
     }
 
-    /** Other declined ones for the same topic with the same reason. Only one more is needed: the current one is the second. */
+    /**
+     * Other ones for the same topic that are still declined with the same reason (not taken back since). Only one more is needed:
+     * the current one is the second.
+     */
     private suspend fun Store.Tx.askAboutReason(finding: Finding, reason: String) {
         val topicId = finding.topicId ?: return
         val topic = get(Tables.topic, topicId) ?: return
         val others = many(Tables.log, "SELECT * FROM log WHERE why = ? AND deletedAt IS NULL", reason)
             .mapNotNull { it.aboutId }.distinct().filter { it != finding.id }
+            .filter { get(Tables.opportunity, it)?.state == OppState.NOT_FOR_ME }
             .mapNotNull { get(Tables.finding, it) }.filter { it.topicId == topicId }
         if (others.isEmpty()) return
         val phrase = when (reason) {
@@ -93,10 +99,12 @@ class OpportunityActions : ActionHandler {
             action = Action.CorrectTopic(topic.id, "${topic.sentence.trimEnd('.')}, $phrase"), about = Kind.TOPIC to topic.id)
     }
 
-    /** The first word of [title] that some other title also has. [candidates] = null means any word. */
+    /** The first word of [title], as written there, that some other title also has. [candidates] = null means any word. */
     private fun sharedWord(title: String, others: List<String>, candidates: List<String>?): String? {
-        val mine = Words.of(title)
-        return mine.firstOrNull { w -> (candidates == null || w in candidates) && others.any { w in Words.of(it) } }
+        val theirs = others.flatMap { Words.of(it) }.toSet()
+        return title.split(NOT_A_WORD).firstOrNull { written ->
+            Words.of(written).any { (candidates == null || it in candidates) && it in theirs }
+        }?.lowercase()
     }
 
     private fun taskWords(kind: OppKind, title: String): String = when (kind) {
@@ -119,9 +127,12 @@ class OpportunityActions : ActionHandler {
                 if (old != null) { did = line; about = Kind.PROFILE_FACT to id; bin(Tables.profileFact, old) }
                 return@write
             }
+            checkLength(next)
             if (old != null && old.value == next) return@write
             did = line; about = Kind.PROFILE_FACT to id
-            put(Tables.profileFact, ProfileFact(id = id, key = a.key, label = label, value = next, words = a.words.ifEmpty { Words.of(next) },
+            // Words given with "+X" are only X's: the line's words are those of the whole list.
+            val words = if (typed.startsWith("+") || a.words.isEmpty()) Words.of(next) else a.words
+            put(Tables.profileFact, ProfileFact(id = id, key = a.key, label = label, value = next, words = words,
                 state = FactState.ACTIVE, noteId = old?.noteId, updatedAt = now))
         }
         return Outcome(line, log, listOf(id))
@@ -139,15 +150,20 @@ class OpportunityActions : ActionHandler {
 
     /** A profile line is short and holds no name, address or number. */
     private fun checkLine(text: String) {
-        if (text.length > PROFILE_LINE) throw CantDo("That's more than 200 letters.")
+        checkLength(text)
         if (EMAIL.containsMatchIn(text) || LINK.containsMatchIn(text) || text.count { it.isDigit() } >= NUMBER_DIGITS) {
             throw CantDo("Leave that out: no names, addresses or numbers.")
         }
     }
 
+    private fun checkLength(text: String) {
+        if (text.length > PROFILE_LINE) throw CantDo("That's more than 200 letters.")
+    }
+
     private companion object {
         const val PROFILE_LINE = 200
         const val NUMBER_DIGITS = 10
+        val NOT_A_WORD = Regex("""[^\p{L}\p{N}+#]+""")
         val EMAIL = Regex("""\S+@\S+\.\S+""")
         val LINK = Regex("""https?://|www\.""", RegexOption.IGNORE_CASE)
         val LEVEL_WORDS = listOf("senior", "lead", "manager", "intern", "beginner")

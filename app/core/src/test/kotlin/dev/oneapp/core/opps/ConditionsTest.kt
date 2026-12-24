@@ -98,9 +98,55 @@ class ConditionsTest {
         assertEquals(Verdict.MET, one("under 30 years old", mapOf("ageBand" to "25 to 29")).verdict)
     }
 
-    @Test fun aNoDeadlineLeavesNoTimeForAMissingYear() {
+    @Test fun noDeadlineIsTimeEnough() {
         val c = Conditions.check("At least 3 years of experience", mapOf("years" to "1"), today, null)
-        assertTrue(Conditions.cantBeDone(c))
+        assertEquals("It wants 3 years, you have 1. There's time to fix it.", c.single().why)
+        assertFalse(Conditions.cantBeDone(c))
+    }
+
+    @Test fun usInSmallLettersIsNotTheCountry() {
+        assertTrue(Conditions.check("Please contact us only by email.", mapOf("country" to "India"), today, inForty).isEmpty())
+    }
+
+    @Test fun onlyAnExclusionICanBeSureOfIsShort() {
+        val me = mapOf("country" to "India", "city" to "Mumbai", "citizenship" to "Indian")
+        assertEquals(Verdict.SHORT, one("residents of the United States only", me).verdict)
+        assertEquals(Verdict.SHORT, one("You must be based in Canada", me).verdict)
+        assertEquals(Verdict.MET, one("You must be based in India", me).verdict)
+        assertEquals(Verdict.MET, one("You must be based in Mumbai", me).verdict)
+        assertEquals(Verdict.UNKNOWN, one("You must be based in Bengaluru", me).verdict)
+        assertEquals(Verdict.MET, one("open to Indian citizens", me).verdict)
+        assertEquals(Verdict.SHORT, one("Indian citizens only", mapOf("citizenship" to "Nepali")).verdict)
+    }
+
+    @Test fun theLowestOfTwoDegreesIsEnoughAndAPreferredOneIsNoCondition() {
+        val me = mapOf("education" to "BA Economics")
+        assertEquals(Verdict.MET, one("Bachelor's or Master's degree", me).verdict)
+        assertEquals(Verdict.MET, one("B.Tech required", me).verdict)
+        assertEquals(Verdict.SHORT, one("MBA required", me).verdict)
+        assertTrue(Conditions.check("Master's degree preferred. A scholarship for a Master's degree programme.", me, today, inForty).isEmpty())
+    }
+
+    @Test fun everyWayOfSayingNoFeeIsNoFee() {
+        listOf("Application Fee: No Fee", "Registration fee: nil", "Application Fee 0 US Dollar", "Free to apply", "Entry Fee: ₹0").forEach {
+            assertEquals("No fee.", one(it, emptyMap()).why, it)
+        }
+    }
+
+    @Test fun aFeeInAnotherCurrencyIsUnknownNotLeftOut() {
+        assertEquals("Depends on the currency.", one("Application Fee 400 US Dollar", mapOf("money" to "2000")).why)
+    }
+
+    @Test fun otherWaysOfSayingAnAge() {
+        val me = mapOf("ageBand" to "25 to 29")
+        assertEquals(Verdict.MET, one("18+ years of age", me).verdict)
+        assertEquals(Verdict.MET, one("aged 18 and above", me).verdict)
+        assertEquals(Verdict.UNKNOWN, one("born on or after 1st January 1996", me).verdict)
+        assertTrue(Conditions.check("under 10 years of experience", me, today, inForty).isEmpty())
+    }
+
+    @Test fun theSameWordsTwiceAreOneCondition() {
+        assertEquals(1, Conditions.check("US only. Again: US only.", mapOf("country" to "India"), today, inForty).size)
     }
 
     @Test fun theFitExampleScoresZeroPointEightSevenFive() {

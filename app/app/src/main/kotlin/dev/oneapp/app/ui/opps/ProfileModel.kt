@@ -17,7 +17,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /** One line of my profile: its key, label, the value I gave it (null = not filled in) and what the app uses it for. */
-data class ProfileLineItem(val key: String, val label: String, val value: String?, val usedFor: String)
+data class ProfileLineItem(val key: String, val label: String, val value: String?, val usedFor: String, val choices: List<String> = emptyList())
 
 /** What the screen shows: the filled lines, then the ones not filled in. */
 data class ProfileState(val loading: Boolean = true, val filled: List<ProfileLineItem> = emptyList(), val notFilled: List<ProfileLineItem> = emptyList(),
@@ -62,12 +62,15 @@ class ProfileModel(private val graph: AppGraph) : ViewModel() {
 
     private fun build(rows: List<ProfileLine>, undo: ProfileUndo?): ProfileState {
         val byKey = rows.associateBy { it.key }
-        val items = ProfileKeys.all.map { ProfileLineItem(it.key, it.label, byKey[it.key]?.value, USED[it.key].orEmpty()) }
+        val items = ProfileKeys.all.map { ProfileLineItem(it.key, it.label, byKey[it.key]?.value, USED[it.key].orEmpty(), CHOICES[it.key].orEmpty()) }
         return ProfileState(false, items.filter { it.value != null }, items.filter { it.value == null }, undo)
     }
 
     private companion object {
         const val UNDO_SECONDS = 6L
+        val CHOICES: Map<String, List<String>> = mapOf(
+            "education" to ProfileKeys.educationLevels, "ageBand" to ProfileKeys.ageBands, "remote" to ProfileKeys.remoteChoices,
+        )
         val USED: Map<String, String> = mapOf(
             "city" to "Used for: the places I look for work and events in.",
             "country" to "Used for: where I search, and the residency check.",

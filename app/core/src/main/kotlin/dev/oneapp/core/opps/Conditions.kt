@@ -17,32 +17,52 @@ object Conditions {
     private const val CANT_CHANGE = "Can't be changed in time."
     private const val NO_PROFILE = "Your profile doesn't say."
     private const val LATER = "Depends on when you finish."
+    private val COUNTRIES = setOf("US", "UK", "India", "Canada", "Australia", "Germany", "France", "Singapore", "Japan", "China", "Brazil", "Nigeria", "Kenya")
 
-    private val AGE_BETWEEN = Regex("""\baged?\s+(?:between\s+)?(\d{2})\s*(?:and|to|-|–)\s*(\d{2})\b(?:\s+years?)?""", RegexOption.IGNORE_CASE)
-    private val AGE_MIN = Regex("""\b(?:at\s+least|minimum(?:\s+age)?(?:\s+of)?|over)\s+(\d{2})\s+years\s+(?:old|of\s+age)""", RegexOption.IGNORE_CASE)
-    private val AGE_MAX = Regex("""\b(?:under|below|not\s+(?:more|older)\s+than|maximum\s+age(?:\s+of)?)\s+(\d{2})\s+years""", RegexOption.IGNORE_CASE)
-    private val RESIDENCY = Regex("""\b(US|USA|U\.S\.|UK|U\.K\.|United States|United Kingdom)[\s\-]+(?:only|based\s+only)\b""", RegexOption.IGNORE_CASE)
-    private val DEGREE = Regex("""\b(Bachelor(?:'|’)?s?|Master(?:'|’)?s|Ph\.?\s?D|Diploma)\s+(?:or\s+Ph\.?D\s+)?(?:degree|required|holders?)\b""", RegexOption.IGNORE_CASE)
-    private val EXPERIENCE = Regex("""\b(?:(?:minimum|at\s+least)\s+(?:of\s+)?)?(\d{1,2})\s*(?:\+|(?:-|–|to)\s*\d{1,2})?\s*(?:years?|yrs?)(?:\s+of)?(?:\s+[\w\-]+){0,3}?\s+experience\b""", RegexOption.IGNORE_CASE)
-    private val NO_FEE = Regex("""\bno\s+(?:application|entry|submission|reading|registration)\s+fees?\b""", RegexOption.IGNORE_CASE)
-    private val FEE = Regex("""\b(?:application|entry|submission|reading|registration)\s+fee\s*(?:of|is|:)?\s*(₹|INR|Rs\.?|\$|US\$|€|£)\s?(\d[\d,]*)""", RegexOption.IGNORE_CASE)
+    private val AGE_BETWEEN = Regex("""\baged?\s+(?:between\s+)?(\d{2})\s*(?:and|to|-|–)\s*(\d{2})\b(?!\s*(?:\+|and\s+(?:above|over)))(?:\s+years?)?""", RegexOption.IGNORE_CASE)
+    private val AGE_MIN = Regex("""\b(?:at\s+least|minimum(?:\s+age)?(?:\s+of)?|over)\s+(\d{2})\s+years\s+(?:old|of\s+age)|\b(\d{2})\+\s*years\s+of\s+age|\baged\s+(\d{2})\s+and\s+(?:above|over)""", RegexOption.IGNORE_CASE)
+    private val AGE_MAX = Regex("""\b(?:under|below|not\s+(?:more|older)\s+than|maximum\s+age(?:\s+of)?)\s+(\d{2})\s+years\b(?!(?:\s+of)?(?:\s+[\w\-]+){0,3}?\s+experience)""", RegexOption.IGNORE_CASE)
+    private val BORN = Regex("""\bborn\s+on\s+or\s+after\s+(?:\d{1,2}(?:st|nd|rd|th)?\s+\w+,?\s+\d{4}|\w+\s+\d{1,2},?\s+\d{4})""", RegexOption.IGNORE_CASE)
+    /** The country codes only in capitals: "contact us only by email" is not about the US. */
+    private val ONLY = Regex("""\b(US|USA|U\.S\.|UK|U\.K\.|EU|(?i:United States|United Kingdom))[\s\-]+(?i:only|based\s+only)\b""")
+    private const val PLACE = """(?:(?i:the)\s+)?([A-Z][\w.\-]*(?:\s+[A-Z][\w\-]*)*)"""
+    private val OF_ONLY = Regex("""\b(?i:(residents?|citizens?|nationals?)\s+of)\s+$PLACE\s+(?i:only)\b""")
+    private val ONLY_OF = Regex("""\b(?i:only\s+(?:for\s+|to\s+)?(residents?|citizens?|nationals?)\s+of)\s+$PLACE""")
+    private val BASED = Regex("""\b(?i:must\s+be\s+(?:based|located|residing|resident)\s+in)\s+$PLACE""")
+    private val INDIANS = Regex("""\b(only\s+(?:for\s+)?|open\s+(?:only\s+)?to\s+(?:all\s+)?)?Indian\s+(citizens?|nationals?|residents?)(\s+only)?""", RegexOption.IGNORE_CASE)
+    private const val LEVEL = """(?:Bachelor(?:'|’)?s?|Master(?:'|’)?s|Ph\.?\s?D|Diploma|B\.?A\.?|B\.?Tech|M\.?Tech|MBA)"""
+    private val DEGREE = Regex("""\b$LEVEL(?:\s*(?:or|/)\s*$LEVEL)*\s+(?:degree|required|holders?)\b(?!\s*(?:is\s+)?(?:preferred|a\s+plus|not\s+required|optional|desirable|program|programme|course|scholarship))""", RegexOption.IGNORE_CASE)
+    private val EXPERIENCE = Regex("""(?<!\b(?:under|below|up to|less than)\s)\b(?:(?:minimum|at\s+least)\s+(?:of\s+)?)?(\d{1,2})\s*(?:\+|(?:-|–|to)\s*\d{1,2})?\s*(?:years?|yrs?)(?:\s+of)?(?:\s+[\w\-]+){0,3}?\s+experience\b""", RegexOption.IGNORE_CASE)
+    private const val FEE_NAME = """(?:application|entry|submission|reading|registration)\s+fee"""
+    private val NO_FEE = Regex("""\b(?:no\s+${FEE_NAME}s?|$FEE_NAME\s*:?\s*(?:is\s+)?(?:no\s+fee|nil|free|none|(?:₹|INR|Rs\.?|\$|US\$|€|£)?\s?0(?![\d,.]))|free\s+to\s+(?:apply|enter|submit))""", RegexOption.IGNORE_CASE)
+    private val FEE = Regex("""\b$FEE_NAME\s*(?:of|is|:)?\s*(?:(₹|INR|Rs\.?|\$|US\$|€|£)\s?(\d[\d,]*)|(\d[\d,]*)\s*(US\s+Dollar|USD|INR|EUR))""", RegexOption.IGNORE_CASE)
     private val NUMBER = Regex("""\d[\d,]*""")
 
     /** The conditions in [text], in the order they appear. Each one is judged against [profile] as of [today]; [deadline] is the last day. */
     fun check(text: String, profile: Map<String, String>, today: LocalDate, deadline: LocalDate?): List<Condition> {
-        val days = deadline?.let { ChronoUnit.DAYS.between(today, it) } ?: -1L
-        val found = mutableListOf<Pair<Int, Condition>>()
-        fun add(match: MatchResult, condition: Condition) { found += match.range.first to condition }
-        AGE_BETWEEN.findAll(text).forEach { m -> add(m, age(m.value, m.groupValues[1].toInt(), m.groupValues[2].toInt(), profile)) }
-        AGE_MIN.findAll(text).forEach { m -> add(m, age(m.value, m.groupValues[1].toInt(), null, profile)) }
-        AGE_MAX.findAll(text).forEach { m -> add(m, age(m.value, 0, m.groupValues[1].toInt() - 1, profile)) }
-        RESIDENCY.findAll(text).forEach { m -> add(m, residency(m.value, region(m.groupValues[1]), profile)) }
-        DEGREE.findAll(text).forEach { m -> add(m, degree(m.value, m.groupValues[1], profile)) }
-        EXPERIENCE.findAll(text).forEach { m -> add(m, experience(m.value, m.groupValues[1].toInt(), profile, days)) }
+        // With no deadline there is time enough for anything.
+        val days = deadline?.let { ChronoUnit.DAYS.between(today, it) } ?: Long.MAX_VALUE
+        val found = mutableListOf<Pair<IntRange, Condition>>()
+        // Words already read by an earlier pattern are not read a second time: "residents of the US only" is one condition, not also "US only".
+        fun all(regex: Regex, judge: (MatchResult) -> Condition) = regex.findAll(text).forEach { m ->
+            if (found.none { (at, _) -> m.range.first <= at.last && at.first <= m.range.last }) found += m.range to judge(m)
+        }
+        all(AGE_BETWEEN) { age(it.value, it.groupValues[1].toInt(), it.groupValues[2].toInt(), profile) }
+        all(AGE_MIN) { m -> age(m.value, m.groupValues.drop(1).first { it.isNotEmpty() }.toInt(), null, profile) }
+        all(AGE_MAX) { age(it.value, 0, it.groupValues[1].toInt() - 1, profile) }
+        all(BORN) { Condition(it.value, Verdict.UNKNOWN, if (profile["ageBand"].isNullOrBlank()) NO_PROFILE else "Depends on your exact age.") }
+        all(OF_ONLY) { residency(it.value, region(it.groupValues[2]), profile, lineFor(it.groupValues[1])) }
+        all(ONLY_OF) { residency(it.value, region(it.groupValues[2]), profile, lineFor(it.groupValues[1])) }
+        all(BASED) { residency(it.value, region(it.groupValues[1]), profile, "country") }
+        all(ONLY) { residency(it.value, region(it.groupValues[1]), profile, "country") }
+        all(INDIANS) { indians(it.value, lineFor(it.groupValues[2]), it.groupValues[1].startsWith("only", true) || it.groupValues[3].isNotEmpty(), profile) }
+        all(DEGREE) { degree(it.value, profile) }
+        all(EXPERIENCE) { experience(it.value, it.groupValues[1].toInt(), profile, days) }
         // "No fee" wins over a fee amount in the same text.
-        if (NO_FEE.containsMatchIn(text)) NO_FEE.findAll(text).forEach { m -> add(m, Condition(m.value, Verdict.MET, "No fee.")) }
-        else FEE.findAll(text).forEach { m -> add(m, fee(m.value, m.groupValues[1], m.groupValues[2], profile, days)) }
-        return found.sortedBy { it.first }.map { it.second }
+        if (NO_FEE.containsMatchIn(text)) all(NO_FEE) { Condition(it.value, Verdict.MET, "No fee.") }
+        else all(FEE) { m -> fee(m.value, m.groupValues[1] + m.groupValues[4], m.groupValues[2] + m.groupValues[3], profile, days) }
+        // The same words twice on a page are one thing to check.
+        return found.sortedBy { it.first.first }.map { it.second }.distinctBy { if (it.why == "No fee.") it.why else it.text.lowercase() }
     }
 
     /** True when a condition is SHORT and can't be changed in time: the whole opportunity is then out of reach. */
@@ -68,22 +88,45 @@ object Conditions {
         return null
     }
 
-    private fun residency(text: String, need: String, profile: Map<String, String>): Condition {
-        val mine = profile["country"]?.trim().orEmpty()
+    private fun lineFor(who: String): String = if (who.startsWith("resident", ignoreCase = true)) "country" else "citizenship"
+
+    /** Only an exclusion I can be sure of is SHORT. A place that isn't a country I know (a city, a region) stays unknown. */
+    private fun residency(text: String, need: String, profile: Map<String, String>, line: String): Condition {
+        val mine = profile[line]?.trim().orEmpty()
         if (mine.isEmpty()) return Condition(text, Verdict.UNKNOWN, NO_PROFILE)
-        return if (region(mine) == need) Condition(text, Verdict.MET, "You're in the $need.")
-        else Condition(text, Verdict.SHORT, "It's for the $need only. $CANT_CHANGE")
+        val have = region(mine)
+        val here = profile["city"]?.trim().orEmpty()
+        return when {
+            have.equals(need, ignoreCase = true) -> Condition(text, Verdict.MET, "You're in the $need.".replace("the India", "India"))
+            here.equals(need, ignoreCase = true) -> Condition(text, Verdict.MET, "You're in $here.")
+            need in COUNTRIES || (need == "EU" && have == "India") ->
+                Condition(text, Verdict.SHORT, "It's for ${if (need == "US" || need == "UK" || need == "EU") "the $need" else need} only. $CANT_CHANGE")
+            else -> Condition(text, Verdict.UNKNOWN, "Depends on where you are.")
+        }
     }
 
-    /** "US", "USA", "United States" are one region; likewise UK. Anything else is kept as written. */
+    private fun indians(text: String, line: String, only: Boolean, profile: Map<String, String>): Condition {
+        val mine = profile[line]?.trim().orEmpty()
+        return when {
+            mine.isEmpty() -> Condition(text, Verdict.UNKNOWN, NO_PROFILE)
+            region(mine) == "India" -> Condition(text, Verdict.MET, "You're Indian.")
+            only -> Condition(text, Verdict.SHORT, "It's for Indians only. $CANT_CHANGE")
+            else -> Condition(text, Verdict.UNKNOWN, "Depends on where you are.")
+        }
+    }
+
+    /** "US", "USA", "United States" are one region; likewise UK and India. Anything else is kept as written. */
     private fun region(name: String): String = when (name.replace(".", "").trim().lowercase()) {
         "us", "usa", "united states" -> "US"
         "uk", "united kingdom" -> "UK"
-        else -> name.trim()
+        "india", "indian" -> "India"
+        else -> name.trim().trimEnd('.')
     }
 
-    private fun degree(text: String, word: String, profile: Map<String, String>): Condition {
-        val need = levelOf(word) ?: return Condition(text, Verdict.UNKNOWN, NO_PROFILE)
+    /** "Bachelor's or Master's" is met by the lowest of them. */
+    private fun degree(text: String, profile: Map<String, String>): Condition {
+        val need = Regex(LEVEL, RegexOption.IGNORE_CASE).findAll(text).mapNotNull { levelOf(it.value) }.minOrNull()
+            ?: return Condition(text, Verdict.UNKNOWN, NO_PROFILE)
         val have = profile["education"]?.trim().orEmpty()
         if (have.isEmpty()) return Condition(text, Verdict.UNKNOWN, NO_PROFILE)
         val studying = have.startsWith("Studying:", ignoreCase = true)
@@ -96,12 +139,13 @@ object Conditions {
     }
 
     /** Index in [ProfileKeys.educationLevels], or null. */
-    private fun levelOf(word: String): Int? {
-        val w = word.lowercase().replace("’", "'").replace(".", "").replace(" ", "")
+    private fun levelOf(words: String): Int? {
+        val w = words.lowercase().replace("’", "'").replace(".", "")
+        val first = w.substringBefore(' ')
         return when {
-            w.startsWith("phd") -> 4
-            w.startsWith("master") -> 3
-            w.startsWith("bachelor") -> 2
+            w.replace(" ", "").startsWith("phd") -> 4
+            w.startsWith("master") || first == "mtech" || first == "mba" -> 3
+            w.startsWith("bachelor") || first == "ba" || first == "btech" -> 2
             w.startsWith("diploma") -> 1
             w.startsWith("school") -> 0
             else -> null
