@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -66,6 +68,7 @@ import dev.oneapp.core.model.ProjectState
     Sheets(state, sheet, target, on, open)
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable private fun Top(state: ProjectPage, go: (Route) -> Unit, on: (ProjectEvent) -> Unit, open: (OpenSheet) -> Unit) {
     ProjectTop(state, go, on) { open(OpenSheet.CHANGE_NEXT) }
     if (state.lines.isEmpty() && state.ended == null) Text("Nothing here yet. Add a line about where it stands.", style = Look.type.reading, color = Look.colors.ink)
@@ -73,8 +76,10 @@ import dev.oneapp.core.model.ProjectState
         Framed {
             Text(offer.question, style = Look.type.title, color = Look.colors.ink)
             Text(offer.why, style = Look.type.caption, color = Look.colors.inkMuted)
-            PlainButton("Look at it", { open(OpenSheet.SPLIT) })
-            PlainButton("Keep it here", { on(ProjectEvent.KeepBranch(offer.askId)) })
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.l)) {
+                PlainButton("Look at it", { open(OpenSheet.SPLIT) })
+                PlainButton("Keep it here", { on(ProjectEvent.KeepBranch(offer.askId)) })
+            }
         }
     }
     state.splits.forEach { s -> Line(if (s.off) "Split off: ${s.title}" else "Split from ${s.title}", { go(Route.ProjectOf(s.id)) }) }
