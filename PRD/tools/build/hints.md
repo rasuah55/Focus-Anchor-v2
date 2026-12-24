@@ -61,15 +61,14 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 
 ## Opportunities
 
-- Still missing on screen, for **O10**'s team: **More** on the open card (`OppCard.kt`) with **Make it a project**, **Make it a goal** and **Follow this** (O1.2), and **Look for opportunities** on the empty list, with the plan sheet for it (`huntNow` in `AppGraph` was an empty stub before O9; `CheckNow` needs its handler).
-- O9 is in: gaps through `OppSources` and `OppReaders.complaints`; the look-up in the App Store isn't written. `Deadline.words` is the line on screen. Closing something undated after 45 days isn't built yet.
-- **O10** judges the conditions again when my profile changes, and makes the suggestions for the profile. `ProfileHints` (O1) has no caller yet; `SetProfile` finds its row by the key. A free opportunity has `cost = null` and leaves "cost" out of `unknown`; O9 keeps pay and cost in their own currency, the rupees come here.
+- Still missing on screen, for the next team that opens these files: **More** on the open card (`OppCard.kt`) with **Make it a project**, **Make it a goal** and **Follow this** (O1.2), and **Look for opportunities** on the empty list, with the plan sheet for it (`huntNow` in `AppGraph` was an empty stub before O9; `CheckNow` needs its handler).
+- O9 is in: gaps through `OppSources` and `OppReaders.complaints`; the look-up in the App Store isn't written. `Deadline.words` is the line on screen.
+- O10 is in: it judges again when my profile changes (`OneApp`), and closes what has no date after 45 days.
 
 ## Posts
 
 - **PO4** is in: opportunities are left out of the material for posts, and a sensitive opportunity topic sends none of its words.
-- **PO6** plugs `maker(about, by)` into `PostActions` in `AppGraph`; the maker writes the rows and the log. The handler returns no log id for suggestions yet, so its answer has no Undo: let the maker return one. Until then asking for ideas answers "Nothing new worth posting about this week." `Likes` here is `posts.Likes(subjects, places, shapes)`, not the digest's.
-- **PO7** brings `PostGuard` and the fading (A1.3, check 2). `SuggestPosts` seeds the usual places through `seedPlaces(store)`; the night's step calls the maker directly, so it has to seed them too.
+- **PO7** brings `PostGuard` and the fading (A1.3, check 2), `ideasPart`, and what starts PO6's maker on the morning after a project or something I shipped is finished. `SuggestPosts` seeds the usual places through `seedPlaces(store)`; the night's step calls the maker directly, so it has to seed them too.
 
 ## Goals, habits and study
 
