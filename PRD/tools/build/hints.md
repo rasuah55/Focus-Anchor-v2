@@ -33,6 +33,13 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 - **N13** overrides `AppGraph.backupFolder`; `Folder.file` replaces a file, `rename` stays in one folder.
 - **N20**: `Importer(store, status, keepPhoto)`; `keepPhoto` wraps `PhotoFiles.keep` and turns `CantDo` into null. First `run(withProjects = false)`, and only after my yes again with `true`.
 
+## Projects
+
+- **P14** (night: sleep, fade, split) leaves alone a project whose sleep I undid, and turns waiting questions `HELD` when a project sleeps, `WAITING` when it wakes.
+- **P15** (suggest links) skips any pair that already has a link, whatever its state.
+- **P11, P12**: the Projects list has its places for goals and for bringing in my list; they are empty until those packages are there.
+- The use of a filter is the status row `filter:<key>` (lowercase) with the days in `detail`, as in `Filters.kt`.
+
 ## The box, the log, and what the app does alone
 
 - **A8** puts the box into the empty `box` slot of `MainActivity`, with `trail.here.thing()`, and shows the fields of `Shown` (`findMore`, `known`, `alsoYours` came with A6).
