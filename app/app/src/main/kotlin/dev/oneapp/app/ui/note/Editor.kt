@@ -1,5 +1,11 @@
 package dev.oneapp.app.ui.note
 
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.withLink
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -59,7 +65,7 @@ import dev.oneapp.core.notes.blocks
  */
 @Composable fun NoteText(text: String, editing: Boolean, onEdit: () -> Unit, onType: (String) -> Unit, onDone: () -> Unit, onToggle: (Int) -> Unit) {
     if (editing) NoteEditor(text, onType, onDone)
-    else Column(Modifier.fillMaxWidth().clickable(onClick = onEdit), verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
+    else Column(Modifier.fillMaxWidth().clickable(onClickLabel = "Edit", onClick = onEdit).heightIn(min = Look.space.touch), verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
         blocks(text).forEach { block -> BlockText(block, onToggle) }
     }
 }
@@ -93,11 +99,13 @@ import dev.oneapp.core.notes.blocks
 }
 
 @Composable private fun BlockText(block: Block, onToggle: (Int) -> Unit) {
-    val words = block.annotated(Look.colors.accent)
+    val uris = LocalUriHandler.current
+    // A link nothing on the phone can open does nothing.
+    val words = block.annotated(Look.colors.accent) { url -> runCatching { uris.openUri(url) } }
     when (block) {
-        is Checkbox -> Row(Modifier.fillMaxWidth().clickable(role = Role.Checkbox) { onToggle(block.line) }.heightIn(min = Look.space.touch).padding(vertical = Look.space.xs),
+        is Checkbox -> Row(Modifier.fillMaxWidth().toggleable(value = block.done, role = Role.Checkbox) { onToggle(block.line) }.heightIn(min = Look.space.touch).padding(vertical = Look.space.xs),
             horizontalArrangement = Arrangement.spacedBy(Look.space.s)) {
-            Text(if (block.done) "☑" else "☐", style = Look.type.reading, color = Look.colors.ink)
+            Text(if (block.done) "☑" else "☐", Modifier.clearAndSetSemantics {}, style = Look.type.reading, color = Look.colors.ink)
             Text(words, style = Look.type.reading, color = Look.colors.ink)
         }
         is Heading -> Text(words, style = Look.type.title, color = Look.colors.ink)
@@ -108,13 +116,13 @@ import dev.oneapp.core.notes.blocks
 }
 
 /** The words of a block with its bold, italic and link marks. */
-private fun Block.annotated(accent: Color): AnnotatedString = buildAnnotatedString {
+private fun Block.annotated(accent: Color, open: (String) -> Unit): AnnotatedString = buildAnnotatedString {
     spans.forEach { span ->
         when (span) {
             is Plain -> append(span.text)
             is Bold -> withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(span.text) }
             is Italic -> withStyle(SpanStyle(fontStyle = FontStyle.Italic)) { append(span.text) }
-            is Hyperlink -> withStyle(SpanStyle(color = accent, textDecoration = TextDecoration.Underline)) { append(span.text) }
+            is Hyperlink -> withLink(LinkAnnotation.Clickable(span.url, TextLinkStyles(SpanStyle(color = accent, textDecoration = TextDecoration.Underline))) { open(span.url) }) { append(span.text) }
         }
     }
 }
