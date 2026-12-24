@@ -18,6 +18,7 @@ import dev.oneapp.core.mail.ImapBox
 import dev.oneapp.core.mail.MailBox
 import dev.oneapp.core.money.Rates
 import dev.oneapp.data.query.MoneyPage
+import dev.oneapp.data.KeyTest
 import dev.oneapp.core.net.Http
 import dev.oneapp.core.research.SearchDesk
 import dev.oneapp.core.net.Pacer
@@ -188,6 +189,7 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
     val sensitivity by lazy { Sensitivity(db) }
     val moneyBook by lazy { MoneyBook(store, settings, Rates(http)) }
     val moneyPage by lazy { MoneyPage(db, clock) }
+    val keyTest by lazy { KeyTest(http, keys) }
     open val connected: () -> Boolean = {
         val net = context.getSystemService(ConnectivityManager::class.java)
         net.getNetworkCapabilities(net.activeNetwork)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
