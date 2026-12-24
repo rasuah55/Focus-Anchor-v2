@@ -4,6 +4,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import dev.oneapp.app.checkRules
 import dev.oneapp.app.shot
 import dev.oneapp.app.testGraph
 import dev.oneapp.core.TestClock
@@ -123,6 +124,12 @@ class LikesTest {
     @Test fun emptyScreenSaysWhatItLearnsFrom() {
         compose.shot("likes-empty") { LikesScreen(LikesState(loading = false)) {} }
         compose.onNodeWithText("Nothing to show yet. It learns from what you open.").assertIsDisplayed()
+    }
+
+    @Test fun theOpenRowKeepsTheRulesOfEveryScreen() {
+        compose.shot("likes-rules", textSize = 2f) { LikesScreen(full) {} }
+        compose.onNodeWithText("Mint").performClick()
+        compose.checkRules()
     }
 
     @Test fun fullLight() = compose.shot("likes-light") { LikesScreen(full) {} }
