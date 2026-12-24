@@ -24,8 +24,9 @@ import dev.oneapp.core.today
 import dev.oneapp.data.AiDesk
 import dev.oneapp.data.StatusBook
 import dev.oneapp.data.Store
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.io.Closeable
-import java.security.MessageDigest
 
 /**
  * The step "mail" (I8.1 to I8.3): reads the newsletters' own mailbox, makes a source of each new sender and items and a page of each issue.
@@ -34,19 +35,49 @@ import java.security.MessageDigest
  */
 class MailStep(
     private val store: Store, private val status: StatusBook, private val keys: Keys, private val ai: AiDesk,
+    /** When the address and the password were last typed. All that is kept of a refused password: it says nothing about it. */
+    private val typedAt: () -> String,
     private val open: (address: String, password: String) -> MailBox,
 ) {
     private val db get() = store.db
     private val clock get() = store.clock
 
-    suspend fun run(ctx: StepContext) {
+    /** The two-hourly read and the read when the app opens never work on the same letters at once. */
+    private val lock = Mutex()
+
+    /** "Check it": signs in with what was just typed and reads nothing. False = the password was refused. Any other fault comes out. */
+    suspend fun signIn(): Boolean {
+        val address = keys.get(KeyName.MAIL_ADDRESS) ?: return false
+        val password = keys.get(KeyName.MAIL_PASSWORD) ?: return false
+        var box: MailBox? = null
+        try {
+            box = open(address, password)
+            box.folders()
+            status.ok(MAIL)
+            return true
+        } catch (e: Exception) {
+            if (!e.isWrongPassword()) throw e
+            refused()
+            return false
+        } finally {
+            runCatching { (box as? Closeable)?.close() }
+        }
+    }
+
+    private suspend fun refused() {
+        status.bad(MAIL, "The mailbox didn't let me in. Check the app password.")
+        status.bad(REFUSED, typedAt())
+    }
+
+    suspend fun run(ctx: StepContext) = lock.withLock { readAll(ctx) }
+
+    private suspend fun readAll(ctx: StepContext) {
         dropOldConfirms()
         if (!ctx.online) return
         val address = keys.get(KeyName.MAIL_ADDRESS)?.trim()?.ifEmpty { null } ?: return
         val password = keys.get(KeyName.MAIL_PASSWORD)?.trim()?.ifEmpty { null } ?: return
         // A refused password isn't tried again: the account could be locked for it.
-        val pass = hash("$address $password")
-        if (status.get(REFUSED)?.detail == pass && status.get(MAIL)?.ok != true) return
+        if (status.get(REFUSED)?.detail == typedAt() && status.get(MAIL)?.ok != true) return
         var box: MailBox? = null
         try {
             box = open(address, password)
@@ -54,8 +85,7 @@ class MailStep(
             status.ok(MAIL)
         } catch (e: Exception) {
             if (!e.isWrongPassword()) throw e
-            status.bad(MAIL, "The mailbox didn't let me in. Check the app password.")
-            status.bad(REFUSED, pass)
+            refused()
         } finally {
             runCatching { (box as? Closeable)?.close() }
         }
@@ -190,9 +220,6 @@ class MailStep(
 
     /** The words of a block's Markdown, without link and picture addresses. */
     private fun visible(md: String): String = md.replace(IMAGE, "").replace(LINK, "$1").replace("\\[", "[").replace("\\]", "]").trim()
-
-    private fun hash(text: String): String =
-        MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).take(8).joinToString("") { "%02x".format(it.toInt() and 0xff) }
 
     private companion object {
         const val MAIL = "mail"

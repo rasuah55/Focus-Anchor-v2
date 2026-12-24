@@ -62,5 +62,6 @@ class ShellTest {
     @Test fun noBoxInTheFirstStart() {
         compose.setContent { OneTheme { Shell(Route.FirstStart(null), go = {}, box = { Text("Add, find or ask anything") }, content = {}) } }
         compose.onNodeWithText("Add, find or ask anything").assertDoesNotExist()
+        compose.onNodeWithText("Today").assertDoesNotExist()
     }
 }

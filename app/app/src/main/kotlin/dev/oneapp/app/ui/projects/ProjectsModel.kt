@@ -156,8 +156,8 @@ class ProjectsModel(private val graph: AppGraph) : ViewModel() {
         muted = "Last worked on " + ageWords(r.lastWorkAt, now, zone).removePrefix("on "),
     )
 
-    private companion object {
-        const val PAGE = 50
+    internal companion object {
+        private const val PAGE = 50
 
         /** The filter keys that are set in a filter. */
         fun keysSet(f: Filter): Set<FilterKey> = buildSet {

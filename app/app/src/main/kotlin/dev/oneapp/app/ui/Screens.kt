@@ -1,29 +1,46 @@
 package dev.oneapp.app.ui
 
+import android.os.Build
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
 import dev.oneapp.app.ui.theme.Look
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.oneapp.app.AppGraph
 import dev.oneapp.app.ui.notes.NotesEvent
 import dev.oneapp.app.ui.notes.NotesModel
+import dev.oneapp.app.ui.opps.OpportunitiesModel
+import dev.oneapp.app.ui.opps.OpportunitiesScreen
+import dev.oneapp.app.ui.opps.OpportunityScreen
+import dev.oneapp.app.ui.opps.ProfileModel
+import dev.oneapp.app.ui.opps.ProfileScreen
 import dev.oneapp.app.ui.projects.ProjectsEvent
 import dev.oneapp.app.ui.projects.ProjectsModel
 import dev.oneapp.app.ui.projects.ProjectsScreen
 import dev.oneapp.app.ui.finetuning.FineTuningModel
+import dev.oneapp.app.ui.following.IssueOf
 import dev.oneapp.app.ui.finetuning.FineTuningScreen
 import dev.oneapp.app.ui.following.FollowingEvent
 import dev.oneapp.app.ui.following.FollowingModel
 import dev.oneapp.app.ui.following.FollowingScreen
 import dev.oneapp.app.ui.likes.LikesModel
 import dev.oneapp.app.ui.likes.LikesScreen
+import dev.oneapp.app.ui.status.StatusModel
+import dev.oneapp.app.ui.status.StatusScreen
+import dev.oneapp.app.ui.firststart.FirstStartModel
+import dev.oneapp.app.ui.firststart.FirstStartScreen
 import dev.oneapp.app.ui.notes.NotesScreen
 import dev.oneapp.app.ui.note.NoteModel
 import dev.oneapp.app.ui.note.NoteScreen
 import dev.oneapp.app.ui.parts.Empty
+import dev.oneapp.app.ui.tasks.TasksModel
+import dev.oneapp.app.ui.tasks.OneTaskScreen
+import dev.oneapp.app.ui.tasks.TasksScreen
+import dev.oneapp.app.ui.today.TodayModel
+import dev.oneapp.app.ui.today.TodayScreen
 import dev.oneapp.core.model.Kind
 
 /**
@@ -32,7 +49,7 @@ import dev.oneapp.core.model.Kind
  */
 @Composable fun Screen(route: Route, graph: AppGraph, nav: Nav) {
     when (route) {
-        Route.Today -> Later()
+        Route.Today -> TodayHome(graph, nav)
 
         Route.Projects -> ProjectsHome(graph, nav)
 
@@ -40,7 +57,7 @@ import dev.oneapp.core.model.Kind
 
         Route.Notes -> NotesHome(graph, nav)
 
-        Route.Tasks -> Later()
+        Route.Tasks -> TasksHome(graph)
 
         is Route.DigestOf -> Later()
 
@@ -56,15 +73,15 @@ import dev.oneapp.core.model.Kind
 
         is Route.Findings -> Later()
 
-        Route.Opportunities -> Later()
+        Route.Opportunities -> OpportunitiesHome(graph)
 
         is Route.NoteOf -> NoteOf(graph, route.id)
 
-        is Route.OneThing -> OneThing(route.kind)
+        is Route.OneThing -> OneThing(graph, route)
 
-        is Route.LogStatus -> Later()
+        is Route.LogStatus -> StatusHome(graph, route.part, nav)
 
-        Route.Profile -> Later()
+        Route.Profile -> ProfileHome(graph)
 
         Route.Likes -> LikesHome(graph)
 
@@ -74,7 +91,7 @@ import dev.oneapp.core.model.Kind
 
         is Route.BoxScreen -> Later()
 
-        is Route.FirstStart -> FirstStart(route.step)
+        is Route.FirstStart -> FirstStartHome(graph, route.step, nav)
 
         Route.Restore -> Later()
 
@@ -94,6 +111,27 @@ import dev.oneapp.core.model.Kind
     val model = viewModel<FollowingModel>(key = "following") { FollowingModel(graph) }
     val state by model.state.collectAsStateWithLifecycle()
     FollowingScreen(state) { if (it is FollowingEvent.Open) nav.go(Route.TopicOf(it.id)) else model.on(it) }
+}
+
+/** Today: where things stand, what is next, the digest. The Next card is not placed yet; its package puts it in the slot. */
+@Composable private fun TodayHome(graph: AppGraph, nav: Nav) {
+    val model = viewModel<TodayModel>(key = "today") { TodayModel(graph) }
+    val state by model.state.collectAsStateWithLifecycle()
+    TodayScreen(state, model::on, nav.go)
+}
+
+/** Tasks: what needs doing, one short list across all projects. */
+@Composable private fun TasksHome(graph: AppGraph) {
+    val model = viewModel<TasksModel>(key = "tasks") { TasksModel(graph) }
+    val state by model.state.collectAsStateWithLifecycle()
+    TasksScreen(state, model::on, model::chipsFor)
+}
+
+/** One task on its own, opened from a card or a notice: its card, open, and its sheets. */
+@Composable private fun OneTaskHome(graph: AppGraph, id: String) {
+    val model = viewModel<TasksModel>(key = "task:$id") { TasksModel(graph, focus = id) }
+    val state by model.state.collectAsStateWithLifecycle()
+    OneTaskScreen(state, model::on)
 }
 
 /** The Projects list. Opening a project goes to its page; everything else goes to the model. */
@@ -116,11 +154,40 @@ import dev.oneapp.core.model.Kind
     NoteScreen(state, model::on)
 }
 
+/** Log and status: what isn't running, the settings in their groups, Make a report. part = the group a tap opened it at. */
+@Composable private fun StatusHome(graph: AppGraph, part: String?, nav: Nav) {
+    val model = viewModel<StatusModel>(key = "log-status") { StatusModel(graph) }
+    val state by model.state.collectAsStateWithLifecycle()
+    StatusScreen(state, model::on, nav.go, startGroup = part)
+}
+
 /** Fine tuning: every setting that sits in the folded list at the end of Log and status. */
 @Composable private fun FineTuningHome(graph: AppGraph) {
     val model = viewModel<FineTuningModel>(key = "fine-tuning") { FineTuningModel(graph) }
     val state by model.state.collectAsStateWithLifecycle()
     FineTuningScreen(state, model::on)
+}
+
+/** My profile: the lines I gave the app, and the ones not filled in. */
+@Composable private fun ProfileHome(graph: AppGraph) {
+    val model = viewModel<ProfileModel>(key = "profile") { ProfileModel(graph) }
+    val state by model.state.collectAsStateWithLifecycle()
+    ProfileScreen(state, model::on)
+}
+
+/** The list of opportunities: chips, the filter, then the groups. */
+@Composable private fun OpportunitiesHome(graph: AppGraph) {
+    val model = viewModel<OpportunitiesModel>(key = "opportunities") { OpportunitiesModel(graph) }
+    val state by model.state.collectAsStateWithLifecycle()
+    OpportunitiesScreen(state, model::on)
+}
+
+/** A finding on its own: an opportunity's card, already open. Any other finding's card comes with its own package. */
+@Composable private fun OpportunityOne(graph: AppGraph, id: String) {
+    val model = viewModel<OpportunitiesModel>(key = "opportunity:$id") { OpportunitiesModel(graph) }
+    val state by model.state.collectAsStateWithLifecycle()
+    val item = state.all.firstOrNull { it.id == id }
+    if (item != null) OpportunityScreen(item, state.undo, model::on) else if (!state.loading) Later()
 }
 
 /** What it thinks I like: topics, sources and kinds, each with a choice of weight. */
@@ -130,19 +197,25 @@ import dev.oneapp.core.model.Kind
     LikesScreen(state, model::on)
 }
 
-/** The first start, one question per page. Unbuilt until its package lands here. */
-@Suppress("UNUSED_PARAMETER")
-@Composable fun FirstStart(step: String? = null) = Later()
+/** The first start, one page at a time. step = the page Set it up opened; without it, the next page not answered yet. */
+@Composable private fun FirstStartHome(graph: AppGraph, step: String?, nav: Nav) {
+    val maker = Build.MANUFACTURER.lowercase()
+    val model = viewModel<FirstStartModel>(key = "first-start:${step.orEmpty()}") { FirstStartModel(graph, step, maker) }
+    val state by model.state.collectAsStateWithLifecycle()
+    // The first start ends on Today; a page opened by Set it up goes back to where it was opened from.
+    LaunchedEffect(model) { model.over.collect { if (step == null) nav.go(Route.Today) else nav.back() } }
+    FirstStartScreen(state, model::on, nav.go)
+}
 
 /** Anything without a screen of its own, opened as one card. One line per kind; later packages replace their line. */
-@Composable private fun OneThing(kind: Kind) {
-    when (kind) {
+@Composable private fun OneThing(graph: AppGraph, route: Route.OneThing) {
+    when (route.kind) {
         Kind.NOTE -> Later()
         Kind.PHOTO -> Later()
-        Kind.PAGE -> Later()
+        Kind.PAGE -> IssueOf(graph, route.id) { Later() }
         Kind.PROJECT -> Later()
         Kind.DECISION -> Later()
-        Kind.TASK -> Later()
+        Kind.TASK -> OneTaskHome(graph, route.id)
         Kind.TIMER -> Later()
         Kind.TIME_ENTRY -> Later()
         Kind.GOAL -> Later()
@@ -152,7 +225,7 @@ import dev.oneapp.core.model.Kind
         Kind.STUDY_CARD -> Later()
         Kind.TOPIC -> Later()
         Kind.SOURCE -> Later()
-        Kind.FINDING -> Later()
+        Kind.FINDING -> OpportunityOne(graph, route.id)
         Kind.DIGEST -> Later()
         Kind.POST_IDEA -> Later()
         Kind.POST_PLACE -> Later()

@@ -109,6 +109,15 @@ private const val DUE = """WITH due(id, day) AS (
                 + (SELECT COUNT(*) FROM link WHERE deletedAt IS NULL AND state = 'SUGGESTED' AND role = 'HELPS') AS links,
             (SELECT COUNT(*) FROM ask WHERE deletedAt IS NULL AND state = 'WAITING' AND kind != 'LINK') AS otherAsks""")
     fun standingCounts(today: String): Flow<StandingCounts>
+
+    /** Topics I follow that are running now: Today offers "Look now" for them when there is no digest yet. */
+    @Query("SELECT COUNT(*) FROM topic WHERE deletedAt IS NULL AND state = 'ACTIVE'") fun activeTopics(): Flow<Int>
+
+    /** Sources that have been quiet: "Three sources have been quiet for a week." */
+    @Query("SELECT COUNT(*) FROM source WHERE deletedAt IS NULL AND state = 'BROKEN'") suspend fun brokenSources(): Int
+
+    /** The last time any search worked, from the status rows "search:<name>"; null = never. */
+    @Query("SELECT MAX(lastOkAt) FROM status WHERE id LIKE 'search:%'") suspend fun lastSearchOkAt(): Long?
 }
 
 class Passed(val foundAt: Long, val deadline: String)
