@@ -38,8 +38,6 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 
 ## Projects
 
-- **P11** wakes a sleeping project when I open it, `by = APP`, why "You opened it"; without that, coming back isn't counted in "How it's going".
-- **P11, P12**: the Projects list has its places for goals and for bringing in my list; they are empty until those packages are there.
 - The use of a filter is the status row `filter:<key>` (lowercase) with the days in `detail`, as in `Filters.kt`.
 
 ## The box, the log, and what the app does alone
