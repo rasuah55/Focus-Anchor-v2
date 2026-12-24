@@ -84,10 +84,33 @@ class TidyErasedTest {
 
     @Test fun aLineAboutAnotherThingThatQuotesItStays(): Unit = runBlocking {
         val id = runner.run(Action.AddNote("zebra crossing photos")).ids.single()
-        val task = runner.run(Action.AddTask("Print zebra crossing photos", fromKind = Kind.NOTE, fromId = id)).ids.single()
+        val task = runner.run(Action.AddTask("Print zebra crossing photos", fromKind = Kind.NOTE, fromId = id), By.APP).ids.single()
         binAndErase(Kind.NOTE, id)
         assertEquals("Added a task: Print zebra crossing photos", lines().single { it.aboutId == task }.did)
         assertNotNull(store.get(Tables.task, task))
+    }
+
+    @Test fun aLineThatOnlyChangedTheErasedThingKeepsItsWordsAndLosesItsUndo(): Unit = runBlocking {
+        store.write(By.ME, Action.AddProject("Zebra book")) {
+            did = "Started Zebra book"; about = Kind.PROJECT to "p1"
+            put(Tables.project, Project(id = "p1", title = "Zebra book", stateSince = 0, lastWorkAt = 0, createdAt = 0, updatedAt = 0))
+        }
+        val note = runner.run(Action.AddNote("stripes", projectId = "p1")).ids.single()
+        binAndErase(Kind.PROJECT, "p1")
+        val line = lines().single { it.aboutId == note }
+        assertEquals("Saved a note", line.did)
+        assertEquals(true, "stripes" in line.action)
+        assertEquals(Undo.NEVER, line.undo)
+    }
+
+    @Test fun aColonInANameLetsNothingOfItThrough(): Unit = runBlocking {
+        store.write(By.APP, Action.SetProjectState("p1", ProjectState.ASLEEP)) {
+            did = "Put Zebra: a book to sleep"; about = Kind.PROJECT to "p1"
+            put(Tables.project, Project(id = "p1", title = "Zebra: a book", state = ProjectState.ASLEEP, stateSince = 0, lastWorkAt = 0, createdAt = 0, updatedAt = 0))
+        }
+        binAndErase(Kind.PROJECT, "p1")
+        assertEquals("Changed a project's state", lines().first().did)
+        assertEquals(emptyList(), holding("Zebra"))
     }
 
     @Test fun questionsAboutAnErasedNoteGoWithItAnsweredOrOpen(): Unit = runBlocking {
