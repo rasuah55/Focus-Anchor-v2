@@ -47,19 +47,25 @@ class SourceFinder(private val http: Http, private val desk: SearchDesk, private
     }
 
     private suspend fun byLink(link: String): Found {
-        val uri = URI(link)
+        val uri = URI(link.replace(">", "%3E")) // Hacker News's own address has one
         val host = uri.host.orEmpty().lowercase().removePrefix("www.").removePrefix("m.")
         val path = uri.rawPath.orEmpty()
         val query = uri.rawQuery.orEmpty()
         val segs = path.split('/').filter { it.isNotEmpty() }
         return when {
+            // What find() itself gave as an address: FollowSource looks it up once more, and has to get the same feed.
+            host == "youtube.com" && path == "/feeds/videos.xml" -> feed(link, kind = SourceKind.YOUTUBE)
+            host == "hn.algolia.com" -> forum(link, "Hacker News")
+            host == "api.stackexchange.com" -> forum(link, query.split('&').firstOrNull { it.startsWith("tagged=") }?.substringAfter('=') ?: host)
+            host == "lobste.rs" && path.endsWith(".json") -> forum(link, "Lobsters")
+            path.endsWith("/latest.json") || (segs.firstOrNull() == "c" && path.endsWith(".json")) -> forum(link, host)
             host == "youtube.com" -> youtube(path, query)
             host == "youtu.be" -> segs.firstOrNull()?.let { videoChannel(it) }.found()
             host == "open.spotify.com" -> spotify(segs)
             host == "podcasts.apple.com" -> applePodcast(path)
             host == "reddit.com" || host.endsWith(".reddit.com") -> Found(emptyList(), REDDIT)
             host == "github.com" && segs.size >= 2 -> feed("https://github.com/${segs[0]}/${segs[1]}/releases.atom")
-            host == "medium.com" && segs.isNotEmpty() -> feed("https://medium.com/feed" + path.trimEnd('/'))
+            host == "medium.com" && segs.isNotEmpty() -> feed(if (segs[0] == "feed") link else "https://medium.com/feed" + path.trimEnd('/'))
             host == "bsky.app" && segs.size >= 2 && segs[0] == "profile" -> feed("https://bsky.app/profile/${segs[1]}/rss")
             host == "news.ycombinator.com" -> forum(HACKER_NEWS, "Hacker News")
             host == "lobste.rs" -> forum(if (segs.size >= 2 && segs[0] == "t") "https://lobste.rs/t/${segs[1]}.json" else "https://lobste.rs/hottest.json", "Lobsters")

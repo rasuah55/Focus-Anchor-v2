@@ -62,10 +62,11 @@ class Notifier(private val context: Context, private val settings: SettingsBook,
         return 1
     }
 
-    /** Today's digest is ready, with its standing line. */
-    suspend fun digest(day: LocalDate, standing: String) {
-        if (!settings.get(Settings.notifyDigest) || inQuiet()) return
+    /** Today's digest is ready, with its standing line. False when it was not shown: switched off, or the quiet hours. */
+    suspend fun digest(day: LocalDate, standing: String): Boolean {
+        if (!settings.get(Settings.notifyDigest) || inQuiet()) return false
         post(Channel.DIGEST, "digest:$day", Words.DIGEST_TITLE, standing, Route.DigestOf(day.toString()))
+        return true
     }
 
     /** One big-news finding: its topic, then its line. */

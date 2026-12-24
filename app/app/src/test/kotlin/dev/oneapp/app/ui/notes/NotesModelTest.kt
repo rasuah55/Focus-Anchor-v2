@@ -1,14 +1,13 @@
 package dev.oneapp.app.ui.notes
 
+import dev.oneapp.app.endModels
+import dev.oneapp.app.mainInPlace
 import dev.oneapp.app.testGraph
 import dev.oneapp.core.TestClock
 import dev.oneapp.core.action.Action
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Before
@@ -28,8 +27,8 @@ class NotesModelTest {
     private val model by lazy { NotesModel(graph) }
 
     // The test itself sits on the phone's main thread, so the model must not wait for that thread to be free.
-    @Before fun open() = Dispatchers.setMain(Dispatchers.Unconfined)
-    @After fun close() { Dispatchers.resetMain(); graph.db.close() }
+    @Before fun open() = mainInPlace()
+    @After fun close() { endModels(); graph.db.close() }
 
     private fun waitFor(what: (NotesState) -> Boolean): NotesState = runBlocking { withTimeout(10_000) { model.state.first { !it.loading && what(it) } } }
 

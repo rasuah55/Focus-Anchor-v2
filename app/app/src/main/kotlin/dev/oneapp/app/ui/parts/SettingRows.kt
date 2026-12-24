@@ -21,20 +21,20 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import dev.oneapp.app.ui.theme.Look
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.settings.Setting
 import dev.oneapp.core.settings.Settings
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.DisposableEffect
 
 /** A setting as a screen shows it: which one, and the value it has now (its default until it is changed). */
 class SettingItem(val setting: Setting<*>, val value: Any)
@@ -69,7 +69,7 @@ fun storedValue(setting: Setting<*>, value: Any): String = (setting as Setting<A
                 Text(s.label, style = Look.type.body, color = Look.colors.ink)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = spacedBy(Look.space.m)) {
                     PlainButton("−", { change(nudge(s, item.value, -1)) }, Modifier.semantics { contentDescription = "Less: ${s.label}" })
-                    Text(item.value.toString(), style = Look.type.label, color = Look.colors.ink)
+                    Text(shown(s, item.value), style = Look.type.label, color = Look.colors.ink)
                     PlainButton("+", { change(nudge(s, item.value, 1)) }, Modifier.semantics { contentDescription = "More: ${s.label}" })
                 }
             }
@@ -135,6 +135,13 @@ fun storedValue(setting: Setting<*>, value: Any): String = (setting as Setting<A
         isError = problem != null, supportingText = problem?.let { { Text(it) } },
         keyboardActions = KeyboardActions(onDone = { latest() }),
     )
+}
+
+/** What a number shows as: a share (a setting whose range lies within 0 to 1) is a percent, "40%", never "0.4". */
+fun shown(s: Setting<*>, value: Any): String {
+    val r = s.range
+    val isShare = r != null && r.start >= 0.0 && r.endInclusive <= 1.0
+    return if (isShare && value is Number) "${Math.round(value.toDouble() * 100)}%" else value.toString()
 }
 
 /** One tap of minus or plus: a round step that suits the range; never outside the range. */

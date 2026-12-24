@@ -7,6 +7,9 @@ import androidx.room.Room
 import dev.oneapp.app.phone.KeyVault
 import dev.oneapp.app.phone.PhotoFiles
 import dev.oneapp.app.phone.PhotoWords
+import dev.oneapp.app.work.AlarmCalls
+import dev.oneapp.app.work.AlarmPlanner
+import dev.oneapp.app.work.DueWork
 import dev.oneapp.app.work.SmallJobs
 import java.io.File
 import dev.oneapp.core.AppClock
@@ -18,6 +21,7 @@ import dev.oneapp.core.mail.ImapBox
 import dev.oneapp.core.mail.MailBox
 import dev.oneapp.core.money.Rates
 import dev.oneapp.core.net.Http
+import dev.oneapp.core.net.KeyName
 import dev.oneapp.core.research.SearchDesk
 import dev.oneapp.core.net.Pacer
 import dev.oneapp.data.AiDesk
@@ -109,8 +113,11 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
 
     // ---- tasks
     val taskActions by lazy { TaskActions() }
-    val taskNight: List<NightStep> by lazy { listOf() }
+    val taskNight: List<NightStep> by lazy { listOf(NightStep("alarm") { alarmPlanner.plan() }, NightStep("notify") { dueWork.digestReady() }) }
     val notifier by lazy { Notifier(context, settings, status, clock) }
+    val alarmPlanner by lazy { AlarmPlanner(context, store, settings) }
+    val alarmCalls = AlarmCalls()       // research registers the night's run under Moment.NIGHT
+    val dueWork by lazy { DueWork(this) }
 
 
     // ---- research
@@ -145,7 +152,7 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
     val sourceFinder by lazy { SourceFinder(http, searchDesk) }
     val sourceActions by lazy { SourceActions(sourceFinder) }
     open val mailBox: (address: String, password: String) -> MailBox = { address, password -> ImapBox(address, password) }
-    val mailStep by lazy { MailStep(store, status, keys, aiDesk, mailBox) }
+    val mailStep by lazy { MailStep(store, status, keys, aiDesk, { "${keys.changedAt(KeyName.MAIL_ADDRESS)}:${keys.changedAt(KeyName.MAIL_PASSWORD)}" }, mailBox) }
     val channelNight: List<NightStep> by lazy { listOf(NightStep("mail") { mailStep.run(it) }) }
     val channelFeeds: List<FeedsStep> by lazy { listOf(FeedsStep("mail") { mailStep.run(it) }) }
 
