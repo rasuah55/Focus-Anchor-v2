@@ -1,0 +1,183 @@
+package dev.oneapp.app.ui.projects
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import dev.oneapp.app.ui.Route
+import dev.oneapp.app.ui.parts.Empty
+import dev.oneapp.app.ui.parts.Line
+import dev.oneapp.app.ui.parts.PlainButton
+import dev.oneapp.app.ui.parts.Section
+import dev.oneapp.app.ui.parts.UndoLine
+import dev.oneapp.app.ui.theme.Look
+import dev.oneapp.core.model.Kind
+import dev.oneapp.core.model.ProjectState
+
+/**
+ * One project's page (P2.1, P2.3, P3.1): its top, then the folded sections with their counts, then the button that adds a line here.
+ * It holds only what is open; every change goes to the model as an event.
+ */
+@Composable fun ProjectScreen(state: ProjectPage, go: (Route) -> Unit = {}, on: (ProjectEvent) -> Unit) {
+    var sheet by rememberSaveable { mutableStateOf(OpenSheet.NONE) }
+    var target by rememberSaveable { mutableStateOf("") }
+    val open = { which: OpenSheet -> sheet = which }
+    Box(Modifier.fillMaxSize().background(Look.colors.bg).safeDrawingPadding()) {
+        if (!state.loading) LazyColumn(
+            Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(horizontal = Look.space.side, vertical = Look.space.xl),
+            verticalArrangement = Arrangement.spacedBy(Look.space.m),
+        ) {
+            if (state.missing) {
+                item { Empty("That project is gone.") }
+                return@LazyColumn
+            }
+            item {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(state.title, Modifier.weight(1f).semantics { heading() }, style = Look.type.display, color = Look.colors.ink)
+                    PlainButton("More", { sheet = OpenSheet.MORE })
+                }
+            }
+            item { Column(verticalArrangement = Arrangement.spacedBy(Look.space.m)) { Top(state, go, on, open) } }
+            item(key = "sections") { Sections(state, go, on) { which, id -> target = id; sheet = which } }
+            item(key = "line") { PlainButton("Add a line", { sheet = OpenSheet.ADD_LINE }) }
+        }
+        Column(Modifier.align(Alignment.BottomCenter).padding(Look.space.side)) {
+            state.undo?.let { u -> UndoLine(u.line, u.logId?.let { { on(ProjectEvent.Undo) } }) }
+        }
+    }
+    Sheets(state, sheet, target, on, open)
+}
+
+@Composable private fun Top(state: ProjectPage, go: (Route) -> Unit, on: (ProjectEvent) -> Unit, open: (OpenSheet) -> Unit) {
+    ProjectTop(state, go, on) { open(OpenSheet.CHANGE_NEXT) }
+    if (state.lines.isEmpty() && state.ended == null) Text("Nothing here yet. Add a line about where it stands.", style = Look.type.reading, color = Look.colors.ink)
+    state.split?.let { offer ->
+        Framed {
+            Text(offer.question, style = Look.type.title, color = Look.colors.ink)
+            Text(offer.why, style = Look.type.caption, color = Look.colors.inkMuted)
+            PlainButton("Look at it", { open(OpenSheet.SPLIT) })
+            PlainButton("Keep it here", { on(ProjectEvent.KeepBranch(offer.askId)) })
+        }
+    }
+    state.splits.forEach { s -> Line(if (s.off) "Split off: ${s.title}" else "Split from ${s.title}", { go(Route.ProjectOf(s.id)) }) }
+    if (state.earlier.isNotEmpty()) {
+        var before by rememberSaveable { mutableStateOf(false) }
+        Section("Before", state.earlier.size, before, { before = !before }) {
+            Column { state.earlier.forEach { Text(it, style = Look.type.body, color = Look.colors.inkMuted) } }
+        }
+    }
+}
+
+@Composable private fun Sections(state: ProjectPage, go: (Route) -> Unit, on: (ProjectEvent) -> Unit, open: (OpenSheet, String) -> Unit) {
+    var shown by rememberSaveable { mutableStateOf("") }
+    var openDecision by rememberSaveable { mutableStateOf("") }
+    var old by rememberSaveable { mutableStateOf(false) }
+    var done by rememberSaveable { mutableStateOf(false) }
+    val counts = state.counts
+    @Composable fun part(part: Part, title: String, count: Int?, loaded: Int, content: @Composable () -> Unit) {
+        val isOpen = part.name in shown
+        Section(title, count, isOpen, { shown = if (isOpen) shown.replace(part.name, "") else shown + part.name }) {
+            Column(verticalArrangement = Arrangement.spacedBy(Look.space.m)) {
+                content()
+                if (count != null && loaded < count) PlainButton("Show more", { on(ProjectEvent.ShowMore(part)) })
+            }
+        }
+    }
+    @Composable fun decision(d: DecisionItem) = DecisionCard(
+        d, open = openDecision == d.id, onTap = { openDecision = if (openDecision == d.id) "" else d.id }, on = on,
+        onChange = { open(OpenSheet.CHANGE_DECISION, d.id) }, onReplace = { open(OpenSheet.REPLACE_DECISION, d.id) }, sensitive = state.sensitive,
+    )
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Look.space.m)) {
+        part(Part.DECISIONS, "Decisions", counts?.let { it.decisions + it.oldDecisions }, state.decisions.size) {
+            val (standing, past) = state.decisions.partition { it.standing }
+            standing.forEach { decision(it) }
+            if (standing.isEmpty()) Said("No decisions written yet.")
+            PlainButton("Add a decision", { open(OpenSheet.ADD_DECISION, "") })
+            if (past.isNotEmpty()) {
+                Line("Replaced and withdrawn · ${counts?.oldDecisions ?: past.size}", { old = !old }, open = old)
+                if (old) past.forEach { decision(it) }
+            }
+        }
+        part(Part.TASKS, "Tasks", counts?.let { it.openTasks + it.doneTasks }, state.tasks.size + state.doneTasks.size) {
+            state.tasks.forEach { Row2(it.text, it.muted) }
+            if (state.tasks.isEmpty()) Said("No tasks here.")
+            PlainButton("Add a task", { open(OpenSheet.ADD_TASK, "") })
+            if (state.doneTasks.isNotEmpty()) {
+                Line("Done · ${counts?.doneTasks ?: state.doneTasks.size}", { done = !done }, open = done)
+                if (done) state.doneTasks.forEach { Row2(it.text, it.muted) }
+            }
+        }
+        part(Part.NOTES, "Notes", counts?.notes, state.notes.size) {
+            state.notes.forEach { n -> Row2(n.text, n.muted) { go(Route.NoteOf(n.id)) } }
+            if (state.notes.isEmpty()) Said("No notes here yet.")
+        }
+        part(Part.FINDINGS, "Findings", counts?.findings, state.findings.size) {
+            state.findings.forEach { f -> Row2(f.title, f.muted) { go(Route.OneThing(Kind.FINDING, f.id)) } }
+            if (state.findings.isEmpty()) Said("Nothing linked yet.")
+        }
+        part(Part.TIME, "Time", null, 0) {
+            state.time.forEach { Said(it) }
+            if (state.time.isEmpty()) Said("No time counted yet.")
+            PlainButton("Add time", { open(OpenSheet.ADD_TIME, "") })
+        }
+    }
+}
+
+@Composable private fun Said(text: String) = Text(text, style = Look.type.body, color = Look.colors.inkMuted)
+
+@Composable private fun Row2(text: String, muted: String, onTap: (() -> Unit)? = null) {
+    if (onTap != null) Line(text, onTap, end = muted.ifEmpty { null }) else Column(Modifier.fillMaxWidth()) {
+        Text(text, style = Look.type.body, color = Look.colors.ink)
+        if (muted.isNotEmpty()) Text(muted, style = Look.type.caption, color = Look.colors.inkMuted)
+    }
+}
+
+@Composable private fun Sheets(state: ProjectPage, sheet: OpenSheet, target: String, on: (ProjectEvent) -> Unit, open: (OpenSheet) -> Unit) {
+    val close = { open(OpenSheet.NONE) }
+    val project = state.project
+    when (sheet) {
+        OpenSheet.NONE -> Unit
+        OpenSheet.MORE -> MoreSheet(state.state, open, on, close)
+        OpenSheet.ADD_LINE -> FieldSheet("Add a line", "Where it stands", "Save", onDismiss = close) { on(ProjectEvent.AddLine(it)) }
+        OpenSheet.ADD_TASK -> FieldSheet("Add a task", "Task", "Add it", onDismiss = close) { on(ProjectEvent.AddTask(it)) }
+        OpenSheet.ADD_TIME -> FieldSheet("Add time", "Minutes", "Add it", onDismiss = close) { text -> text.trim().toIntOrNull()?.let { on(ProjectEvent.AddTime(it)) } }
+        OpenSheet.CHANGE_NEXT -> FieldSheet("Next step", "Next step", "Set next step", state.next?.text.orEmpty(), onDismiss = close) { on(ProjectEvent.SetNext(it)) }
+        OpenSheet.ADD_DECISION, OpenSheet.CHANGE_DECISION, OpenSheet.REPLACE_DECISION -> DecisionSheets(state, sheet, target, on, close)
+        OpenSheet.PURPOSE -> PurposeSheet(project?.purpose, close) { text, reason -> on(ProjectEvent.SetPurpose(text, reason)) }
+        OpenSheet.RENAME -> FieldSheet("Rename", "Name", "Rename it", state.title, onDismiss = close) { on(ProjectEvent.Rename(it)) }
+        OpenSheet.SETTINGS -> project?.let { SettingsSheet(it, close, on) }
+        OpenSheet.FINISH -> EndSheet("Finish ${state.title}", ProjectState.FINISHED, close) { on(ProjectEvent.End(ProjectState.FINISHED, it)) }
+        OpenSheet.DROP -> EndSheet("Drop ${state.title}", ProjectState.DROPPED, close) { on(ProjectEvent.End(ProjectState.DROPPED, it)) }
+        OpenSheet.SPLIT -> state.split?.let { SplitSheet(it, close, on) }
+    }
+}
+
+/** The three sheets of a decision, on the project's page and where one decision is opened alone. */
+@Composable fun DecisionSheets(state: ProjectPage, sheet: OpenSheet, target: String, on: (ProjectEvent) -> Unit, close: () -> Unit) {
+    when (sheet) {
+        OpenSheet.ADD_DECISION -> DecisionSheet("Add a decision", "Save decision", onDismiss = close) { on(ProjectEvent.AddDecision(it)) }
+        OpenSheet.CHANGE_DECISION -> DecisionSheet("Change the decision", "Change it", state.decisions.firstOrNull { it.id == target }?.choice.orEmpty(), close) {
+            on(ProjectEvent.ChangeDecision(target, it))
+        }
+        OpenSheet.REPLACE_DECISION -> DecisionSheet("Replace it", "Replace it", onDismiss = close) { on(ProjectEvent.ReplaceDecision(target, it)) }
+        else -> Unit
+    }
+}

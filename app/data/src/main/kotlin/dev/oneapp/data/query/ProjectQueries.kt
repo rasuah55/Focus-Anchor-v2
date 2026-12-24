@@ -7,11 +7,14 @@ import androidx.room.RoomRawQuery
 import dev.oneapp.core.digest.Filter
 import dev.oneapp.core.digest.Filters
 import dev.oneapp.core.digest.Listing
+import dev.oneapp.core.model.Ask
 import dev.oneapp.core.model.Decision
 import dev.oneapp.core.model.Finding
 import dev.oneapp.core.model.Link
+import dev.oneapp.core.model.LogEntry
 import dev.oneapp.core.model.Note
 import dev.oneapp.core.model.Project
+import dev.oneapp.core.model.ProjectChange
 import dev.oneapp.core.model.ProjectState
 import dev.oneapp.core.model.Task
 import dev.oneapp.core.model.TimeEntry
@@ -43,6 +46,9 @@ data class ProjectCounts(
 /** A link from a finding that waits for my yes. why = the line kept on the link; what = the finding's own. */
 data class SuggestedLink(val linkId: String, val findingId: String, val projectId: String, val project: String, val title: String,
     val what: String, val why: String?, val score: Double?)
+
+/** The other end of a split (P1.3). off = the other project was split off from this one. */
+data class SplitRow(val id: String, val title: String, val off: Boolean)
 
 /** A linked opportunity's title and its deadline as it is stored. */
 data class ClosingRow(val title: String, val deadline: String)
@@ -165,6 +171,25 @@ data class ClosingRow(val title: String, val deadline: String)
         WHERE l.toId = :id AND l.role = 'HELPS' AND l.state = 'ACTIVE' AND l.deletedAt IS NULL
             AND o.state IN ('NEW', 'INTERESTED', 'IN_PROGRESS') AND o.deadline IS NOT NULL AND o.deletedAt IS NULL AND f.deletedAt IS NULL""")
     suspend fun closes(id: String): List<ClosingRow>
+
+    /** The log lines about one thing, newest first; ones I undid are left out. */
+    @Query("SELECT * FROM log WHERE aboutId = :id AND undo != 'DONE' ORDER BY at DESC")
+    suspend fun linesAbout(id: String): List<LogEntry>
+
+    /** What changed in the project itself, such as its purpose, newest first. */
+    @Query("SELECT * FROM project_change WHERE projectId = :id AND deletedAt IS NULL ORDER BY at DESC, id")
+    suspend fun history(id: String): List<ProjectChange>
+
+    @Query("""
+        SELECT p.id AS id, p.title AS title, l.toId = :id AS off FROM link l
+        JOIN project p ON p.id = CASE WHEN l.toId = :id THEN l.fromId ELSE l.toId END
+        WHERE l.role = 'SPLIT_FROM' AND (l.fromId = :id OR l.toId = :id) AND l.state = 'ACTIVE' AND l.deletedAt IS NULL AND p.deletedAt IS NULL
+        ORDER BY l.createdAt, l.id""")
+    suspend fun splits(id: String): List<SplitRow>
+
+    /** The night's question about a side branch of this project, while it waits (P1.3). */
+    @Query("SELECT * FROM ask WHERE kind = 'SPLIT_PROJECT' AND aboutId = :id AND state = 'WAITING' AND deletedAt IS NULL ORDER BY createdAt LIMIT 1")
+    fun splitAsk(id: String): Flow<List<Ask>>
 
     /** When the project was last checked from outside: the status "outside:<projectId>", its last good run. */
     @Query("SELECT lastOkAt FROM status WHERE id = :key")

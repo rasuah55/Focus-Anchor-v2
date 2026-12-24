@@ -5,11 +5,15 @@ import androidx.compose.ui.Modifier
 import dev.oneapp.app.ui.theme.Look
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.oneapp.app.AppGraph
 import dev.oneapp.app.ui.notes.NotesEvent
 import dev.oneapp.app.ui.notes.NotesModel
+import dev.oneapp.app.ui.projects.DecisionAlone
+import dev.oneapp.app.ui.projects.ProjectModel
+import dev.oneapp.app.ui.projects.ProjectScreen
 import dev.oneapp.app.ui.projects.ProjectsEvent
 import dev.oneapp.app.ui.projects.ProjectsModel
 import dev.oneapp.app.ui.projects.ProjectsScreen
@@ -22,6 +26,7 @@ import dev.oneapp.app.ui.note.NoteModel
 import dev.oneapp.app.ui.note.NoteScreen
 import dev.oneapp.app.ui.parts.Empty
 import dev.oneapp.core.model.Kind
+import dev.oneapp.core.model.Tables
 
 /**
  * What each route shows: one paragraph per route. A package that makes a screen replaces its paragraph here.
@@ -43,7 +48,7 @@ import dev.oneapp.core.model.Kind
 
         Route.Digests -> Later()
 
-        is Route.ProjectOf -> Later()
+        is Route.ProjectOf -> ProjectHome(graph, nav, route.id)
 
         is Route.GoalOf -> Later()
 
@@ -57,7 +62,7 @@ import dev.oneapp.core.model.Kind
 
         is Route.NoteOf -> NoteOf(graph, route.id)
 
-        is Route.OneThing -> OneThing(route.kind)
+        is Route.OneThing -> if (route.kind == Kind.DECISION) DecisionHome(graph, route.id) else OneThing(route.kind)
 
         is Route.LogStatus -> Later()
 
@@ -97,6 +102,22 @@ import dev.oneapp.core.model.Kind
             else -> model.on(event)
         }
     }
+}
+
+/** One project's page: where I was, the next step, and its sections. Opening a sleeping one wakes it. */
+@Composable private fun ProjectHome(graph: AppGraph, nav: Nav, id: String) {
+    val model = viewModel<ProjectModel>(key = "project:$id") { ProjectModel(graph, id) }
+    val state by model.state.collectAsStateWithLifecycle()
+    ProjectScreen(state, nav.go, model::on)
+}
+
+/** One decision on its own. Its project is not woken by this: I opened the decision, not the project. */
+@Composable private fun DecisionHome(graph: AppGraph, id: String) {
+    val projectId by produceState<String?>(null, id) { value = graph.store.get(Tables.decision, id)?.projectId.orEmpty() }
+    val pid = projectId ?: return
+    val model = viewModel<ProjectModel>(key = "decision:$id") { ProjectModel(graph, pid, wake = false) }
+    val state by model.state.collectAsStateWithLifecycle()
+    DecisionAlone(state, id, model::on)
 }
 
 /** A note: its text, where it's filed, and the sheets over it. After a delete it stays, with Undo. */
