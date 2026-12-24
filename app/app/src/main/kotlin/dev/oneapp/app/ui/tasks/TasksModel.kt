@@ -144,7 +144,7 @@ sealed interface TasksEvent {
 }
 
 /** The fixed three steps for a task when the AI is off, or for a sensitive one before "Use AI for this". */
-val THREE_STEPS = listOf("Open what you need for it", "Do the first ten minutes", "Write down what's next")
+val THREE_STEPS = Next.threeSteps()
 
 /**
  * A typed task line as T1.3 reads it: the task, its steps and its reminder, each sent with [send]. noteId = the note it comes from, and

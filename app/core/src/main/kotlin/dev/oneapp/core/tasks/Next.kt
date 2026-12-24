@@ -35,6 +35,9 @@ data class NextList(val shown: List<Item>, val more: List<Item>)
 
 /** What to do next: the short list, and one pick for when I can't choose. Plain rules, no AI, no money. */
 object Next {
+    /** "Make it smaller" without AI. */
+    fun threeSteps(): List<String> = listOf("Open what you need for it", "Do the first ten minutes", "Write down what's next")
+
     private const val SOON_AHEAD = 7L
     private const val SLEEPING_BACK = 14L
     private const val SLEEPING_AHEAD = 7L

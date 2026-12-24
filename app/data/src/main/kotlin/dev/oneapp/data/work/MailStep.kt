@@ -27,6 +27,7 @@ import dev.oneapp.data.Store
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.io.Closeable
+import java.io.IOException
 
 /**
  * The step "mail" (I8.1 to I8.3): reads the newsletters' own mailbox, makes a source of each new sender and items and a page of each issue.
@@ -84,7 +85,8 @@ class MailStep(
             read(box, ctx)
             status.ok(MAIL)
         } catch (e: Exception) {
-            if (!e.isWrongPassword()) throw e
+            // The run's record keeps a fault's message, and the mail library's could hold what I signed in with: only the kind goes on.
+            if (!e.isWrongPassword()) throw IOException(e.javaClass.simpleName)
             refused()
         } finally {
             runCatching { (box as? Closeable)?.close() }

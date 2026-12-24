@@ -6,6 +6,9 @@ import androidx.test.core.app.ApplicationProvider
 import dev.oneapp.core.AppClock
 import dev.oneapp.core.FakeNet
 import dev.oneapp.core.TestClock
+import dev.oneapp.core.model.SettingRow
+import dev.oneapp.core.model.Tables
+import dev.oneapp.core.settings.Settings
 import dev.oneapp.data.AppDatabase
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -22,9 +25,13 @@ import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 import kotlin.coroutines.CoroutineContext
 
-/** A whole app for one test: database in memory, a clock the test moves, no internet but what the test lays ready. Close graph.db in @After. */
+/**
+ * A whole app for one test: database in memory, a clock the test moves, no internet but what the test lays ready. AI is off and there are
+ * no keys (C4.1): an AI test switches both on for itself. Close graph.db in @After.
+ */
 fun testGraph(clock: AppClock = TestClock(), net: FakeNet = FakeNet()): AppGraph =
     AppGraph(ApplicationProvider.getApplicationContext(), clock, Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), AppDatabase::class.java).build(), net.client())
+        .also { runBlocking { it.db.daoOf(Tables.setting).add(SettingRow(Settings.aiOn.key, Settings.aiOn.write(false))) } }
 
 /** The scopes that did anything on the main thread since [mainInPlace]: those of the test's models. */
 private val models: MutableSet<Job> = ConcurrentHashMap.newKeySet()
