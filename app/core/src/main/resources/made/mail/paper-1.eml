@@ -1,0 +1,24 @@
+From: The Print Letter <hello@printletter.example>
+To: reader@mailbox.example
+Subject: The Print Letter 12
+Date: Mon, 04 Jan 2027 06:30:00 +0530
+Message-ID: <issue-12@printletter.example>
+List-Id: <print.printletter.example>
+List-Unsubscribe: <https://printletter.example/unsubscribe?id=12>
+List-Unsubscribe-Post: List-Unsubscribe=One-Click
+Authentication-Results: mx.mailbox.example; dkim=pass header.d=printletter.example; spf=pass
+MIME-Version: 1.0
+Content-Type: text/html; charset=UTF-8
+
+<html>
+<body>
+<p>View this issue in your browser.</p>
+<h2>Paper prices move again</h2>
+<p>Matte paper at 170 g rose by four percent this month, after a quiet autumn for printers. <a href="https://printletter.example/issues/12/paper">Read the price table</a></p>
+<h2>Printly raises its price</h2>
+<p>The online printer now charges 12 percent more for a photo book of 40 pages, from the first of January. <a href="https://printly.example/prices">See the new prices</a></p>
+<h2>Clay pots for herbs</h2>
+<p>A potter in the hills sells clay pots with drainage holes for herbs, and most of them ship within a week. <a href="https://pottery.example/herbs">Browse the pots</a></p>
+<p>You are receiving this because you signed up. <a href="https://printletter.example/unsubscribe?id=12">Unsubscribe</a> or manage your preferences.</p>
+</body>
+</html>

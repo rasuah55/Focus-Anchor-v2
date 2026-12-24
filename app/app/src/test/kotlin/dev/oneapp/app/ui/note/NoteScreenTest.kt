@@ -11,20 +11,22 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
+import dev.oneapp.app.endModels
+import dev.oneapp.app.mainInPlace
 import dev.oneapp.app.checkRules
 import dev.oneapp.app.shot
 import dev.oneapp.app.testGraph
 import dev.oneapp.app.ui.theme.Look
 import dev.oneapp.app.ui.theme.OneTheme
+import dev.oneapp.core.model.Timer
+import dev.oneapp.core.dayOf
+import java.time.LocalDate
 import dev.oneapp.core.TestClock
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.model.*
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Before
@@ -103,8 +105,8 @@ class NoteModelFilingTest {
     private val clock = TestClock("2027-01-04T10:00")
     private val graph = testGraph(clock)
 
-    @Before fun open() = Dispatchers.setMain(Dispatchers.Unconfined)
-    @After fun close() { Dispatchers.resetMain(); graph.db.close() }
+    @Before fun open() = mainInPlace()
+    @After fun close() { endModels(); graph.db.close() }
 
     @Test fun aTappedGuessFilesTheNoteByMe() = runBlocking {
         graph.store.write(By.ME, Action.BackUp) {
@@ -122,6 +124,42 @@ class NoteModelFilingTest {
         var links = emptyList<Link>()
         graph.store.quiet { links = many(Tables.link, "SELECT * FROM link WHERE fromId = 'n1' AND role = 'IN' AND deletedAt IS NULL") }
         assertEquals(listOf("photo"), links.map { it.toId })
+    }
+
+    @Test fun aFilingWhoseUpdateCantBeWrittenIsNotKeptByHalves(): Unit = runBlocking {
+        graph.store.write(By.ME, Action.BackUp) {
+            did = "Started Photo book"
+            put(Tables.project, Project(id = "photo", title = "Photo book", stateSince = 0, lastWorkAt = 0, createdAt = 0, updatedAt = 0))
+        }
+        graph.runner.run(Action.AddNote("going with matte paper instead of gloss", id = "n3"))
+        val model = NoteModel(graph, "n3")
+        // Binned while its chip was still on screen: the filing goes through, the decision can't be written.
+        graph.runner.run(Action.Delete(Kind.PROJECT, "photo"))
+
+        model.on(NoteEvent.FileTo(photo))
+
+        val done = withTimeout(10_000) { model.state.first { it.undo != null } }
+        assertEquals("That project is gone.", done.undo!!.line)
+        assertEquals(Filing.WAITING, graph.store.get(Tables.note, "n3")!!.filing)
+        var links = emptyList<Link>()
+        graph.store.quiet { links = many(Tables.link, "SELECT * FROM link WHERE fromId = 'n3' AND role = 'IN' AND deletedAt IS NULL") }
+        assertEquals(emptyList(), links)
+    }
+
+    @Test fun checkBackAsksForTheDayFirst() = runBlocking {
+        graph.runner.run(Action.AddNote("# Balcony garden\nMeasure the ledge", id = "n2"))
+        val model = NoteModel(graph, "n2")
+        withTimeout(10_000) { model.state.first { !it.loading } }
+
+        model.on(NoteEvent.CheckBack)
+
+        val open = withTimeout(10_000) { model.state.first { it.checkBackFrom != null } }
+        assertEquals(LocalDate.parse("2027-01-04"), open.checkBackFrom)
+        assertEquals(emptyList<Timer>(), graph.db.taskQueries().timers().first())
+        model.on(NoteEvent.CheckBackOn(LocalDate.parse("2027-01-11")))
+        val timer = withTimeout(10_000) { graph.db.taskQueries().timers().first { it.isNotEmpty() } }.single()
+        assertEquals("Balcony garden", timer.label)
+        assertEquals("2027-01-11", clock.dayOf(timer.fireAt!!).toString())
     }
 
     @Test fun aDeletedNoteStaysOnItsScreenWithUndo(): Unit = runBlocking {
