@@ -57,7 +57,8 @@ object PlanByRules {
             val withFirst = Subject(subject.text + " " + ask.options.first().second, subject.untilDate, subject.untilEvent)
             return Planned(titleOf(withFirst.text, sentence), kind, rulesPlan(withFirst, kind, opp, country), null, ask.question, ask.options.map { it.first })
         }
-        val fit = if (otherMeaning(subject.text)) null else readyFit(subject.text, ready)
+        // A ready plan asked for in its own words is that plan, however few words its title shares with them.
+        val fit = ready.firstOrNull { it.sentence == sentence } ?: if (otherMeaning(subject.text)) null else readyFit(subject.text, ready)
         if (fit != null) {
             val plan = fit.plan.copy(untilDate = subject.untilDate, untilEvent = subject.untilEvent, opp = opp)
             return Planned(fit.title, kind, plan, fit.key, null, emptyList())

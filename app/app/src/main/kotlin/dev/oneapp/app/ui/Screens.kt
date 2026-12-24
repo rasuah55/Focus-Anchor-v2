@@ -27,6 +27,7 @@ import dev.oneapp.app.ui.projects.ProjectsScreen
 import dev.oneapp.app.ui.finetuning.FineTuningModel
 import dev.oneapp.app.ui.following.IssueOf
 import dev.oneapp.app.ui.finetuning.FineTuningScreen
+import dev.oneapp.app.ui.following.Following
 import dev.oneapp.app.ui.likes.LikesModel
 import dev.oneapp.app.ui.likes.LikesScreen
 import dev.oneapp.app.ui.growth.GoalModel
@@ -67,7 +68,7 @@ import dev.oneapp.core.model.Tables
 
         Route.Projects -> ProjectsHome(graph, nav)
 
-        Route.Following -> Later()
+        Route.Following -> Following(graph, nav.go)
 
         Route.Notes -> NotesHome(graph, nav)
 
