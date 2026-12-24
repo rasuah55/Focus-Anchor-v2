@@ -51,6 +51,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.ByteArrayInputStream
@@ -92,11 +93,19 @@ class ShareTest {
     private val main = TestCoroutineScheduler()
 
     @Before fun open() = Dispatchers.setMain(StandardTestDispatcher(main))
-    @After fun close() { Dispatchers.resetMain(); graph.db.close() }
+    private val sheets = mutableListOf<ShareModel>()
+    private fun ShareModel.tracked() = also { sheets += it }
+
+    @After fun close() {
+        // Each sheet's work finishes first: left running, it fails on the closed database, and a later test gets the blame.
+        runBlocking { sheets.forEach { it.closeAndWait() } }
+        Dispatchers.resetMain()
+        graph.db.close()
+    }
 
     private fun model(text: String? = null, subject: String? = null, photos: List<Uri> = emptyList(), talkBack: Boolean = false,
         input: (Uri) -> InputStream? = { ByteArrayInputStream(png(it.lastPathSegment!!.toInt())) }) =
-        ShareModel(graph, "n1", Shared(text, subject, photos), input, { talkBack })
+        ShareModel(graph, "n1", Shared(text, subject, photos), input, { talkBack }).tracked()
 
     private suspend fun ShareModel.shows(that: (ShareState) -> Boolean = { !it.loading }): ShareState = withTimeout(10_000) { state.first(that) }
     private suspend fun ShareModel.closeAndWait() { on(ShareEvent.Close); shows { it.closed } }
@@ -252,7 +261,7 @@ class ShareTest {
         assertEquals("Photo book", unsure.chips.single().title)
         assertEquals(emptySet(), unsure.chosen)
         graph.runner.run(Action.ChangeSetting(Settings.aloneFile.key, Settings.aloneFile.write("off")))
-        assertNull(ShareModel(graph, "n2", Shared("Paper for the photo book", null, emptyList()), { null }, { false }).shows().filed)
+        assertNull(model2("Paper for the photo book").shows().filed)
     }
 
     @Test fun aTappedGuessFilesByMeAndAppliesTheUpdate() = runBlocking {
@@ -307,7 +316,7 @@ class ShareTest {
         net.on("blog.example.com", "<?xml version=\"1.0\"?><rss version=\"2.0\"><channel><title>Prints</title><link>https://blog.example.com/</link>" +
             "<item><title>One</title><link>https://blog.example.com/1</link></item></channel></rss>")
         val online = object : AppGraph(graph.context, clock, graph.db, net.client()) { override val connected = { true } }
-        val model = ShareModel(online, "n1", Shared("https://blog.example.com", null, emptyList()), { null }, { false })
+        val model = ShareModel(online, "n1", Shared("https://blog.example.com", null, emptyList()), { null }, { false }).tracked()
         assertEquals(FollowOffer.READY, model.shows().follow)
         model.on(ShareEvent.Line("Good on paper"))
         model.on(ShareEvent.Follow)
@@ -325,7 +334,7 @@ class ShareTest {
         var model: ShareModel? = null
         val client = OkHttpClient.Builder().addInterceptor { model!!.on(ShareEvent.Line("Typed meanwhile")); it.proceed(it.request()) }.addInterceptor(net).build()
         val online = object : AppGraph(graph.context, clock, graph.db, client) { override val connected = { true } }
-        model = ShareModel(online, "n1", Shared("https://blog.example.com", null, emptyList()), { null }, { false })
+        model = ShareModel(online, "n1", Shared("https://blog.example.com", null, emptyList()), { null }, { false }).tracked()
         model.shows()
         model.on(ShareEvent.Follow)
         model.shows { it.followed != null }
@@ -361,7 +370,7 @@ class ShareTest {
 
     @Test fun whenFollowingFailsTheNoteStays() = runBlocking {
         val online = object : AppGraph(graph.context, clock, graph.db, net.client()) { override val connected = { true } }
-        val model = ShareModel(online, "n1", Shared("https://blog.example.com", null, emptyList()), { null }, { false })
+        val model = ShareModel(online, "n1", Shared("https://blog.example.com", null, emptyList()), { null }, { false }).tracked()
         model.shows()
         model.on(ShareEvent.Follow)
         assertTrue(model.shows { it.followWhy != null }.follow == FollowOffer.READY)
@@ -370,11 +379,11 @@ class ShareTest {
 
     @Test fun offlineTheFollowingWaitsAndAnArticleOffersNone() = runBlocking {
         val offline = object : AppGraph(graph.context, clock, graph.db, net.client()) { override val connected = { false } }
-        assertEquals(FollowOffer.OFFLINE, ShareModel(offline, "n1", Shared("https://blog.example.com", null, emptyList()), { null }, { false }).shows().follow)
+        assertEquals(FollowOffer.OFFLINE, ShareModel(offline, "n1", Shared("https://blog.example.com", null, emptyList()), { null }, { false }).tracked().shows().follow)
         assertNull(model2("https://example.com/a").shows().follow)
     }
 
-    private fun model2(text: String) = ShareModel(graph, "n2", Shared(text, null, emptyList()), { null }, { false })
+    private fun model2(text: String) = ShareModel(graph, "n2", Shared(text, null, emptyList()), { null }, { false }).tracked()
 
     @Test fun anUntouchedSheetClosesAfterFourSeconds() = runBlocking {
         val model = model("Words")
@@ -394,7 +403,7 @@ class ShareTest {
         touched.shows()
         main.runCurrent()
         touched.on(ShareEvent.Touched)
-        val spoken = ShareModel(graph, "n2", Shared("Words", null, emptyList()), { null }, { true })
+        val spoken = ShareModel(graph, "n2", Shared("Words", null, emptyList()), { null }, { true }).tracked()
         spoken.shows()
         main.advanceTimeBy(60_000)
         main.runCurrent()
@@ -417,8 +426,17 @@ class ShareActivityTest {
         withTimeout(10_000) { while (!done()) { pump(); delay(10) } }
     }
 
+    private val screens = mutableListOf<ActivityController<ShareActivity>>()
+    private fun open(intent: Intent) = Robolectric.buildActivity(ShareActivity::class.java, intent).also { screens += it }
+
+    /** Every sheet is left and has closed, so nothing of it is still saving in a later test. */
+    @After fun leave() = screens.filterNot { it.get().isFinishing }.forEach { screen ->
+        screen.pause().stop()
+        until { screen.get().isFinishing }
+    }
+
     @Test fun turningTheSheetLeavesOneNote() {
-        val screen = Robolectric.buildActivity(ShareActivity::class.java, send("Turn me")).setup()
+        val screen = open(send("Turn me")).setup()
         until { rows(app.graph, "note") == 1 }
         screen.recreate()
         screen.recreate()
@@ -428,7 +446,7 @@ class ShareActivityTest {
     }
 
     @Test fun leavingTheAppClosesTheSheet() {
-        val screen = Robolectric.buildActivity(ShareActivity::class.java, send("Leave me")).setup()
+        val screen = open(send("Leave me")).setup()
         until { rows(app.graph, "note") == 1 }
         screen.pause().stop()
         until { screen.get().isFinishing }
@@ -439,7 +457,7 @@ class ShareActivityTest {
         val uris = arrayListOf(uri(1), uri(2))
         uris.forEachIndexed { i, u -> shadowOf(app.contentResolver).registerInputStream(u, ByteArrayInputStream(png(i))) }
         val intent = Intent(app, ShareActivity::class.java).setAction(Intent.ACTION_SEND_MULTIPLE).setType("image/*").putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
-        Robolectric.buildActivity(ShareActivity::class.java, intent).setup()
+        open(intent).setup()
         until { rows(app.graph, "photo") == 2 }
     }
 
