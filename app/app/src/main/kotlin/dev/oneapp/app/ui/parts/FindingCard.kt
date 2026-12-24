@@ -108,6 +108,10 @@ import dev.oneapp.app.ui.theme.Look
                     }
                 }
             }
+            if (state.found.isNotEmpty()) {
+                Text("Already found", style = Look.type.label, color = Look.colors.inkMuted)
+                state.found.forEach { Text(it, style = Look.type.body, color = Look.colors.ink) }
+            }
             state.digRunning?.let { Text(it, style = Look.type.body, color = Look.colors.inkMuted) }
             state.digAsk?.let { ask ->
                 Text(ask, style = Look.type.body, color = Look.colors.ink)
