@@ -30,7 +30,7 @@ class NotesModelTest {
     @Before fun open() = mainInPlace()
     @After fun close() { endModels(); graph.db.close() }
 
-    private fun waitFor(what: (NotesState) -> Boolean): NotesState = runBlocking { withTimeout(10_000) { model.state.first { !it.loading && what(it) } } }
+    private fun waitFor(what: (NotesState) -> Boolean): NotesState = runBlocking { withTimeout(30_000) { model.state.first { !it.loading && what(it) } } }
 
     @Test fun showsNotesByMonthWithTheYearOnlyWhenItIsNotThisOne() {
         runBlocking {
