@@ -11,7 +11,7 @@ The app is built in eight stages. Each stage is a few waves, each wave a few pac
 | PK-R… | `areas/research.md` | PK-A… | `areas/assistant.md` |
 | PK-TP… | `areas/topics.md` | PK-M… | `areas/money-privacy.md` |
 | PK-CH… | `areas/channels.md` | PK-AP… | `areas/app.md` |
-| PK-Q… | `09-tests.md` | | |
+| PK-Q… | `09-tests.md` | PK-K… | `areas/comforts.md` |
 
 ## The stages
 
@@ -499,6 +499,18 @@ Packages in one wave don't need each other and don't write the same files. So se
 | --- | --- | --- | --- | --- |
 | PK-P18 | One project, put together | M | P12, P13, P17, T11, G8, G9, N13, TP9, A9 | P1.1 |
 | PK-TP12 | Following, put together | S | TP10, CH11, CH12, O7, R16, AP7, TP11, G9 | I5.1 |
+
+**Wave 7.9: small comforts.** They hang on nothing else in this stage and can be built any time after the packages they name.
+
+| Package | What | Size | After | Covers |
+| --- | --- | --- | --- | --- |
+| PK-K1 | Selected text, and nothing twice | M | N9 | K1.1 |
+| PK-K2 | What to do with it | S | K1, T1 | K1.2 |
+| PK-K3 | A new note from anywhere | M | K2, AP10 | K1.3 |
+| PK-K4 | Buttons on notifications | M | T3 | K2.1 |
+| PK-K5 | My day on the home screen | M | K3, K4, AP6 | K2.2 |
+| PK-K6 | Pull a task aside, pass things on | M | T10, N10, P11, D1 | K2.3, K2.4 |
+| PK-K7 | Back to where I was | S | AP6 | K2.5 |
 
 ## Stage 8: The whole app
 

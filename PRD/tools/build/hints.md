@@ -13,6 +13,7 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 ## Research and the night
 
 - **R15** digs for topics with `Depth.DIG`.
+- **R16** brings the handler of `LookUpOnce`: then the small window of sharing gets its chip **Look into it** (K1.2 in `areas/comforts.md`), if K2 is in and left it out.
 - **R17** registers the night with T3's alarms: `graph.alarmCalls.on(Moment.NIGHT) { }` and `afterRestart("night") { }`.
 - **R17** calls `SearchDesk.newRun()` at the start of every run (nobody does yet, so a service that failed once stays off until the app restarts), puts `TidyStep` before `lookAgain`, and starts a missed night. The night's alarm is registered through `AlarmCalls` of PK-T3.
 - `Feeds` already shares `Night.lock`; no second lock. `plan.everyDays` stays empty unless I asked for a rhythm.
@@ -75,6 +76,11 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 - `GrowthQueries.today(now, zone)` is fixed at `now`: collect it again when time moves on. `habits(since)` wants today minus 34 days. Each question carries its source (`fromKind`, `fromId`, `fromTitle`, `fromAt`) for "From your note of …".
 - **G8** sorts the due habits by strength itself.
 - **G9** needs a flow that lists the study subjects. There is none yet, so it may add one to `GrowthQueries`, though its sheet doesn't name that file.
+
+## Small comforts
+
+- The area is `areas/comforts.md` (K1 to K7), asked for on 24 December. K1, K2, K3 write the same files: one builder, in this order. **K4** touches `Notifier.kt`, like **T12** and **T13**: merge `main` first. The habit's notice has no caller before **G8** or **AP17**.
+- **A8** (the box): the shortcut **Find** (K3) opens it with the keyboard; until then it opens Notes with its search.
 
 ## Small faults that are known and still open
 
