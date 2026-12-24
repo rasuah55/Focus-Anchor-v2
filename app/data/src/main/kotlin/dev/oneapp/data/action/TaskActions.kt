@@ -26,7 +26,8 @@ class TaskActions : ActionHandler {
     private suspend fun add(a: Action.AddTask, ctx: Ctx): Outcome {
         val text = a.text.trim()
         if (text.isEmpty()) throw CantDo("There's nothing to save yet.")
-        val line = "Added a task: $text"
+        // What the app adds by itself says which; what I add I have just typed.
+        val line = if (ctx.by == By.APP) "Added a task: $text" else "Added a task"
         var shown = ""
         val log = ctx.store.write(ctx.by, a, ctx.why) {
             val twin = twinOf(a)
@@ -60,7 +61,7 @@ class TaskActions : ActionHandler {
      * A move of doOn to a later day adds one to putOff. At task.slipTimes the app asks once, for good, whether to make it smaller or let it go.
      */
     private suspend fun edit(a: Action.EditTask, ctx: Ctx): Outcome {
-        val line = "Changed a task"
+        var line = "Changed a task"
         val log = ctx.store.write(ctx.by, a, ctx.why) {
             val old = get(Tables.task, a.taskId) ?: throw CantDo("That task is gone.")
             val text = a.text?.let { if (it.isBlank()) throw CantDo("There's nothing to save yet."); it } ?: old.text
@@ -72,6 +73,7 @@ class TaskActions : ActionHandler {
                 dueAt = keep(a.dueAt, old.dueAt), minutes = a.minutes ?: old.minutes, energy = a.energy ?: old.energy, repeat = a.repeat ?: old.repeat,
                 putOff = putOff)
             if (task == old) return@write
+            if (movedLater) line = "Moved: ${task.text}"
             did = line; about = Kind.TASK to old.id
             put(Tables.task, task.copy(updatedAt = now))
             if (movedLater && putOff >= slipLimit()) {
@@ -142,13 +144,15 @@ class TaskActions : ActionHandler {
         val steps = a.steps.map { it.trim() }.filter { it.isNotEmpty() }
         if (steps.size !in 2..5) throw CantDo("Smaller steps come in two to five lines.")
         val ids = mutableListOf<String>()
+        var line = "Already added"
         val log = ctx.store.write(ctx.by, a, ctx.why) {
             val parent = get(Tables.task, a.taskId) ?: throw CantDo("That task is gone.")
             if (parent.parentId != null) throw CantDo("That's already a small step.")
             val there = many(Tables.task, "SELECT * FROM task WHERE parentId = ? AND deletedAt IS NULL", parent.id)
             // A second tap on "Add these" adds nothing that is there already.
             val fresh = steps.filter { step -> there.none { Words.plain(it.text) == Words.plain(step) } }
-            did = "Split a task into ${steps.size} steps"; about = Kind.TASK to parent.id
+            if (fresh.isNotEmpty()) line = "Added ${fresh.size} smaller ${if (fresh.size == 1) "step" else "steps"}"
+            did = line; about = Kind.TASK to parent.id
             fresh.forEachIndexed { i, text ->
                 val id = Ids.new()
                 ids += id
@@ -156,7 +160,7 @@ class TaskActions : ActionHandler {
                     createdAt = now, updatedAt = now))
             }
         }
-        return Outcome("Split into ${steps.size} steps", log, ids)
+        return Outcome(line, log, ids)
     }
 
     private suspend fun Store.Tx.slipLimit(): Int = Settings.taskSlipTimes.parse(get(Tables.setting, Settings.taskSlipTimes.key)?.value)

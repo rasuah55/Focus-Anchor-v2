@@ -48,6 +48,7 @@ class NotifierTest {
         assertEquals(listOf(8, 14), posts)
         assertEquals("Due tomorrow", title(shown().single()))
         assertEquals("Send the form · 15 January", text(shown().single()))
+        assertEquals(dev.oneapp.app.R.drawable.ic_notify, shown().single().smallIcon.resId)
     }
 
     @Test fun threeDatesAreOneNotification() = runTest {

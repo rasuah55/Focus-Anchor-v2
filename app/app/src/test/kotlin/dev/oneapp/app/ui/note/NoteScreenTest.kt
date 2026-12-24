@@ -64,6 +64,14 @@ class NoteScreenTest {
     @Test fun largeText() { compose.shot("note-200", textSize = 2f) { NoteScreen(sure) {} }; compose.checkRules() }
     @Test fun gone() { compose.shot("note-gone") { NoteScreen(NoteState(loading = false, gone = true)) {} }; compose.onNodeWithText("That note is gone.").assertIsDisplayed() }
 
+    @Test fun aNoteIDeletedSaysSoAndKeepsUndo() {
+        val events = mutableListOf<NoteEvent>()
+        compose.shot("note-deleted") { NoteScreen(NoteState(loading = false, gone = true, deleted = true)) { events += it } }
+        compose.onNodeWithText("You deleted this note.").assertIsDisplayed()
+        compose.onNodeWithText("Undo").performClick()
+        assertEquals(listOf<NoteEvent>(NoteEvent.Undo), events)
+    }
+
     @Test fun notSureShowsTheNearbyGuessesAndSomewhereElse() {
         compose.shot("note-unsure") { NoteScreen(unsure) {} }
         compose.checkRules()
@@ -114,5 +122,16 @@ class NoteModelFilingTest {
         var links = emptyList<Link>()
         graph.store.quiet { links = many(Tables.link, "SELECT * FROM link WHERE fromId = 'n1' AND role = 'IN' AND deletedAt IS NULL") }
         assertEquals(listOf("photo"), links.map { it.toId })
+    }
+
+    @Test fun aDeletedNoteStaysOnItsScreenWithUndo(): Unit = runBlocking {
+        graph.runner.run(Action.AddNote("Clay pots crack less", id = "n2"))
+        val model = NoteModel(graph, "n2")
+        model.on(NoteEvent.Delete)
+        val gone = withTimeout(10_000) { model.state.first { it.gone && it.deleted } }
+        model.on(NoteEvent.Undo)
+        val back = withTimeout(10_000) { model.state.first { !it.loading && !it.gone && it.undo != null } }
+        assertEquals("Clay pots crack less", back.text)
+        assertEquals("Undone", back.undo!!.line)
     }
 }
