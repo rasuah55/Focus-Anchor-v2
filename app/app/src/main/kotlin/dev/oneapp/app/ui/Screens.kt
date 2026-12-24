@@ -19,6 +19,9 @@ import dev.oneapp.app.ui.opps.OpportunityScreen
 import dev.oneapp.app.ui.opps.ProfileModel
 import dev.oneapp.app.ui.opps.ProfileScreen
 import dev.oneapp.app.ui.parts.UndoLine
+import dev.oneapp.app.ui.posts.PostEvent
+import dev.oneapp.app.ui.posts.PostIdeaScreen
+import dev.oneapp.app.ui.posts.PostIdeasModel
 import dev.oneapp.app.ui.projects.DecisionAlone
 import dev.oneapp.app.ui.projects.OffersEvent
 import dev.oneapp.app.ui.projects.OffersModel
@@ -101,7 +104,7 @@ import dev.oneapp.core.model.Tables
 
         is Route.NoteOf -> NoteOf(graph, route.id)
 
-        is Route.OneThing -> OneThing(graph, route)
+        is Route.OneThing -> OneThing(graph, route, nav)
 
         is Route.LogStatus -> StatusHome(graph, route.part, nav)
 
@@ -293,8 +296,15 @@ import dev.oneapp.core.model.Tables
     FirstStartScreen(state, model::on, nav.go)
 }
 
+/** One idea for a post on its own: its card, already open. */
+@Composable private fun PostIdeaHome(graph: AppGraph, nav: Nav, id: String) {
+    val model = viewModel<PostIdeasModel>(key = "post-idea:$id") { PostIdeasModel(graph, focus = id) }
+    val state by model.state.collectAsStateWithLifecycle()
+    PostIdeaScreen(state) { if (it is PostEvent.Open) nav.go(routeTo(it.kind, it.id)) else model.on(it) }
+}
+
 /** Anything without a screen of its own, opened as one card. One line per kind; later packages replace their line. */
-@Composable private fun OneThing(graph: AppGraph, route: Route.OneThing) {
+@Composable private fun OneThing(graph: AppGraph, route: Route.OneThing, nav: Nav) {
     when (route.kind) {
         Kind.NOTE -> Later()
         Kind.PHOTO -> Later()
@@ -313,7 +323,7 @@ import dev.oneapp.core.model.Tables
         Kind.SOURCE -> Later()
         Kind.FINDING -> OpportunityOne(graph, route.id)
         Kind.DIGEST -> Later()
-        Kind.POST_IDEA -> Later()
+        Kind.POST_IDEA -> PostIdeaHome(graph, nav, route.id)
         Kind.POST_PLACE -> Later()
         Kind.PROFILE_FACT -> Later()
         Kind.CHAT_TURN -> Later()

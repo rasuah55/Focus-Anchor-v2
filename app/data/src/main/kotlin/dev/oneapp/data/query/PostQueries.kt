@@ -22,13 +22,17 @@ data class IdeaProject(val ideaId: String, val projectId: String, val title: Str
     @Query("SELECT * FROM post_idea WHERE deletedAt IS NULL AND state = 'KEPT' ORDER BY decidedAt DESC, id LIMIT :limit")
     fun kept(limit: Int): Flow<List<PostIdea>>
 
-    /** The sources of all open and kept ideas. A source in the bin isn't listed. */
+    /** One idea in any state, for its own screen. */
+    @Query("SELECT * FROM post_idea WHERE id = :id AND deletedAt IS NULL")
+    fun one(id: String): Flow<PostIdea?>
+
+    /** The sources of all open and kept ideas, and of [also] whatever its state. A source in the bin isn't listed. */
     @Query("""
         SELECT l.fromId AS ideaId, l.toKind AS kind, l.toId AS id,
             COALESCE(substr(n.text, 1, 300), d.choice, t.text, f.title, p.title) AS title,
             COALESCE(n.createdAt, d.decidedAt, t.doneAt, t.updatedAt, f.foundAt, p.updatedAt) AS at
         FROM link l
-            JOIN post_idea i ON i.id = l.fromId AND i.deletedAt IS NULL AND i.state IN ('NEW', 'KEPT')
+            JOIN post_idea i ON i.id = l.fromId AND i.deletedAt IS NULL AND (i.state IN ('NEW', 'KEPT') OR i.id = :also)
             LEFT JOIN note n ON l.toKind = 'NOTE' AND n.id = l.toId AND n.deletedAt IS NULL
             LEFT JOIN decision d ON l.toKind = 'DECISION' AND d.id = l.toId AND d.deletedAt IS NULL
             LEFT JOIN task t ON l.toKind = 'TASK' AND t.id = l.toId AND t.deletedAt IS NULL
@@ -37,7 +41,7 @@ data class IdeaProject(val ideaId: String, val projectId: String, val title: Str
         WHERE l.role = 'BASED_ON' AND l.state = 'ACTIVE' AND l.deletedAt IS NULL
             AND COALESCE(n.id, d.id, t.id, f.id, p.id) IS NOT NULL
         ORDER BY l.fromId, at DESC, l.toId""")
-    fun sources(): Flow<List<IdeaSource>>
+    fun sources(also: String): Flow<List<IdeaSource>>
 
     @Query("""
         SELECT l.fromId AS ideaId, p.id AS projectId, p.title FROM link l
