@@ -30,7 +30,8 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 
 ## Notes, copies and bringing in
 
-- **N13** overrides `AppGraph.backupFolder`; `Folder.file` replaces a file, `rename` stays in one folder.
+- N13 and N14 are in. **N15**: `graph.restore.look(copy, null)` gives `Restore.Found` (`madeAt`, `notes`, `photos`), then `holdsSomething()` (ask only if true) and `apply(found)`, which returns what is missing, as text; a refusal is `CantDo` with the sentence to show. A folder: `BackupFolder(context, uri)`. A zip: copy it to the cache, then `ZipIn(file)`, which throws `IOException` on a broken one ("damaged"), and keep it open until `apply` ends. `apply` runs inside `graph.night.lock.withLock`, and empties `status`, so the first start shows again. A draft that was never compiled: `work/tmp/n14/` (`RestoreModel.kt`, `RestoreScreen.kt`, `RestoreScreenTest.kt`, `apply15.py`; `Found` is now `Restore.Found`).
+- **N15** also closes two gaps of N14: small jobs (page text, filing) that run during a restore could write an old row into the new data: stop them first. And after a kill in the middle everything is old or everything is new, but nothing says which: say it.
 - **AP16** handles `Unknown` and `Newer` before it calls `bringIn`; `Brought.line` is null when nothing was new.
 - **N20**: `Importer(store, status, keepPhoto)`; `keepPhoto` wraps `PhotoFiles.keep` and turns `CantDo` into null. First `run(withProjects = false)`; ask about projects only if `Report.projects + tasks > 0`, and only after my yes run it again with `true`.
 - The same feed written in two ways can still make two sources.
@@ -91,8 +92,8 @@ Found by the audits. Each belongs to the next team that touches the file; nobody
 - `Judge` drops items of feeds that belong to no topic. The starter lists have none, so nothing is lost yet.
 - A page that was rested can keep its words in its search entry after I erase it.
 - `FeedReader` leaves `FeedItem.site` empty for the `<source>` of an RSS item.
+- A text of more than about 2 MB in one row can't be read back on Android (`SQLiteBlobTooBigException`), so such a note would break its screen and the backup. Nothing stops one from being saved or brought in: cut it into several notes when it is saved, with nothing lost.
 - `ShareModel.kt` has grown well past 300 lines with K1 to K3.
-- `TodayModelTest`, the test that the app says when there is money again, timed out in one full run and passed in the next: find out whether that is the test or the screen.
 - Not looked at by any audit: whether `DigestBook` pays twice when a digest is built again; the screens of Filters; `TasteWrites`; `RepoStep`; changes of the database's shape.
 
 ## Last fine tuning, and checks with the real thing

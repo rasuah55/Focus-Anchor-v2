@@ -186,6 +186,10 @@ class TasksModel(
     private val _state = MutableStateFlow(TasksState(open = focus, focus = null))
     val state: StateFlow<TasksState> = _state
     private val focusId = focus
+
+    /** What I opened here. Apart from the state: a list that is loading just then would close it again. */
+    private val openRow = MutableStateFlow(focus)
+    private val showMore = MutableStateFlow(false)
     private var projectList: List<Project> = emptyList()
 
     init {
@@ -198,13 +202,15 @@ class TasksModel(
             graph.settings.flow(Settings.aiOn).map { },
             graph.settings.flow(Settings.taskListShort).map { },
             flow { while (true) { emit(Unit); delay(30_000) } },
+            openRow.map { },
+            showMore.map { },
         )
         viewModelScope.launch { merge(*changes.toTypedArray()).conflate().collect { _state.value = build() } }
         viewModelScope.launch { undoing.line.collect { _state.value = _state.value.copy(undo = it) } }
     }
 
-    /** The state from what is stored. The open row comes from the state (or the one given); the sheets and the More list are read when it is done, so a change made meanwhile is kept. */
-    private suspend fun build(openRow: String? = _state.value.open): TasksState {
+    /** The state from what is stored and what I opened. */
+    private suspend fun build(): TasksState {
         val clock = graph.clock
         val now = clock.now()
         val today = clock.today()
@@ -228,26 +234,31 @@ class TasksModel(
         val focusRow = focusTask?.let { t ->
             TaskRow(t.id, t.id, t.projectId, t.text, "", t.minutes?.let(::minutesWords), step = false, red = false)
         }
-        val open = openRow?.takeIf { id -> taskOf(id) != null }
-        val cur = _state.value
+        val open = openRow.value?.takeIf { id -> taskOf(id) != null }
+        val detail = open?.let { detailOf(it, projects, today) }
+        val showMore = showMore.value
+        val moreRows = if (showMore) list.more.map { row(it, byId, today).row } else emptyList()
+        val running = runningTimers(graph, timers, projects, now)
+        val aiOn = graph.settings.get(Settings.aiOn)
+        val cur = _state.value   // last, with nothing to wait for after it: a sheet I opened or closed meanwhile stays so
         return TasksState(
             loading = false,
-            timers = runningTimers(graph, timers, projects, now),
+            timers = running,
             undo = undoing.line.value,
             slipping = slip,
             soon = soon.map { it.row }, started = started.map { it.row }, next = next.map { it.row },
             more = list.more.size,
-            moreRows = if (cur.showMore) list.more.map { row(it, byId, today).row } else emptyList(),
-            showMore = cur.showMore,
+            moreRows = moreRows,
+            showMore = showMore,
             open = open,
-            detail = open?.let { detailOf(it, projects, today) },
+            detail = detail,
             focus = focusRow,
             smaller = cur.smaller,
             sheet = cur.sheet,
             projects = projects.map { NamedProject(it.id, it.title) },
             nowMs = now,
             zone = clock.zone(),
-            aiOn = graph.settings.get(Settings.aiOn),
+            aiOn = aiOn,
         )
     }
 
@@ -257,12 +268,9 @@ class TasksModel(
             is TasksEvent.Add -> viewModelScope.launch { addLine(event.line) }
             TasksEvent.CloseSmaller -> _state.value = _state.value.copy(smaller = null)
             TasksEvent.CloseSheet -> _state.value = _state.value.copy(sheet = null)
-            TasksEvent.ShowMore -> viewModelScope.launch {
-                val show = !_state.value.showMore
-                _state.value = _state.value.copy(showMore = show, moreRows = if (show) moreRowsNow() else emptyList())
-            }
-            TasksEvent.CloseRow -> viewModelScope.launch { _state.value = build(openRow = null) }
-            is TasksEvent.OpenRow -> viewModelScope.launch { _state.value = build(openRow = event.taskId) }
+            TasksEvent.ShowMore -> showMore.value = !showMore.value
+            TasksEvent.CloseRow -> openRow.value = null
+            is TasksEvent.OpenRow -> openRow.value = event.taskId
             is TasksEvent.OpenSheet -> _state.value = _state.value.copy(sheet = event.sheet)
             is TasksEvent.OpenSmaller -> viewModelScope.launch { openSmaller(event.taskId, aiMayRun = true) }
             is TasksEvent.UseAi -> viewModelScope.launch { openSmaller(event.taskId, aiMayRun = true, sensitiveOk = true) }
@@ -290,15 +298,6 @@ class TasksModel(
             is TasksEvent.Save -> viewModelScope.launch { send(saveAction(event)) }
             else -> viewModelScope.launch { send(actionFor(event)) }
         }
-    }
-
-    private suspend fun moreRowsNow(): List<TaskRow> {
-        val clock = graph.clock
-        val tasks = graph.db.taskQueries().open().first()
-        val projects = graph.db.taskQueries().projects().first()
-        val list = Next.list(tasks.map { it.toNext(clock::dayOf) }, projects.map { it.toNext(clock::dayOf) }, clock.today(), graph.settings.get(Settings.taskListShort))
-        val byId = tasks.associateBy { it.id }
-        return list.more.map { row(it, byId, clock.today()).row }
     }
 
     private suspend fun actionFor(event: TasksEvent): Action = when (event) {
