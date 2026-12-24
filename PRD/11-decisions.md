@@ -237,6 +237,7 @@ Smaller choices, made while the areas were written. Each area file has its own.
 | Tasks made from a sensitive note are sensitive | My data is safe |
 | **Test it** never spends money | Costs less |
 | Searching on my own phone shows sensitive things | Asks less of me |
+| The in-app AI can't answer the app's questions for me, undo, rewrite my notes or my profile, back up, send to the desktop or clear digests; I do these with one tap | My data is safe; my words stay mine |
 | What I erase for good also leaves the log: the line and its day stay, its words and contents go, and it can't be undone any more | My data is safe |
 
 **The app itself**
