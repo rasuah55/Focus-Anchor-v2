@@ -9,12 +9,15 @@ import dev.oneapp.app.ui.parts.storedValue
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.model.Status
 import dev.oneapp.core.settings.Settings
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -46,13 +49,17 @@ sealed interface FirstStartEvent {
  * The first start, one page at a time. Answers are kept in status as "first:<page>" ("done" or "skipped"); "first:end" once all are answered.
  * startAt = a page opened by Set it up: it shows until it is answered, then the next unanswered page follows.
  */
-class FirstStartModel(private val graph: AppGraph, startAt: String? = null, private val maker: String = "") : ViewModel() {
+class FirstStartModel(private val graph: AppGraph, private val startAt: String? = null, private val maker: String = "") : ViewModel() {
     private val focus = MutableStateFlow(startAt?.let { Step.of(it) })
     private val pending = MutableStateFlow<Step?>(null)
+    private val ending = Channel<Unit>(Channel.CONFLATED)
     private val rows = graph.status.all().map { list -> list.filter { it.id.startsWith("first:") } }
 
     val state: StateFlow<FirstStartState> = combine(rows, focus) { r, f -> stateOf(r, f) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FirstStartState())
+
+    /** One signal each time nothing is left to ask here: the screen moves on. */
+    val over: Flow<Unit> = ending.receiveAsFlow()
 
     fun on(event: FirstStartEvent) {
         viewModelScope.launch {
@@ -63,7 +70,16 @@ class FirstStartModel(private val graph: AppGraph, startAt: String? = null, priv
                     answer(Step.FOLDER, event.uri != null)
                 }
                 is FirstStartEvent.Opened -> pending.value = event.step
-                FirstStartEvent.Shown -> pending.value?.let { step -> pending.value = null; answer(step, true) }
+                FirstStartEvent.Shown -> {
+                    val opened = pending.value
+                    pending.value = null
+                    if (opened != null) {
+                        answer(opened, true)
+                    } else {
+                        focus.value = startAt?.let { Step.of(it) }   // Set it up may open the same page a second time
+                        settle()
+                    }
+                }
             }
         }
     }
@@ -71,7 +87,15 @@ class FirstStartModel(private val graph: AppGraph, startAt: String? = null, priv
     private suspend fun answer(step: Step, done: Boolean) {
         graph.status.ok("first:${step.page}", if (done) "done" else "skipped")
         if (focus.value == step) focus.value = null
-        if (nextStep(answeredSteps(), maker) == null) graph.status.ok("first:end")
+        settle()
+    }
+
+    /** Writes first:end once every page is answered, and says so when no page is left to show. */
+    private suspend fun settle() {
+        val all = nextStep(answeredSteps(), maker) == null
+        val ended = graph.status.get("first:end") != null
+        if (all && !ended) graph.status.ok("first:end")
+        if (focus.value == null && (all || ended)) ending.send(Unit)
     }
 
     private suspend fun answeredSteps(): Set<Step> = graph.status.all().first().mapNotNull { Step.of(it.id.removePrefix("first:")) }.toSet()

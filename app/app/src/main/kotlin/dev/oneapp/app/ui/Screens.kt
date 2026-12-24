@@ -114,6 +114,8 @@ import dev.oneapp.core.model.Kind
     val maker = Build.MANUFACTURER.lowercase()
     val model = viewModel<FirstStartModel>(key = "first-start:${step.orEmpty()}") { FirstStartModel(graph, step, maker) }
     val state by model.state.collectAsStateWithLifecycle()
+    // The first start ends on Today; a page opened by Set it up goes back to where it was opened from.
+    LaunchedEffect(model) { model.over.collect { if (step == null) nav.go(Route.Today) else nav.back() } }
     FirstStartScreen(state, model::on, nav.go)
 }
 

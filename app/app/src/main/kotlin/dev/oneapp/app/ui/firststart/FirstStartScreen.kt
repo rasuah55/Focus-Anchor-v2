@@ -11,12 +11,15 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -50,35 +53,42 @@ import dev.oneapp.app.ui.theme.Look
     }
 
     val page = state.page ?: return
-    Box(Modifier.fillMaxSize().background(Look.colors.bg).safeDrawingPadding()) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = Look.space.side, vertical = Look.space.xl), verticalArrangement = Arrangement.spacedBy(Look.space.l)) {
-            Text(page.title, Modifier.padding(top = Look.space.xl).semantics { heading() }, style = Look.type.display, color = Look.colors.ink)
-            page.without?.let { Text(it, style = Look.type.caption, color = Look.colors.inkMuted) }
-        }
-        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = Look.space.side, vertical = Look.space.xl), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
-            val secondButton: @Composable () -> Unit = {
-                page.second?.let { second ->
-                    PlainButton(second, {
-                        if (page.step == Step.WHAT) go(Route.Restore) else on(FirstStartEvent.Answer(page.step, true))
-                    })
-                }
+    // Words above, buttons at the bottom; at large text the whole page scrolls, so nothing overlaps.
+    BoxWithConstraints(Modifier.fillMaxSize().background(Look.colors.bg).safeDrawingPadding()) {
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight).padding(horizontal = Look.space.side, vertical = Look.space.xl),
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Column(Modifier.padding(top = Look.space.xxl * 3), verticalArrangement = Arrangement.spacedBy(Look.space.l)) {
+                Text(page.title, Modifier.semantics { heading() }, style = Look.type.display, color = Look.colors.ink)
+                page.without?.let { Text(it, style = Look.type.caption, color = Look.colors.inkMuted) }
             }
-            if (page.step == Step.WHAT) secondButton()
-            MainButton(page.primary, {
-                when (page.step) {
-                    Step.WHAT -> on(FirstStartEvent.Answer(Step.WHAT, true))
-                    Step.NOTIFY -> if (Build.VERSION.SDK_INT < 33) on(FirstStartEvent.Answer(Step.NOTIFY, true)) else notify.launch(Manifest.permission.POST_NOTIFICATIONS)
-                    Step.BATTERY -> try {
-                        battery.launch(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${context.packageName}")))
-                    } catch (e: ActivityNotFoundException) { on(FirstStartEvent.Answer(Step.BATTERY, false)) }
-                    Step.MAKER -> openMakerSettings(context, on)
-                    Step.FOLDER -> folder.launch(null)
-                    Step.NOTES -> { on(FirstStartEvent.Opened(Step.NOTES)); go(Route.Import) }
-                    Step.FOLLOW -> { on(FirstStartEvent.Opened(Step.FOLLOW)); go(Route.Following) }
+            Column(Modifier.fillMaxWidth().padding(top = Look.space.xl), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
+                val secondButton: @Composable () -> Unit = {
+                    page.second?.let { second ->
+                        PlainButton(second, {
+                            if (page.step == Step.WHAT) go(Route.Restore) else on(FirstStartEvent.Answer(page.step, true))
+                        })
+                    }
                 }
-            })
-            if (page.step != Step.WHAT) secondButton()
-            if (page.skippable) PlainButton("Skip", { on(FirstStartEvent.Answer(page.step, false)) })
+                if (page.step == Step.WHAT) secondButton()
+                MainButton(page.primary, {
+                    when (page.step) {
+                        Step.WHAT -> on(FirstStartEvent.Answer(Step.WHAT, true))
+                        Step.NOTIFY -> if (Build.VERSION.SDK_INT < 33) on(FirstStartEvent.Answer(Step.NOTIFY, true)) else notify.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        Step.BATTERY -> try {
+                            battery.launch(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${context.packageName}")))
+                        } catch (e: ActivityNotFoundException) { on(FirstStartEvent.Answer(Step.BATTERY, false)) }
+                        Step.MAKER -> openMakerSettings(context, on)
+                        Step.FOLDER -> folder.launch(null)
+                        Step.NOTES -> { on(FirstStartEvent.Opened(Step.NOTES)); go(Route.Import) }
+                        // Following is one of the places: there is no coming back from it, so going there answers the page.
+                        Step.FOLLOW -> { on(FirstStartEvent.Answer(Step.FOLLOW, true)); go(Route.Following) }
+                    }
+                })
+                if (page.step != Step.WHAT) secondButton()
+                if (page.skippable) PlainButton("Skip", { on(FirstStartEvent.Answer(page.step, false)) })
+            }
         }
     }
 }

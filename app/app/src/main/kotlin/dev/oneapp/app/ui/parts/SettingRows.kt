@@ -21,12 +21,18 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import dev.oneapp.app.ui.theme.Look
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.settings.Setting
@@ -105,12 +111,19 @@ fun storedValue(setting: Setting<*>, value: Any): String = (setting as Setting<A
     }
 }
 
-/** Free text: changed when the keyboard's Done is pressed. */
+/** Free text: saved by the keyboard's Done, and when I leave the field: for another one, or by leaving the screen, the group or the app. */
 @Composable private fun TextRow(label: String, key: String, value: String, change: (Any) -> Unit) {
     var text by rememberSaveable(key, value) { mutableStateOf(value) }
+    var sent by remember(value) { mutableStateOf(value) }
+    var focused by remember { mutableStateOf(false) }
+    // Read at the moment of leaving, not when the row was first drawn.
+    val save by rememberUpdatedState { if (text != sent) { sent = text; change(text) } }
+    DisposableEffect(Unit) { onDispose { save() } }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { save() }
     OutlinedTextField(
-        value = text, onValueChange = { text = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text(label) },
-        keyboardActions = KeyboardActions(onDone = { change(text) }),
+        value = text, onValueChange = { text = it }, singleLine = true, label = { Text(label) },
+        modifier = Modifier.fillMaxWidth().onFocusChanged { if (focused && !it.isFocused) save(); focused = it.isFocused },
+        keyboardActions = KeyboardActions(onDone = { save() }),
     )
 }
 

@@ -6,6 +6,7 @@ import android.os.PowerManager
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.oneapp.app.AppGraph
+import dev.oneapp.app.phone.Step
 import dev.oneapp.app.ui.parts.SettingItem
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.model.Status
@@ -21,6 +22,9 @@ import dev.oneapp.core.status.going
 import dev.oneapp.core.status.health
 import dev.oneapp.core.today
 import dev.oneapp.data.action.CantDo
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -46,14 +50,18 @@ data class StatusState(
     val allRunning: Boolean = false,
     val going: List<String> = emptyList(),
     val groups: List<SettingGroup> = emptyList(),
-    val skipped: List<String> = emptyList(),
+    val skipped: List<Step> = emptyList(),
     val report: String? = null,
-    val note: String? = null,
+    val undo: StatusUndo? = null,
 )
+
+/** What was just changed, and the log entry that takes it back (null: nothing to take back). */
+data class StatusUndo(val line: String, val logId: String?)
 
 sealed interface StatusEvent {
     data object MakeReport : StatusEvent
     data class Change(val action: Action.ChangeSetting) : StatusEvent
+    data object Undo : StatusEvent
 }
 
 /** The settings of each group, by the names of 07-screens.md. "Phone" has no setting of its own: its rows are the skipped steps. */
@@ -67,31 +75,41 @@ private val GROUPS: List<Pair<String, List<Setting<*>>>> = listOf(
 )
 
 /**
- * Reads the status rows, settings, money and the newest digest each time a status changes, and runs each change as an action.
+ * Reads the status rows and settings again whenever one of them changes, with the money and the newest digest, and runs each change as an action.
  * It never writes by itself: a report is made from what is read, and "Set it up" is for the screen's host to open.
  */
 class StatusModel(private val graph: AppGraph) : ViewModel() {
-    private val note = MutableStateFlow<String?>(null)
+    private val undo = MutableStateFlow<StatusUndo?>(null)
     private val report = MutableStateFlow<String?>(null)
+    private var fading: Job? = null
 
-    private val built = graph.status.all().map { build(it) }
+    private val settings: Flow<Unit> = combine(GROUPS.flatMap { it.second }.map { graph.settings.flow(it) }) { }
+    private val built = combine(graph.status.all(), settings) { statuses, _ -> statuses }.map { build(it) }
 
-    val state: StateFlow<StatusState> = combine(built, report, note) { s, r, n -> s.copy(report = r, note = n) }
+    val state: StateFlow<StatusState> = combine(built, report, undo) { s, r, u -> s.copy(report = r, undo = u) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), StatusState())
 
     fun on(event: StatusEvent) {
         when (event) {
             StatusEvent.MakeReport -> viewModelScope.launch { report.value = makeReport() }
-            is StatusEvent.Change -> viewModelScope.launch {
-                note.value = try { graph.runner.run(event.action); null } catch (e: CantDo) { e.message }
-            }
+            is StatusEvent.Change -> run(event.action)
+            StatusEvent.Undo -> undo.value?.logId?.let { run(Action.UndoEntry(it)) }
+        }
+    }
+
+    private fun run(action: Action) {
+        viewModelScope.launch {
+            undo.value = try { graph.runner.run(action).let { StatusUndo(it.line, it.logId) } } catch (e: CantDo) { StatusUndo(e.message!!, null) }
+            fading?.cancel()
+            fading = launch { delay(6_000); undo.value = null }
         }
     }
 
     private suspend fun build(statuses: List<Status>): StatusState {
         val now = graph.clock.now()
         val today = graph.clock.today()
-        val lines = health(healthFacts(statuses, now), now, graph.clock.zone())
+        val facts = healthFacts(statuses, now)
+        val lines = health(facts, now, graph.clock.zone())
         val waiting = graph.db.appQueries().standingCounts(today.toString()).first().let { it.urgent + it.links + it.otherAsks }
         val going = going(
             GoingFacts(
@@ -101,7 +119,10 @@ class StatusModel(private val graph: AppGraph) : ViewModel() {
             today,
         )
         val groups = GROUPS.map { (name, settings) -> SettingGroup(name, settings.map { s -> SettingItem(s, graph.settings.get(s) as Any) }) }
-        val skipped = statuses.filter { it.id.startsWith("first:") && it.detail == "skipped" && it.id != "first:end" }.map { it.id.removePrefix("first:") }
+        // The battery question comes back whenever the phone may stop me, so that the Phone line always leads to something to do.
+        val skipped = Step.entries.filter { step ->
+            (step == Step.BATTERY && !facts.phoneBackground) || statuses.any { it.id == "first:${step.page}" && it.detail == "skipped" }
+        }
         return StatusState(
             loading = false,
             open = lines.filter { !it.good || it.id == "money" },
