@@ -71,6 +71,11 @@ My words left these open. Each was settled by the first of five questions that p
 | The app counts for itself whether it's working for me ("How it's going"), and never asks | Asks less of me |
 | Fonts are the phone's own | Simpler, and Hindi and ₹ are covered |
 | A running timer says what I'm doing and comes first on Today; a question or a sign-up waits below it, unfilled | Asks less of me: one thing at a time |
+| A tap on a note in the list opens it; there I read it and change it | Simpler |
+| With filing switched off a note says "Not filed" and no AI reads it; tasks in it are still picked up | Costs less; nothing is lost |
+| A card's **More** or **Less** is my own word and never fades; a change of weight the night made that I undo comes back and holds for 30 days | My words count more than a guess |
+| Only a day's first digest can bring the notice that something came later | Asks less of me |
+| "You opened 8 of 10" counts the last 7 days | Simpler |
 | Sharing something in offers three guesses and **Somewhere else**; the full list of places is folded away | Asks less of me |
 | The Projects list has no group chips; filters appear from 15 projects on | Simpler |
 | A task made in a note takes the note's project | Asks less of me |
@@ -232,6 +237,7 @@ Smaller choices, made while the areas were written. Each area file has its own.
 | Tasks made from a sensitive note are sensitive | My data is safe |
 | **Test it** never spends money | Costs less |
 | Searching on my own phone shows sensitive things | Asks less of me |
+| What I erase for good also leaves the log: the line and its day stay, its words and contents go, and it can't be undone any more | My data is safe |
 
 **The app itself**
 
@@ -241,5 +247,6 @@ Smaller choices, made while the areas were written. Each area file has its own.
 | The report holds only allowed values, not scrubbed text | my data is safe |
 | No update check in the app | simpler |
 | A failed update waits on one screen for a fixed file | my data is safe |
+| A copy made before an update replaces the last one only when the files in use can be read | my data is safe |
 | First start never returns once finished | asks less of me |
 | A file's source with a topic isn't "picked" | asks less of me |
