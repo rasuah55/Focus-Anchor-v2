@@ -42,6 +42,7 @@ import dev.oneapp.app.ui.parts.DeckCard
 import dev.oneapp.app.ui.parts.Empty
 import dev.oneapp.app.ui.parts.Line
 import dev.oneapp.app.ui.parts.PlainButton
+import dev.oneapp.app.ui.parts.PullRow
 import dev.oneapp.app.ui.parts.Sheet
 import dev.oneapp.app.ui.parts.UndoLine
 import dev.oneapp.app.ui.theme.Look
@@ -156,7 +157,10 @@ private fun items(state: DigestState): List<Item> = buildList {
         }
         is DigestRow.Plain -> {
             val tap = row.to?.let { to -> Modifier.clickable(role = Role.Button) { go(to) }.heightIn(min = Look.space.touch) } ?: Modifier
-            Text(row.text, Modifier.fillMaxWidth().then(tap), style = Look.type.body, color = if (row.muted) Look.colors.inkMuted else Look.colors.ink)
+            val line: @Composable (Modifier) -> Unit = { actions ->
+                Text(row.text, Modifier.fillMaxWidth().then(tap).then(actions), style = Look.type.body, color = if (row.muted) Look.colors.inkMuted else Look.colors.ink)
+            }
+            if (row.task) PullRow({ on(DigestEvent.Done(row.id)) }, { on(DigestEvent.Tomorrow(row.id)) }, line) else line(Modifier)
         }
     }
 }

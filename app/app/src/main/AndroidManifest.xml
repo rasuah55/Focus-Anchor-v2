@@ -75,6 +75,10 @@
         <service android:name=".work.NightService" android:exported="false" android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Gets the daily digest ready overnight" />
         </service>
+        <!-- A dig I asked for (R1.2): goes on when I leave. -->
+        <service android:name=".work.DigService" android:exported="false" android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Looks into something I asked about" />
+        </service>
 
 
         <!-- app -->

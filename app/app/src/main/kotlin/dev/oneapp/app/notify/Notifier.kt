@@ -71,11 +71,12 @@ class Notifier(private val context: Context, private val settings: SettingsBook,
         return true
     }
 
-    /** One big-news finding: its topic, then its line. */
-    suspend fun bigNews(findingId: String, topic: String, line: String, sensitive: Boolean) {
-        if (!settings.get(Settings.notifyBigNews) || inQuiet()) return
+    /** One big-news finding: its topic, then its line. False when it was not shown: switched off, or the quiet hours. */
+    suspend fun bigNews(findingId: String, topic: String, line: String, sensitive: Boolean): Boolean {
+        if (!settings.get(Settings.notifyBigNews) || inQuiet()) return false
         if (sensitive) post(Channel.BIG_NEWS, "news:$findingId", Words.SENSITIVE_BIG_NEWS, null, Route.OneThing(Kind.FINDING, findingId))
         else post(Channel.BIG_NEWS, "news:$findingId", topic, line, Route.OneThing(Kind.FINDING, findingId))
+        return true
     }
 
     /** A countdown or reminder that rings: its label, then "Time's up" or "Reminder". */
