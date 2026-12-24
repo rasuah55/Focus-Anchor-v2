@@ -152,7 +152,7 @@ Must · covers P2-01, P2-03, P2-04, P2-06, P2-07
 1. "Line the planters" finished 21 days ago: `You finished: "Line the planters"`;
 2. tasks "Order soil" (due in 5 days), "Paint the rail": "Maybe next: Order soil"; **Not this**: "Paint the rail".
 
-**For the builder.** `projects/Return.kt`: `fun summary(f: ReturnFacts, today: LocalDate, zone: ZoneId, skipped: Int = 0): Summary`, pure. My note = origin not `ANSWER`, `FINDING`, `POST_IDEA`. Keep `back` by `StatusBook.ok("back:<id>", json)`; renew when older than `updatedAt`, `lastWorkAt` or newest `CHANGES`. Pass `Sensitivity`; drop sentences with numbers not in the input.
+**For the builder.** `projects/Return.kt`: `fun summary(f: ReturnFacts, today: LocalDate, zone: ZoneId, skipped: Int = 0): Summary`, pure. My note = origin not `ANSWER`, `FINDING`, `POST_IDEA`. Keep `back` by `StatusBook.ok("back:<id>", json)`; renew when the facts sent have changed, or there is a newer `CHANGES`. Pass `Sensitivity`; drop sentences with numbers not in the input.
 
 ### P2.2 · Lets me trace decisions, with what changed since inside them
 Must · covers P2-02, P2-05, P2-09
