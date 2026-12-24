@@ -47,6 +47,11 @@ data class ShareState(
     val savedOn: String? = null, val undone: Boolean = false,
     /** Set on closing by "Open it": the note to show. */
     val opened: String? = null,
+    val made: MadeTask? = null,
+    /** What "Look into it" said. */
+    val looked: String? = null,
+    /** Filed under something sensitive. */
+    val inSensitive: Boolean = false,
 )
 
 sealed interface ShareEvent {
@@ -61,6 +66,10 @@ sealed interface ShareEvent {
     data object Follow : ShareEvent
     data object Undo : ShareEvent
     data object OpenIt : ShareEvent
+    data object MakeTask : ShareEvent
+    /** A day for the task made here. */
+    data class Day(val day: String) : ShareEvent
+    data object LookUp : ShareEvent
     /** Swiped away, Back, the time ran out, or the app was left. */
     data object Close : ShareEvent
 }
@@ -98,6 +107,7 @@ sealed interface ShareEvent {
         state.about?.let { Text(it, style = Look.type.caption, color = Look.colors.inkMuted, maxLines = 3) }
         LineField(state, on)
         Places(state, on)
+        Then(state, on)
         Follow(state, on)
         Column {
             Row(Modifier.fillMaxWidth().toggleable(state.sensitive, role = Role.Switch) { on(ShareEvent.Sensitive(it)) }.heightIn(min = Look.space.row),
@@ -118,6 +128,26 @@ sealed interface ShareEvent {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s), verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
         state.chips.forEach { place -> Chip(place.title, { on(ShareEvent.Place(place)) }, selected = place in state.chosen) }
         Chip("Somewhere else", { on(ShareEvent.Somewhere) })
+    }
+}
+
+/** What to do with it (K1.2): a task, or a quick look. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable private fun Then(state: ShareState, on: (ShareEvent) -> Unit) {
+    // A photo without words has no line to make anything of.
+    if (state.about == null && state.line.isBlank()) return
+    val look = !state.sensitive && !state.inSensitive && state.looked == null
+    state.made?.let { made ->
+        Text("It's a task.", style = Look.type.body, color = Look.colors.ink)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s), verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
+            made.days.forEach { day -> Chip(day.label, { on(ShareEvent.Day(day.day)) }, selected = day.day == made.chosen) }
+        }
+    }
+    state.looked?.let { Text(it, style = Look.type.body, color = Look.colors.ink) }
+    if (state.made != null && !look) return
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s), verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
+        if (state.made == null) Chip("Make it a task", { on(ShareEvent.MakeTask) })
+        if (look) Chip("Look into it", { on(ShareEvent.LookUp) })
     }
 }
 
