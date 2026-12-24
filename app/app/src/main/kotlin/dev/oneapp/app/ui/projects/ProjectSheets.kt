@@ -29,7 +29,7 @@ import dev.oneapp.core.model.ProjectState
 /** Which sheet of the project page is open. Each one asks one question or groups a few settings. */
 enum class OpenSheet {
     NONE, MORE, ADD_LINE, ADD_TASK, ADD_TIME, CHANGE_NEXT, ADD_DECISION, CHANGE_DECISION, REPLACE_DECISION,
-    PURPOSE, RENAME, SETTINGS, FINISH, DROP, SPLIT,
+    PURPOSE, RENAME, SETTINGS, FINISH, DROP, SPLIT, SHARE,
 }
 
 /** One field and one button. An empty answer is not kept; [missing] says so. */
@@ -106,6 +106,7 @@ enum class OpenSheet {
 @Composable fun MoreSheet(state: ProjectState, onPick: (OpenSheet) -> Unit, on: (ProjectEvent) -> Unit, onDismiss: () -> Unit) = Sheet(onDismiss) {
     val open = state == ProjectState.ACTIVE || state == ProjectState.ASLEEP
     Line("Rename", { onPick(OpenSheet.RENAME) })
+    Line("Share", { onPick(OpenSheet.SHARE) })
     Line("What it's for", { onPick(OpenSheet.PURPOSE) })
     if (state == ProjectState.ACTIVE) Line("Put to sleep", { on(ProjectEvent.PutToSleep); onDismiss() })
     if (open) Line("Finish", { onPick(OpenSheet.FINISH) })
