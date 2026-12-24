@@ -80,6 +80,7 @@ import dev.oneapp.data.work.StepContext
 import dev.oneapp.data.work.TidyStep
 import dev.oneapp.data.work.TopicCare
 import dev.oneapp.data.work.LinkStep
+import dev.oneapp.data.work.OutsideRun
 import dev.oneapp.data.work.ProjectsStep
 import dev.oneapp.data.work.WaitingStep
 import dev.oneapp.data.work.lookedAt
@@ -132,8 +133,10 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
     // ---- projects
     val projectActions by lazy { ProjectActions() }
     val projectNight: List<NightStep> by lazy {
-        listOf(NightStep("projects") { ProjectsStep(store, settings).run() }, NightStep("links") { LinkStep(store, places, runner).run() })
+        listOf(NightStep("projects") { ProjectsStep(store, settings).run() }, NightStep("links") { LinkStep(store, places, runner).run() },
+            NightStep("outside") { outsideRun.run(it) })
     }
+    val outsideRun by lazy { OutsideRun(store, searchDesk, judgeStep, settings, status, sensitivity, connected) }      // the project's page calls opened
 
 
     // ---- tasks

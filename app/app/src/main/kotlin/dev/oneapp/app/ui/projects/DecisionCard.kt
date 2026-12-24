@@ -12,6 +12,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import dev.oneapp.app.ui.parts.Card
 import dev.oneapp.app.ui.parts.PlainButton
+import dev.oneapp.app.ui.parts.ShareOut
+import dev.oneapp.app.ui.parts.plain
 import dev.oneapp.app.ui.theme.Look
 
 /**
@@ -23,6 +25,7 @@ import dev.oneapp.app.ui.theme.Look
     item: DecisionItem, open: Boolean, onTap: () -> Unit, on: (ProjectEvent) -> Unit, onChange: () -> Unit, onReplace: () -> Unit, sensitive: Boolean = false,
 ) {
     var more by rememberSaveable { mutableStateOf(false) }
+    var sharing by rememberSaveable { mutableStateOf(false) }
     Card(
         title = item.choice, open = open, onTap = onTap,
         line = listOfNotNull(item.rejected, item.reason).takeIf { !open && it.isNotEmpty() }?.joinToString("\n"),
@@ -40,8 +43,10 @@ import dev.oneapp.app.ui.theme.Look
                 if (!more) PlainButton("More", { more = true }) else {
                     if (item.standing) PlainButton("Withdraw", { on(ProjectEvent.WithdrawDecision(item.id)) })
                     PlainButton("Delete", { on(ProjectEvent.DeleteDecision(item.id)) })
+                    PlainButton("Share", { sharing = true })
                 }
             }
         },
     )
+    if (sharing) ShareOut(plain(item), sensitive) { sharing = false }
 }
