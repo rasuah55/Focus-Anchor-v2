@@ -58,8 +58,8 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 
 ## Opportunities
 
-- "Look for opportunities" is left out of O7: there is no sheet for its plan, and `CheckNow` has no handler for it yet (it would crash). **O9, O10** bring both.
-- **O9** fetches gaps through `OppSources` (Hacker News, Stack Exchange, GitHub) and reads them with `OppReaders.complaints`; the look-up in the App Store isn't written. Fees: `Rupees.fee` and `Rupees.free`. A deadline is read again from the text, or from `"Deadline: " + deadlineText`; `Deadline.words` is the line on screen. Closing something undated after 45 days isn't built yet.
+- Still missing on screen, for **O10**'s team: **More** on the open card (`OppCard.kt`) with **Make it a project**, **Make it a goal** and **Follow this** (O1.2), and **Look for opportunities** on the empty list, with the plan sheet for it (`huntNow` in `AppGraph` was an empty stub before O9; `CheckNow` needs its handler).
+- O9 is in: gaps through `OppSources` and `OppReaders.complaints`; the look-up in the App Store isn't written. `Deadline.words` is the line on screen. Closing something undated after 45 days isn't built yet.
 - **O10** judges the conditions again when my profile changes, and makes the suggestions for the profile. `ProfileHints` (O1) has no caller yet; `SetProfile` finds its row by the key. A free opportunity has `cost = null` and leaves "cost" out of `unknown`; O9 keeps pay and cost in their own currency, the rupees come here.
 
 ## Posts
