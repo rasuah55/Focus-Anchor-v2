@@ -152,6 +152,18 @@ class AfterLookTest {
         assertContains(made(FindingKind.ACCOUNT).single().body, "Something new.")
     }
 
+    @Test fun aResumeITookBackIsNotDoneAgain(): Unit = runBlocking {
+        topic(state = TopicState.PAUSED, why = "Paused: nothing new for six weeks", by = By.APP)
+        clock.forward(days = 30)
+        finding("f1", "Something new.")
+        store.write(By.APP, Action.ResumeTopic("t1")) {
+            did = "Following gold again"; about = Kind.TOPIC to "t1"
+            put(Tables.topic, get(Tables.topic, "t1")!!.copy(state = TopicState.ACTIVE, stateWhy = null))
+        }.let { store.undo(it!!) }
+        after.run("t1")
+        assertEquals(emptyList(), asked)
+    }
+
     @Test fun myOwnPauseStays(): Unit = runBlocking {
         topic(state = TopicState.PAUSED, by = By.ME)
         clock.forward(days = 3)
