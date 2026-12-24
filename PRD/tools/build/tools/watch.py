@@ -1,5 +1,6 @@
 """Watches the build for N minutes and ends early when something needs a look: python watch.py 25"""
 import ctypes, pathlib, re, shutil, sys, time
+sys.path.insert(0, __file__.replace('\\', '/').rpartition('/')[0] or '.')   # some Pythons don't look beside the script
 from g import B, ROOT
 end = time.time() + 60 * float(sys.argv[1]); low = 0; why = 'time is up'
 class M(ctypes.Structure): _fields_ = [('l', ctypes.c_ulong), ('load', ctypes.c_ulong)] + [(n, ctypes.c_ulonglong) for n in ('tp', 'ap', 'tc', 'ac', 'tv', 'av', 'x')]

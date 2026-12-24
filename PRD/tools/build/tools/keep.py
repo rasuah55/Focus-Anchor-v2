@@ -2,6 +2,7 @@
 Every working copy with open work gets a branch unfinished/<its branch> in the project's repository, as it stands right now. No team notices. Goes away by itself once the work is committed.
          python keep.py pack   puts every branch that isn't in main into ../unfinished.bundle, so that pushing main backs up everything. copy.sh takes a branch out of it again."""
 import os, shutil, subprocess, sys, time
+sys.path.insert(0, __file__.replace('\\', '/').rpartition('/')[0] or '.')   # some Pythons don't look beside the script
 from g import B, ME, ROOT
 sys.stdout.reconfigure(encoding='utf-8')
 def git(at, *a, index=None): return subprocess.run(['git', '-C', str(at), *a], capture_output=True, text=True, encoding='utf-8', errors='replace', env=dict(os.environ, **ME, **({'GIT_INDEX_FILE': str(index)} if index else {}))).stdout.strip()

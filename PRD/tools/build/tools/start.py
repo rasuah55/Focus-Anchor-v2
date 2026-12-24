@@ -1,6 +1,7 @@
 """Gets a computer ready for the build and says what is missing:  python PRD/tools/build/tools/start.py
 Changes nothing except app/local.properties (the path of the Android SDK), which git ignores."""
 import os, pathlib, re, shutil, subprocess, sys
+sys.path.insert(0, __file__.replace('\\', '/').rpartition('/')[0] or '.')   # some Pythons don't look beside the script
 from g import ROOT
 sys.stdout.reconfigure(encoding='utf-8'); NEED = ['platforms/android-37.1', 'build-tools/36.0.0', 'platform-tools']; missing = []
 def say(ok, what, help=''): print(('ok      ' if ok else 'MISSING ') + what + ('' if ok or not help else '\n        ' + help)); ok or missing.append(what)
