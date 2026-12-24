@@ -31,7 +31,9 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 ## Notes, copies and bringing in
 
 - **N13** overrides `AppGraph.backupFolder`; `Folder.file` replaces a file, `rename` stays in one folder.
-- **N20**: `Importer(store, status, keepPhoto)`; `keepPhoto` wraps `PhotoFiles.keep` and turns `CantDo` into null. First `run(withProjects = false)`, and only after my yes again with `true`.
+- **AP16** handles `Unknown` and `Newer` before it calls `bringIn`; `Brought.line` is null when nothing was new.
+- **N20**: `Importer(store, status, keepPhoto)`; `keepPhoto` wraps `PhotoFiles.keep` and turns `CantDo` into null. First `run(withProjects = false)`; ask about projects only if `Report.projects + tasks > 0`, and only after my yes run it again with `true`.
+- The same feed written in two ways can still make two sources.
 
 ## Projects
 
