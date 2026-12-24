@@ -1,0 +1,52 @@
+package dev.oneapp.app.ui.parts
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextOverflow
+import dev.oneapp.app.ui.theme.Look
+
+/**
+ * The one card for everything: a finding, an opportunity, a task, a note, an idea for a post.
+ * Closed it shows title, line and a muted line (source, age, why it's here). A tap opens it where it is and shows what is inside.
+ */
+@Composable fun Card(title: String, open: Boolean, onTap: () -> Unit, modifier: Modifier = Modifier, line: String? = null, muted: String? = null, inside: @Composable ColumnScope.() -> Unit = {}) {
+    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(Look.space.cardCorner)).background(Look.colors.surface)) {
+        Column(
+            Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = if (open) "Close" else "Open", onClick = onTap)
+                .semantics(mergeDescendants = true) { stateDescription = if (open) "Open" else "Closed" }
+                .heightIn(min = Look.space.row).padding(Look.space.l),
+            verticalArrangement = Arrangement.spacedBy(Look.space.xs, androidx.compose.ui.Alignment.CenterVertically),
+        ) {
+            Text(title, style = Look.type.title, color = Look.colors.ink, maxLines = if (open) Int.MAX_VALUE else 3, overflow = TextOverflow.Ellipsis)
+            if (line != null) Text(line, style = Look.type.body, color = Look.colors.ink, maxLines = if (open) Int.MAX_VALUE else 3, overflow = TextOverflow.Ellipsis)
+            if (muted != null) Text(muted, style = Look.type.caption, color = Look.colors.inkMuted)
+        }
+        AnimatedVisibility(open, enter = if (Look.motion) expandVertically(tween(300, easing = EmphasizedIn)) else EnterTransition.None, exit = if (Look.motion) shrinkVertically(tween(250, easing = EmphasizedOut)) else ExitTransition.None) {
+            Column(Modifier.fillMaxWidth().padding(start = Look.space.l, end = Look.space.l, bottom = Look.space.l), verticalArrangement = Arrangement.spacedBy(Look.space.m), content = inside)
+        }
+    }
+}
+
+private val EmphasizedIn = CubicBezierEasing(0.2f, 0f, 0f, 1f)
+private val EmphasizedOut = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)

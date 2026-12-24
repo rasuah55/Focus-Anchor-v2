@@ -1,10 +1,14 @@
 package dev.oneapp.app.ui.note
 
+import androidx.lifecycle.ViewModelStore
 import dev.oneapp.app.testGraph
 import dev.oneapp.core.TestClock
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.model.*
 import dev.oneapp.core.notes.tick
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -116,5 +120,23 @@ class DraftsTest {
         model.on(NoteEvent.ShowEarlier(true))
         val earlier = runBlocking { withTimeout(10_000) { model.state.first { it.earlier != null }.earlier!! } }
         assertEquals(listOf("First wording"), earlier.map { it.text })
+    }
+
+    @Test fun textTypedJustBeforeLeavingIsKeptWhenTheScreenIsGoneAtOnce() {
+        runBlocking { graph.runner.run(Action.AddNote("Before", id = "n1")) }
+        // The database is busy with something else, as it is while the night or a filing writes.
+        val busy = CompletableDeferred<Unit>()
+        val free = CompletableDeferred<Unit>()
+        val other = CoroutineScope(Dispatchers.IO).launch { graph.store.quiet { busy.complete(Unit); free.await() } }
+        runBlocking { busy.await() }
+        val store = ViewModelStore()
+        val model = NoteModel(graph, "n1")
+        store.put("note", model)
+        model.on(NoteEvent.Typed("Typed and left"))
+        model.on(NoteEvent.Done)
+        store.clear()
+        free.complete(Unit)
+        runBlocking { other.join(); delay(1_500); applyLeftDrafts(graph) }
+        assertEquals("Typed and left", noteText())
     }
 }

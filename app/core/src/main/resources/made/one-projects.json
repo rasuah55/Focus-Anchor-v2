@@ -1,0 +1,4 @@
+{"format":"one-projects","version":1,"projects":[
+{"key":"notion:p1","title":"Photo book","purpose":"A printed book of the trip","names":["album"],"createdOn":"2026-03-01","lastWorkedOn":"2026-11-02","leftOff":"Chose the layout, photos not sorted","nextStep":"Sort the photos","decisions":[{"choice":"Print with Printly","rejected":["Home printer"],"reason":"Better paper","on":"2026-08-01","leansOn":["Printly"]}]},
+{"key":"notion:p2","title":"Balcony garden","purpose":"Herbs I can cook with all year","createdOn":"2026-04-10","lastWorkedOn":"2026-07-24","nextStep":"Move the mint to clay","decisions":[{"choice":"GreenDrop for watering","on":"2026-06-10","leansOn":["GreenDrop"]}]},
+{"key":"notion:p3","title":"Book club notes"}]}

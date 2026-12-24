@@ -131,12 +131,12 @@ private fun chipText(f: Filter, key: FilterKey, listing: Listing, places: Filter
     FilterKey.SOURCE -> places.sources.firstOrNull { it.id == f.sourceId }?.name ?: "Source"
     FilterKey.KIND -> f.kinds.singleOrNull()?.let { n -> kindNames(listing).firstOrNull { it.first == n }?.second } ?: "Kind"
     FilterKey.DATE -> choices(key, listing, places, today).firstOrNull { it.selected(f) }?.label
-        ?: listOfNotNull(f.from, f.to).map(::shortDay).distinct().joinToString(" to ").ifEmpty { "Date" }
+        ?: listOfNotNull(f.from, f.to).map { dayWords(it, today) }.distinct().joinToString(" to ").ifEmpty { "Date" }
     FilterKey.DEADLINE -> choices(key, listing, places, today).firstOrNull { it.selected(f) }?.label ?: "Deadline"
     FilterKey.OPENED -> choices(key, listing, places, today).firstOrNull { it.selected(f) }?.label ?: "Opened"
 }
 
-private fun shortDay(d: LocalDate) = "${d.dayOfMonth} ${d.month.name.take(3).lowercase().replaceFirstChar { it.uppercase() }}"
+private fun dayWords(d: LocalDate, today: LocalDate) = "${d.dayOfMonth} ${d.month.name.lowercase().replaceFirstChar { it.uppercase() }}" + if (d.year == today.year) "" else " ${d.year}"
 
 private fun isSet(f: Filter, key: FilterKey): Boolean = when (key) {
     FilterKey.TOPIC -> f.topicId != null

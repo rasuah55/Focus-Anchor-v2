@@ -1,5 +1,6 @@
 package dev.oneapp.app.ui.parts
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -34,6 +35,8 @@ import dev.oneapp.app.ui.theme.Look
  * Closed it shows title, line and a muted line (source, age, why it's here), with a close deadline at its end in its own colour. A tap opens it where it is and shows what is inside.
  */
 @Composable fun Card(title: String, open: Boolean, onTap: () -> Unit, modifier: Modifier = Modifier, line: String? = null, muted: String? = null, urgent: String? = null, below: @Composable ColumnScope.() -> Unit = {}, inside: @Composable ColumnScope.() -> Unit = {}) {
+    // Back closes the open card first; with several open, the last one.
+    BackHandler(enabled = open, onBack = onTap)
     Column(modifier.fillMaxWidth().clip(RoundedCornerShape(Look.space.cardCorner)).background(Look.colors.surface)) {
         Column(
             Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = if (open) "Close" else "Open", onClick = onTap)
