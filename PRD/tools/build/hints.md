@@ -24,6 +24,7 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 
 ## Digest and Today
 
+- D13 and D15 are in. **D14**: `findingCard(graph, f, online)` in `ui/parts/FindingCards.kt`; `FindingDeck` and `DeckCard` in `ui/parts/FindingDeck.kt`; `DigestModel(graph, day)` draws older days already; `Route.Digests` is still `Later()`; `FindingsModel.setFilter` shows how the use of a filter is counted; Today has a `CatchUp` of its own, which **AP17** replaces with D14's `CatchUpView`. In tests `store.quiet` can't change projects or links, and `connected` has to be overridden. "Search in digests" waits for the box (**A8**). Nothing stores "Sponsored" yet.
 - **T12** replaces `notifier.ringing` in `work/DueWork.kt` (T3).
 - **AP17** words several questions about sleep as one ("3 projects have been quiet. Put them to sleep?").
 - **AP17** places the Next card (Today has only its empty slot) and the timers on Today, groups its questions, and shows suggested links. With **TP12** it also places `Sources()`, `Newsletters()` and `SignUp()` of CH11 and CH12; "Whole issue" opens `Route.OneThing(PAGE, id)` with `id = Ids.from("page|mail|<id>")` for the item `mail:<id>`; the button isn't wired yet.

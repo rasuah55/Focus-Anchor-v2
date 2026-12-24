@@ -115,6 +115,7 @@ After days away (`catchUp.afterDays`) the catch-up takes the place of 1 to 4: "W
 `display`: "Tuesday, 5 January". Then the standing line, "Most important", "Your day", the sections, and the end line. A `Chip` row on top once I scroll: the sections, to jump to. **More**: "Change this digest" (`Sheet`: order and folding of sections, when it's ready, how many on top), "Older digests", "Search in digests".
 
 - Empty: "A quiet day. Nothing new worth your time."
+- All findings, empty: "Nothing from here yet."
 
 ### Older digests
 
