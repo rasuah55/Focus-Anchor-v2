@@ -2,8 +2,14 @@ package dev.oneapp.data.query
 
 import androidx.room.Dao
 import androidx.room.Query
+import androidx.room.RawQuery
+import androidx.room.RoomRawQuery
+import dev.oneapp.core.digest.Filter
+import dev.oneapp.core.digest.Filters
+import dev.oneapp.core.digest.Listing
 import dev.oneapp.core.model.Decision
 import dev.oneapp.core.model.Finding
+import dev.oneapp.core.model.Link
 import dev.oneapp.core.model.Note
 import dev.oneapp.core.model.Project
 import dev.oneapp.core.model.ProjectState
@@ -14,6 +20,10 @@ import dev.oneapp.core.projects.Closing
 import dev.oneapp.core.projects.ReturnFacts
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
+import java.time.ZoneId
+
+/** A topic the Projects list can be filtered on. */
+data class ProjectTopic(val id: String, val name: String)
 
 /** One row of the Projects list. sectionCount = how many projects are in this row's state, so "Asleep · 40" needs no second query. */
 data class ProjectRow(
@@ -52,6 +62,21 @@ data class ClosingRow(val title: String, val deadline: String)
         WHERE pos <= :limit
         ORDER BY state, lastWorkAt DESC, id""")
     fun list(limit: Int): Flow<List<ProjectRow>>
+
+    /** The same list narrowed by a filter: built by [projectsQuery], so every value is bound. */
+    @RawQuery(observedEntities = [Project::class, Task::class, Link::class])
+    fun filteredList(query: RoomRawQuery): Flow<List<ProjectRow>>
+
+    /** The topics joined to a project, either way round: what the Topic chip of the filter offers. */
+    @Query("""SELECT DISTINCT t.id, t.title AS name FROM topic t
+        JOIN link l ON (l.fromId = t.id OR l.toId = t.id) AND l.state = 'ACTIVE' AND l.deletedAt IS NULL
+        JOIN project p ON (p.id = l.fromId OR p.id = l.toId) AND p.deletedAt IS NULL
+        WHERE t.deletedAt IS NULL ORDER BY t.title, t.id""")
+    fun linkedTopics(): Flow<List<ProjectTopic>>
+
+    /** How many projects there are in all, binned ones left out. The filter row shows from 15 on. */
+    @Query("SELECT COUNT(*) FROM project WHERE deletedAt IS NULL")
+    fun total(): Flow<Int>
 
     @Query("SELECT * FROM project WHERE id = :id AND deletedAt IS NULL")
     suspend fun project(id: String): Project?
@@ -172,3 +197,26 @@ fun List<ProjectRow>.sections(): ProjectSections {
         finished = section(ProjectState.FINISHED), dropped = section(ProjectState.DROPPED),
     )
 }
+
+/**
+ * The Projects list narrowed by a filter, as [list] shows it: the rows up to the limit in each section, and each section's count of
+ * the projects that match. Every value of the filter is bound, never written into the SQL.
+ */
+fun projectsQuery(filter: Filter, today: LocalDate, zone: ZoneId, limit: Int): RoomRawQuery {
+    val part = Filters.where(filter, Listing.PROJECTS, today, zone)
+    val sql = """SELECT id, title, state, nextStep, lastWorkAt, lastDone, sectionCount FROM (
+            SELECT p.id, p.title, p.state, p.nextStep, p.lastWorkAt,
+                (SELECT t.text FROM task t WHERE t.projectId = p.id AND t.state = 'DONE' AND t.deletedAt IS NULL ORDER BY t.doneAt DESC LIMIT 1) AS lastDone,
+                COUNT(*) OVER (PARTITION BY p.state) AS sectionCount,
+                ROW_NUMBER() OVER (PARTITION BY p.state ORDER BY p.lastWorkAt DESC, p.id) AS pos
+            FROM project p WHERE ${part.sql})
+        WHERE pos <= ? ORDER BY state, lastWorkAt DESC, id"""
+    return RoomRawQuery(sql) { s ->
+        part.args.forEachIndexed { i, a -> s.bindText(i + 1, a) }
+        s.bindLong(part.args.size + 1, limit.toLong())
+    }
+}
+
+/** The narrowed list as a flow; see [projectsQuery]. */
+fun ProjectQueries.filtered(filter: Filter, today: LocalDate, zone: ZoneId, limit: Int): Flow<List<ProjectRow>> =
+    filteredList(projectsQuery(filter, today, zone, limit))
