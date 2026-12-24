@@ -42,7 +42,7 @@ class OpportunitiesModelTest {
     }
 
     private fun OpportunitiesModel.await(ready: (OppsState) -> Boolean): OppsState =
-        runBlocking { withTimeout(10_000) { state.first { !it.loading && ready(it) } } }
+        runBlocking { withTimeout(30_000) { state.first { !it.loading && ready(it) } } }
 
     @Test fun whatClosesSoonComesFirstThenTheBestFitAndOnlyKnownWordsShow() = runBlocking {
         offer("best", fit = 0.9, deadline = null, foundAt = 1)

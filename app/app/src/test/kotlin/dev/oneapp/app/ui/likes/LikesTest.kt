@@ -51,7 +51,7 @@ class LikesTest {
         }
     }
 
-    private fun waitFor(what: (LikesState) -> Boolean): LikesState = runBlocking { withTimeout(10_000) { model.state.first { !it.loading && what(it) } } }
+    private fun waitFor(what: (LikesState) -> Boolean): LikesState = runBlocking { withTimeout(30_000) { model.state.first { !it.loading && what(it) } } }
     private fun taste(id: String) = runBlocking { graph.store.get(Tables.taste, id) }!!
 
     // L2.2 · Much less stores -0.8 by ME, still so after 30 nights

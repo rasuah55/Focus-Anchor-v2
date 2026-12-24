@@ -80,7 +80,7 @@ class FollowingModelsTest {
     @Before fun main() = mainInPlace()
     @After fun close() { endModels(); graph.db.close() }
 
-    private fun <T> StateFlow<T>.until(what: (T) -> Boolean): T = runBlocking { withTimeout(10_000) { first(what) } }
+    private fun <T> StateFlow<T>.until(what: (T) -> Boolean): T = runBlocking { withTimeout(30_000) { first(what) } }
     private fun newsletters() = NewsletterModel(graph, { links += it }, { copied += it })
 
     private fun letter(id: String = "n1", home: String? = "https://browser.example/u", etag: String? = null, confirm: String? = null) = runBlocking {

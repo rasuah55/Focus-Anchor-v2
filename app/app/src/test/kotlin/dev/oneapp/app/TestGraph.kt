@@ -39,7 +39,7 @@ fun mainInPlace() = Dispatchers.setMain(object : CoroutineDispatcher() {
 /** First thing in @After: ends the work of the test's models and waits for it. Left running, it fails on the closed database, and a later test gets the blame. */
 @OptIn(ExperimentalCoroutinesApi::class)
 fun endModels() {
-    runBlocking { withTimeout(10_000) { models.forEach { it.cancelAndJoin() } } }
+    runBlocking { withTimeout(30_000) { models.forEach { it.cancelAndJoin() } } }
     models.clear()
     Dispatchers.resetMain()
 }

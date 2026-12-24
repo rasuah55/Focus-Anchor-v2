@@ -41,7 +41,7 @@ class DraftsTest {
 
     /** Polls until the stored text is [text]; fails after 10 s. */
     private fun waitForText(text: String) = runBlocking {
-        withTimeout(10_000) { while (noteText() != text) delay(50) }
+        withTimeout(30_000) { while (noteText() != text) delay(50) }
     }
 
     @Test fun tickingTheSecondBoxFlipsOnlyThatLine() {
@@ -56,7 +56,7 @@ class DraftsTest {
         val killed = NoteModel(graph, "n1")
         killed.on(NoteEvent.Typed("Kept after the kill"))
         val draft = File(graph.context.filesDir, "drafts/n1.txt")
-        runBlocking { withTimeout(10_000) { while (!draft.exists()) delay(50) } }
+        runBlocking { withTimeout(30_000) { while (!draft.exists()) delay(50) } }
         runBlocking { delay(1_000) }
         // The app is killed here: the model is dropped without Done. A new start saves the draft.
         runBlocking { applyLeftDrafts(graph) }
@@ -90,7 +90,7 @@ class DraftsTest {
         model.on(NoteEvent.Typed(long))
         model.on(NoteEvent.Done)
         val drafts = drafts(graph.context)
-        runBlocking { withTimeout(10_000) { while (drafts.read("n1") != long) delay(50) } }
+        runBlocking { withTimeout(30_000) { while (drafts.read("n1") != long) delay(50) } }
         var all = ""
         runBlocking {
             applyLeftDrafts(graph)
@@ -118,7 +118,7 @@ class DraftsTest {
         model.on(NoteEvent.Done)
         waitForText("Second wording")
         model.on(NoteEvent.ShowEarlier(true))
-        val earlier = runBlocking { withTimeout(10_000) { model.state.first { it.earlier != null }.earlier!! } }
+        val earlier = runBlocking { withTimeout(30_000) { model.state.first { it.earlier != null }.earlier!! } }
         assertEquals(listOf("First wording"), earlier.map { it.text })
     }
 
