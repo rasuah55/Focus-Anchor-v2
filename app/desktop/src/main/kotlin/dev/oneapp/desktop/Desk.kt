@@ -3,6 +3,7 @@ package dev.oneapp.desktop
 import java.io.File
 import java.io.IOException
 import java.util.Base64
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 
 /** What differs per system: keeping secrets, starting at sign-in, and opening a folder. */
@@ -21,8 +22,12 @@ class WindowsDesk : Desk {
     override fun reveal(blob: String): String = String(Base64.getDecoder().decode(powershell(REVEAL, base64(blob)).trim()), Charsets.UTF_8)
 
     override fun startAtSignIn(on: Boolean) {
+        if (!on) {
+            powershell(START_OFF, "")
+            return
+        }
         val app = System.getProperty("jpackage.app-path") ?: throw IOException("This program was not started from its app image.")
-        powershell(if (on) START_ON else START_OFF, if (on) base64(app) else "")
+        powershell(START_ON, base64(app))
     }
 
     override fun open(dir: File) {
@@ -36,13 +41,14 @@ class WindowsDesk : Desk {
             .redirectError(ProcessBuilder.Redirect.DISCARD)
             .start()
         process.outputStream.use { it.write((input + "\n").toByteArray(Charsets.UTF_8)) }
-        val out = process.inputStream.bufferedReader(Charsets.UTF_8).readText()
+        // Read on the side: reading here would wait for ever on a PowerShell that hangs, and not reading can block it.
+        val out = CompletableFuture.supplyAsync { process.inputStream.bufferedReader(Charsets.UTF_8).readText() }
         if (!process.waitFor(60, TimeUnit.SECONDS)) {
-            process.destroy()
+            process.destroyForcibly()
             throw IOException("PowerShell did not answer in time.")
         }
         if (process.exitValue() != 0) throw IOException("PowerShell failed (${process.exitValue()}).")
-        return out
+        return out.get()
     }
 
     private companion object {

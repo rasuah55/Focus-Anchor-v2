@@ -13,9 +13,13 @@ import java.security.MessageDigest
 private const val STILL_MS = 10_000L
 private const val MAX_BYTES = 19_000_000L
 private const val SENT = "Sent"
-private val PICTURES = setOf("jpg", "png", "gif", "webp", "heic")
+private val PICTURES = setOf("jpg", "jpeg", "png", "gif", "webp", "heic")
 
-/** A file of the folder that is ready: its sha, its text, its photo as "<sha>.<ext>" and bytes (null for text), and the file. */
+/**
+ * A file of the folder that is ready: its sha, its text, its photo as "<sha>.<ext>" and bytes (null for text), and the file.
+ * The sha is of what the note will hold (the text with its first line, or the picture), so that two files which differ only
+ * in their names, such as two empty ones, don't become one note.
+ */
 class New(val sha: String, val text: String, val photo: Pair<String, ByteArray>?, val file: File)
 
 /**
@@ -26,24 +30,43 @@ class Inbox(private val dir: File, private val clock: AppClock) {
     private val seen = HashMap<String, Seen>()
     private val offered = HashMap<String, MutableList<File>>()
 
-    /** The notes that are ready now. A file is taken once its size and time stood still for 10 s by the app clock. */
+    /**
+     * The notes that are ready now, each once. A file is taken once its size and time stood still for 10 s by the app clock,
+     * so the first look at a file never takes it.
+     */
     fun ready(): List<New> {
         val notes = scan().mapNotNull { it.note }
         offered.clear()
         notes.forEach { offered.getOrPut(it.sha) { mutableListOf() } += it.file }
-        return notes
+        return notes.distinctBy { it.sha }
     }
 
     /** The names of the files that can't be used. */
     fun unusable(): List<String> = scan().filter { it.unusable }.map { it.file.name }
 
-    /** The phone has the note of this sha: its files move to "Sent", under a name that is not taken. */
+    /**
+     * The phone has the note of this sha: its files move to "Sent", under a name that is not taken. A file that was changed
+     * since it was offered stays, as what it holds now was never sent. A file that can't be moved now stays too and is
+     * offered again at a later look.
+     */
     fun sent(sha: String) {
         val files = offered.remove(sha) ?: return
-        val folder = File(dir, SENT).apply { mkdirs() }
+        val folder = File(dir, SENT)
         for (file in files) {
-            if (file.exists()) Files.move(file.toPath(), freeName(folder, file.name).toPath())
+            try {
+                if (shaNow(file) != sha) continue
+                folder.mkdirs()
+                Files.move(file.toPath(), freeName(folder, file.name).toPath())
+            } catch (e: IOException) {
+                // Open in another program, or "Sent" can't be written: nothing is lost, the file is still where it was.
+            }
         }
+    }
+
+    private fun shaNow(file: File): String? {
+        val kind = kindOf(file.name)
+        if (kind == null || !file.isFile || file.length() > MAX_BYTES) return null
+        return noteOf(file, kind, file.readBytes())?.sha
     }
 
     private fun scan(): List<Look> {
@@ -77,11 +100,12 @@ class Inbox(private val dir: File, private val clock: AppClock) {
         return now - before.since >= STILL_MS
     }
 
-    private fun noteOf(file: File, kind: Kind, bytes: ByteArray): New? {
-        val sha = sha256(bytes)
-        return when (kind) {
-            is Kind.Picture -> New(sha, "", "$sha.${kind.ext}" to bytes, file)
-            Kind.Text -> decode(bytes)?.let { New(sha, textOf(stem(file.name), it), null, file) }
+    private fun noteOf(file: File, kind: Kind, bytes: ByteArray): New? = when (kind) {
+        // An empty picture is a download or a copy that failed, not a photo.
+        is Kind.Picture -> if (bytes.isEmpty()) null else sha256(bytes).let { New(it, "", "$it.${kind.ext}" to bytes, file) }
+        Kind.Text -> decode(bytes)?.let { body ->
+            val text = textOf(stem(file.name), body)
+            New(sha256(text.toByteArray(Charsets.UTF_8)), text, null, file)
         }
     }
 

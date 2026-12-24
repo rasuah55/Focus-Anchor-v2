@@ -31,18 +31,25 @@ class Answers(val repo: String, val token: String, val passphrase: String, val f
 
 /** The settings file, usually %APPDATA%\One\desktop.json. A write replaces the whole file or leaves the old one. */
 class SettingsFile(private val file: File, private val desk: Desk) {
-    /** Null when the program was never set up. */
+    /**
+     * Null when the program was never set up. IOException when the file is damaged or its secrets can't be revealed
+     * (it came from another computer or user): then the settings have to be typed again.
+     */
     fun load(): Loaded? {
         if (!file.exists()) return null
-        val s = RowJson.decodeFromString(DeskSettings.serializer(), file.readText(Charsets.UTF_8))
-        return Loaded(s.repo, s.folder, s.startAtSignIn, desk.reveal(s.token), desk.reveal(s.passphrase))
+        return try {
+            val s = RowJson.decodeFromString(DeskSettings.serializer(), file.readText(Charsets.UTF_8))
+            Loaded(s.repo, s.folder, s.startAtSignIn, desk.reveal(s.token), desk.reveal(s.passphrase))
+        } catch (e: IllegalArgumentException) {  // SerializationException is one of these
+            throw IOException("The settings file is damaged.")
+        }
     }
 
     fun write(s: DeskSettings) {
         file.parentFile?.mkdirs()
         val temp = File(file.parentFile, file.name + ".tmp")
         temp.writeText(RowJson.encodeToString(DeskSettings.serializer(), s), Charsets.UTF_8)
-        Files.move(temp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING)
+        Files.move(temp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
     }
 }
 
@@ -55,15 +62,16 @@ class Saver(
     /** Null when saved; otherwise the sentence to show, and nothing is changed. */
     suspend fun save(a: Answers): String? {
         if (a.passphrase.isBlank()) return BLANK
+        val folder = File(a.folder)
         try {
             val mailbox = box(a.repo, a.token)
             mailbox.open()
+            // Before key.json: a save that fails on the folder uploads nothing.
+            if (!writable(folder)) return NOT_WRITABLE
             checkKey(mailbox, a.passphrase)
         } catch (e: BoxFault) {
             return e.sentence
         }
-        val folder = File(a.folder)
-        if (!writable(folder)) return NOT_WRITABLE
         settings.write(DeskSettings(a.repo, folder.absolutePath, a.startAtSignIn, desk.protect(a.token), desk.protect(a.passphrase)))
         desk.startAtSignIn(a.startAtSignIn)
         return null

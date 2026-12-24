@@ -11,12 +11,15 @@ import dev.oneapp.core.sync.KeyFile
 import dev.oneapp.core.sync.keyOf
 import dev.oneapp.core.sync.makeKey
 import kotlinx.coroutines.runBlocking
+import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.io.IOException
 import java.time.ZoneId
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -58,6 +61,23 @@ class SettingsTest {
 
     @Test fun noSettingsFileMeansNotSetUp() {
         assertNull(settings.load())
+    }
+
+    @Test fun damagedSettingsFileIsAnIOException() {
+        settingsFile.parentFile.mkdirs()
+        settingsFile.writeText("half a fi")
+        assertFailsWith<IOException> { settings.load() }
+    }
+
+    // The real protection of Windows, on the computer the program is built for. Nothing is written anywhere.
+
+    @Test fun windowsProtectsASecretAndGivesItBack() {
+        assumeTrue(System.getProperty("os.name").startsWith("Windows"))
+        val windows = WindowsDesk()
+        val secret = PASS + " " + "github_pat_".padEnd(200, 'x') + " \"quoted\" \$HOME"
+        val blob = windows.protect(secret)
+        assertFalse(blob.contains("github_pat_"))
+        assertEquals(secret, windows.reveal(blob))
     }
 
     // N2.3 · the four answers: the passphrase
@@ -137,6 +157,7 @@ class SettingsTest {
         repoWith(files = "[]")
         val notFolder = tmp.root.resolve("a file").apply { writeText("x") }
         assertEquals("I can't write to that folder.", save(answers(folder = notFolder.absolutePath)))
+        assertTrue(net.asked.none { it.method == "POST" })  // no key.json from a save that failed
         assertFalse(settingsFile.exists())
         assertTrue(desk.signIn.isEmpty())
     }

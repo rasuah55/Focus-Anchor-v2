@@ -43,7 +43,7 @@ class InboxTest {
         val notes = settled()
         assertEquals(1, notes.size)
         assertEquals("Seeds\n\nbuy basil", notes[0].text)
-        assertEquals(sha(f.readBytes()), notes[0].sha)
+        assertEquals(sha("Seeds\n\nbuy basil".toByteArray()), notes[0].sha)
         assertEquals(null, notes[0].photo)
         assertEquals(f.canonicalPath, notes[0].file.canonicalPath)
     }
@@ -80,12 +80,30 @@ class InboxTest {
         assertEquals(1, inbox.ready().size)
     }
 
-    @Test fun sameBytesGiveSameSha() {
+    // N2.4 · 2: the same file twice gives one note (the phone makes the id from the sha)
+
+    @Test fun sameFileAgainAfterItWasSentHasTheSameSha() {
         text("Seeds.txt", "buy basil")
-        text("Seeds copy.txt", "buy basil")
+        val first = settled().single().sha
+        inbox.sent(first)
+        text("Seeds.txt", "buy basil")
+        assertEquals(first, settled().single().sha)
+    }
+
+    @Test fun samePictureUnderTwoNamesIsOfferedOnceAndBothMove() {
+        file("a.png", byteArrayOf(4, 5))
+        file("b.png", byteArrayOf(4, 5))
+        inbox.sent(settled().single().sha)
+        assertEquals(listOf("a.png", "b.png"), File(dir, "Sent").list()!!.sorted())
+    }
+
+    @Test fun filesThatDifferOnlyInTheirNamesAreTwoNotes() {
+        text("Call mum.txt", "")
+        text("Buy milk.txt", "")
+        text("Monday.txt", "water plants")
+        text("Tuesday.txt", "water plants")
         val notes = settled()
-        assertEquals(2, notes.size)
-        assertEquals(1, notes.map { it.sha }.distinct().size)
+        assertEquals(4, notes.map { it.sha }.distinct().size)
     }
 
     @Test fun markdownGetsNameAsFirstLine() {
@@ -161,10 +179,16 @@ class InboxTest {
         assertEquals(setOf("jpg", "png", "gif", "webp", "heic"), notes.map { it.photo!!.first.substringAfterLast('.') }.toSet())
     }
 
-    @Test fun jpegIsNotInTheListOfPicturesAndStaysUnusable() {
+    @Test fun jpegIsTheSameAsJpg() {
         file("Pic.jpeg", byteArrayOf(1, 2, 3))
-        assertEquals(listOf("Pic.jpeg"), inbox.unusable())
+        assertEquals("Pic.jpeg", settled().single().file.name)
+        assertTrue(inbox.unusable().isEmpty())
+    }
+
+    @Test fun emptyPictureIsNoPhoto() {
+        file("Pic.png", byteArrayOf())
         assertTrue(settled().isEmpty())
+        assertEquals(listOf("Pic.png"), unusableSettled())
     }
 
     @Test fun pictureOfExactlyTheLimitIsTakenAndOneByteMoreIsUnusable() {
@@ -240,6 +264,40 @@ class InboxTest {
         inbox.sent(sha)
         inbox.sent(sha)
         assertEquals(1, File(dir, "Sent").listFiles()!!.size)
+    }
+
+    @Test fun fileChangedSinceItWasOfferedStaysAndIsANewNote() {
+        val f = text("Seeds.txt", "buy basil")
+        val sha = settled().single().sha
+        f.writeText("buy mint")
+        inbox.sent(sha)
+        assertEquals("buy mint", f.readText())
+        assertFalse(File(dir, "Sent/Seeds.txt").exists())
+        assertEquals("Seeds\n\nbuy mint", settled().single().text)
+    }
+
+    @Test fun fileThatCannotBeMovedStaysAndIsOfferedAgain() {
+        val f = text("Seeds.txt", "buy basil")
+        val inTheWay = File(dir, "Sent").apply { writeText("a file where the folder should be") }
+        inbox.sent(settled().single().sha)
+        assertTrue(f.exists())
+        inTheWay.delete()
+        inbox.sent(inbox.ready().single { it.file.name == "Seeds.txt" }.sha)
+        assertFalse(f.exists())
+        assertTrue(File(dir, "Sent/Seeds.txt").exists())
+    }
+
+    // N2.4 · the program stopped in between: a new one finds the file again
+
+    @Test fun afterARestartTheFileIsOfferedWithTheSameShaAndCanBeMoved() {
+        val f = text("Seeds.txt", "buy basil")
+        val before = settled().single().sha
+        val again = Inbox(dir, clock)
+        assertTrue(again.ready().isEmpty())
+        clock.at += 10_000
+        assertEquals(before, again.ready().single().sha)
+        again.sent(before)
+        assertFalse(f.exists())
     }
 
     @Test fun fileGoneBeforeSentIsNotAnError() {

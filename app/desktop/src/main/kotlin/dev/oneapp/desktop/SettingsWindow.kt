@@ -62,7 +62,7 @@ class SettingsWindow(private val saver: Saver, private val current: Loaded?) {
                 val sentence = try {
                     saver.save(answers)
                 } catch (e: IOException) {
-                    e.message ?: "I can't save the settings."
+                    "I can't save the settings."
                 }
                 SwingUtilities.invokeLater {
                     save.isEnabled = true
