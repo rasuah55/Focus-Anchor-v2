@@ -1,5 +1,7 @@
 package dev.oneapp.app.ui.opps
 
+import dev.oneapp.app.endModels
+import dev.oneapp.app.mainInPlace
 import dev.oneapp.app.testGraph
 import dev.oneapp.core.TestClock
 import dev.oneapp.core.digest.Filter
@@ -7,13 +9,8 @@ import dev.oneapp.core.digest.FilterKey
 import dev.oneapp.core.digest.Sort
 import dev.oneapp.core.model.*
 import dev.oneapp.core.today
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Before
@@ -27,15 +24,14 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 /** The real queries, the real actions. */
-@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class OpportunitiesModelTest {
     private val clock = TestClock()
     private val graph = testGraph(clock)
 
-    @Before fun main() = Dispatchers.setMain(UnconfinedTestDispatcher())
-    @After fun close() { Dispatchers.resetMain(); graph.db.close() }
+    @Before fun main() = mainInPlace()
+    @After fun close() { endModels(); graph.db.close() }
 
     private fun day(plus: Long) = clock.today().plusDays(plus).toString()
 

@@ -11,6 +11,8 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
+import dev.oneapp.app.endModels
+import dev.oneapp.app.mainInPlace
 import dev.oneapp.app.checkRules
 import dev.oneapp.app.shot
 import dev.oneapp.app.testGraph
@@ -22,12 +24,9 @@ import java.time.LocalDate
 import dev.oneapp.core.TestClock
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.model.*
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Before
@@ -106,8 +105,8 @@ class NoteModelFilingTest {
     private val clock = TestClock("2027-01-04T10:00")
     private val graph = testGraph(clock)
 
-    @Before fun open() = Dispatchers.setMain(Dispatchers.Unconfined)
-    @After fun close() { Dispatchers.resetMain(); graph.db.close() }
+    @Before fun open() = mainInPlace()
+    @After fun close() { endModels(); graph.db.close() }
 
     @Test fun aTappedGuessFilesTheNoteByMe() = runBlocking {
         graph.store.write(By.ME, Action.BackUp) {

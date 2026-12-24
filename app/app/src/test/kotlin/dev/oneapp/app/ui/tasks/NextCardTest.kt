@@ -4,17 +4,16 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import dev.oneapp.app.endModels
+import dev.oneapp.app.mainInPlace
 import dev.oneapp.app.checkRules
 import dev.oneapp.app.shot
 import dev.oneapp.app.testGraph
 import dev.oneapp.core.TestClock
 import dev.oneapp.core.action.Action
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Before
@@ -81,8 +80,8 @@ class NextModelTest {
     private val graph = testGraph(clock)
     private val model by lazy { NextModel(graph) }
 
-    @Before fun open() = Dispatchers.setMain(Dispatchers.Unconfined)
-    @After fun close() { Dispatchers.resetMain(); graph.db.close() }
+    @Before fun open() = mainInPlace()
+    @After fun close() { endModels(); graph.db.close() }
 
     private fun waitFor(what: (NextCardState) -> Boolean): NextCardState = runBlocking { withTimeout(10_000) { model.state.first { !it.loading && what(it) } } }
     private fun run(a: Action) = runBlocking { graph.runner.run(a) }
@@ -175,8 +174,8 @@ class TimeModelTest {
     private val clock = TestClock("2027-01-04T10:00")
     private val graph = testGraph(clock)
 
-    @Before fun open() = Dispatchers.setMain(Dispatchers.Unconfined)
-    @After fun close() { Dispatchers.resetMain(); graph.db.close() }
+    @Before fun open() = mainInPlace()
+    @After fun close() { endModels(); graph.db.close() }
 
     @Test fun addingTimeByHandWritesAnEntryForToday() {
         val project = runBlocking { graph.runner.run(Action.AddProject("Photo book")).ids.single() }

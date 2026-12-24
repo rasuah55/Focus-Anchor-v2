@@ -14,6 +14,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import dev.oneapp.app.endModels
+import dev.oneapp.app.mainInPlace
 import dev.oneapp.app.AppGraph
 import dev.oneapp.app.ui.Route
 import dev.oneapp.app.ui.parts.Answers
@@ -49,12 +51,9 @@ import dev.oneapp.core.model.TopicState
 import dev.oneapp.data.AppDatabase
 import java.time.LocalDate
 import java.time.LocalTime
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Before
@@ -224,8 +223,8 @@ class TodayModelTest {
         override val connected: () -> Boolean = { online }
     }
 
-    @Before fun open() = Dispatchers.setMain(Dispatchers.Unconfined)
-    @After fun close() { Dispatchers.resetMain(); graph.db.close() }
+    @Before fun open() = mainInPlace()
+    @After fun close() { endModels(); graph.db.close() }
 
     private fun waitFor(what: (TodayState) -> Boolean): TodayState = runBlocking { withTimeout(10_000) { model.state.first { !it.loading && what(it) } } }
 

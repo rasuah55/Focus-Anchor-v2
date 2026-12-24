@@ -5,6 +5,8 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import dev.oneapp.app.endModels
+import dev.oneapp.app.mainInPlace
 import dev.oneapp.app.AppGraph
 import dev.oneapp.app.phone.Step
 import dev.oneapp.app.phone.makerIntents
@@ -14,12 +16,9 @@ import dev.oneapp.app.testGraph
 import dev.oneapp.app.ui.Route
 import dev.oneapp.app.ui.theme.OneTheme
 import dev.oneapp.core.settings.Settings
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Before
@@ -42,8 +41,8 @@ class FirstStartTest {
     @get:Rule val compose = createComposeRule()
     private val graph: AppGraph = testGraph()
 
-    @Before fun open() = Dispatchers.setMain(Dispatchers.Unconfined)
-    @After fun close() { Dispatchers.resetMain(); graph.db.close() }
+    @Before fun open() = mainInPlace()
+    @After fun close() { endModels(); graph.db.close() }
 
     /** Answers go through the model and the real status book; the test waits until the page has moved. */
     private fun awaitPage(model: FirstStartModel, expected: Step?) = runBlocking {

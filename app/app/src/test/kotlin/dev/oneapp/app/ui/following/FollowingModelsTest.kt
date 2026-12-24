@@ -3,6 +3,8 @@ package dev.oneapp.app.ui.following
 import android.graphics.Bitmap
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import dev.oneapp.app.endModels
+import dev.oneapp.app.mainInPlace
 import dev.oneapp.app.AppGraph
 import dev.oneapp.app.phone.KeyVault
 import dev.oneapp.app.phone.SecretBox
@@ -18,12 +20,9 @@ import dev.oneapp.core.model.SourceState
 import dev.oneapp.core.model.Tables
 import dev.oneapp.core.net.KeyName
 import dev.oneapp.data.AppDatabase
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Before
@@ -78,8 +77,8 @@ class FollowingModelsTest {
     private val links = mutableListOf<String>()
     private val copied = mutableListOf<String>()
 
-    @Before fun main() = Dispatchers.setMain(Dispatchers.Unconfined)
-    @After fun close() { graph.db.close(); Dispatchers.resetMain() }
+    @Before fun main() = mainInPlace()
+    @After fun close() { endModels(); graph.db.close() }
 
     private fun <T> StateFlow<T>.until(what: (T) -> Boolean): T = runBlocking { withTimeout(10_000) { first(what) } }
     private fun newsletters() = NewsletterModel(graph, { links += it }, { copied += it })
