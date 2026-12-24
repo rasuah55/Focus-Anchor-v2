@@ -42,6 +42,7 @@ import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
+import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -246,7 +247,10 @@ class ShareTest {
 
     @Test fun unsureRulesAndFilingSwitchedOffSayNothing() = runBlocking {
         projects("Photo book")
-        assertNull(model("Call the plumber").shows().filed)
+        val unsure = model("Call the plumber").shows()
+        assertNull(unsure.filed)
+        assertEquals("Photo book", unsure.chips.single().title)
+        assertEquals(emptySet(), unsure.chosen)
         graph.runner.run(Action.ChangeSetting(Settings.aloneFile.key, Settings.aloneFile.write("off")))
         assertNull(ShareModel(graph, "n2", Shared("Paper for the photo book", null, emptyList()), { null }, { false }).shows().filed)
     }
@@ -315,6 +319,46 @@ class ShareTest {
         assertEquals(listOf("https://blog.example.com\nGood on paper"), binned)
     }
 
+    @Test fun aLineTypedWhileTheFeedIsLookedForGoesWithTheNote() = runBlocking {
+        net.on("blog.example.com", "<?xml version=\"1.0\"?><rss version=\"2.0\"><channel><title>Prints</title><link>https://blog.example.com/</link>" +
+            "<item><title>One</title><link>https://blog.example.com/1</link></item></channel></rss>")
+        var model: ShareModel? = null
+        val client = OkHttpClient.Builder().addInterceptor { model!!.on(ShareEvent.Line("Typed meanwhile")); it.proceed(it.request()) }.addInterceptor(net).build()
+        val online = object : AppGraph(graph.context, clock, graph.db, client) { override val connected = { true } }
+        model = ShareModel(online, "n1", Shared("https://blog.example.com", null, emptyList()), { null }, { false })
+        model.shows()
+        model.on(ShareEvent.Follow)
+        model.shows { it.followed != null }
+        var binned = emptyList<String>()
+        graph.store.quiet { binned = many(Tables.note, "SELECT * FROM note WHERE deletedAt IS NOT NULL").map { it.text } }
+        assertEquals(listOf("https://blog.example.com\nTyped meanwhile"), binned)
+    }
+
+    private fun fillThePhone() = graph.db.openHelper.writableDatabase
+        .execSQL("CREATE TRIGGER full BEFORE UPDATE ON note BEGIN SELECT RAISE(ABORT, 'database or disk is full'); END")
+
+    @Test fun aPhoneThatFillsUpLaterSaysSoAndKeepsTheNote() = runBlocking {
+        val model = model("Words")
+        model.shows()
+        fillThePhone()
+        model.on(ShareEvent.Sensitive(true))
+        assertEquals("Not saved. The phone is full.", model.shows { it.trouble != null }.trouble)
+        model.closeAndWait()
+        assertEquals("Words", note().text)
+        assertTrue("n1" !in graph.smallJobs.held)
+    }
+
+    @Test fun aLineThatDoesntFitAtClosingIsSaid() = runBlocking {
+        val model = model("Words")
+        model.shows()
+        fillThePhone()
+        model.on(ShareEvent.Line("One more"))
+        model.closeAndWait()
+        assertEquals("Not saved. The phone is full.", model.state.value.lost)
+        assertEquals("Words", note().text)
+        assertTrue("n1" !in graph.smallJobs.held)
+    }
+
     @Test fun whenFollowingFailsTheNoteStays() = runBlocking {
         val online = object : AppGraph(graph.context, clock, graph.db, net.client()) { override val connected = { true } }
         val model = ShareModel(online, "n1", Shared("https://blog.example.com", null, emptyList()), { null }, { false })
@@ -366,8 +410,11 @@ class ShareTest {
 class ShareActivityTest {
     private fun send(text: String) = Intent(app, ShareActivity::class.java).setAction(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
 
+    // A bounded number of tasks, never idle(): a screen that keeps posting would hold idle() for ever, beyond any timeout.
+    private fun pump() = shadowOf(Looper.getMainLooper()).let { looper -> var left = 500; while (left-- > 0 && !looper.isIdle) looper.runOneTask() }
+
     private fun until(done: suspend () -> Boolean) = runBlocking {
-        withTimeout(10_000) { while (!done()) { shadowOf(Looper.getMainLooper()).idle(); delay(10) } }
+        withTimeout(10_000) { while (!done()) { pump(); delay(10) } }
     }
 
     @Test fun turningTheSheetLeavesOneNote() {
@@ -375,7 +422,7 @@ class ShareActivityTest {
         until { rows(app.graph, "note") == 1 }
         screen.recreate()
         screen.recreate()
-        shadowOf(Looper.getMainLooper()).idle()
+        pump()
         assertFalse(screen.get().isFinishing)
         runBlocking { assertEquals(1, rows(app.graph, "note")) }
     }

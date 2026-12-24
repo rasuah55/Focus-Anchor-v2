@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.view.accessibility.AccessibilityManager
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -35,7 +36,7 @@ class ShareActivity : ComponentActivity() {
         enableEdgeToEdge()
         // Made once and kept, so a turned or restored sheet saves the same note, not a second one.
         val id = savedInstanceState?.getString(NOTE_ID) ?: Ids.new()
-        val talkBack = getSystemService(AccessibilityManager::class.java)
+        val talkBack = app.getSystemService(AccessibilityManager::class.java)
         val made = ViewModelProvider(this, viewModelFactory {
             initializer {
                 ShareModel(app.graph, id, shared(intent), { app.contentResolver.openInputStream(it) }, { talkBack.isTouchExplorationEnabled })
@@ -44,7 +45,7 @@ class ShareActivity : ComponentActivity() {
         model = made
         // Not from the screen: it stops following the state once I've left the app, and the sheet has to close then too.
         lifecycleScope.launch {
-            made.state.first { it.closed }
+            made.state.first { it.closed }.lost?.let { Toast.makeText(app, it, Toast.LENGTH_LONG).show() }
             finish()
         }
         setContent {

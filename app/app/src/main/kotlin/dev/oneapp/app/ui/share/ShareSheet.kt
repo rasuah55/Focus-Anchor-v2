@@ -37,9 +37,9 @@ import dev.oneapp.app.ui.theme.Look
 /** OFFLINE: the link could be followed, but not now. */
 enum class FollowOffer { READY, OFFLINE }
 
-/** Everything the share sheet shows. trouble = nothing was saved, and why. */
+/** Everything the share sheet shows. trouble = something couldn't be saved, and why; lost = the same, found when closing. */
 data class ShareState(
-    val loading: Boolean = true, val closed: Boolean = false, val trouble: String? = null,
+    val loading: Boolean = true, val closed: Boolean = false, val trouble: String? = null, val lost: String? = null,
     val filed: String? = null, val about: String? = null, val notices: List<String> = emptyList(), val line: String = "",
     val chips: List<PlaceChip> = emptyList(), val chosen: Set<PlaceChip> = emptySet(), val sensitive: Boolean = false,
     val follow: FollowOffer? = null, val followWhy: String? = null, val followed: String? = null, val filing: FilingState? = null,

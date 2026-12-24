@@ -96,22 +96,28 @@ class ShareModel(
 
     private fun inOrder(block: suspend () -> Unit) {
         // Undispatched: each takes its place in the queue at once, so they run in the order they were asked.
-        writes.launch(start = CoroutineStart.UNDISPATCHED) { lock.withLock { withContext(Dispatchers.IO) { block() } } }
+        writes.launch(start = CoroutineStart.UNDISPATCHED) {
+            lock.withLock {
+                withContext(Dispatchers.IO) {
+                    try {
+                        block()
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        if (!e.phoneFull()) throw e
+                        trouble(FULL)
+                    }
+                }
+            }
+        }
     }
 
     private suspend fun save() {
-        try {
-            // A very long text becomes several notes; all of them are held, and all get what I do on the sheet.
-            ids = splitForNotes(noteText(shared.text, shared.subject)).indices.map { if (it == 0) noteId else Ids.from("$noteId|${it + 1}") }
-            graph.smallJobs.held.addAll(ids)
-            // A sheet restored after a kill finds its note saved, and reads no photo again.
-            if (graph.store.get(Tables.note, noteId) == null) add() else show(emptyList())
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            if (!e.phoneFull()) throw e
-            trouble("Not saved. The phone is full.")
-        }
+        // A very long text becomes several notes; all of them are held, and all get what I do on the sheet.
+        ids = splitForNotes(noteText(shared.text, shared.subject)).indices.map { if (it == 0) noteId else Ids.from("$noteId|${it + 1}") }
+        graph.smallJobs.held.addAll(ids)
+        // A sheet restored after a kill finds its note saved, and reads no photo again.
+        if (graph.store.get(Tables.note, noteId) == null) add() else show(emptyList())
     }
 
     private suspend fun add() {
@@ -176,7 +182,8 @@ class ShareModel(
     private fun chips() {
         val mine = chosen
         val shown = mine.orEmpty().filterNot { it in guesses } + guesses
-        _state.update { it.copy(chips = shown, chosen = mine ?: shown.take(1).toSet()) }
+        // Marked = where the note is. A first guess the rules aren't sure of isn't marked: nothing is there yet.
+        _state.update { it.copy(chips = shown, chosen = own()) }
     }
 
     private fun showFiling() = _state.update { it.copy(filing = FilingState(guesses, places, "", false, own())) }
@@ -226,6 +233,8 @@ class ShareModel(
                 // My line goes into the note first, so it is in the bin with it and not dropped.
                 saveLine()
                 val done = graph.runner.run(Action.FollowSource(link))
+                // Also what I typed while the feed was looked for.
+                saveLine()
                 ids.forEach { graph.runner.run(Action.Delete(Kind.NOTE, it)) }
                 saved = false
                 _state.update { it.copy(followed = done.line) }
@@ -261,6 +270,7 @@ class ShareModel(
         closing = true
         fading?.cancel()
         inOrder {
+            var lost: String? = null
             try {
                 saveLine()
                 // Filed by me, so the filing job will not look at it: the tasks in it are picked up here.
@@ -269,9 +279,15 @@ class ShareModel(
                     graph.taskFromNote.run(id, taskLines(text))
                     graph.updateEffects.applyUpdate(id)
                 }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (!e.phoneFull()) throw e
+                // The sheet is gone by now: the activity says it on its way out.
+                lost = FULL
             } finally {
                 ids.forEach { graph.smallJobs.release(it) }
-                _state.update { it.copy(closed = true) }
+                _state.update { it.copy(closed = true, lost = lost) }
             }
         }
     }
@@ -293,6 +309,7 @@ class ShareModel(
         const val MAX_PHOTOS = 10
         const val GUESSES = 3
         const val UNTOUCHED_MS = 4_000L
+        const val FULL = "Not saved. The phone is full."
     }
 }
 
