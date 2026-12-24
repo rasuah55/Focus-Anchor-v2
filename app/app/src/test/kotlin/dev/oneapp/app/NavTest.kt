@@ -64,6 +64,26 @@ class NavTest {
         assertNull(Intent().putExtra("route", "{\"type\":\"nonsense\"}").route())
     }
 
+    /** A restore empties the first start's end; arriving at Today opens what is left of it. */
+    @Test fun comingToTodayWithTheFirstStartOpenShowsIt() {
+        mainInPlace()
+        val graph = testGraph()
+        runBlocking { graph.status.ok("first:end") }
+        compose.setContent { App(graph) }
+        fun tab(name: String) = compose.onNode(hasText(name) and isSelectable())
+        tab("Projects").performClick()
+        tab("Projects").assertIsSelected()
+        runBlocking {
+            graph.db.openHelper.writableDatabase.execSQL("DELETE FROM status")
+            listOf("what", "notify", "battery", "maker", "notes", "follow").forEach { graph.status.ok("first:$it", "done") }
+        }
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("Pick a folder for backups. They stay if the app goes.")).fetchSemanticsNodes().isNotEmpty() }
+        compose.runOnUiThread { compose.activity.viewModelStore.clear() }
+        endModels()
+        graph.db.close()
+    }
+
     @Test fun backWorksInTheApp() {
         mainInPlace()
         val graph = testGraph()
