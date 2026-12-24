@@ -1,5 +1,7 @@
 package dev.oneapp.data.work
 
+import dev.oneapp.data.action.ProjectActions
+import kotlin.test.assertFails
 import dev.oneapp.core.FakeNet
 import dev.oneapp.core.TestClock
 import dev.oneapp.core.action.Action
@@ -243,5 +245,18 @@ class FileJobTest {
         var links = 0
         store.quiet { links = many(Tables.link, "SELECT * FROM link WHERE fromId = ? AND role = 'IN' AND deletedAt IS NULL", id).size }
         assertEquals(0, links)
+    }
+
+    @Test fun aJobCutOffBetweenFilingAndItsUpdateDoesBothTheNextTime() = runTest {
+        project("photo", "Photo book")
+        note("n1", "Photo book: going with matte paper instead of gloss")
+        // It stops right where the decision is written: this runner has nobody for it.
+        assertFails { job.run("n1") }
+        assertEquals(Filing.WAITING, noteRow("n1").filing)
+
+        val full = ActionRunner(store, listOf(NoteActions(), ProjectActions(), CommonActions(), TaskActions()))
+        FileJob(store, full, ai, Places(store, sensitivity), sensitivity, TaskFromNote(full, store, settings), UpdateEffects(store, full, clock), settings).run("n1")
+        assertEquals(Filing.SURE, noteRow("n1").filing)
+        assertEquals(listOf("matte paper"), read(Tables.decision, "SELECT * FROM decision WHERE deletedAt IS NULL").map { it.choice })
     }
 }

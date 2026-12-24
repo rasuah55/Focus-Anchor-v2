@@ -10,10 +10,15 @@ import dev.oneapp.core.model.Page
     @Query("DELETE FROM run WHERE startedAt < :before") suspend fun runs(before: Long)
     /** Log entries that can still be undone and touched this row. */
     @Query("SELECT * FROM log WHERE undo = 'CAN' AND id IN (SELECT logId FROM log_change WHERE rowId = :rowId)") suspend fun touching(rowId: String): List<LogEntry>
-    /** Every log entry about this row or that changed it; also one whose action still holds these words. */
-    @Query("""SELECT * FROM log WHERE aboutId = :rowId OR id IN (SELECT logId FROM log_change WHERE rowId = :rowId)
-        OR (:words IS NOT NULL AND instr(action, :words) > 0)""")
-    suspend fun about(rowId: String, words: String?): List<LogEntry>
+    /** Every log entry about this row or that changed it. */
+    @Query("SELECT * FROM log WHERE aboutId = :rowId OR id IN (SELECT logId FROM log_change WHERE rowId = :rowId)")
+    suspend fun about(rowId: String): List<LogEntry>
+    /** Lines that saved a note and still hold these words. */
+    @Query("SELECT * FROM log WHERE action LIKE '{\"type\":\"add_note\"%' AND instr(action, :words) > 0") suspend fun saying(words: String): List<LogEntry>
+    /** Lines that saved a text too long for one note. */
+    @Query("SELECT * FROM log WHERE action LIKE '{\"type\":\"add_note\"%' AND length(action) > :length") suspend fun longSaves(length: Int): List<LogEntry>
+    /** Lines about nothing that hold exactly this action: a question that was asked, once its changes are let go of. */
+    @Query("SELECT * FROM log WHERE aboutId IS NULL AND action = :action") suspend fun asked(action: String): List<LogEntry>
     @Query("DELETE FROM log_change WHERE rowId = :rowId") suspend fun forget(rowId: String)
     /** Old enough to let go: any entry before "all", and changes to a note's wording before "wording". */
     @Query("SELECT * FROM log WHERE undo = 'CAN' AND (at < :all OR (at < :wording AND action LIKE '{\"type\":\"edit_note\"%'))") suspend fun old(all: Long, wording: Long): List<LogEntry>

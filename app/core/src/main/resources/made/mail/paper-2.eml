@@ -1,0 +1,22 @@
+From: Tomas Berg <tomas@paperdesk.example>
+To: reader@mailbox.example
+Subject: Paper desk, this week
+Date: Thu, 31 Dec 2026 18:10:00 +0530
+Message-ID: <desk-week-4@paperdesk.example>
+List-Id: <print.printletter.example>
+List-Unsubscribe: <https://paperdesk.example/unsubscribe?id=4>
+Authentication-Results: mx.mailbox.example; dkim=pass header.d=paperdesk.example; spf=pass
+MIME-Version: 1.0
+Content-Type: text/html; charset=UTF-8
+
+<html>
+<body>
+<p>A new mill in Gujarat will make recycled cardboard for boxes from March, and the first run is sold out already. <a href="https://paperdesk.example/mill">Read more</a></p>
+<hr>
+<p>Greeting cards with real pressed leaves are back in the market, and one shop sells a set of twelve for less than a sandwich. <a href="https://paperdesk.example/cards">Look at the cards</a></p>
+<hr>
+<p>The shop on the corner of the market now prints labels while you wait, with a tray for ink refills at the back of the counter.</p>
+<hr>
+<p>To leave this list, <a href="https://paperdesk.example/unsubscribe?id=4">unsubscribe</a> at any time.</p>
+</body>
+</html>

@@ -119,4 +119,26 @@ class UpdateEffectsTest {
         assertTrue(got.outcomes.isEmpty())
         assertEquals(emptyList(), decisions())
     }
+
+    @Test fun aNextStepITookBackStaysAwayWhenTheNoteIsFiledAgain() = runTest {
+        val project = newProject()
+        runner.run(Action.AddNote("next time: order more clay", projectId = project, id = "n1"))
+        val written = effects.applyUpdate("n1").outcomes.single()
+        runner.run(Action.UndoEntry(written.logId!!))
+        assertEquals(emptyList(), effects.applyUpdate("n1").outcomes)
+        assertNull(store.get(Tables.project, project)?.nextStep)
+
+        // A note written after that says it again: that is news.
+        clock.forward(minutes = 5)
+        runner.run(Action.AddNote("next time: order more clay", projectId = project, id = "n2"))
+        effects.applyUpdate("n2")
+        assertEquals("order more clay", store.get(Tables.project, project)?.nextStep)
+    }
+
+    @Test fun aDecisionWithNoChoiceFromTheAiIsNoDecision() = runTest {
+        val project = newProject()
+        runner.run(Action.AddNote("talked about paper", projectId = project, id = "n1"))
+        effects.applyUpdate("n1", FoundDecision("  ", emptyList(), null))
+        assertEquals(emptyList(), decisions())
+    }
 }

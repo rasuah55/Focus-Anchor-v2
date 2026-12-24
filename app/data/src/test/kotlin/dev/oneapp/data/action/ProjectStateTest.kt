@@ -29,6 +29,7 @@ class ProjectStateTest {
     private val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), AppDatabase::class.java).build()
     private val store = Store(db, clock)
     private val runner = ActionRunner(store, listOf(ProjectActions(), NoteActions(), TaskActions(), CommonActions()))
+    private val timers = ActionRunner(store, listOf(TimerActions(), CommonActions()))
 
     @After fun close() = db.close()
 
@@ -334,5 +335,29 @@ class ProjectStateTest {
     private suspend fun addFinding(id: String): String {
         store.quiet { put(Tables.finding, Finding(id = id, kind = FindingKind.NEWS, title = "Printly prices", what = "Prices fell", foundAt = clock.now())) }
         return id
+    }
+
+    @Test fun aSplitTakesTheTimersOfItsTasksAlongAndUndoBringsBothBack() = runTest {
+        val old = runner.run(Action.AddProject("Balcony garden")).ids.single()
+        val task = runner.run(Action.AddTask("Buy drip tape", projectId = old)).ids.single()
+        val spent = timers.run(Action.StartCountdown(25, "Buy drip tape", Kind.TASK, task)).ids.single()
+        clock.forward(minutes = 25)
+        timers.run(Action.StopTimer(spent))
+        val running = timers.run(Action.StartCountdown(25, "Buy drip tape", Kind.TASK, task)).ids.single()
+        val planned = timers.run(Action.SetReminder(clock.now() + 3_600_000, "Buy drip tape", Kind.TASK, task)).ids.single()
+
+        val split = runner.run(Action.SplitProject(old, "Drip irrigation", emptyList(), listOf(task)))
+        val new = split.ids.single()
+        suspend fun at(id: String) = store.get(Tables.timer, id)!!.projectId
+        assertEquals(listOf(new, new), listOf(at(running), at(planned)))
+        assertEquals(old, at(spent))
+        clock.forward(minutes = 10)
+        val byStop = timers.run(Action.StopTimer(running))
+        assertEquals("Stopped. 10 minutes on Drip irrigation", byStop.line)
+        timers.run(Action.UndoEntry(byStop.logId!!))
+
+        runner.run(Action.UndoEntry(split.logId!!))
+        assertEquals(listOf(old, old), listOf(at(running), at(planned)))
+        assertEquals(old, store.get(Tables.task, task)!!.projectId)
     }
 }
