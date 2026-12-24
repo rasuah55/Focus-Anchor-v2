@@ -20,11 +20,13 @@ class SourceActions(private val finder: SourceFinder) : ActionHandler {
             1 -> found.choices.single()
             else -> throw CantDo("I found several. Pick one on Following.")
         }
-        val id = Ids.from("source|" + choice.address)
+        var id = Ids.from("source|" + choice.address)
         var line = "Following ${choice.title}"
         val log = ctx.store.write(ctx.by, a, ctx.why) {
             // Read here, not before: another write could come in between. Following twice is one source, kept once.
-            val old = any(Tables.source, id)
+            // By address: a ready plan's source has an id of its own, and an address is kept only once.
+            val old = many(Tables.source, "SELECT * FROM source WHERE address = ?", choice.address).firstOrNull() ?: any(Tables.source, id)
+            id = old?.id ?: id
             val followed = old != null && old.deletedAt == null && old.picked && old.state == SourceState.ACTIVE
             val underTopic = a.topicId?.let { get(Tables.link, linkId(it, id, LinkRole.LOOKS_IN))?.state == LinkState.ACTIVE }
             if (followed && underTopic != false) {
