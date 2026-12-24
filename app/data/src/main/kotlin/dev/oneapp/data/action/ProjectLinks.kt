@@ -16,15 +16,25 @@ internal suspend fun ProjectActions.linkFinding(a: Action.LinkFinding, ctx: Ctx)
     val log = ctx.store.write(ctx.by, a, ctx.why) {
         did = line; about = Kind.FINDING to a.findingId
         val finding = get(Tables.finding, a.findingId) ?: throw CantDo("That finding is gone.")
+        var added = false
         for (projectId in a.projectIds.distinct()) {
-            if (!isLinked(finding.id, projectId, LinkRole.HELPS)) link(Kind.FINDING to finding.id, Kind.PROJECT to projectId, LinkRole.HELPS, ctx.by)
+            if (isLinked(finding.id, projectId, LinkRole.HELPS)) continue
+            link(Kind.FINDING to finding.id, Kind.PROJECT to projectId, LinkRole.HELPS, ctx.by)
+            added = true
         }
         a.decisionId?.let { decisionId ->
             get(Tables.decision, decisionId) ?: throw CantDo("That decision is gone.")
-            if (!isLinked(finding.id, decisionId, LinkRole.CHANGES)) link(Kind.FINDING to finding.id, Kind.DECISION to decisionId, LinkRole.CHANGES, ctx.by)
+            // The app never brings back a link I took away; I can.
+            val taken = ctx.by == By.APP && any(Tables.link, linkId(finding.id, decisionId, LinkRole.CHANGES)) != null
+            if (!taken && !isLinked(finding.id, decisionId, LinkRole.CHANGES)) {
+                link(Kind.FINDING to finding.id, Kind.DECISION to decisionId, LinkRole.CHANGES, ctx.by)
+                added = true
+            }
         }
+        // The app noticing a change is not me using the finding: it stays new, and says nothing about what I like.
+        if (ctx.by == By.APP || (!added && finding.state == FindingState.USED)) return@write
         put(Tables.finding, finding.copy(state = FindingState.USED))
-        signal(SignalKind.LINKED, Kind.FINDING to finding.id)
+        signal(SignalKind.LINKED, Kind.FINDING to finding.id, topicId = finding.topicId, sourceId = sourceOf(finding.id))
     }
     return Outcome(line, log, listOf(a.findingId))
 }
@@ -37,7 +47,8 @@ internal suspend fun ProjectActions.unlinkFinding(a: Action.UnlinkFinding, ctx: 
         did = line; about = Kind.FINDING to a.findingId
         val old = any(Tables.link, linkId(a.findingId, a.projectId, LinkRole.HELPS))?.takeIf { it.deletedAt == null } ?: return@write
         when (old.state) {
-            LinkState.SUGGESTED -> link(Kind.FINDING to a.findingId, Kind.PROJECT to a.projectId, LinkRole.HELPS, ctx.by, state = LinkState.DECLINED)
+            // The row keeps its "why", so the log and a later look still know what was offered.
+            LinkState.SUGGESTED -> put(Tables.link, old.copy(state = LinkState.DECLINED, by = ctx.by, decidedAt = now))
             LinkState.ACTIVE -> unlink(a.findingId, a.projectId, LinkRole.HELPS)
             else -> Unit
         }

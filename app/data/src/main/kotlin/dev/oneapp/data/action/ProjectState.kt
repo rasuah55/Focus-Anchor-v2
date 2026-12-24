@@ -18,8 +18,9 @@ internal suspend fun ProjectActions.setProjectState(a: Action.SetProjectState, c
     val reopens = a.state == ProjectState.ACTIVE && (project.state == ProjectState.FINISHED || project.state == ProjectState.DROPPED)
     val log = ctx.store.write(ctx.by, a, ctx.why) {
         did = line; about = Kind.PROJECT to project.id
-        // The same state again is no news: nothing to log or undo.
-        if (project.state == a.state) return@write
+        // The same state again is no news: nothing to log or undo. Only a project that is being worked on can fall asleep,
+        // so an old question about sleep, answered late, never reopens a finished one.
+        if (project.state == a.state || (a.state == ProjectState.ASLEEP && project.state != ProjectState.ACTIVE)) return@write
         if (ends) {
             stopTimers(project.id, ctx.store.clock)
             reason?.let { text -> addReasonNote(project.id, text, ctx.by) }
@@ -54,11 +55,15 @@ private suspend fun Store.Tx.addReasonNote(projectId: String, text: String, by: 
     link(Kind.NOTE to noteId, Kind.PROJECT to projectId, LinkRole.IN, by)
 }
 
-/** The watch of a project that ended is ended with it, by the app, so it can come back when the project does. */
+/**
+ * The watch of a project that ended is ended with it, by the app, so it can come back when the project does. One I had paused is ended
+ * in my name and so stays off; one that was only planned never ran and is left as it is, so that reopening can't start it without my yes.
+ */
 private suspend fun Store.Tx.endWatches(projectId: String) {
     for (watch in watchesOf(projectId)) {
-        if (watch.state == TopicState.ACTIVE || watch.state == TopicState.PAUSED || watch.state == TopicState.PLANNED) {
-            put(Tables.topic, watch.copy(state = TopicState.ENDED, stateBy = By.APP, stateWhy = null, stateSince = now, nextCheckAt = null, updatedAt = now))
+        if (watch.state == TopicState.ACTIVE || watch.state == TopicState.PAUSED) {
+            val mine = watch.state == TopicState.PAUSED && watch.stateBy == By.ME
+            put(Tables.topic, watch.copy(state = TopicState.ENDED, stateBy = if (mine) By.ME else By.APP, stateWhy = null, stateSince = now, nextCheckAt = null, updatedAt = now))
         }
     }
 }
@@ -90,7 +95,9 @@ internal suspend fun ProjectActions.splitProject(a: Action.SplitProject, ctx: Ct
     val log = ctx.store.write(ctx.by, a, ctx.why) {
         checkNameFree(name, exceptId = null)
         did = line; about = Kind.PROJECT to id
-        put(Tables.project, Project(id = id, title = name, state = ProjectState.ACTIVE, stateSince = now, lastWorkAt = now, createdAt = now, updatedAt = now))
+        // What is split off a sensitive project stays sensitive: its notes must not become free to leave the phone.
+        put(Tables.project, Project(id = id, title = name, state = ProjectState.ACTIVE, stateSince = now, lastWorkAt = now, sensitive = old.sensitive,
+            createdAt = now, updatedAt = now))
         link(Kind.PROJECT to id, Kind.PROJECT to old.id, LinkRole.SPLIT_FROM, ctx.by)
         for (noteId in a.noteIds.distinct()) {
             if (!isLinked(noteId, old.id, LinkRole.IN)) continue

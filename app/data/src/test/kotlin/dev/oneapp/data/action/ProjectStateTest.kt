@@ -3,6 +3,7 @@ package dev.oneapp.data.action
 import androidx.room.Room
 import androidx.room.RoomRawQuery
 import androidx.test.core.app.ApplicationProvider
+import dev.oneapp.core.DAY_MS
 import dev.oneapp.core.Ids
 import dev.oneapp.core.TestClock
 import dev.oneapp.core.action.Action
@@ -245,6 +246,75 @@ class ProjectStateTest {
         runner.run(Action.LinkFinding(finding, emptyList(), decisionId = decision), by = By.APP)
         assertEquals(LinkState.ACTIVE, assertNotNull(store.get(Tables.link, linkId(finding, decision, LinkRole.CHANGES))).state)
         assertTrue(linksFrom(finding, LinkRole.HELPS).isEmpty())
+    }
+
+    @Test fun aPlannedWatchAndOneIPausedAreNotStartedByReopening() = runTest {
+        val id = runner.run(Action.AddProject("Photo book")).ids.single()
+        val planned = addWatch(id)
+        val paused = Ids.new()
+        store.write(By.ME, Action.AddProject("Watch change")) {
+            did = "Set the watches"
+            val watch = get(Tables.topic, planned)!!
+            put(Tables.topic, watch.copy(state = TopicState.PLANNED))
+            put(Tables.topic, watch.copy(id = paused, state = TopicState.PAUSED, stateBy = By.ME))
+            link(Kind.TOPIC to paused, Kind.PROJECT to id, LinkRole.FOR, By.ME)
+        }
+        runner.run(Action.SetProjectState(id, ProjectState.FINISHED))
+        assertEquals(TopicState.PLANNED, store.get(Tables.topic, planned)!!.state)
+        assertEquals(TopicState.ENDED, store.get(Tables.topic, paused)!!.state)
+        runner.run(Action.SetProjectState(id, ProjectState.ACTIVE))
+        assertEquals(TopicState.PLANNED, store.get(Tables.topic, planned)!!.state)
+        assertEquals(TopicState.ENDED, store.get(Tables.topic, paused)!!.state)
+    }
+
+    @Test fun aFinishedProjectCannotBePutToSleep() = runTest {
+        val id = runner.run(Action.AddProject("Photo book")).ids.single()
+        runner.run(Action.SetProjectState(id, ProjectState.FINISHED))
+        assertNull(runner.run(Action.SetProjectState(id, ProjectState.ASLEEP), by = By.APP).logId)
+        assertEquals(ProjectState.FINISHED, store.get(Tables.project, id)!!.state)
+    }
+
+    @Test fun finishingASleeperWithAPausedTimerUndoesCompletely() = runTest {
+        val id = runner.run(Action.AddProject("Photo book")).ids.single()
+        val timer = runner.run(Action.StartWork(id)).ids.single()
+        clock.forward(minutes = 3)
+        runner.run(Action.PauseTimer(timer))
+        runner.run(Action.SetProjectState(id, ProjectState.ASLEEP))
+        val before = store.get(Tables.project, id)!!
+        clock.forward(minutes = 1)
+        val done = runner.run(Action.SetProjectState(id, ProjectState.FINISHED, "Done"))
+        runner.run(Action.UndoEntry(done.logId!!))
+        val after = store.get(Tables.project, id)!!
+        assertEquals(before.copy(rev = after.rev), after)
+        assertEquals(TimerState.PAUSED, store.get(Tables.timer, timer)!!.state)
+        assertNull(store.get(Tables.timeEntry, Ids.from("time|$timer")))
+    }
+
+    @Test fun whatIsSplitOffASensitiveProjectStaysSensitive() = runTest {
+        val old = runner.run(Action.AddProject("Tax papers")).ids.single()
+        store.write(By.ME, Action.AddProject("Tag")) { did = "Tagged"; put(Tables.project, get(Tables.project, old)!!.copy(sensitive = true)) }
+        val split = runner.run(Action.SplitProject(old, "Refunds", emptyList(), emptyList())).ids.single()
+        assertTrue(store.get(Tables.project, split)!!.sensitive)
+    }
+
+    @Test fun aChangeTheAppNoticesLeavesTheFindingNewAndALinkITookAwayStaysAway() = runTest {
+        val a = runner.run(Action.AddProject("Photo book")).ids.single()
+        val decision = runner.run(Action.AddDecision(a, choice = "Printly")).ids.single()
+        val finding = addFinding("f1")
+        val noticed = runner.run(Action.LinkFinding(finding, emptyList(), decisionId = decision), by = By.APP)
+        assertEquals(FindingState.NEW, store.get(Tables.finding, finding)!!.state)
+        assertNull(store.get(Tables.signal, Ids.from("signal|LINKED|$finding|${clock.now() / DAY_MS}")))
+        runner.run(Action.UndoEntry(noticed.logId!!))
+        assertNull(runner.run(Action.LinkFinding(finding, emptyList(), decisionId = decision), by = By.APP).logId)
+        assertNull(store.get(Tables.link, linkId(finding, decision, LinkRole.CHANGES)))
+    }
+
+    @Test fun aSecondYesOnALaterDayIsNoNews() = runTest {
+        val a = runner.run(Action.AddProject("Photo book")).ids.single()
+        val finding = addFinding("f1")
+        runner.run(Action.LinkFinding(finding, listOf(a)))
+        clock.forward(minutes = 2 * 24 * 60)
+        assertNull(runner.run(Action.LinkFinding(finding, listOf(a))).logId)
     }
 
     // X2.1: a project that taught another one is linked, and the link can be taken away.
