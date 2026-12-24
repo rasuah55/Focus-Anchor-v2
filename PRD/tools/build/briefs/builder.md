@@ -46,6 +46,7 @@ You are a builder. You get one or more packages of an Android app and build them
 - **The row that goes away.** What if the thing was deleted, moved to the bin or changed while this worked? What if it fails every time: does it ever stop trying?
 - **The rule read too quickly.** Tests on examples of your own prove little. Take every rule of the sheet sentence by sentence (its numbers, "or", "only", "unless", "at most") and write one test where it holds and one where it just doesn't.
 - **Twice, or taken back.** Do it again, undo it and do it again, stop it halfway: nothing doubled, nothing lost, nothing that can't come back.
+- **A model left running.** A test that makes a model has `@Before fun open() = mainInPlace()` and `@After fun close() { endModels(); graph.db.close() }` (both in `app/.../TestGraph.kt`), never `setMain` and `resetMain` by hand: work left over fails on the closed database, and a later test gets the blame.
 - **Only the good case.** A test for what is still there after a failure, not just one that nothing broke.
 - **At the edge.** Money at exactly the limit, the last minute of a day, an empty list, 1 instead of 2.
 - **More than asked.** No option, function or type that nothing calls.
