@@ -15,6 +15,18 @@ import dev.oneapp.core.action.Action
 import dev.oneapp.core.settings.Settings
 import dev.oneapp.core.settings.Where
 import kotlinx.coroutines.runBlocking
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
@@ -74,6 +86,30 @@ class SettingRowsTest {
         val items = fine.map { SettingItem(it, it.default!!) }
         compose.setContent { OneTheme { FineTuningScreen(FineTuningState(false, items)) {} } }
         fine.forEach { s -> assertTrue(compose.onAllNodesWithText(s.label).fetchSemanticsNodes().isNotEmpty(), "no row for ${s.key}") }
+    }
+
+    @Test fun aTextIsSavedWhenILeaveTheFieldOrTheRowGoesAndNonsenseIsNot() {
+        val events = mutableListOf<Action.ChangeSetting>()
+        var shown by mutableStateOf(true)
+        compose.setContent { OneTheme { Column {
+            if (shown) SettingRows(listOf(SettingItem(Settings.desktopRepo, "")), { events += it })
+            OutlinedTextField("", {}, Modifier.testTag("elsewhere"))
+        } } }
+        val field = compose.onNode(hasSetTextAction().and(hasText("Repository", substring = true)))
+        field.performTextInput("just-a-name")
+        compose.onNodeWithTag("elsewhere").performClick()
+        compose.onNodeWithText("Write it as owner/name, or leave it empty.").assertIsDisplayed()
+        assertEquals(emptyList<Action.ChangeSetting>(), events)
+
+        field.performTextReplacement(" asha/copies ")
+        compose.onNodeWithTag("elsewhere").performClick()
+        assertEquals(listOf(Action.ChangeSetting("desktop.repo", "\"asha/copies\"")), events)
+
+        field.performTextReplacement("asha/other")
+        shown = false
+        compose.waitForIdle()
+        assertEquals("\"asha/other\"", events.last().value)
+        assertEquals(2, events.size)
     }
 
     @Test fun aloneSettingsPicture() = compose.shot("setting-rows-alone") { OneTheme { SettingRows(alone.map { SettingItem(it, it.default!!) }, {}) } }

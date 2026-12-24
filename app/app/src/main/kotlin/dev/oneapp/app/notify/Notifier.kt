@@ -6,6 +6,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
+import dev.oneapp.app.R
 import dev.oneapp.app.notify.Words.Lead
 import dev.oneapp.app.ui.Route
 import dev.oneapp.app.ui.openIntent
@@ -131,7 +132,7 @@ class Notifier(private val context: Context, private val settings: SettingsBook,
         val open = PendingIntent.getActivity(context, tag.hashCode(), openIntent(context, route),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val note = NotificationCompat.Builder(context, channel.id)
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setSmallIcon(R.drawable.ic_notify)
             .setContentTitle(title)
             .setContentText(text)
             .setContentIntent(open)

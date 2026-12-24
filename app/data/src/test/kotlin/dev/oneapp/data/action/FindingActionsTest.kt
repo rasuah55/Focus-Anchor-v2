@@ -85,6 +85,7 @@ class FindingActionsTest {
     @Test fun undoOfDismissRemovesItsSignal() = runTest {
         finding("f1")
         val out = runner.run(Action.DismissFinding("f1"))
+        assertEquals("Won't show “Gold price falls” again", out.line)
         assertEquals(FindingState.DISMISSED, store.get(Tables.finding, "f1")!!.state)
         assertEquals(1, signals(SignalKind.DISMISSED).size)
         runner.run(Action.UndoEntry(out.logId!!))
@@ -98,7 +99,7 @@ class FindingActionsTest {
         finding("f1")
         val first = runner.run(Action.SaveFinding("f1"))
         val second = runner.run(Action.SaveFinding("f1"))
-        assertEquals("Saved", first.line)
+        assertEquals("Saved “Gold price falls” as a note", first.line)
         assertEquals("Already saved", second.line)
         assertNull(second.logId)
         assertEquals(listOf(Ids.from("saved|f1")), second.ids)
@@ -110,7 +111,7 @@ class FindingActionsTest {
         finding("f1")
         runner.run(Action.UndoEntry(runner.run(Action.SaveFinding("f1")).logId!!))
         assertEquals(0, notes().size)
-        assertEquals("Saved", runner.run(Action.SaveFinding("f1")).line)
+        assertEquals("Saved “Gold price falls” as a note", runner.run(Action.SaveFinding("f1")).line)
         assertEquals(1, notes().size)
     }
 
