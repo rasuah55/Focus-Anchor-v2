@@ -110,7 +110,7 @@ class NoteModel(private val graph: AppGraph, private val noteId: String) : ViewM
     private val queries get() = graph.db.noteQueries()
 
     private val detail = queries.detail(noteId)
-    private val guesses = detail.map { d -> d?.let { guessesFor(it.text) }.orEmpty() }
+    private val guesses = detail.map { d -> d?.let { guessesFor(graph, it.text) }.orEmpty() }
     private val core = combine(detail, queries.filedUnder(noteId), guesses, ui) { d, filed, g, u -> Core(d, filed, g, u) }
     private val extra = combine(queries.photos(noteId), queries.page(noteId), queries.asks(noteId), queries.linesAbout(noteId), queries.places()) { p, pg, a, l, pl ->
         Extra(p, pg, a, l, pl)
@@ -247,15 +247,6 @@ class NoteModel(private val graph: AppGraph, private val noteId: String) : ViewM
         return EarlierItem(text, firstLine(text), ageWords(entry.at, now, graph.clock.zone()))
     }
 
-    /** The three best guesses by the rules, then the last worked-on projects to fill up. */
-    private suspend fun guessesFor(text: String): List<PlaceChip> {
-        val rows = graph.places.all()
-        val byId = rows.associateBy { it.place.id }
-        val ranked = scores(text, Urls.inText(text), rows.map { it.place }, graph.clock.now()).map { it.id }
-        val recent = rows.filter { it.place.kind == Kind.PROJECT }.sortedByDescending { it.place.lastWorkAt }.map { it.place.id }
-        return (ranked + recent).distinct().mapNotNull { id -> byId[id]?.place?.let { PlaceChip(it.kind, it.id, it.title) } }
-    }
-
     private fun build(c: Core, e: Extra): NoteState {
         val d = c.detail ?: return NoteState(loading = false, gone = true, deleted = c.ui.deletedBy != null, undo = c.ui.undo)
         val filed = c.filed.map { PlaceChip(it.kind, it.id, it.title) }
@@ -291,6 +282,15 @@ class NoteModel(private val graph: AppGraph, private val noteId: String) : ViewM
         val DAY: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMMM", Locale.ENGLISH)
         val DAY_YEAR: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.ENGLISH)
     }
+}
+
+/** Where a note with this text most likely goes: the places the rules score, best first, then the last worked-on projects to fill up. */
+suspend fun guessesFor(graph: AppGraph, text: String): List<PlaceChip> {
+    val rows = graph.places.all()
+    val byId = rows.associateBy { it.place.id }
+    val ranked = scores(text, Urls.inText(text), rows.map { it.place }, graph.clock.now()).map { it.id }
+    val recent = rows.filter { it.place.kind == Kind.PROJECT }.sortedByDescending { it.place.lastWorkAt }.map { it.place.id }
+    return (ranked + recent).distinct().mapNotNull { id -> byId[id]?.place?.let { PlaceChip(it.kind, it.id, it.title) } }
 }
 
 /** The first line of a text, without its heading marks: what a task or a project is called. */
