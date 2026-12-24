@@ -37,6 +37,7 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 ## Desktop
 
 - **DK3**: the functions in `Mail.kt` are top-level (`parts`, `MailIn`, `deskMail`, `keyOf`). `StatusBook.ok` can't set `lastOkAt`: use `db.status()`. Lines of the rows as in `BackupJob.lines()`. The graph has a section "desktop".
+- **DK3 to DK6** use what DK7 and DK9 brought: `Inbox(dir, AppClock)` with `ready()`, then `sent(sha)` once the phone's `data/note.jsonl` has `Ids.from("desk|$sha")`; a first look never takes anything, so **Check now** looks twice, 10 seconds apart; `unusable()` feeds the tray. `WindowsDesk()`, `SettingsFile(File(APPDATA, "One/desktop.json"), desk)`, `Saver(file, desk) { repo, token -> GitHubBox(http, repo, token) }`, `SettingsWindow(saver, loaded).show()`. `load()`: null means the first start, an `IOException` means show the window with `null`. After saving, read the settings again. `desk.open(folder)`. Not yet seen by anyone: the window on a screen, the real sign-in shortcut, signing out and in.
 - Tests use `FakeNet`, not a second web server. GitHub's "immutable" releases are known by that word in its answer, which is a guess until tried for real. The pause of one second counts per host.
 
 ## Posts
