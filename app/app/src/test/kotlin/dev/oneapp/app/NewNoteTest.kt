@@ -21,9 +21,10 @@ import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import dev.oneapp.app.phone.noteTile
 import dev.oneapp.app.phone.tileTap
-import dev.oneapp.app.ui.notes.NotesModel
-import dev.oneapp.app.ui.notes.NotesScreen
-import dev.oneapp.app.ui.notes.NotesState
+import dev.oneapp.app.ui.box.BoxEvent
+import dev.oneapp.app.ui.box.BoxModel
+import dev.oneapp.app.ui.box.BoxScreen
+import dev.oneapp.app.ui.box.BoxState
 import dev.oneapp.app.ui.share.ShareContent
 import dev.oneapp.app.ui.share.ShareEvent
 import dev.oneapp.app.ui.share.ShareMode
@@ -183,11 +184,9 @@ class NewNoteTest {
         listOf("n1" to "Buy tape", "n2" to "Paper for the photo book").forEach { (id, text) ->
             window(ShareMode.NEW_NOTE, id).also { it.on(ShareEvent.Line(text)) }.closeAndWait()
         }
-        val model = NotesModel(graph, "")
-        suspend fun lines() = withTimeout(30_000) { model.state.first { !it.loading } }.months.flatMap { it.notes }.map { it.line }
-        assertEquals(2, lines().size)
-        model.on(dev.oneapp.app.ui.notes.NotesEvent.Search("PHOTO"))
-        withTimeout(30_000) { model.state.first { s -> s.months.flatMap { it.notes }.map { it.line } == listOf("Paper for the photo book") } }
+        val model = BoxModel(graph, null)
+        model.on(BoxEvent.Type("BOOK"))
+        withTimeout(30_000) { model.state.first { s -> s.found.flatMap { it.rows }.map { it.title } == listOf("Paper for the photo book") } }
         Unit
     }
 }
@@ -256,7 +255,7 @@ class NewNoteWaysTest {
     }
 }
 
-/** Pictures of the empty window, of New task, of the line in Log and status and of Find. */
+/** Pictures of the empty window, of New task, of the line in Log and status and of Find (the box). */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w360dp-h780dp-xxhdpi")
@@ -306,7 +305,7 @@ class NewNoteSheetTest {
     }
 
     @Test fun find() {
-        compose.shot("notes-find") { NotesScreen(NotesState(loading = false, search = "tape")) {} }
-        compose.onNodeWithText("No note matches.").assertIsDisplayed()
+        compose.shot("find") { BoxScreen(BoxState(earlier = emptyList()), {}) }
+        compose.onNode(hasSetTextAction()).assertIsFocused()
     }
 }

@@ -40,6 +40,8 @@ import dev.oneapp.core.net.KeyName
 import dev.oneapp.core.net.Pacer
 import dev.oneapp.core.research.SearchDesk
 import dev.oneapp.data.AiDesk
+import dev.oneapp.data.Answers
+import dev.oneapp.data.Assistant
 import dev.oneapp.data.AppDatabase
 import dev.oneapp.data.DigestBook
 import dev.oneapp.data.DigestOpens
@@ -284,6 +286,8 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
     // ---- assistant
     val appActions: AppActions by lazy { AppActions(run = { action, by, why -> runner.run(action, by, why) }) }
     val searchBook by lazy { SearchBook(db, clock) }
+    val assistant by lazy { Assistant(store, settings, runner, aiDesk, searchBook, sensitivity) }
+    val answers by lazy { Answers(store, searchBook, aiDesk, sensitivity) }
     val waitingStep by lazy { WaitingStep(store, settings, aiDesk) }
     val assistantNight: List<NightStep> by lazy { listOf(NightStep("waiting") { waitingStep.run(it.day) }) }
 
