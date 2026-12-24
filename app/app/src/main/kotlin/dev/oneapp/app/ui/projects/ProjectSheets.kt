@@ -1,5 +1,8 @@
 package dev.oneapp.app.ui.projects
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -18,7 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
-import dev.oneapp.app.ui.parts.Line
+import dev.oneapp.app.ui.parts.Chip
 import dev.oneapp.app.ui.parts.MainButton
 import dev.oneapp.app.ui.parts.PlainButton
 import dev.oneapp.app.ui.parts.Sheet
@@ -28,8 +31,8 @@ import dev.oneapp.core.model.ProjectState
 
 /** Which sheet of the project page is open. Each one asks one question or groups a few settings. */
 enum class OpenSheet {
-    NONE, MORE, ADD_LINE, ADD_TASK, ADD_TIME, CHANGE_NEXT, ADD_DECISION, CHANGE_DECISION, REPLACE_DECISION,
-    PURPOSE, RENAME, SETTINGS, FINISH, DROP, SPLIT, SHARE,
+    NONE, MORE, ADD_LINE, ADD_TASK, CHANGE_NEXT, ADD_DECISION, CHANGE_DECISION, REPLACE_DECISION,
+    PURPOSE, RENAME, SETTINGS, FINISH, DROP, SPLIT, SHARE, NEW_GOAL, NEW_HABIT, NEW_SUBJECT, CHECK_BACK,
 }
 
 /** One field and one button. An empty answer is not kept; [missing] says so. */
@@ -87,7 +90,13 @@ enum class OpenSheet {
     }, Modifier.padding(top = Look.space.l))
 }
 
-@Composable fun SettingsSheet(project: Project, onDismiss: () -> Unit, onSave: (ProjectEvent.Settings) -> Unit) = Sheet(onDismiss) {
+@OptIn(ExperimentalLayoutApi::class)
+@Composable fun SettingsSheet(
+    project: Project, onDismiss: () -> Unit, onSave: (ProjectEvent.Settings) -> Unit,
+    /** The goals to choose from, id and title; goal = the one the project is under. Without a goal to choose there is no line. */
+    goals: List<Pair<String, String>> = emptyList(), goal: String? = null, onGoal: (String?) -> Unit = {},
+) = Sheet(onDismiss) {
+    var chosen by rememberSaveable { mutableStateOf(goal) }
     var names by rememberSaveable { mutableStateOf(project.names.joinToString(", ")) }
     var field by rememberSaveable { mutableStateOf(project.field.orEmpty()) }
     var repo by rememberSaveable { mutableStateOf(project.repoUrl.orEmpty()) }
@@ -97,20 +106,14 @@ enum class OpenSheet {
     Field(names, "Other names") { names = it }
     Field(field, "Field") { field = it }
     Field(repo, "Repository link") { repo = it }
+    if (goals.isNotEmpty()) {
+        Text("Goal", style = Look.type.label, color = Look.colors.inkMuted)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s)) {
+            Chip("None", { chosen = null }, selected = chosen == null)
+            goals.forEach { (id, title) -> Chip(title, { chosen = id }, selected = chosen == id) }
+        }
+    }
     Tick("Add tasks by itself", autoTasks) { autoTasks = it }
     Tick("Sensitive", sensitive) { sensitive = it }
-    MainButton("Save", { onSave(ProjectEvent.Settings(names, field, repo, autoTasks, sensitive)); onDismiss() }, Modifier.padding(top = Look.space.l))
-}
-
-/** More: the things that change a whole project, each one line. */
-@Composable fun MoreSheet(state: ProjectState, onPick: (OpenSheet) -> Unit, on: (ProjectEvent) -> Unit, onDismiss: () -> Unit) = Sheet(onDismiss) {
-    val open = state == ProjectState.ACTIVE || state == ProjectState.ASLEEP
-    Line("Rename", { onPick(OpenSheet.RENAME) })
-    Line("Share", { onPick(OpenSheet.SHARE) })
-    Line("What it's for", { onPick(OpenSheet.PURPOSE) })
-    if (state == ProjectState.ACTIVE) Line("Put to sleep", { on(ProjectEvent.PutToSleep); onDismiss() })
-    if (open) Line("Finish", { onPick(OpenSheet.FINISH) })
-    if (open) Line("Drop", { onPick(OpenSheet.DROP) })
-    Line("Delete", { on(ProjectEvent.Delete); onDismiss() })
-    Line("Settings of this project", { onPick(OpenSheet.SETTINGS) })
+    MainButton("Save", { onSave(ProjectEvent.Settings(names, field, repo, autoTasks, sensitive)); if (chosen != goal) onGoal(chosen); onDismiss() }, Modifier.padding(top = Look.space.l))
 }
