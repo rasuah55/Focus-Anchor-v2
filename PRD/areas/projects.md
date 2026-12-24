@@ -63,7 +63,7 @@ Should · covers P1-03, P1-04
 1. 31 quiet days: `ASLEEP`; with a task due in 3 days: `ACTIVE`;
 2. opened, or the line undone: still `ACTIVE` next night.
 
-**For the builder.** `Sleep.quiet(project, openTasks, timers, days, now, zone): Boolean`. One `store.write(By.APP, SetProjectState(firstId, ASLEEP))` for all. Undone = such a recent entry with `undoneAt` whose `log_change` has the id. Waking (also checked nightly) turns its `HELD` asks `WAITING`, `fadesAt` = now + `ask.fadeDays`. The ask is `AskKind.SLEEP_PROJECT`.
+**For the builder.** `Sleep.quiet(project, openTasks, timers, days, now, zone): Boolean`. One `store.write(By.APP, SetProjectState(firstId, ASLEEP))` for all. Undone = such a recent entry with `undoneAt` whose `log_change` has the id: the night leaves that project alone, although undoing brought the old dates back. Waking (also checked nightly) turns its `HELD` asks `WAITING`, `fadesAt` = now + `ask.fadeDays`. The ask is `AskKind.SLEEP_PROJECT`.
 
 ### P1.3 · Copes with growth: a side branch, a changed purpose
 Should · covers P1-05, P1-06, P1-07
@@ -87,12 +87,12 @@ Should · covers P1-05, P1-06, P1-07
 2. purpose "A" to "B" because "R": `project_change(PURPOSE, "A", "B", "R")`;
 3. a split moves exactly the ticked notes and tasks and adds `SPLIT_FROM`.
 
-**For the builder.** Skip digits and words under 3 letters. `SplitProject`, one write: new project; move ticked `IN` links and tasks; `SPLIT_FROM` new → old; `project_change(SPLIT)`; a waiting split ask becomes `YES` (the sheet runs this action itself). The ask passes the phrase as `ask(round = …)`.
+**For the builder.** Skip digits and words under 3 letters. `SplitProject`, one write: new project (sensitive if the old one is); move ticked `IN` links and tasks, with timers that haven't ended (time already counted stays where it was spent); `SPLIT_FROM` new → old; `project_change(SPLIT)`; a waiting split ask becomes `YES` (the sheet runs this action itself). The ask passes the phrase as `ask(round = …)`.
 
 ### P1.4 · Finishes or drops a project properly
 Should · covers P1-08
 
-**What happens.** `SetProjectState(FINISHED or DROPPED, reason)`, one write: state; reason as `endReason` and as a note `IN` it; `project_change(ENDED)`; watch `ENDED`; timer stopped, time counted. Open tasks stay, out of sight.
+**What happens.** `SetProjectState(FINISHED or DROPPED, reason)`, one write: state; reason as `endReason` and as a note `IN` it; `project_change(ENDED)`; an active or paused watch `ENDED` (a planned one stays planned, and one I paused stays off when I open the project again); timer stopped, time counted. Open tasks stay, out of sight.
 
 **What I see.** "Finish Photo book" (or Drop): "What came out of it?" (optional), **Finish it** / **Drop it**, **Keep it open**. Then "Finished on 3 May.", the reason, **Open it again**.
 
