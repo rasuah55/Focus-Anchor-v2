@@ -22,7 +22,7 @@ sealed interface ConfirmEvent {
 /** The card on Today: "Confirm your sign-up for The Browser.", Open and Not mine. Holds no logic. */
 @Composable fun ConfirmCard(state: ConfirmState, on: (ConfirmEvent) -> Unit, modifier: Modifier = Modifier) {
     Card(
-        title = "Confirm your sign-up for ${state.name}.", open = null, onTap = {}, modifier = modifier.padding(horizontal = Look.space.side), line = "Nothing arrives until you do.",
+        title = "Confirm your sign-up for ${state.name}.", open = null, onTap = {}, modifier = modifier, line = "Nothing arrives until you do.",
         below = {
             Row(Modifier.padding(top = Look.space.s), horizontalArrangement = Arrangement.spacedBy(Look.space.m)) {
                 PlainButton("Open", { on(ConfirmEvent.Open(state.sourceId)) })
