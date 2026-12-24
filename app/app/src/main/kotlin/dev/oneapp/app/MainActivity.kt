@@ -25,6 +25,8 @@ import dev.oneapp.app.ui.Route
 import dev.oneapp.app.ui.Screen
 import dev.oneapp.app.ui.Shell
 import dev.oneapp.app.ui.Trail
+import dev.oneapp.app.ui.box.BoxBar
+import dev.oneapp.app.ui.thing
 import dev.oneapp.app.ui.route
 import dev.oneapp.app.ui.status.UpdateFailed
 import dev.oneapp.app.ui.status.UpdateFailedEvent
@@ -108,7 +110,9 @@ class MainActivity : ComponentActivity() {
         LaunchedEffect(graph, today) {
             if (today && !graph.restore.cutOff && graph.status.get("first:end") == null) where.show(Trail(listOf(Route.FirstStart())))
         }
-        // The box is still empty: its part goes in here (PK-A8), with trail.here.thing() as where I am.
-        Shell(trail.here, nav.go, box = {}, content = { where.pages.SaveableStateProvider(trail.here.toText()) { Screen(trail.here, graph, nav) } })
+        // What the box screen is over is where I am, as much as the screen the box is shown on.
+        val under = up?.here?.thing()
+        Shell(trail.here, nav.go, box = { BoxBar(graph, trail.here.thing(), nav.go) },
+            content = { where.pages.SaveableStateProvider(trail.here.toText()) { Screen(trail.here, graph, nav, under) } })
     }
 }

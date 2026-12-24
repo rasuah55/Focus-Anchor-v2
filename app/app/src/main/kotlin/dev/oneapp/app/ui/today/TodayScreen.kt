@@ -19,7 +19,17 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import dev.oneapp.app.ui.digest.CatchUpEvent
+import dev.oneapp.app.ui.digest.CatchUpState
+import dev.oneapp.app.ui.digest.CatchUpView
+import dev.oneapp.app.ui.projects.SuggestionsEvent
+import dev.oneapp.app.ui.projects.SuggestionsState
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -37,24 +47,28 @@ import dev.oneapp.app.ui.parts.Card
 import dev.oneapp.app.ui.parts.Line
 import dev.oneapp.app.ui.parts.MainButton
 import dev.oneapp.app.ui.parts.PlainButton
-import dev.oneapp.app.ui.parts.Question
 import dev.oneapp.app.ui.parts.Sheet
 import dev.oneapp.app.ui.parts.UndoLine
-import dev.oneapp.core.model.Kind
 import dev.oneapp.app.ui.parts.Notice
 import dev.oneapp.app.ui.routeTo
 import dev.oneapp.app.ui.theme.Look
 
 /**
  * Today (07-screens, "Today: what matters right now?"). Top to bottom: the first line, the one notice, a running timer, a question,
- * then the blocks in the order of today.blocks. The Next card is not drawn here: next is its slot, given startFilled = true
- * when no question and no timer sit above it, so the one filled button is its own.
+ * then the blocks in the order of today.blocks, habits and study. Parts with a model of their own come in as slots. next is given
+ * startFilled = true when no question and no timer sit above it, so the one filled button is its own.
  */
-@Composable fun TodayScreen(state: TodayState, on: (TodayEvent) -> Unit, go: (Route) -> Unit, next: @Composable (startFilled: Boolean) -> Unit = {}) {
+@Composable fun TodayScreen(
+    state: TodayState, on: (TodayEvent) -> Unit, go: (Route) -> Unit,
+    links: SuggestionsState = SuggestionsState(), onLinks: (SuggestionsEvent) -> Unit = {},
+    signUp: @Composable () -> Unit = {}, habits: @Composable () -> Unit = {}, said: @Composable () -> Unit = {},
+    next: @Composable (startFilled: Boolean) -> Unit = {},
+) {
     var openCard by rememberSaveable { mutableStateOf<String?>(null) }
     var sheet by rememberSaveable { mutableStateOf(false) }
     val hold = { sheet = true }
     val scroll = rememberScrollState()
+    OpenedAfterFiveSeconds(state, on)
     Box(Modifier.fillMaxSize()) {
     Column(
         Modifier.fillMaxSize().background(Look.colors.bg).safeDrawingPadding().verticalScroll(if (state.loading) rememberScrollState() else scroll).padding(horizontal = Look.space.side, vertical = Look.space.xl),
@@ -65,17 +79,20 @@ import dev.oneapp.app.ui.theme.Look
         if (!state.catchUp) state.notice?.let { n -> Notice(n.text, { go(Route.LogStatus(n.part)) }) }
         if (state.firstDay) FirstDay(state, go, on)
         state.timers.forEach { TimerCard(it, on) }
-        state.question?.let { QuestionCard(it, filled = questionFilled(state), on, go) }
+        state.question?.let { QuestionCard(it, filled = questionFilled(state), on, go, links, onLinks) }
         state.rung.forEach { RungCard(it, on) }
         state.stillWorking?.let { StillWorkingCard(it, on) }
         state.checkBacks.forEach { CheckBackCard(it, on, go) }
         if (state.catchUp) {
-            state.digest?.let { d -> CatchUp(d, openCard, { key -> openCard = if (openCard == key) null else key }, go) }
+            state.digest?.let { d -> CatchUp(state.catchUpView ?: CatchUpState(d.id, end = CATCH_UP_END), on, go) }
         } else {
+            signUp()
             state.blocks.forEach { block ->
                 when (block) {
                     "next" -> NextBlock(state, go, hold, next)
-                    "digest" -> state.digest?.let { DigestBlock(it, openCard, { id -> openCard = if (openCard == id) null else id }, go, hold) }
+                    "digest" -> state.digest?.let { d ->
+                        DigestBlock(d, openCard, { id -> openCard = if (openCard == id) null else id }, go, hold) { on(TodayEvent.Opened(d.id)) }
+                    }
                     "resume" -> state.resume?.let { r ->
                         BlockName("Pick up again", hold)
                         Card(r.title, open = null, onTap = { go(Route.ProjectOf(r.id)) }, line = r.leftOff?.let { "Left off: $it" }, muted = r.nextStep?.let { "Next: $it" })
@@ -83,9 +100,12 @@ import dev.oneapp.app.ui.theme.Look
                 }
             }
         }
+        habits()
+        state.study?.let { s -> Line(s.title, { go(Route.Study(s.subjectId)) }) }
     }
-    state.undo?.let { u ->
-        Box(Modifier.align(Alignment.BottomCenter).padding(Look.space.side)) { UndoLine(u.line, u.logId?.let { { on(TodayEvent.Undo) } }) }
+    Column(Modifier.align(Alignment.BottomCenter).padding(horizontal = Look.space.side)) {
+        state.undo?.let { u -> UndoLine(u.line, u.logId?.let { { on(TodayEvent.Undo) } }) }
+        said()
     }
     }
     if (sheet) BlocksSheet(state, on) { sheet = false }
@@ -93,18 +113,6 @@ import dev.oneapp.app.ui.theme.Look
 
 /** The first day's button is the filled one; under a running timer nothing is. */
 private fun questionFilled(state: TodayState): Boolean = state.timers.isEmpty() && !state.addSomething && state.lookNow?.online != true
-
-/** Two or three buttons (S1.5). A slipping task's first two lead to the task, where its steps and days are chosen. */
-@Composable private fun QuestionCard(q: QuestionView, filled: Boolean, on: (TodayEvent) -> Unit, go: (Route) -> Unit) {
-    fun open() { q.taskId?.let { go(Route.OneThing(Kind.TASK, it)) } }
-    val slipping = q.answers.third != null
-    Question(
-        q.title, q.why, yes = q.answers.yes, no = q.answers.no, third = q.answers.third, yesFilled = filled,
-        onYes = { on(TodayEvent.Answer(q.id, !slipping)); if (slipping) open() },
-        onNo = { on(TodayEvent.Answer(q.id, false)); if (slipping) open() },
-        onThird = { on(TodayEvent.Answer(q.id, true)) },
-    )
-}
 
 /** A block's name. Holding it, like holding the first line, opens the sheet that moves and hides blocks. */
 @Composable private fun BlockName(text: String, onHold: () -> Unit) {
@@ -154,21 +162,42 @@ private fun questionFilled(state: TodayState): Boolean = state.timers.isEmpty() 
     )
 }
 
+/** Counts as opened once Today has shown the digest for 5 seconds; leaving Today starts the count again. */
+@Composable private fun OpenedAfterFiveSeconds(state: TodayState, on: (TodayEvent) -> Unit) {
+    val id = state.digest?.takeIf { !state.loading && !state.catchUp && "digest" in state.blocks }?.id ?: return
+    val send by rememberUpdatedState(on)
+    var inFront by remember { mutableStateOf(false) }
+    LifecycleResumeEffect(Unit) {
+        inFront = true
+        onPauseOrDispose { inFront = false }
+    }
+    LaunchedEffect(id, inFront) {
+        if (inFront) {
+            delay(5_000)
+            send(TodayEvent.Opened(id))
+        }
+    }
+}
+
 /** Today's digest: a heading that holds the block sheet on a long press, then the top cards and one line per section. */
-@Composable private fun DigestBlock(d: DigestView, openCard: String?, onCard: (String) -> Unit, go: (Route) -> Unit, onHold: () -> Unit) {
+@Composable private fun DigestBlock(d: DigestView, openCard: String?, onCard: (String) -> Unit, go: (Route) -> Unit, onHold: () -> Unit, tapped: () -> Unit) {
     BlockName("Today's digest", onHold)
     if (d.stale) Text("Today's will be ready in a few minutes.", style = Look.type.caption, color = Look.colors.inkMuted)
     if (d.quiet) Text("A quiet day. Nothing new worth your time.", style = Look.type.reading, color = Look.colors.ink)
-    d.top.forEach { e -> EntryCard(e, open = openCard == "${d.day}:${e.id}", onTap = { onCard("${d.day}:${e.id}") }, go = go) }
-    d.parts.forEach { p -> Line(p.title, { go(Route.DigestOf(d.day)) }, end = p.count.toString()) }
-    Line("Open the digest", { go(Route.DigestOf(d.day)) })
+    val open = { tapped(); go(Route.DigestOf(d.day)) }
+    d.top.forEach { e -> EntryCard(e, open = openCard == "${d.day}:${e.id}", onTap = { tapped(); onCard("${d.day}:${e.id}") }, go = go) }
+    d.parts.forEach { p -> Line(p.title, open, end = p.count.toString()) }
+    Line("Open the digest", open)
 }
 
-/** After days away: the catch-up in place of blocks 1 to 4, and its last line. */
-@Composable private fun CatchUp(d: DigestView, openCard: String?, onCard: (String) -> Unit, go: (Route) -> Unit) {
-    d.top.forEach { e -> EntryCard(e, open = openCard == "${d.day}:${e.id}", onTap = { onCard("${d.day}:${e.id}") }, go = go) }
-    d.parts.forEach { p -> Line(p.title, { go(Route.DigestOf(d.day)) }, end = p.count.toString()) }
-    Text("That's all. Today's digest will be here tomorrow morning.", style = Look.type.reading, color = Look.colors.ink)
+/** After days away: the catch-up in place of blocks 1 to 4. Showing it or tapping in it opens it. */
+@Composable private fun CatchUp(state: CatchUpState, on: (TodayEvent) -> Unit, go: (Route) -> Unit) {
+    CatchUpView(state) { event ->
+        when (event) {
+            is CatchUpEvent.Shown -> on(TodayEvent.Opened(event.id))
+            is CatchUpEvent.Open -> { on(TodayEvent.Opened(state.id)); go(event.to) }
+        }
+    }
 }
 
 /** A digest card: the line, why it is here; opened in place, where its one button leads to the thing. */
@@ -200,6 +229,8 @@ private fun questionFilled(state: TodayState): Boolean = state.timers.isEmpty() 
 }
 
 private fun List<String>.toggled(key: String): List<String> = if (key in this) this - key else this + key
+
+private const val CATCH_UP_END = "That's all. Today's digest will be here tomorrow morning."
 
 private val BLOCK_NAMES = mapOf("next" to "Next", "digest" to "Today's digest", "resume" to "Pick up again")
 

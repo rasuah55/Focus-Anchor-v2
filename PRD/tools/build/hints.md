@@ -27,14 +27,9 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 
 ## Digest and Today
 
-- D13, D14 and D15 are in. **AP17** replaces Today's own `CatchUp` with D14's part: the state from `catchUpState(graph, digest)`, drawn by `CatchUpView(state, on)`; on `Shown(id)` call `graph.digestOpens.opened(id)`, on `Open(to)` call `go(to)`; the line of welcome and the side padding stay Today's. "Search in digests" waits for the box (**A8**). Nothing stores "Sponsored" yet.
-- **AP17** words several questions about sleep as one ("3 projects have been quiet. Put them to sleep?").
-- **AP17** places the Next card (Today has only its empty slot) and the timers on Today, groups its questions, and shows suggested links. With **TP12** it also places `Sources()`, `Newsletters()` and `SignUp()` of CH11 and CH12; "Whole issue" opens `Route.OneThing(PAGE, id)` with `id = Ids.from("page|mail|<id>")` for the item `mail:<id>`; the button isn't wired yet.
 
 ## Notes, copies and bringing in
 
-- **AP16** handles `Unknown` and `Newer` before it calls `bringIn`; `Brought.line` is null when nothing was new.
-- **N20**: `Importer(store, status, keepPhoto)`; `keepPhoto` wraps `PhotoFiles.keep` and turns `CantDo` into null. First `run(withProjects = false)`; ask about projects only if `Report.projects + tasks > 0`, and only after my yes run it again with `true`.
 - The same feed written in two ways can still make two sources.
 
 ## Projects
@@ -46,18 +41,14 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 
 ## The box, the log, and what the app does alone
 
-- **A8** puts the box into the empty `box` slot of `MainActivity`, with `trail.here.thing()`, and shows the fields of `Shown` (`findMore`, `known`, `alsoYours` came with A6).
 - What the app does alone at night (**P14** sleep, **TP7** pause) reads `alone.sleepProjects` and `alone.pauseTopics`, doesn't repeat what I undid, and asks first after I undid the same kind twice (A7). An `EditTopic` by the app counts too.
-- **A8** adds `Assistant` (A5) to `AppGraph`. **Save as a note** runs `AddNote` directly: `submit(chosenKind = NOTE)` would remember the wording as a correction.
 - Read the action of a log entry with `actionOrNull()`: it is gone once the thing was erased for good.
 - The price of digging deeper (S3.2) isn't shown anywhere yet; it comes with the dig (**R15**, **D14**).
 
-- Left open by the team of **M6** and **A9** (both are in): "Type it again" for a key that can't be read; `KeyTest.freeUsedUp` has no caller; in the log, entries of `AI_CHECK` have no **Delete**, "Pick a day" and "Show less" on `TASTE` are missing, and the diary stops at 50 lines; U1.1 (1 and 3) and U1.2 (2) have no test. **AP18** places the parts for money, keys and the log.
 
 ## Desktop
 
 - DK3, DK4, DK6 and DK8 are in. **DK10** shows "Use the new phone" (`Poll.once(useNewPhone = true)`). `Mail.kt` has top-level functions; `StatusBook.ok` can't set `lastOkAt`: use `db.status()`.
-- **DK5**: "Send now" (`SendToDesktop`) answers "" when the copy isn't set up (N2.1 has no sentence for it), so hide the row then. A picture that can't be read stays in the mailbox and is tried again with each run.
 - **DK5, DK10** use what DK7 and DK9 brought: `Inbox(dir, AppClock)` with `ready()`, then `sent(sha)` once the phone's `data/note.jsonl` has `Ids.from("desk|$sha")`; a first look never takes anything, so **Check now** looks twice, 10 seconds apart; `unusable()` feeds the tray. `WindowsDesk()`, `SettingsFile(File(APPDATA, "One/desktop.json"), desk)`, `Saver(file, desk) { repo, token -> GitHubBox(http, repo, token) }`, `SettingsWindow(saver, loaded).show()`. `load()`: null means the first start, an `IOException` means show the window with `null`. After saving, read the settings again. `desk.open(folder)`. Not yet seen by anyone: the window on a screen, the real sign-in shortcut, signing out and in.
 - Tests use `FakeNet`, not a second web server. GitHub's "immutable" releases are known by that word in its answer, which is a guess until tried for real. The pause of one second counts per host.
 
@@ -81,7 +72,6 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 
 - All of `areas/comforts.md` (K1 to K7) is in `main` since the evening of 24 December, and nobody has tried it on a real phone yet: the entry over selected text, the tile, **Add it**, the shortcuts, the widget on a home screen.
 - A screen that opens again after Android closed the app stands at its old place only if its list doesn't draw empty first (K7 put that right on Projects, Notes, Today, Tasks and a note; nobody has looked at the others).
-- **A8** (the box): the shortcut **Find** (K3) opens it with the keyboard; until then it opens Notes with its search field ("Find a note"), through the `BoxScreen` line in `Screens.kt`, which A8 replaces.
 
 ## Small faults that are known and still open
 
@@ -97,6 +87,9 @@ Found by the audits. Each belongs to the next team that touches the file; nobody
 - `FeedReader` leaves `FeedItem.site` empty for the `<source>` of an RSS item.
 - A text of more than about 2 MB in one row can't be read back on Android (`SQLiteBlobTooBigException`), so such a note would break its screen and the backup. Nothing stops one from being saved or brought in: cut it into several notes when it is saved, with nothing lost.
 - What is shared, typed or tapped while a copy is being brought back can be lost (N15 stops the small jobs and the night first, but not me, and not what follows changes: `PostGuard`, `OppChecks`). Saving should wait until the copy is in.
+- Today beside its drawings (`PRD/drawings/today-morning.png`, `today-question.png`): its digest cards miss the red "Closes on Friday" and "Link it" (`findingCard()` has both); the question about links takes a whole screen, the drawing has one card with **Link** and **Not this** under each and **Yes to all** last; a habit has an arrow, but a tap ticks it: give it a box; "All tasks" needs the space of a section before "Today's digest".
+- "Already found" (`known()`, X3.1) isn't shown before a dig on Today's cards.
+- The search field of `NotesScreen` has no use any more since the box (A8) took over **Find**: take it out. "bring back" in the box lists what was deleted, but not projects.
 - `ShareModel.kt` has grown well past 300 lines with K1 to K3.
 - Not looked at by any audit: whether `DigestBook` pays twice when a digest is built again; the screens of Filters; `TasteWrites`; `RepoStep`; changes of the database's shape.
 

@@ -3,6 +3,7 @@ package dev.oneapp.app.ui
 import android.os.Build
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
+import dev.oneapp.app.ui.today.TodayPlaced
 import dev.oneapp.app.ui.theme.Look
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -12,6 +13,8 @@ import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.oneapp.app.AppGraph
+import dev.oneapp.app.ui.box.AnswerHome
+import dev.oneapp.app.ui.box.BoxHome
 import dev.oneapp.app.ui.notes.NotesEvent
 import dev.oneapp.app.ui.notes.NotesModel
 import dev.oneapp.app.ui.opps.OpportunitiesModel
@@ -73,8 +76,6 @@ import dev.oneapp.app.ui.parts.Empty
 import dev.oneapp.app.ui.tasks.TasksModel
 import dev.oneapp.app.ui.tasks.OneTaskScreen
 import dev.oneapp.app.ui.tasks.TasksScreen
-import dev.oneapp.app.ui.today.TodayModel
-import dev.oneapp.app.ui.today.TodayScreen
 import dev.oneapp.app.ui.topic.Topic
 import dev.oneapp.core.model.Kind
 import dev.oneapp.core.model.Tables
@@ -83,7 +84,7 @@ import dev.oneapp.core.model.Tables
  * What each route shows: one paragraph per route. A package that makes a screen replaces its paragraph here.
  * A screen that shows one thing gets a model of its own: viewModel(key = "project:${route.id}") { ProjectModel(graph, route.id) }.
  */
-@Composable fun Screen(route: Route, graph: AppGraph, nav: Nav) {
+@Composable fun Screen(route: Route, graph: AppGraph, nav: Nav, under: Pair<Kind, String>? = null) {
     when (route) {
         Route.Today -> TodayHome(graph, nav)
 
@@ -125,8 +126,7 @@ import dev.oneapp.core.model.Tables
 
         is Route.Study -> StudyOf(graph, nav, route.subjectId)
 
-        // Until the box itself is here (PK-A8): the notes, with a field to search them.
-        is Route.BoxScreen -> NotesHome(graph, nav, find = route.line)
+        is Route.BoxScreen -> BoxHome(graph, nav, route, under)
 
         is Route.FirstStart -> FirstStartHome(graph, route.step, nav)
 
@@ -151,18 +151,14 @@ import dev.oneapp.core.model.Tables
 }
 
 /** The starter's example screen, until its package puts the real Notes here. */
-@Composable private fun NotesHome(graph: AppGraph, nav: Nav, find: String? = null) {
-    val model = viewModel<NotesModel>(key = if (find == null) "notes" else "find") { NotesModel(graph, find) }
+@Composable private fun NotesHome(graph: AppGraph, nav: Nav) {
+    val model = viewModel<NotesModel>(key = "notes") { NotesModel(graph) }
     val state by model.state.collectAsStateWithLifecycle()
     NotesScreen(state) { if (it is NotesEvent.Open) nav.go(Route.NoteOf(it.id)) else model.on(it) }
 }
 
-/** Today: where things stand, what is next, the digest. The Next card is not placed yet; its package puts it in the slot. */
-@Composable private fun TodayHome(graph: AppGraph, nav: Nav) {
-    val model = viewModel<TodayModel>(key = "today") { TodayModel(graph) }
-    val state by model.state.collectAsStateWithLifecycle()
-    TodayScreen(state, model::on, nav.go)
-}
+/** Today: where things stand, what is next, the digest. */
+@Composable private fun TodayHome(graph: AppGraph, nav: Nav) = TodayPlaced(graph, nav.go)
 
 /** Tasks: what needs doing, one short list across all projects. */
 @Composable private fun TasksHome(graph: AppGraph) {
@@ -356,7 +352,7 @@ import dev.oneapp.core.model.Tables
         Kind.POST_IDEA -> PostIdeaHome(graph, nav, route.id)
         Kind.POST_PLACE -> Later()
         Kind.PROFILE_FACT -> Later()
-        Kind.CHAT_TURN -> Later()
+        Kind.CHAT_TURN -> AnswerHome(graph, nav, route.id)
         Kind.ASK -> Later()
         Kind.SETTING -> Later()
         Kind.LOG -> Later()
