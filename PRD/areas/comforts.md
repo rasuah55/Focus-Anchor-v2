@@ -19,7 +19,7 @@ Must · covers K1-01, K1-02
 
 **Without internet or money.** Same.
 
-**Log and undo.** "Saved a note". **Undo** in the window takes that entry back. A link I already have logs nothing until I add a line.
+**Log and undo.** "Saved a note". **Undo** in the window deletes the note, and the log's own Undo brings it back. A link I already have logs nothing until I add a line.
 
 **Costs.** Nothing.
 

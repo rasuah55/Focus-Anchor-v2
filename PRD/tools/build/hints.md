@@ -77,7 +77,7 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 
 - K1, K2, K4, K6 and K7 are in. A screen that opens again after Android closed the app stands at its old place only if its list doesn't draw empty first (K7 put that right on Projects, Notes, Today, Tasks and a note; the other screens nobody has looked at).
 - The area is `areas/comforts.md` (K1 to K7), asked for on 24 December. K1, K2, K3 write the same files: one builder, in this order. **K4** touches `Notifier.kt`, like **T12** and **T13**: merge `main` first. The habit's notice has no caller before **G8** or **AP17**.
-- **A8** (the box): the shortcut **Find** (K3) opens it with the keyboard; until then it opens Notes with its search.
+- **A8** (the box): the shortcut **Find** (K3) opens it with the keyboard; until then it opens Notes with its search field ("Find a note"), through the `BoxScreen` line in `Screens.kt`, which A8 replaces.
 
 ## Small faults that are known and still open
 
@@ -91,6 +91,8 @@ Found by the audits. Each belongs to the next team that touches the file; nobody
 - `Judge` drops items of feeds that belong to no topic. The starter lists have none, so nothing is lost yet.
 - A page that was rested can keep its words in its search entry after I erase it.
 - `FeedReader` leaves `FeedItem.site` empty for the `<source>` of an RSS item.
+- `ShareModel.kt` has grown well past 300 lines with K1 to K3.
+- `TodayModelTest`, the test that the app says when there is money again, timed out in one full run and passed in the next: find out whether that is the test or the screen.
 - Not looked at by any audit: whether `DigestBook` pays twice when a digest is built again; the screens of Filters; `TasteWrites`; `RepoStep`; changes of the database's shape.
 
 ## Last fine tuning, and checks with the real thing
