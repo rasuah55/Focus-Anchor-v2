@@ -3,6 +3,7 @@ package dev.oneapp.app.ui
 import android.os.Build
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
+import dev.oneapp.app.ui.today.TodayPlaced
 import dev.oneapp.app.ui.theme.Look
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -71,8 +72,6 @@ import dev.oneapp.app.ui.parts.Empty
 import dev.oneapp.app.ui.tasks.TasksModel
 import dev.oneapp.app.ui.tasks.OneTaskScreen
 import dev.oneapp.app.ui.tasks.TasksScreen
-import dev.oneapp.app.ui.today.TodayModel
-import dev.oneapp.app.ui.today.TodayScreen
 import dev.oneapp.core.model.Kind
 import dev.oneapp.core.model.Tables
 
@@ -154,12 +153,8 @@ import dev.oneapp.core.model.Tables
     NotesScreen(state) { if (it is NotesEvent.Open) nav.go(Route.NoteOf(it.id)) else model.on(it) }
 }
 
-/** Today: where things stand, what is next, the digest. The Next card is not placed yet; its package puts it in the slot. */
-@Composable private fun TodayHome(graph: AppGraph, nav: Nav) {
-    val model = viewModel<TodayModel>(key = "today") { TodayModel(graph) }
-    val state by model.state.collectAsStateWithLifecycle()
-    TodayScreen(state, model::on, nav.go)
-}
+/** Today: where things stand, what is next, the digest. */
+@Composable private fun TodayHome(graph: AppGraph, nav: Nav) = TodayPlaced(graph, nav.go)
 
 /** Tasks: what needs doing, one short list across all projects. */
 @Composable private fun TasksHome(graph: AppGraph) {
