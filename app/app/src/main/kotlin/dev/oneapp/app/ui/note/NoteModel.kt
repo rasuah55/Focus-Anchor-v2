@@ -94,14 +94,12 @@ sealed interface NoteEvent {
     data object CheckBack : NoteEvent
     data object Delete : NoteEvent
     data object Undo : NoteEvent
-    /** The screen has gone back after a delete; a note brought back opens as usual. */
-    data object Left : NoteEvent
 }
 
 /** The note screen's model: one StateFlow out, one on(event) in. It runs actions and holds no logic of the screen. */
 class NoteModel(private val graph: AppGraph, private val noteId: String) : ViewModel() {
     private data class Ui(val draft: String? = null, val filing: Boolean = false, val another: Boolean = false, val query: String = "",
-        val ticked: Set<PlaceChip> = emptySet(), val more: Boolean = false, val earlier: List<EarlierItem>? = null, val undo: NoteUndo? = null, val deleted: Boolean = false)
+        val ticked: Set<PlaceChip> = emptySet(), val more: Boolean = false, val earlier: List<EarlierItem>? = null, val undo: NoteUndo? = null, val deletedBy: String? = null)
     private data class Core(val detail: NoteDetail?, val filed: List<PlaceLink>, val guesses: List<PlaceChip>, val ui: Ui)
     private data class Extra(val photos: List<PhotoRow>, val page: PageLine?, val asks: List<NoteAsk>, val lines: List<NoteLine>, val places: List<PlaceChoice>)
 
@@ -155,12 +153,22 @@ class NoteModel(private val graph: AppGraph, private val noteId: String) : ViewM
             NoteEvent.MakeTask -> run(Action.AddTask(firstLine(state.value.text), fromKind = Kind.NOTE, fromId = noteId))
             NoteEvent.MakeProject -> run(Action.AddProject(firstLine(state.value.text), madeFromKind = Kind.NOTE, madeFromId = noteId))
             NoteEvent.CheckBack -> run(Action.CheckBack(graph.clock.today().plusDays(CHECK_BACK_DAYS).toString(), Kind.NOTE, noteId))
-            NoteEvent.Delete -> viewModelScope.launch {
-                run(Action.Delete(Kind.NOTE, noteId))
-                ui.update { it.copy(deleted = true) }
+            NoteEvent.Delete -> delete()
+            NoteEvent.Undo -> (ui.value.undo?.logId ?: ui.value.deletedBy)?.let { run(Action.UndoEntry(it)) }
+        }
+    }
+
+    /** Puts the note in the bin and stays: the screen says so and keeps Undo for as long as I am there. */
+    private fun delete() {
+        viewModelScope.launch {
+            try {
+                val log = graph.runner.run(Action.Delete(Kind.NOTE, noteId)).logId
+                fading?.cancel()
+                ui.update { it.copy(deletedBy = log, undo = null, more = false) }
+            } catch (e: CantDo) {
+                ui.update { it.copy(undo = NoteUndo(e.message!!, null), more = false) }
+                showUndo()
             }
-            NoteEvent.Left -> ui.update { it.copy(deleted = false) }
-            NoteEvent.Undo -> ui.value.undo?.logId?.let { run(Action.UndoEntry(it)) }
         }
     }
 
@@ -208,7 +216,7 @@ class NoteModel(private val graph: AppGraph, private val noteId: String) : ViewM
         viewModelScope.launch {
             val line = try { graph.runner.run(action).let { NoteUndo(it.line, it.logId) } } catch (e: CantDo) { NoteUndo(e.message!!, null) }
             // The More sheet lies over the Undo line, so it closes; Sensitive stays, its switch shows what happened.
-            ui.update { it.copy(undo = line, more = it.more && action is Action.TagSensitive, earlier = if (action is Action.EditNote) null else it.earlier) }
+            ui.update { it.copy(undo = line, more = it.more && action is Action.TagSensitive, earlier = if (action is Action.EditNote) null else it.earlier, deletedBy = if (action is Action.UndoEntry) null else it.deletedBy) }
             showUndo()
         }
     }
@@ -237,14 +245,14 @@ class NoteModel(private val graph: AppGraph, private val noteId: String) : ViewM
     }
 
     private fun build(c: Core, e: Extra): NoteState {
-        val d = c.detail ?: return NoteState(loading = false, gone = true, deleted = c.ui.deleted)
+        val d = c.detail ?: return NoteState(loading = false, gone = true, deleted = c.ui.deletedBy != null, undo = c.ui.undo)
         val filed = c.filed.map { PlaceChip(it.kind, it.id, it.title) }
         val unsure = d.filing == Filing.UNSURE
         val u = c.ui
         val query = u.query.trim()
         val shown = e.places.map { PlaceChip(it.kind, it.id, it.title) }.filter { query.isEmpty() || it.title.contains(query, ignoreCase = true) }
         return NoteState(
-            loading = false, deleted = u.deleted, day = day(d.createdAt), text = u.draft ?: d.text, sensitive = d.sensitive, unsure = unsure,
+            loading = false, day = day(d.createdAt), text = u.draft ?: d.text, sensitive = d.sensitive, unsure = unsure,
             filed = filed, nearby = if (unsure) c.guesses.filterNot { it in filed }.take(NEARBY) else emptyList(), photos = e.photos.map { File(graph.context.filesDir, "photos/${it.sha}.${it.ext}") },
             page = e.page?.let { PageView(it.title, it.text, it.why) }, summary = d.summary?.takeIf { it.isNotBlank() },
             asks = e.asks.map { TaskAsk(it.id, it.title, it.why) },

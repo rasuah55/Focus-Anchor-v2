@@ -11,7 +11,7 @@ My words left these open. Each was settled by the first of five questions that p
 | No libraries for tracking, crash reports or cloud services, and none that phone home | My data stays with me |
 | Words in photos are read on the phone; the part of that library that reports usage to Google is taken out | My data stays with me |
 | From FocusAnchor: reading dates from a typed line, ranking tasks, study timing and rotating providers, rewritten in Kotlin and checked against their old tests | Simpler: they already work |
-| The app's code lives in a repository of its own on my computer. Nothing is pushed anywhere until I make the private repository | My words: "a new app, in its own repository"; nothing gets published |
+| The app's code and these documents live together in one repository of their own. Only I push it, to a private repository | My words: "a new app, in its own repository"; nothing gets published, and another computer has everything in one step |
 | The app is called "One" and has a plain icon until I name it | Can be changed in one place |
 
 ## My data and copies
@@ -29,6 +29,7 @@ My words left these open. Each was settled by the first of five questions that p
 | When the mailbox refuses its password, the app doesn't try it again until I change it | Safe: repeated tries can get the account locked |
 | Notes that come in from Keep or FocusAnchor make no tasks and no questions, and don't go to AI by the thousand | Asks less of me; costs less |
 | From FocusAnchor's file, notes, habits and goals come in at once; projects and tasks only after a question | My words: the first projects are those in my list, without old tasks |
+| Bringing in the same file again doubles nothing, and brings back what an undo had taken away. A photo without a name gets a note of its own; a decision without a day gets the day it came in | Nothing is lost |
 | File two brings the radars' interests as filled-in plans, not started. One tap starts all of them | Starting to follow something is mine to decide |
 
 ## AI and searching
@@ -70,9 +71,16 @@ My words left these open. Each was settled by the first of five questions that p
 | The app counts for itself whether it's working for me ("How it's going"), and never asks | Asks less of me |
 | Fonts are the phone's own | Simpler, and Hindi and ₹ are covered |
 | A running timer says what I'm doing and comes first on Today; a question or a sign-up waits below it, unfilled | Asks less of me: one thing at a time |
+| A tap on a note in the list opens it; there I read it and change it | Simpler |
+| With filing switched off a note says "Not filed" and no AI reads it; tasks in it are still picked up | Costs less; nothing is lost |
+| A card's **More** or **Less** is my own word and never fades; a change of weight the night made that I undo comes back and holds for 30 days | My words count more than a guess |
+| Only a day's first digest can bring the notice that something came later | Asks less of me |
+| "You opened 8 of 10" counts the last 7 days | Simpler |
 | Sharing something in offers three guesses and **Somewhere else**; the full list of places is folded away | Asks less of me |
 | The Projects list has no group chips; filters appear from 15 projects on | Simpler |
 | A task made in a note takes the note's project | Asks less of me |
+| When a project is split, a running timer goes along with its task; time already counted stays where it was spent | True to what happened |
+| Opening a finished project again never starts a watch that was only planned, or one I had paused | Starting to follow something is mine to decide |
 | "Nothing changed" is only said after a check really ran; a topic never checked says nothing | Every line has to be true |
 | A deadline within three days is always among the digest's first cards, even past their number | On time comes before short |
 | Undoing a list brought back puts it to rest again, and it still counts as brought back | Asks less of me: it won't come again tomorrow |
@@ -229,6 +237,7 @@ Smaller choices, made while the areas were written. Each area file has its own.
 | Tasks made from a sensitive note are sensitive | My data is safe |
 | **Test it** never spends money | Costs less |
 | Searching on my own phone shows sensitive things | Asks less of me |
+| What I erase for good also leaves the log: the line and its day stay, its words and contents go, and it can't be undone any more | My data is safe |
 
 **The app itself**
 
@@ -238,5 +247,6 @@ Smaller choices, made while the areas were written. Each area file has its own.
 | The report holds only allowed values, not scrubbed text | my data is safe |
 | No update check in the app | simpler |
 | A failed update waits on one screen for a fixed file | my data is safe |
+| A copy made before an update replaces the last one only when the files in use can be read | my data is safe |
 | First start never returns once finished | asks less of me |
 | A file's source with a topic isn't "picked" | asks less of me |

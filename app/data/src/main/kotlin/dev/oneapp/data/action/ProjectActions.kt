@@ -15,6 +15,11 @@ class ProjectActions : ActionHandler {
         is Action.SetNextStep -> setNextStep(action, ctx)
         is Action.AddDecision -> addDecision(action, ctx)
         is Action.EditDecision -> editDecision(action, ctx)
+        is Action.SetProjectState -> setProjectState(action, ctx)
+        is Action.SplitProject -> splitProject(action, ctx)
+        is Action.LinkFinding -> linkFinding(action, ctx)
+        is Action.UnlinkFinding -> unlinkFinding(action, ctx)
+        is Action.LinkProjects -> linkProjects(action, ctx)
         else -> null
     }
 
@@ -141,7 +146,7 @@ class ProjectActions : ActionHandler {
     }
 
     /** A name is 1 to 80 characters once the spaces at its ends are taken off. */
-    private fun cleanName(raw: String): String {
+    internal fun cleanName(raw: String): String {
         val name = raw.trim()
         if (name.isEmpty()) throw CantDo("Give the project a name.")
         if (name.length > NAME_LIMIT) throw CantDo("A project name is at most $NAME_LIMIT characters.")
@@ -149,12 +154,12 @@ class ProjectActions : ActionHandler {
     }
 
     /** No other project, in any case, has this name. Binned ones don't count. */
-    private suspend fun Store.Tx.checkNameFree(name: String, exceptId: String?) {
+    internal suspend fun Store.Tx.checkNameFree(name: String, exceptId: String?) {
         val twin = many(Tables.project, "SELECT * FROM project WHERE deletedAt IS NULL").firstOrNull { it.id != exceptId && it.title.equals(name, ignoreCase = true) }
         if (twin != null) throw CantDo("You already have a project called ${twin.title}.")
     }
 
-    private fun blankToNull(text: String?): String? = text?.trim()?.takeIf { it.isNotEmpty() }
+    internal fun blankToNull(text: String?): String? = text?.trim()?.takeIf { it.isNotEmpty() }
 
     private companion object { const val NAME_LIMIT = 80 }
 }

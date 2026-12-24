@@ -43,24 +43,27 @@ class FindingActions(private val book: DigestBook? = null) : ActionHandler {
     }
 
     private suspend fun dismiss(a: Action.DismissFinding, ctx: Ctx): Outcome {
+        var line = ""
         val log = ctx.store.write(ctx.by, a, ctx.why) {
             val f = get(Tables.finding, a.findingId) ?: throw CantDo("That finding is gone.")
+            line = "Won't show “${f.title}” again"
             if (f.state == FindingState.DISMISSED) return@write
-            did = "Dismissed a finding"; about = Kind.FINDING to a.findingId
+            did = line; about = Kind.FINDING to a.findingId
             put(Tables.finding, f.copy(state = FindingState.DISMISSED))
             signal(SignalKind.DISMISSED, Kind.FINDING to a.findingId, topicId = f.topicId, sourceId = sourceOf(a.findingId))
         }
-        return Outcome("Dismissed", log, listOf(a.findingId))
+        return Outcome(line, log, listOf(a.findingId))
     }
 
     private suspend fun save(a: Action.SaveFinding, ctx: Ctx): Outcome {
         val noteId = Ids.from("saved|${a.findingId}")
         var twice = false
+        var line = ""
         val log = ctx.store.write(ctx.by, a, ctx.why) {
             val f = get(Tables.finding, a.findingId) ?: throw CantDo("That finding is gone.")
             val old = any(Tables.note, noteId)
             if (old != null && old.deletedAt == null) { twice = true; return@write }
-            did = "Saved a finding as a note"; about = Kind.NOTE to noteId
+            line = "Saved “${f.title}” as a note"; did = line; about = Kind.NOTE to noteId
             val projects = many(Tables.link, "SELECT * FROM link WHERE fromId = ? AND role = ? AND state = ? AND toKind = ? AND deletedAt IS NULL",
                 a.findingId, LinkRole.HELPS.name, LinkState.ACTIVE.name, Kind.PROJECT.name).map { it.toId }
             // A saved note that went to the bin since comes back as it was left, with whatever I wrote in it.
@@ -77,7 +80,7 @@ class FindingActions(private val book: DigestBook? = null) : ActionHandler {
             }
             signal(SignalKind.SAVED, Kind.FINDING to a.findingId, topicId = f.topicId, sourceId = sourceOf(a.findingId))
         }
-        return if (twice) Outcome("Already saved", null, listOf(noteId)) else Outcome("Saved", log, listOf(noteId))
+        return if (twice) Outcome("Already saved", null, listOf(noteId)) else Outcome(line, log, listOf(noteId))
     }
 
     private suspend fun clear(a: Action.ClearDigests, ctx: Ctx): Outcome {

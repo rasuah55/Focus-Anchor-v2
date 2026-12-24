@@ -7,6 +7,7 @@ import dev.oneapp.core.model.PlanQuery
 import dev.oneapp.core.model.SourceKind
 import dev.oneapp.core.net.Got
 import dev.oneapp.core.net.Http
+import dev.oneapp.core.net.Outgoing
 import dev.oneapp.core.net.neverSent
 import dev.oneapp.core.research.SearchDesk
 import kotlinx.serialization.json.Json
@@ -146,6 +147,8 @@ class SourceFinder(private val http: Http, private val desk: SearchDesk, private
 
     /** A name: podcasts and the YouTube handle; with neither, the first pages of a web search. */
     private suspend fun byName(name: String): Found {
+        // A name goes into searches: an address, a number or a whole sentence doesn't.
+        if (Outgoing.check(name) == null) return Found(emptyList(), NOT_FOUND)
         val podcasts = iTunes(name, "podcast").mapNotNull { show ->
             show.text("feedUrl")?.let { Choice(it, show.text("collectionName") ?: it, SourceKind.PODCAST, show.date("releaseDate")) }
         }

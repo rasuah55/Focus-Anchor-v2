@@ -26,6 +26,7 @@ object PlanByRules {
     private val QUESTION = Regex("""^(who|what|when|where|why|how|is|are|does|can)\b""", RegexOption.IGNORE_CASE)
     private val TOKEN = Regex("""[\p{L}\p{M}\p{N}]+""")
     private val LATIN_LETTER = Regex("[a-z]")
+    private val ADDRESS = Regex("""\S+@\S+|(?i:https?://|www\.)\S+""")
     private val WORK = setOf("job", "gig", "freelance", "internship", "client")
     private val FUNDING = setOf("fellowship", "grant", "scholarship", "course", "funding", "residency")
     private val EVENT = setOf("event", "meetup", "conference", "workshop", "hackathon", "festival", "community")
@@ -148,13 +149,15 @@ object PlanByRules {
     }
 
     private fun rulesPlan(subject: Subject, kind: TopicKind, opp: OppKind?, country: String): TopicPlan {
-        val plain = Words.plain(subject.text)
+        // Cut into words, an address or a link would pass the check on what may be searched: taken out first.
+        val text = subject.text.replace(ADDRESS, " ").trim()
+        val plain = Words.plain(text)
         // Hindi, Japanese and the like have no word the rules know: one news query of the first words, no must.
-        val (must, may) = if (LATIN_LETTER.containsMatchIn(plain)) termsOf(subject.text) else null to emptyList()
+        val (must, may) = if (LATIN_LETTER.containsMatchIn(plain)) termsOf(text) else null to emptyList()
         val places = placesOf(plain, kind)
         val languages = listOf("en") + LANGUAGE_WORDS.filterKeys { key -> TOKEN.findAll(plain).any { it.value == key } }.values.distinct()
         val lookFor = listOf(
-            if (must == null) "News and reports about ${subject.text}." else "News and reports about $must" + (if (may.isEmpty()) "" else ", above all ${may.joinToString(", ")}") + ".",
+            if (must == null) "News and reports about $text." else "News and reports about $must" + (if (may.isEmpty()) "" else ", above all ${may.joinToString(", ")}") + ".",
         ) + places.mapNotNull { EXTRA_LINES[it] }
         val queries = if (must == null) {
             listOf(PlanQuery(plain.split(Regex("\\s+")).filter { it.isNotEmpty() }.take(FIRST_WORDS).joinToString(" "), Place.NEWS))
@@ -162,8 +165,8 @@ object PlanByRules {
             add(PlanQuery(must, Place.NEWS))
             may.firstOrNull()?.let { add(PlanQuery("$must $it", Place.NEWS)) }
             if (kind == TopicKind.OPPORTUNITY) {
-                add(PlanQuery("${subject.text} $country", Place.WEB))
-                add(PlanQuery("${subject.text} remote", Place.WEB))
+                add(PlanQuery("$text $country", Place.WEB))
+                add(PlanQuery("$text remote", Place.WEB))
             }
             for (place in places.filter { it != Place.NEWS }) add(PlanQuery(must, place))
             for (code in languages.drop(1)) add(PlanQuery(must, Place.NEWS, code))
