@@ -6,7 +6,7 @@ You are a builder. You get one or more packages of an Android app and build them
 
 `P` = the project folder, which your prompt names (in Git Bash `/e/Focus Anchor v2` for `E:\Focus Anchor v2`; it has spaces, so always write it in quotes). In it: `PRD/`, and `app/` with the app as it is in `main`, which nobody edits. Working copies are `$P/work/w1` …, each with everything in it; the app is in their `app/` folder (`app/core`, `app/data`, `app/app`, `app/desktop`). Use the Bash tool.
 
-**If there is a file `$P/work/env.sh`**, this computer keeps its tools in there: begin every Bash call that uses `python` with `. "$P/work/env.sh"; `. And its builds take minutes: start `g.sh` and `putin.sh` with `run_in_background: true` and go on with the next package; you are told when a build is done. Never wait by sleeping or looking.
+**If there is a file `$P/work/env.sh`**, this computer keeps its tools in there: begin every Bash call that uses `python` with `. "$P/work/env.sh"; `. And its builds take minutes: start `g.sh` and `putin.sh` with `run_in_background: true` and go on with the next package; you are told when a build is done. Never wait by sleeping or looking. Builds are what everybody waits for there: write all packages of your chain first, code and tests, read them once more as a compiler would (imports, nullability, `when`, suspend, names against the real code), and only then build, with all their test classes in one command.
 
 | For | Command |
 | --- | --- |
