@@ -20,7 +20,9 @@ class NoteActions : ActionHandler {
         if (a.text.isBlank() && a.url == null && a.photoShas.isEmpty()) throw CantDo("There's nothing to save yet.")
         val id = a.id ?: Ids.new()
         var shown = listOf(id)
-        val log = ctx.store.write(ctx.by, a, ctx.why) {
+        // The log's row holds the action: a text beyond one row would leave a line that can't be read back. The notes hold every word.
+        val logged = if (a.text.length <= LOGGED_LIMIT) a else a.copy(text = splitForNotes(a.text)[0].substringAfter('\n'))
+        val log = ctx.store.write(ctx.by, logged, ctx.why) {
             // A known id, or an outside key already in, means this was saved before: nothing changes, nothing is written.
             val twin = a.id?.let { any(Tables.note, it) } ?: a.outsideKey?.let { many(Tables.note, "SELECT * FROM note WHERE outsideKey = ?", it).firstOrNull() }
             if (twin != null) { shown = listOf(twin.id); return@write }
@@ -29,15 +31,14 @@ class NoteActions : ActionHandler {
             val findingTopic = findingId?.let { get(Tables.finding, it)?.topicId }
             val topicId = a.topicId ?: findingTopic
             val placed = a.projectId != null || topicId != null
-            val parts = splitForNotes(a.text)
-            val ids = parts.indices.map { if (it == 0) id else Ids.from("$id|${it + 1}") }
-            parts.forEachIndexed { i, text ->
-                put(Tables.note, Note(id = ids[i], text = text, origin = a.origin, sensitive = a.sensitive, filing = if (placed) Filing.BY_ME else Filing.WAITING,
-                    aboutKind = a.aboutKind, aboutId = a.aboutId, outsideKey = if (i == 0) a.outsideKey else null, createdAt = now, updatedAt = now))
-                a.projectId?.let { link(Kind.NOTE to ids[i], Kind.PROJECT to it, LinkRole.IN, ctx.by) }
-                topicId?.let { link(Kind.NOTE to ids[i], Kind.TOPIC to it, LinkRole.IN, ctx.by) }
+            val parts = Note(id = id, text = a.text, origin = a.origin, sensitive = a.sensitive, filing = if (placed) Filing.BY_ME else Filing.WAITING,
+                aboutKind = a.aboutKind, aboutId = a.aboutId, outsideKey = a.outsideKey, createdAt = now, updatedAt = now).inParts()
+            parts.forEach { part ->
+                put(Tables.note, part)
+                a.projectId?.let { link(Kind.NOTE to part.id, Kind.PROJECT to it, LinkRole.IN, ctx.by) }
+                topicId?.let { link(Kind.NOTE to part.id, Kind.TOPIC to it, LinkRole.IN, ctx.by) }
             }
-            shown = ids
+            shown = parts.map { it.id }
             a.photoShas.forEachIndexed { i, sha -> put(Tables.photo, Photo(id = Ids.new(), noteId = id, sha = sha.substringBefore('.'), ext = sha.substringAfter('.', "jpg"), position = i, createdAt = now)) }
             for (url in (listOfNotNull(a.url) + Urls.inText(a.text)).distinctBy(Urls::canonical).take(5)) {
                 val pageId = Ids.from("page|" + Urls.canonical(url))
@@ -92,6 +93,17 @@ fun inWords(names: List<String>): String = if (names.size < 2) names.joinToStrin
 
 /** A note holds at most this many characters, the "1 of 3" line included. */
 const val NOTE_LIMIT = 200_000
+
+/** The longest text the log keeps whole with "Saved a note": Android can't read back a row beyond about 2 MB. */
+private const val LOGGED_LIMIT = 300_000
+
+/** The id of part [k] (2 and up) of the long note [id]. */
+fun partId(id: String, k: Int): String = Ids.from("$id|$k")
+
+/** A note as the rows it is kept in: itself, or a few for a text too long for one row. Every way a note comes in goes through this. */
+fun Note.inParts(): List<Note> = splitForNotes(text).mapIndexed { i, piece ->
+    if (i == 0) copy(text = piece) else copy(id = partId(id, i + 1), text = piece, summary = null, outsideKey = null)
+}
 
 /**
  * Cuts a text into notes of at most [NOTE_LIMIT] characters. Each part past one starts with "k of n" and a newline.

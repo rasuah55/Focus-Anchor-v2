@@ -46,8 +46,8 @@ fun checkedAge(checkedAt: Long?, clock: AppClock): String =
     if (checkedAt == null) "Not checked yet" else "Checked " + ageWords(checkedAt, clock.now(), clock.zone())
 
 /** The sources I picked, unfolded, with the one line "Add a source". Holds no logic. */
-@Composable fun SourcesBlock(state: SourcesState, on: (SourcesEvent) -> Unit, modifier: Modifier = Modifier) {
-    Section("Sources you picked", state.lines.size, state.open, { on(SourcesEvent.Toggle) }, modifier.padding(horizontal = Look.space.side)) {
+@Composable fun SourcesBlock(state: SourcesState, on: (SourcesEvent) -> Unit, modifier: Modifier = Modifier.padding(horizontal = Look.space.side)) {
+    Section("Sources you picked", state.lines.size, state.open, { on(SourcesEvent.Toggle) }, modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
             if (state.lines.isEmpty()) {
                 Empty("Nothing yet. Add a link, or a name.")

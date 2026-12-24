@@ -57,6 +57,12 @@ import java.util.UUID
     val model = viewModel<BoxModel>(key = "box:$under") { BoxModel(graph, under, line, photos, menu = menuAsked) }
     val state by model.state.collectAsStateWithLifecycle()
     LaunchedEffect(state.line, state.photos) { line = state.line; photos = state.photos.map { it.name } }
+    var asked by rememberSaveable { mutableStateOf(route.line) }
+    // A line it was opened with goes into an empty field, also when this model was here before. What I had half typed stays.
+    LaunchedEffect(Unit) {
+        if (asked.isNotEmpty() && model.state.value.line.isBlank()) model.on(BoxEvent.Type(asked))
+        asked = ""
+    }
     // Opened by the + beside the box: the photo ways are up, also when this model was here before.
     LaunchedEffect(Unit) {
         if (menuAsked && !model.state.value.menu) model.on(BoxEvent.Plus)

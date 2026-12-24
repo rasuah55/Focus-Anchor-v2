@@ -23,7 +23,6 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 
 ## Topics
 
-- **TP10, TP12**: the list of sources and the newsletter blocks of PK-CH11 and CH12 are parts without a place yet. `Open(id)` goes to `Route.SourceOf`, **Add** opens the sheet.
 
 ## Digest and Today
 
@@ -35,7 +34,6 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 ## Projects
 
 - P13, P16 and P17 are in. Leaving a project's page while its short summary is being asked for can pay for an answer that is then lost (small, open). `Facts.numbers` misses "450 rupees".
-- **P18** places `NextCard` with its timer and `TimeSection`; until then a project's time is plain lines with **Add time**. **AP17** places `SuggestionGroups` on Today; `LinkSheet` is in `FindingCard.kt`.
 - **DK11**: the outside check (P2.2) also asks for my repository as "owner/name", but a result there has only that as its title, so none of the words that make it count ever appears. DK11 reads the repository itself: take that question out of `OutsideRun` when DK11 answers it.
 - The use of a filter is the status row `filter:<key>` (lowercase) with the days in `detail`, as in `Filters.kt`.
 
@@ -66,7 +64,6 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 
 ## Goals, habits and study
 
-- G7, G8 and G9 are in. `GrowthQueries.today(now, zone)` is fixed at `now`: collect it again when time moves on. **AP17** places today's habits and study on Today, **P18** the **New goal** and **New habit** under **More**. Putting something under a goal doesn't offer opportunities yet.
 
 ## Small comforts
 
@@ -90,6 +87,8 @@ Found by the audits. Each belongs to the next team that touches the file; nobody
 - Today beside its drawings (`PRD/drawings/today-morning.png`, `today-question.png`): its digest cards miss the red "Closes on Friday" and "Link it" (`findingCard()` has both); the question about links takes a whole screen, the drawing has one card with **Link** and **Not this** under each and **Yes to all** last; a habit has an arrow, but a tap ticks it: give it a box; "All tasks" needs the space of a section before "Today's digest".
 - "Already found" (`known()`, X3.1) isn't shown before a dig on Today's cards.
 - The search field of `NotesScreen` has no use any more since the box (A8) took over **Find**: take it out. "bring back" in the box lists what was deleted, but not projects.
+- A habit's line on a project's page shows only its name and opens all habits. Putting something under a goal doesn't offer opportunities yet.
+- While nothing is followed, Following shows no blocks (as drawn), so the mailbox for newsletters can't be set up from there: check that another way leads to it.
 - `ShareModel.kt` has grown well past 300 lines with K1 to K3.
 - Not looked at by any audit: whether `DigestBook` pays twice when a digest is built again; the screens of Filters; `TasteWrites`; `RepoStep`; changes of the database's shape.
 

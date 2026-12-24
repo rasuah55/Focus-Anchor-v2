@@ -36,7 +36,6 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.time.format.TextStyle
 import java.util.Locale
 
 /** The next step as the page shows it. line = as it stands among the top lines; guess is null when I wrote the step myself. */
@@ -82,7 +81,6 @@ data class ProjectPage(
     val doneTasks: List<TaskItem> = emptyList(),
     val notes: List<NoteItem> = emptyList(),
     val findings: List<FindingItem> = emptyList(),
-    val time: List<String> = emptyList(),
     val sensitive: Boolean = false,
     /** The outside check of this project is running. */
     val checking: Boolean = false,
@@ -104,7 +102,6 @@ sealed interface ProjectEvent {
     data class TickOff(val taskId: String) : ProjectEvent
     data class AddLine(val text: String) : ProjectEvent
     data class AddTask(val text: String) : ProjectEvent
-    data class AddTime(val minutes: Int) : ProjectEvent
     data class ShowMore(val part: Part) : ProjectEvent
     data object Undo : ProjectEvent
     data class AddDecision(val choice: String) : ProjectEvent
@@ -115,7 +112,6 @@ sealed interface ProjectEvent {
     data class End(val state: ProjectState, val reason: String?) : ProjectEvent
     data object Reopen : ProjectEvent
     data object PutToSleep : ProjectEvent
-    data object Delete : ProjectEvent
     data class Rename(val name: String) : ProjectEvent
     data class Settings(val names: String, val field: String, val repo: String, val autoTasks: Boolean, val sensitive: Boolean) : ProjectEvent
     data class SetPurpose(val text: String, val reason: String?) : ProjectEvent
@@ -140,7 +136,7 @@ class ProjectModel(private val graph: AppGraph, private val id: String, wake: Bo
     /** Emits whenever any part of this project changes. */
     private val changed: Flow<Unit> = merge(
         dao.page(id).map { }, dao.counts(id).map { }, dao.taskList(id, PAGE).map { }, dao.decisionList(id, PAGE).map { },
-        dao.noteList(id, PAGE).map { }, dao.findingList(id, PAGE).map { }, dao.timeList(id, PAGE).map { }, dao.splitAsk(id).map { }, asked.map { },
+        dao.noteList(id, PAGE).map { }, dao.findingList(id, PAGE).map { }, dao.splitAsk(id).map { }, asked.map { },
     )
 
     val state: StateFlow<ProjectPage> = combine(changed, skipped, shown, acts.line, graph.outsideRun.checking) { _, skip, more, u, busy ->
@@ -167,7 +163,6 @@ class ProjectModel(private val graph: AppGraph, private val id: String, wake: Bo
             is ProjectEvent.TickOff -> run(Action.SetTaskState(event.taskId, TaskState.DONE))
             is ProjectEvent.AddLine -> addLine(event.text)
             is ProjectEvent.AddTask -> if (event.text.isNotBlank()) run(Action.AddTask(event.text.trim(), projectId = id))
-            is ProjectEvent.AddTime -> run(Action.AddTime(id, event.minutes, graph.clock.today().toString()))
             is ProjectEvent.ShowMore -> shown.update { it + (event.part to (it[event.part] ?: PAGE) + PAGE) }
             ProjectEvent.Undo -> acts.line.value?.logId?.let { run(Action.UndoEntry(it)) }
             is ProjectEvent.AddDecision -> run(Action.AddDecision(id, event.choice.trim()))
@@ -178,7 +173,6 @@ class ProjectModel(private val graph: AppGraph, private val id: String, wake: Bo
             is ProjectEvent.End -> run(Action.SetProjectState(id, event.state, event.reason?.trim()?.takeIf { it.isNotEmpty() }))
             ProjectEvent.Reopen -> run(Action.SetProjectState(id, ProjectState.ACTIVE))
             ProjectEvent.PutToSleep -> run(Action.SetProjectState(id, ProjectState.ASLEEP))
-            ProjectEvent.Delete -> run(Action.Delete(Kind.PROJECT, id))
             is ProjectEvent.Rename -> run(Action.EditProject(id, title = event.name))
             is ProjectEvent.Settings -> settings(event)
             is ProjectEvent.SetPurpose -> run(Action.EditProject(id, purpose = event.text.trim(), purposeReason = event.reason?.trim()?.takeIf { it.isNotEmpty() }))
@@ -249,7 +243,6 @@ class ProjectModel(private val graph: AppGraph, private val id: String, wake: Bo
                 NoteItem(n.id, n.text.lines().firstOrNull { it.isNotBlank() }?.trim().orEmpty(), day(n.createdAt))
             },
             findings = dao.findingList(id, limit(Part.FINDINGS)).first().map { FindingItem(it.id, it.title, day(it.foundAt)) },
-            time = timeLines(dao.timeList(id, limit(Part.TIME)).first().map { it.day to it.minutes }, counts.minutes),
             sensitive = p.sensitive,
             unchecked = graph.outsideRun.missedSince(id)?.let { "Outside changes not checked since ${day(it)}." },
             ended = when (p.state) {
@@ -300,23 +293,4 @@ class ProjectModel(private val graph: AppGraph, private val id: String, wake: Bo
 fun dayText(at: Long, zone: ZoneId, today: LocalDate): String {
     val day = Instant.ofEpochMilli(at).atZone(zone).toLocalDate()
     return day.format(DateTimeFormatter.ofPattern(if (day.year == today.year) "d MMMM" else "d MMMM yyyy", Locale.ENGLISH))
-}
-
-/** "12 hours 40 minutes in all", then a line per month, newest first; nothing when no time is counted. */
-fun timeLines(entries: List<Pair<String, Int>>, total: Int): List<String> {
-    if (total == 0) return emptyList()
-    val months = entries.groupBy { it.first.take(7) }.toSortedMap(reverseOrder()).map { (month, rows) ->
-        val name = LocalDate.parse("$month-01").month.getDisplayName(TextStyle.FULL, Locale.ENGLISH)
-        "$name: ${minutesText(rows.sumOf { it.second })}"
-    }
-    return listOf("${minutesText(total)} in all") + months
-}
-
-/** "1 hour 5 minutes", "12 hours", "20 minutes". */
-fun minutesText(minutes: Int): String {
-    val h = minutes / 60
-    val m = minutes % 60
-    val hours = if (h > 0) "$h ${if (h == 1) "hour" else "hours"}" else ""
-    val mins = if (m > 0 || h == 0) "$m ${if (m == 1) "minute" else "minutes"}" else ""
-    return listOf(hours, mins).filter { it.isNotEmpty() }.joinToString(" ")
 }

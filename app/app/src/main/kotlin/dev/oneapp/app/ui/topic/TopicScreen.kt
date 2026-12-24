@@ -66,6 +66,7 @@ private enum class Over { NONE, MORE, CHECK_BACK, PAUSE, STOP, MOVE, NEW_AREA }
         }
     }
     Sheets(state, over, { over = it }, on)
+    if (state.askWords) FieldSheet("In a few words, what should I look for?", "Look for", "Look", onDismiss = { on(TopicEvent.NoWords) }) { on(TopicEvent.LookFor(it)) }
 }
 
 @Composable private fun Head(state: TopicState, onMore: () -> Unit) = Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -175,4 +176,5 @@ private fun LazyListScope.area(state: TopicState, on: (TopicEvent) -> Unit, go: 
     Line("Sensitive", { act(TopicEvent.Sensitive(!state.sensitive)) }, end = if (state.sensitive) "On" else "Off")
     // A project's watch hangs under its project, and an area goes under nothing.
     if (topic && state.kind != TopicKind.PROJECT_WATCH) Line("Move under an area", { show(Over.MOVE) })
+    if (topic) Line("Study this", { act(TopicEvent.Study) })
 }

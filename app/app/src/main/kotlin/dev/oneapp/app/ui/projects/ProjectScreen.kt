@@ -1,5 +1,7 @@
 package dev.oneapp.app.ui.projects
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import dev.oneapp.app.phone.downloadName
 import dev.oneapp.app.ui.Route
 import dev.oneapp.app.ui.parts.Empty
 import dev.oneapp.app.ui.parts.Line
@@ -45,13 +48,20 @@ import dev.oneapp.core.model.ProjectState
     offered: @Composable () -> Unit = {},
     /** Their lines with Undo, above the box. */
     said: @Composable () -> Unit = {},
+    /** The running timer, growth's lines, and what the sheets under More need. */
+    more: MoreState = MoreState(loading = false),
+    onMore: (MoreEvent) -> Unit = {},
+    /** What the folded Time section holds. */
+    time: @Composable () -> Unit = {},
     on: (ProjectEvent) -> Unit,
 ) {
     var sheet by rememberSaveable { mutableStateOf(OpenSheet.NONE) }
     var target by rememberSaveable { mutableStateOf("") }
     val open = { which: OpenSheet -> sheet = which }
+    val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri -> uri?.let { onMore(MoreEvent.Download(it)) } }
     Box(Modifier.fillMaxSize().background(Look.colors.bg).safeDrawingPadding()) {
-        if (!state.loading) LazyColumn(
+        // Both have been read, so the Next card does not show first and turn into the timer after.
+        if (!state.loading && !more.loading) LazyColumn(
             Modifier.fillMaxSize(),
             contentPadding = PaddingValues(horizontal = Look.space.side, vertical = Look.space.xl),
             verticalArrangement = Arrangement.spacedBy(Look.space.m),
@@ -66,9 +76,10 @@ import dev.oneapp.core.model.ProjectState
                     PlainButton("More", { sheet = OpenSheet.MORE })
                 }
             }
-            item { Column(verticalArrangement = Arrangement.spacedBy(Look.space.m)) { Top(state, go, on, open) } }
+            item { Column(verticalArrangement = Arrangement.spacedBy(Look.space.m)) { Top(state, go, running(more, onMore), on, open) } }
             item(key = "offered") { Column(verticalArrangement = Arrangement.spacedBy(Look.space.m)) { offered() } }
-            item(key = "sections") { Sections(state, go, on) { which, id -> target = id; sheet = which } }
+            item(key = "sections") { Sections(state, go, on, time) { which, id -> target = id; sheet = which } }
+            item(key = "growth") { Growth(more, go, onMore) }
             item(key = "line") { PlainButton("Add a line", { sheet = OpenSheet.ADD_LINE }) }
         }
         Column(Modifier.align(Alignment.BottomCenter).padding(Look.space.side)) {
@@ -77,11 +88,12 @@ import dev.oneapp.core.model.ProjectState
         }
     }
     Sheets(state, sheet, target, on, open)
+    MoreSheets(state, more, sheet, on, onMore, open) { save.launch(downloadName(state.title, more.today)) }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
-@Composable private fun Top(state: ProjectPage, go: (Route) -> Unit, on: (ProjectEvent) -> Unit, open: (OpenSheet) -> Unit) {
-    ProjectTop(state, go, on) { open(OpenSheet.CHANGE_NEXT) }
+@Composable private fun Top(state: ProjectPage, go: (Route) -> Unit, running: (@Composable () -> Unit)?, on: (ProjectEvent) -> Unit, open: (OpenSheet) -> Unit) {
+    ProjectTop(state, go, on, running) { open(OpenSheet.CHANGE_NEXT) }
     if (state.lines.isEmpty() && state.ended == null) Text("Nothing here yet. Add a line about where it stands.", style = Look.type.reading, color = Look.colors.ink)
     state.split?.let { offer ->
         Framed {
@@ -102,7 +114,7 @@ import dev.oneapp.core.model.ProjectState
     }
 }
 
-@Composable private fun Sections(state: ProjectPage, go: (Route) -> Unit, on: (ProjectEvent) -> Unit, open: (OpenSheet, String) -> Unit) {
+@Composable private fun Sections(state: ProjectPage, go: (Route) -> Unit, on: (ProjectEvent) -> Unit, time: @Composable () -> Unit, open: (OpenSheet, String) -> Unit) {
     var shown by rememberSaveable { mutableStateOf("") }
     var openDecision by rememberSaveable { mutableStateOf("") }
     var old by rememberSaveable { mutableStateOf(false) }
@@ -149,11 +161,7 @@ import dev.oneapp.core.model.ProjectState
             state.findings.forEach { f -> Row2(f.title, f.muted) { go(Route.OneThing(Kind.FINDING, f.id)) } }
             if (state.findings.isEmpty()) Said("Nothing linked yet.")
         }
-        part(Part.TIME, "Time", null, 0) {
-            state.time.forEach { Said(it) }
-            if (state.time.isEmpty()) Said("No time counted yet.")
-            PlainButton("Add time", { open(OpenSheet.ADD_TIME, "") })
-        }
+        part(Part.TIME, "Time", null, 0) { time() }
     }
 }
 
@@ -171,19 +179,17 @@ import dev.oneapp.core.model.ProjectState
     val project = state.project
     when (sheet) {
         OpenSheet.NONE -> Unit
-        OpenSheet.MORE -> MoreSheet(state.state, open, on, close)
         OpenSheet.ADD_LINE -> FieldSheet("Add a line", "Where it stands", "Save", onDismiss = close) { on(ProjectEvent.AddLine(it)) }
         OpenSheet.ADD_TASK -> FieldSheet("Add a task", "Task", "Add it", onDismiss = close) { on(ProjectEvent.AddTask(it)) }
-        OpenSheet.ADD_TIME -> FieldSheet("Add time", "Minutes", "Add it", onDismiss = close) { text -> text.trim().toIntOrNull()?.let { on(ProjectEvent.AddTime(it)) } }
         OpenSheet.CHANGE_NEXT -> FieldSheet("Next step", "Next step", "Set next step", state.next?.text.orEmpty(), onDismiss = close) { on(ProjectEvent.SetNext(it)) }
         OpenSheet.ADD_DECISION, OpenSheet.CHANGE_DECISION, OpenSheet.REPLACE_DECISION -> DecisionSheets(state, sheet, target, on, close)
         OpenSheet.PURPOSE -> PurposeSheet(project?.purpose, close) { text, reason -> on(ProjectEvent.SetPurpose(text, reason)) }
         OpenSheet.RENAME -> FieldSheet("Rename", "Name", "Rename it", state.title, onDismiss = close) { on(ProjectEvent.Rename(it)) }
-        OpenSheet.SETTINGS -> project?.let { SettingsSheet(it, close, on) }
         OpenSheet.FINISH -> EndSheet("Finish ${state.title}", ProjectState.FINISHED, close) { on(ProjectEvent.End(ProjectState.FINISHED, it)) }
         OpenSheet.DROP -> EndSheet("Drop ${state.title}", ProjectState.DROPPED, close) { on(ProjectEvent.End(ProjectState.DROPPED, it)) }
         OpenSheet.SPLIT -> state.split?.let { SplitSheet(it, close, on) }
         OpenSheet.SHARE -> ShareOut(plain(state), state.sensitive, close)
+        else -> Unit    // More and what it opens: MoreSheets
     }
 }
 
