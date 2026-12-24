@@ -9,6 +9,7 @@ import androidx.work.testing.WorkManagerTestInitHelper
 import dev.oneapp.app.ui.digest.DigestEvent
 import dev.oneapp.app.ui.digest.DigestModel
 import dev.oneapp.app.ui.digest.DigestState
+import dev.oneapp.app.ui.today.TodayEvent
 import dev.oneapp.app.ui.today.TodayModel
 import dev.oneapp.app.ui.today.TodayState
 import dev.oneapp.app.work.conditions
@@ -107,11 +108,12 @@ class Play(start: String = "2027-01-04T07:30", size: MadeUp.Size? = null, scene:
     /** Nights with nothing opened. */
     suspend fun skip(days: Int, online: Boolean = true) = repeat(days) { night(online) }
 
-    /** Today, looked at for 5 seconds. The screen has no event of its own for that. */
+    /** Today, looked at for 5 seconds: then its screen says the digest is opened. */
     suspend fun openToday(): TodayState {
         val model = TodayModel(graph)
         val state = loaded(model.state) { !it.loading }
         forward(5)
+        state.digest?.let { d -> send(model) { model.on(TodayEvent.Opened(d.id)) } }
         end(model)
         return state
     }

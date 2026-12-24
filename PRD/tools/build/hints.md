@@ -23,20 +23,13 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 
 ## Topics
 
-- TP7, TP10 and Q4 are in. **TP12**: Following shows topics as cards, the drawing has lines; "Follow something new" and the sources are missing there. The projects should call `graph.topicCare.offerWatch` (**P13**). Whether the questions about pausing have their buttons on Today, nobody has checked (**AP17**).
-- **TP11**: "Nothing new happened while it was paused." stands only on the topic's page.
 - **TP10, TP12**: the list of sources and the newsletter blocks of PK-CH11 and CH12 are parts without a place yet. `Open(id)` goes to `Route.SourceOf`, **Add** opens the sheet.
 
 ## Digest and Today
 
-- D13, D14 and D15 are in. **AP17** replaces Today's own `CatchUp` with D14's part: the state from `catchUpState(graph, digest)`, drawn by `CatchUpView(state, on)`; on `Shown(id)` call `graph.digestOpens.opened(id)`, on `Open(to)` call `go(to)`; the line of welcome and the side padding stay Today's. "Search in digests" waits for the box (**A8**). Nothing stores "Sponsored" yet.
-- **AP17** words several questions about sleep as one ("3 projects have been quiet. Put them to sleep?").
-- **AP17** places the Next card (Today has only its empty slot) and the timers on Today, groups its questions, and shows suggested links. With **TP12** it also places `Sources()`, `Newsletters()` and `SignUp()` of CH11 and CH12; "Whole issue" opens `Route.OneThing(PAGE, id)` with `id = Ids.from("page|mail|<id>")` for the item `mail:<id>`; the button isn't wired yet.
 
 ## Notes, copies and bringing in
 
-- **AP16** handles `Unknown` and `Newer` before it calls `bringIn`; `Brought.line` is null when nothing was new.
-- **N20**: `Importer(store, status, keepPhoto)`; `keepPhoto` wraps `PhotoFiles.keep` and turns `CantDo` into null. First `run(withProjects = false)`; ask about projects only if `Report.projects + tasks > 0`, and only after my yes run it again with `true`.
 - The same feed written in two ways can still make two sources.
 
 ## Projects
@@ -54,12 +47,10 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 - Read the action of a log entry with `actionOrNull()`: it is gone once the thing was erased for good.
 - The price of digging deeper (S3.2) isn't shown anywhere yet; it comes with the dig (**R15**, **D14**).
 
-- Left open by the team of **M6** and **A9** (both are in): "Type it again" for a key that can't be read; `KeyTest.freeUsedUp` has no caller; in the log, entries of `AI_CHECK` have no **Delete**, "Pick a day" and "Show less" on `TASTE` are missing, and the diary stops at 50 lines; U1.1 (1 and 3) and U1.2 (2) have no test. **AP18** places the parts for money, keys and the log.
 
 ## Desktop
 
 - DK3, DK4, DK6 and DK8 are in. **DK10** shows "Use the new phone" (`Poll.once(useNewPhone = true)`). `Mail.kt` has top-level functions; `StatusBook.ok` can't set `lastOkAt`: use `db.status()`.
-- **DK5**: "Send now" (`SendToDesktop`) answers "" when the copy isn't set up (N2.1 has no sentence for it), so hide the row then. A picture that can't be read stays in the mailbox and is tried again with each run.
 - **DK5, DK10** use what DK7 and DK9 brought: `Inbox(dir, AppClock)` with `ready()`, then `sent(sha)` once the phone's `data/note.jsonl` has `Ids.from("desk|$sha")`; a first look never takes anything, so **Check now** looks twice, 10 seconds apart; `unusable()` feeds the tray. `WindowsDesk()`, `SettingsFile(File(APPDATA, "One/desktop.json"), desk)`, `Saver(file, desk) { repo, token -> GitHubBox(http, repo, token) }`, `SettingsWindow(saver, loaded).show()`. `load()`: null means the first start, an `IOException` means show the window with `null`. After saving, read the settings again. `desk.open(folder)`. Not yet seen by anyone: the window on a screen, the real sign-in shortcut, signing out and in.
 - Tests use `FakeNet`, not a second web server. GitHub's "immutable" releases are known by that word in its answer, which is a guess until tried for real. The pause of one second counts per host.
 
@@ -98,10 +89,14 @@ Found by the audits. Each belongs to the next team that touches the file; nobody
 - A page that was rested can keep its words in its search entry after I erase it.
 - `FeedReader` leaves `FeedItem.site` empty for the `<source>` of an RSS item.
 - A text of more than about 2 MB in one row can't be read back on Android (`SQLiteBlobTooBigException`), so such a note would break its screen and the backup. Nothing stops one from being saved or brought in: cut it into several notes when it is saved, with nothing lost.
+- What is shared, typed or tapped while a copy is being brought back can be lost (N15 stops the small jobs and the night first, but not me, and not what follows changes: `PostGuard`, `OppChecks`). Saving should wait until the copy is in.
+- Today beside its drawings (`PRD/drawings/today-morning.png`, `today-question.png`): its digest cards miss the red "Closes on Friday" and "Link it" (`findingCard()` has both); the question about links takes a whole screen, the drawing has one card with **Link** and **Not this** under each and **Yes to all** last; a habit has an arrow, but a tap ticks it: give it a box; "All tasks" needs the space of a section before "Today's digest".
+- "Already found" (`known()`, X3.1) isn't shown before a dig on Today's cards.
 - `ShareModel.kt` has grown well past 300 lines with K1 to K3.
 - Not looked at by any audit: whether `DigestBook` pays twice when a digest is built again; the screens of Filters; `TasteWrites`; `RepoStep`; changes of the database's shape.
 
 ## Last fine tuning, and checks with the real thing
 
 - **AP18** shows shares in fine tuning as 40%, not 0.4. "How it's going" in Log and status is worked out again only when a status or a setting changes.
+- Only a real phone shows (T12): ringing with the app closed and the phone locked, the screen waking up, the sound that goes on, the running notices that count, and that Android lets the service start. After a force-stop the running notices come back only with the next change.
 - Try live in stage 8: Tavily's request, Brave without a date filter, the form of Bing's links, a real mailbox, files from a real Google Takeout and FocusAnchor, the notification's icon, **Take a photo** on the phone, `aapt2` and signing with a real key.

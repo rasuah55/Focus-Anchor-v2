@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -43,7 +42,8 @@ import dev.oneapp.app.ui.theme.Look
         val meta = listOfNotNull(card.project, card.minutes?.let { if (it == 60) "1 hour" else "$it min" }).joinToString(" · ")
         if (meta.isNotEmpty()) Text(meta, style = Look.type.body, color = Look.colors.ink)
         Text(card.reason, style = Look.type.caption, color = Look.colors.inkMuted)
-        Row(Modifier.padding(top = Look.space.s), horizontalArrangement = Arrangement.spacedBy(Look.space.m), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        // At 200% the two don't fit side by side: the second goes under the first instead of being cut off.
+        FlowRow(Modifier.padding(top = Look.space.s), horizontalArrangement = Arrangement.spacedBy(Look.space.m), itemVerticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             if (startFilled) MainButton("Start", onTap = { on(NextEvent.Start) }) else PlainButton("Start", { on(NextEvent.Start) })
             PlainButton("Something else", { on(NextEvent.SomethingElse) })
         }

@@ -40,6 +40,7 @@ private class Scene(private val name: String, private val now: Long, anchor: Str
     private val topics = mutableListOf<Topic>()
     private val sources = mutableListOf<Source>()
     private val findings = mutableListOf<Finding>()
+    private val findingSources = mutableListOf<FindingSource>()
     private val links = mutableListOf<Link>()
 
     fun morning(): MadeUp.Made {
@@ -60,14 +61,18 @@ private class Scene(private val name: String, private val now: Long, anchor: Str
 
     /** The LONG example of projects.md P2.3, with 2026-12-22 as today. */
     fun balcony(): MadeUp.Made {
-        val garden = fileProject("notion:p2", ProjectState.ASLEEP)
+        // The file starts its sentences with a capital; the example shows them as I'd have typed them, and my words stay as written.
+        val garden = fileProject("notion:p2", ProjectState.ASLEEP).copy(purpose = "herbs I can cook with all year", nextStep = "move the mint to clay")
+        projects[projects.lastIndex] = garden
         note("basil", "Basil is fine, the mint died in the plastic pot", "2026-07-24", garden)
-        decisions += Decision(id("decision:p2:clay"), garden.id, "Clay pots, not plastic", reason = "It cracked", decidedAt = at("2026-06-02"))
+        decisions += Decision(id("decision:p2:clay"), garden.id, "Clay pots, not plastic", reason = "it cracked", decidedAt = at("2026-06-02"))
         val greenDrop = decisions.single { it.choice == "GreenDrop for watering" }
         val news = Finding(id("finding:greendrop"), kind = FindingKind.NEWS, title = "GreenDrop kit discontinued",
             what = "The GreenDrop watering kit is no longer sold.", url = "https://greendrop.in/kit",
             publishedAt = at("2026-10-03"), foundAt = at("2026-10-03"))
         findings += news
+        findingSources += FindingSource(id("source:greendrop"), news.id, 0, url = "https://greendrop.in/kit", canonicalUrl = "https://greendrop.in/kit",
+            title = news.title, site = "greendrop.in")
         links += link(Kind.FINDING, news.id, Kind.DECISION, greenDrop.id, LinkRole.CHANGES, "2026-10-03")
         listOf("Order soil", "Order two more clay pots", "Check the drip kit").forEach { task(it, it, garden.id, TaskState.OPEN, "2026-07-20") }
         listOf("Line the planters", "Buy the first clay pot", "Test the drip kit", "Move the basil", "Water the herbs", "Label the pots",
@@ -161,7 +166,7 @@ private class Scene(private val name: String, private val now: Long, anchor: Str
         by = By.APP, createdAt = at(date))
 
     private fun made() = MadeUp.Made(projects = projects, notes = notes, photos = emptyList(), tasks = tasks, decisions = decisions,
-        topics = topics, sources = sources, findings = findings, findingSources = emptyList(), digests = emptyList(), logs = emptyList(),
+        topics = topics, sources = sources, findings = findings, findingSources = findingSources, digests = emptyList(), logs = emptyList(),
         opportunities = emptyList(), postIdeas = emptyList(), goals = emptyList(), milestones = emptyList(), habits = emptyList(),
         habitDays = emptyList(), timeEntries = emptyList(), links = links)
 }

@@ -9,6 +9,7 @@ import dev.oneapp.core.model.Place
 import dev.oneapp.core.model.Tables
 import dev.oneapp.core.model.Topic
 import dev.oneapp.core.model.TopicPlan
+import dev.oneapp.core.model.TopicState
 import dev.oneapp.core.research.First
 import dev.oneapp.core.research.PlanByRules
 import dev.oneapp.core.today
@@ -30,7 +31,7 @@ import java.util.Locale
 data class PlanState(
     val title: String = "", val question: PlanQuestion? = null, val lookFor: List<String> = emptyList(), val where: String = "",
     val howOften: Choice = Choice("", emptyList(), -1), val howDeep: Choice = Choice("", emptyList(), -1), val forHowLong: Choice = Choice("", emptyList(), -1),
-    val closed: Boolean = false, val undo: PlanUndo? = null, val problem: String? = null,
+    val closed: Boolean = false, val undo: PlanUndo? = null, val problem: String? = null, val follow: String = "Follow this",
 )
 /** One choice to me, with its two buttons; the first is the one filled in. */
 data class PlanQuestion(val text: String, val answers: List<String>)
@@ -72,6 +73,8 @@ class PlanModel(
     private var touched = false
     private var generation = 0
     private var saved: Deferred<String?>? = null
+    /** A topic that runs already is changed, not started again. */
+    private val running = planned?.state == TopicState.ACTIVE || planned?.state == TopicState.PAUSED
     /** How often the app looks at first, while it decides that itself. */
     private var every = 2.0
 
@@ -175,7 +178,7 @@ class PlanModel(
         viewModelScope.launch {
             val id = job.await() ?: return@launch
             val out = try {
-                graph.runner.run(Action.StartTopic(id, mine)).let { PlanUndo(it.line, it.logId) }
+                graph.runner.run(if (running) Action.EditTopic(id, plan = mine) else Action.StartTopic(id, mine)).let { PlanUndo(it.line, it.logId) }
             } catch (e: CantDo) {
                 PlanUndo(e.message.orEmpty(), null)
             }
@@ -186,16 +189,11 @@ class PlanModel(
     private fun show() {
         _state.update {
             PlanState(
-                title = title, question = question, lookFor = plan.lookFor, where = where(),
+                title = title, question = question, lookFor = plan.lookFor, where = placeWords(plan),
                 howOften = howOften(), howDeep = howDeep(), forHowLong = forHowLong(),
-                closed = it.closed, undo = it.undo, problem = it.problem,
+                closed = it.closed, undo = it.undo, problem = it.problem, follow = if (running) "Save changes" else "Follow this",
             )
         }
-    }
-
-    private fun where(): String {
-        val names = plan.queries.map { it.place }.distinct().map { PLACE_WORDS.getValue(it) }.ifEmpty { listOf("news") }
-        return names.joinToString(", ").replaceFirstChar { it.uppercase() }
     }
 
     private fun howOften(): Choice {
@@ -239,11 +237,18 @@ class PlanModel(
         val DEPTH_WORDS: Map<Depth, String> = mapOf(
             Depth.AUTO to "Quick looks, digging when something is unclear", Depth.QUICK to "Quick looks only", Depth.DIG to "Proper digs",
         )
-        val PLACE_WORDS: Map<Place, String> = mapOf(
-            Place.NEWS to "news", Place.PAPERS to "papers", Place.FORUMS to "discussions", Place.REPOS to "code", Place.APPS to "apps",
-            Place.WEB to "the web", Place.VIDEOS to "videos", Place.PODCASTS to "podcasts", Place.JOBS to "jobs", Place.FUNDING to "funding", Place.EVENTS to "events",
-        )
         val DAY: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMMM", Locale.ENGLISH)
         val DAY_YEAR: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.ENGLISH)
     }
+}
+
+private val PLACE_WORDS: Map<Place, String> = mapOf(
+    Place.NEWS to "news", Place.PAPERS to "papers", Place.FORUMS to "discussions", Place.REPOS to "code", Place.APPS to "apps",
+    Place.WEB to "the web", Place.VIDEOS to "videos", Place.PODCASTS to "podcasts", Place.JOBS to "jobs", Place.FUNDING to "funding", Place.EVENTS to "events",
+)
+
+/** Where a plan searches, as one line: "News, papers". */
+internal fun placeWords(plan: TopicPlan): String {
+    val names = plan.queries.map { it.place }.distinct().map { PLACE_WORDS.getValue(it) }.ifEmpty { listOf("news") }
+    return names.joinToString(", ").replaceFirstChar { it.uppercase() }
 }

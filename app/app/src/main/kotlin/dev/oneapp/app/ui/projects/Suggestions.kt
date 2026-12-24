@@ -137,10 +137,11 @@ class SuggestionsModel(private val graph: AppGraph, private val projectId: Strin
 }
 
 /** Every waiting link, listed by project, with **Yes to all** on top: what "Two links are waiting for a yes" opens. */
-@Composable fun SuggestionGroups(state: SuggestionsState, go: (Route) -> Unit, on: (SuggestionsEvent) -> Unit) {
+@Composable fun SuggestionGroups(state: SuggestionsState, go: (Route) -> Unit, filled: Boolean = true, on: (SuggestionsEvent) -> Unit) {
     if (state.rows.isEmpty()) return
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Look.space.m)) {
-        MainButton("Yes to all", { on(SuggestionsEvent.YesToAll) })
+        // filled = false under a running timer: the screen then has no filled button of its own.
+        if (filled) MainButton("Yes to all", { on(SuggestionsEvent.YesToAll) }) else PlainButton("Yes to all", { on(SuggestionsEvent.YesToAll) })
         state.rows.groupBy { it.projectId }.values.forEach { rows ->
             Text(rows.first().project, Modifier.semantics { heading() }, style = Look.type.title, color = Look.colors.ink)
             rows.forEach { Suggested(it, go, on) }
