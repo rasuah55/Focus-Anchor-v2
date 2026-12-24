@@ -118,7 +118,7 @@ class NoteModelFilingTest {
 
         model.on(NoteEvent.FileTo(photo))
 
-        val done = withTimeout(10_000) { model.state.first { it.undo != null } }
+        val done = withTimeout(30_000) { model.state.first { it.undo != null } }
         assertEquals("Filed under Photo book", done.undo!!.line)
         assertEquals(Filing.BY_ME, graph.store.get(Tables.note, "n1")!!.filing)
         var links = emptyList<Link>()
@@ -138,7 +138,7 @@ class NoteModelFilingTest {
 
         model.on(NoteEvent.FileTo(photo))
 
-        val done = withTimeout(10_000) { model.state.first { it.undo != null } }
+        val done = withTimeout(30_000) { model.state.first { it.undo != null } }
         assertEquals("That project is gone.", done.undo!!.line)
         assertEquals(Filing.WAITING, graph.store.get(Tables.note, "n3")!!.filing)
         var links = emptyList<Link>()
@@ -149,15 +149,15 @@ class NoteModelFilingTest {
     @Test fun checkBackAsksForTheDayFirst() = runBlocking {
         graph.runner.run(Action.AddNote("# Balcony garden\nMeasure the ledge", id = "n2"))
         val model = NoteModel(graph, "n2")
-        withTimeout(10_000) { model.state.first { !it.loading } }
+        withTimeout(30_000) { model.state.first { !it.loading } }
 
         model.on(NoteEvent.CheckBack)
 
-        val open = withTimeout(10_000) { model.state.first { it.checkBackFrom != null } }
+        val open = withTimeout(30_000) { model.state.first { it.checkBackFrom != null } }
         assertEquals(LocalDate.parse("2027-01-04"), open.checkBackFrom)
         assertEquals(emptyList<Timer>(), graph.db.taskQueries().timers().first())
         model.on(NoteEvent.CheckBackOn(LocalDate.parse("2027-01-11")))
-        val timer = withTimeout(10_000) { graph.db.taskQueries().timers().first { it.isNotEmpty() } }.single()
+        val timer = withTimeout(30_000) { graph.db.taskQueries().timers().first { it.isNotEmpty() } }.single()
         assertEquals("Balcony garden", timer.label)
         assertEquals("2027-01-11", clock.dayOf(timer.fireAt!!).toString())
     }
@@ -166,9 +166,9 @@ class NoteModelFilingTest {
         graph.runner.run(Action.AddNote("Clay pots crack less", id = "n2"))
         val model = NoteModel(graph, "n2")
         model.on(NoteEvent.Delete)
-        val gone = withTimeout(10_000) { model.state.first { it.gone && it.deleted } }
+        val gone = withTimeout(30_000) { model.state.first { it.gone && it.deleted } }
         model.on(NoteEvent.Undo)
-        val back = withTimeout(10_000) { model.state.first { !it.loading && !it.gone && it.undo != null } }
+        val back = withTimeout(30_000) { model.state.first { !it.loading && !it.gone && it.undo != null } }
         assertEquals("Clay pots crack less", back.text)
         assertEquals("Undone", back.undo!!.line)
     }

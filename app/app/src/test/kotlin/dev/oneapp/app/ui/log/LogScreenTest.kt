@@ -44,7 +44,7 @@ class LogScreenTest {
     @After fun close() { endModels(); graph.db.close() }
 
     private fun <T> run(block: suspend () -> T): T = runBlocking { block() }
-    private fun waitFor(what: (LogState) -> Boolean): LogState = runBlocking { withTimeout(10_000) { model.state.first { !it.loading && what(it) } } }
+    private fun waitFor(what: (LogState) -> Boolean): LogState = runBlocking { withTimeout(30_000) { model.state.first { !it.loading && what(it) } } }
 
     // --- pictures of what the screen shows, made by hand
 

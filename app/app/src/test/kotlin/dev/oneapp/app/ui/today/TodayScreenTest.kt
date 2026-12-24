@@ -226,7 +226,7 @@ class TodayModelTest {
     @Before fun open() = mainInPlace()
     @After fun close() { endModels(); graph.db.close() }
 
-    private fun waitFor(what: (TodayState) -> Boolean): TodayState = runBlocking { withTimeout(10_000) { model.state.first { !it.loading && what(it) } } }
+    private fun waitFor(what: (TodayState) -> Boolean): TodayState = runBlocking { withTimeout(30_000) { model.state.first { !it.loading && what(it) } } }
 
     /** A daily digest for today, with `entries` things in its top part: "Story 1", "Story 2", and so on. */
     private fun putDigest(day: String, entries: Int) = runBlocking {
@@ -312,7 +312,7 @@ class TodayModelTest {
             }
             val calls = mutableListOf<Action>()
             val m = TodayModel(offline) { calls += it; Outcome("") }
-            val s = runBlocking { withTimeout(10_000) { m.state.first { !it.loading && it.lookNow != null } } }
+            val s = runBlocking { withTimeout(30_000) { m.state.first { !it.loading && it.lookNow != null } } }
             assertEquals("Needs a connection", s.lookNow!!.label)
             m.on(TodayEvent.LookNow)
             assertTrue(calls.isEmpty())

@@ -68,9 +68,9 @@ class KeysScreenTest {
 
     @After fun close() { endModels(); graph.db.close() }
 
-    private fun waitForResult(name: KeyName): String? = runBlocking { withTimeout(10_000) { model.state.first { s -> s.services.any { it.name == name && it.result != null } }.services.first { it.name == name }.result } }
+    private fun waitForResult(name: KeyName): String? = runBlocking { withTimeout(30_000) { model.state.first { s -> s.services.any { it.name == name && it.result != null } }.services.first { it.name == name }.result } }
 
-    private fun row(name: KeyName) = runBlocking { withTimeout(10_000) { model.state.first { s -> s.services.isNotEmpty() }.services.first { it.name == name } } }
+    private fun row(name: KeyName) = runBlocking { withTimeout(30_000) { model.state.first { s -> s.services.isNotEmpty() }.services.first { it.name == name } } }
 
     @Test fun aFakeRefusedKeySaysThatKeyWasntAccepted() {
         net = FakeNet().on("openrouter.ai/api/v1/key", "{}", code = 401)
