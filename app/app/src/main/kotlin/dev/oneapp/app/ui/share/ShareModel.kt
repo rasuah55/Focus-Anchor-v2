@@ -4,6 +4,7 @@ import android.database.sqlite.SQLiteFullException
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.room.RoomRawQuery
 import dev.oneapp.app.AppGraph
 import dev.oneapp.app.ui.note.FilingState
 import dev.oneapp.app.ui.note.NoteEvent
@@ -11,12 +12,14 @@ import dev.oneapp.app.ui.note.PlaceChip
 import dev.oneapp.app.ui.note.guessesFor
 import dev.oneapp.core.Ids
 import dev.oneapp.core.action.Action
+import dev.oneapp.core.dayOf
 import dev.oneapp.core.model.*
 import dev.oneapp.core.notes.guess
 import dev.oneapp.core.notes.noteKind
 import dev.oneapp.core.notes.taskLines
 import dev.oneapp.core.settings.Settings
 import dev.oneapp.core.text.Urls
+import dev.oneapp.core.today
 import dev.oneapp.data.action.CantDo
 import dev.oneapp.data.action.inWords
 import dev.oneapp.data.action.splitForNotes
@@ -36,6 +39,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.InputStream
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /** What the other app handed over. */
 data class Shared(val text: String?, val subject: String?, val photos: List<Uri>)
@@ -57,6 +62,8 @@ class ShareModel(
     val state: StateFlow<ShareState> = _state
 
     private var ids = listOf(noteId)
+    /** The note the line goes to: the new one, or the one that already holds the link I sent. */
+    private var target = noteId
     private var saved = false
     private var guesses = emptyList<PlaceChip>()
     private var places = emptyList<PlaceChip>()
@@ -88,6 +95,8 @@ class ShareModel(
                 inOrder { if (saved) ids.forEach { graph.runner.run(Action.TagSensitive(Kind.NOTE, it, event.on)) } }
             }
             ShareEvent.Follow -> follow()
+            ShareEvent.Undo -> takeBack()
+            ShareEvent.OpenIt -> close(open = true)
             ShareEvent.Close -> close()
         }
     }
@@ -117,7 +126,41 @@ class ShareModel(
         ids = splitForNotes(noteText(shared.text, shared.subject)).indices.map { if (it == 0) noteId else Ids.from("$noteId|${it + 1}") }
         graph.smallJobs.held.addAll(ids)
         // A sheet restored after a kill finds its note saved, and reads no photo again.
-        if (graph.store.get(Tables.note, noteId) == null) add() else show(emptyList())
+        if (graph.store.get(Tables.note, noteId) != null) return show(emptyList())
+        val had = heldAlready()
+        if (had == null) add() else showOld(had)
+    }
+
+    /** The newest note that already holds the link, when a link by itself is all that was sent. */
+    private suspend fun heldAlready(): Note? {
+        if (shared.photos.isNotEmpty()) return null
+        val page = Urls.canonical(loneLink(shared.text, shared.subject) ?: return null)
+        val sql = "SELECT n.* FROM note n JOIN link l ON l.fromId = n.id WHERE l.toId = ? AND l.role = 'HAS_PAGE' " +
+            "AND l.deletedAt IS NULL AND n.deletedAt IS NULL ORDER BY n.createdAt DESC, n.id"
+        val notes = graph.db.daoOf(Tables.note).many(RoomRawQuery(sql) { it.bindText(1, Ids.from("page|$page")) })
+        // The page stays linked when the link was edited out of a note: such a note doesn't hold it any more.
+        return notes.firstOrNull { note -> Urls.inText(note.text).any { Urls.canonical(it) == page } }
+    }
+
+    /** Nothing new is written: the sheet is on the old note, and only my line joins it. */
+    private fun showOld(note: Note) {
+        target = note.id
+        ids = listOf(note.id)
+        saved = true
+        base = note.text
+        val day = graph.clock.dayOf(note.createdAt)
+        val words = day.format(if (day.year == graph.clock.today().year) DAY else DAY_YEAR)
+        fade()
+        _state.update { it.copy(loading = false, savedOn = words) }
+    }
+
+    /** Undo beside "Saved": the note goes to the bin, so the log can bring it back. My line goes into it first. */
+    private fun takeBack() = inOrder {
+        if (!saved) return@inOrder
+        saveLine()
+        ids.forEach { graph.runner.run(Action.Delete(Kind.NOTE, it)) }
+        saved = false
+        _state.update { it.copy(undone = true) }
     }
 
     private suspend fun add() {
@@ -248,24 +291,26 @@ class ShareModel(
     private suspend fun saveLine() {
         val line = _state.value.line.trim()
         if (!saved || line == kept) return
-        val now = graph.store.get(Tables.note, noteId)?.text
+        val now = graph.store.get(Tables.note, target)?.text
         // Changed elsewhere meanwhile: the line goes below what is there now.
         if (now != null && now != joined(base, kept)) {
             base = now
             kept = ""
         }
         try {
-            graph.runner.run(Action.EditNote(noteId, joined(base, line)))
+            graph.runner.run(Action.EditNote(target, joined(base, line)))
             kept = line
         } catch (e: CantDo) {
             // The note is gone or full: the line becomes a note of its own rather than being lost.
-            if (line.isNotEmpty()) graph.runner.run(Action.AddNote(line, origin = NoteOrigin.SHARED, id = Ids.from("share|$noteId|$line")))
+            // Where the note was an old one, what I just sent goes with the line.
+            val alone = if (target == noteId) line else joined(noteText(shared.text, shared.subject), line)
+            if (line.isNotEmpty()) graph.runner.run(Action.AddNote(alone, origin = NoteOrigin.SHARED, id = Ids.from("share|$noteId|$line")))
         }
     }
 
     private fun joined(text: String, line: String) = listOf(text, line).filter { it.isNotEmpty() }.joinToString("\n")
 
-    private fun close() {
+    private fun close(open: Boolean = false) {
         if (closing) return
         closing = true
         fading?.cancel()
@@ -286,8 +331,8 @@ class ShareModel(
                 // The sheet is gone by now: the activity says it on its way out.
                 lost = FULL
             } finally {
-                ids.forEach { graph.smallJobs.release(it) }
-                _state.update { it.copy(closed = true, lost = lost) }
+                (ids + noteId).distinct().forEach { graph.smallJobs.release(it) }
+                _state.update { it.copy(closed = true, lost = lost, opened = target.takeIf { open }) }
             }
         }
     }
@@ -310,6 +355,8 @@ class ShareModel(
         const val GUESSES = 3
         const val UNTOUCHED_MS = 4_000L
         const val FULL = "Not saved. The phone is full."
+        val DAY: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMMM", Locale.ENGLISH)
+        val DAY_YEAR: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.ENGLISH)
     }
 }
 
@@ -320,6 +367,14 @@ internal fun noteText(text: String?, subject: String?): String {
     if (body.isBlank()) return title
     val link = Urls.inText(body).singleOrNull()
     return if (link != null && link == body.trim() && title.isNotEmpty() && title != link) "$title\n$link" else body
+}
+
+/** The link, when what was sent is one link and nothing else but, perhaps, its title. */
+internal fun loneLink(text: String?, subject: String?): String? {
+    val title = subject?.trim().orEmpty()
+    val body = text.orEmpty().trim().ifEmpty { title }
+    val rest = if (body == title) body else body.removePrefix(title).trim()
+    return Urls.inText(rest).singleOrNull()?.takeIf { it == rest }
 }
 
 /** "Printing guide · example.com/a": the first lines of the note, a link without its "https://". Null for photos alone. */
