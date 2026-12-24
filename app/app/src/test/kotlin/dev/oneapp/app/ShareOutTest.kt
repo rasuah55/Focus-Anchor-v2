@@ -43,7 +43,7 @@ import org.robolectric.annotation.Config
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
-private val GOLD = FindingCardState(
+private val GOLD = FindingCardState(sensitive = false, 
     id = "f-77", title = "Gold held near a two-week high", what = "It moved less than 1% on Monday.", muted = "livemint.com · yesterday",
     sources = listOf(SourceLine(1, "livemint.com", "the report", "yesterday", 3)), tags = listOf(CardTag("A guess", "why")),
     url = "https://livemint.com/gold", byAi = true,

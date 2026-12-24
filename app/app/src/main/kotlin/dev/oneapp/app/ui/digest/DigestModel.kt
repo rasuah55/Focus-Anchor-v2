@@ -34,8 +34,8 @@ sealed interface DigestRow {
 
     /** onTop = why it is back or outside my usual reading. */
     data class Finding(override val id: String, val view: CardView, val open: Boolean, val onTop: String? = null) : DigestRow
-    /** A line of my day, an idea for a post, a group of small ones, or a finding that is gone. to = where a tap leads. */
-    data class Plain(override val id: String, val text: String, val to: Route? = null, val muted: Boolean = false) : DigestRow
+    /** task = an open task, so it can be pulled aside (K2.3). A line of my day, an idea for a post, a group of small ones, or a finding that is gone. to = where a tap leads. */
+    data class Plain(override val id: String, val text: String, val to: Route? = null, val muted: Boolean = false, val task: Boolean = false) : DigestRow
 }
 
 /** count = null: the section doesn't fold. rows are there only while it is open. */
@@ -63,6 +63,8 @@ sealed interface DigestEvent {
     data class Fold(val key: String) : DigestEvent
     data class Card(val id: String, val event: FindingEvent) : DigestEvent
     data class Remind(val id: String, val day: LocalDate) : DigestEvent
+    data class Done(val taskId: String) : DigestEvent
+    data class Tomorrow(val taskId: String) : DigestEvent
     data class Move(val key: String, val up: Boolean) : DigestEvent
     data class StartsOpen(val key: String, val on: Boolean) : DigestEvent
     data class ReadyAt(val time: String) : DigestEvent
@@ -99,7 +101,7 @@ class DigestModel(private val graph: AppGraph, private val day: String, run: sus
 
     init {
         val changes: List<Flow<Any>> = listOf(
-            graph.db.invalidationTracker.createFlow("digest", "finding", "finding_source", "link", "note", "source", "topic"),
+            graph.db.invalidationTracker.createFlow("digest", "finding", "finding_source", "link", "note", "source", "task", "topic"),
             graph.settings.flow(Settings.sectionOrder), graph.settings.flow(Settings.sectionsOpen),
             graph.settings.flow(Settings.digestReadyAt), graph.settings.flow(Settings.digestTop),
             graph.researchStarter.running(), deck.marks, folds,
@@ -119,6 +121,8 @@ class DigestModel(private val graph: AppGraph, private val day: String, run: sus
             }
             is DigestEvent.Card -> deck.on(event.id, event.event)
             is DigestEvent.Remind -> deck.remind(event.id, event.day)
+            is DigestEvent.Done -> run(Action.SetTaskState(event.taskId, TaskState.DONE))
+            is DigestEvent.Tomorrow -> run(Action.EditTask(event.taskId, doOn = graph.clock.today().plusDays(1).toString()))
             is DigestEvent.Move -> move(event.key, event.up)
             is DigestEvent.StartsOpen -> startsOpen(event.key, event.on)
             is DigestEvent.ReadyAt -> change(Settings.digestReadyAt.key, storedValue(Settings.digestReadyAt, event.time))
@@ -126,6 +130,10 @@ class DigestModel(private val graph: AppGraph, private val day: String, run: sus
             DigestEvent.AppOrder -> change(Settings.sectionOrder.key, storedValue(Settings.sectionOrder, emptyList<String>()))
             DigestEvent.Undo -> undoing.line.value?.logId?.let { id -> viewModelScope.launch { undoing.run(Action.UndoEntry(id)) } }
         }
+    }
+
+    private fun run(action: Action) {
+        viewModelScope.launch { undoing.run(action) }
     }
 
     private fun left() {
@@ -206,7 +214,10 @@ class DigestModel(private val graph: AppGraph, private val day: String, run: sus
 
     private suspend fun row(e: DigestEntry, seeAll: Route?): DigestRow {
         if (e.groupIds.isNotEmpty()) return DigestRow.Plain(e.id, e.line, seeAll, muted = true)
-        if (e.kind != Kind.FINDING) return DigestRow.Plain(e.id, e.line, routeTo(e.kind, e.id))
+        if (e.kind != Kind.FINDING) {
+            val task = e.kind == Kind.TASK && graph.store.get(Tables.task, e.id)?.state.let { it == TaskState.OPEN || it == TaskState.STARTED }
+            return DigestRow.Plain(e.id, e.line, routeTo(e.kind, e.id), task = task)
+        }
         val finding = graph.store.get(Tables.finding, e.id) ?: return DigestRow.Plain(e.id, "${e.line}\nThe full version isn't there any more.")
         val view = deck.view(finding)
         val open = e.id in deck.marks.value.open
