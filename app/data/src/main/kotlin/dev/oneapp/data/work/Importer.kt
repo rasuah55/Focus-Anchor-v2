@@ -43,11 +43,13 @@ class Importer(private val store: Store, private val status: StatusBook, private
         val backup = anchor?.let { Anchor.read(it, store.clock.now()) }
         val missed = LinkedHashSet<Missed>()
         val plan = Plan(backup, open)
+        // Without a project or a task there is nothing to ask about, so what else would wait for the yes comes now.
+        val apartNow = withProjects || backup?.rest?.apart?.let { it.projects.isEmpty() && it.tasks.isEmpty() } == true
         if (backup != null) {
             backup.unread.forEach { missed += Missed(it, DAMAGED) }
             bringRest(backup.rest)
             if (withProjects) bringApart(backup.rest.apart)
-            plan.addAnchor(backup.notes + backup.rest.notes + if (withProjects) backup.rest.apart.notes else emptyList())
+            plan.addAnchor(backup.notes + backup.rest.notes + if (apartNow) backup.rest.apart.notes else emptyList())
         }
         val keep = open.notes { missed += Missed(it, DAMAGED) }
         open.damaged.forEach { missed += Missed(it, DAMAGED) }
@@ -151,7 +153,7 @@ class Importer(private val store: Store, private val status: StatusBook, private
         val name = note.title ?: note.text.lineSequence().firstOrNull { it.isNotBlank() }?.take(NAME) ?: missing.firstOrNull() ?: note.key
         missing.forEach { missed += Missed(it, NO_PHOTO) }
         if (others) missed += Missed(name, NOT_PHOTO)
-        val nothing = note.title == null && note.text.isBlank() && note.was == null && planned.pics.isEmpty() && missing.isEmpty()
+        val nothing = note.title == null && note.text.isBlank() && note.summary == null && note.was == null && planned.pics.isEmpty() && missing.isEmpty()
         if (nothing && store.any(Tables.note, Ids.from(note.key)) == null) {
             if (!others) missed += Missed(name, EMPTY)
             return null
@@ -171,7 +173,10 @@ class Importer(private val store: Store, private val status: StatusBook, private
         note = note.copy(tags = (note.tags + incoming.tags).distinct(), deletedAt = null)
         // A breadcrumb, or a note of a project, is linked to it once the project is there. A link I took away stays away.
         val project = incoming.projectId?.let { get(Tables.project, Ids.from("fa|projects|$it")) }
-        if (project != null && any(Tables.link, linkId(r.id, project.id, LinkRole.IN)) == null) {
+        // One that was undone with the note comes back with it.
+        val back = old?.deletedAt != null
+        val tie = project?.let { any(Tables.link, linkId(r.id, it.id, LinkRole.IN)) }
+        if (project != null && (tie == null || back && tie.deletedAt != null)) {
             link(Kind.NOTE to r.id, Kind.PROJECT to project.id, LinkRole.IN, By.ME)
             note = note.copy(filing = Filing.BY_ME)
         }
@@ -190,7 +195,7 @@ class Importer(private val store: Store, private val status: StatusBook, private
                 width = photo.width, height = photo.height, bytes = photo.bytes, createdAt = incoming.createdAt))
             added++
         }
-        pages(r.id, incoming.text, previews, link = old == null)
+        pages(r.id, incoming.text, previews, link = old == null || back)
         return (old == null) to added
     }
 
@@ -200,7 +205,9 @@ class Importer(private val store: Store, private val status: StatusBook, private
             val canonical = Urls.canonical(url)
             val id = Ids.from("page|$canonical")
             val known = previews[canonical]
-            val page = any(Tables.page, id) ?: if (link) Page(id = id, url = url, canonicalUrl = canonical) else continue
+            val there = any(Tables.page, id)
+            if (there?.deletedAt != null && link) unbin(Tables.page, there)
+            val page = get(Tables.page, id) ?: if (link) Page(id = id, url = url, canonicalUrl = canonical) else continue
             put(Tables.page, page.copy(title = page.title ?: known?.title, text = page.text ?: known?.text,
                 site = page.site ?: known?.site, author = page.author ?: known?.author))
             if (link) link(Kind.NOTE to noteId, Kind.PAGE to id, LinkRole.HAS_PAGE, By.ME)
@@ -226,7 +233,10 @@ class Importer(private val store: Store, private val status: StatusBook, private
                     if (old == null && many(Tables.photo, "SELECT * FROM photo WHERE sha = ?", photo.sha).isNotEmpty()) continue
                     ids += noteId
                     if (old != null) {
-                        if (old.deletedAt != null) unbin(Tables.note, old)
+                        if (old.deletedAt != null) {
+                            unbin(Tables.note, old)
+                            any(Tables.photo, Ids.from("photo|$noteId|${photo.sha}"))?.let { unbin(Tables.photo, it) }
+                        }
                         continue
                     }
                     put(Tables.note, Note(id = noteId, text = "", title = name, origin = NoteOrigin.FILE, outsideKey = key, createdAt = now, updatedAt = now))

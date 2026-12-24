@@ -195,6 +195,40 @@ class ImporterTest {
         assertEquals(1, all(Tables.photo).size)
     }
 
+    @Test fun aPhotoNoNoteNamesComesAlsoWhenTheBackupHasAllTheNotes() = runTest {
+        val backup = anchor(""""vault_notes": [${vault("keep-1700000000000000", "title: \"A\"", "x", origin = "keep")}]""")
+        importer.run(backup, listOf(zip("Takeout/Keep/a.json" to keep(1_700_000_000_000_000, "A", "x"), "Takeout/Keep/stray.jpg" to JPEG)), false)
+        assertEquals(1, photosOf(note("stray.jpg")).size)
+    }
+
+    @Test fun whatUndoTookComesBackWholeWithTheSameFiles() = runTest {
+        val backup = anchor(""""projects": [{"id": "p1", "title": "Photo book"}],
+            "notes": [{"id": "n1", "title": "Crumb", "body_md": "See https://example.org/a", "project_id": "p1"}]""")
+        val takeout = zip("Takeout/Keep/a.json" to keep(1_700_000_000_000_000, "A", "x"), "Takeout/Keep/stray.jpg" to JPEG)
+        importer.run(backup, listOf(takeout), true)
+        val before = counts()
+        for (entry in logs().reversed()) store.undo(entry.id)
+        assertTrue(all(Tables.note).isEmpty() && all(Tables.photo).isEmpty() && all(Tables.link).isEmpty())
+        importer.run(backup, listOf(takeout), true)
+        assertEquals(before, counts())
+    }
+
+    @Test fun whatWaitsForAYesComesAtOnceWhenThereIsNothingToAsk() = runTest {
+        val backup = anchor(""""activity_log": [{"kind": "opened", "at": "2026-11-02T10:00:00.000Z"}]""")
+        val report = importer.run(backup, emptyList(), false)
+        assertEquals(1, report.notes)
+        assertEquals("FocusAnchor activity", all(Tables.note).single().title)
+    }
+
+    @Test fun nothingOfTheBackupGoesMissingWithoutAWord() = runTest {
+        val backup = anchor(""""vault_notes": [${vault("app-1", "title: \"One\"", "x")}, ${vault("app-1", "title: \"Two\"", "y")}],
+            "notes": [{"title": "No id", "body_md": "z"}]""")
+        val report = importer.run(backup, emptyList(), false)
+        importer.run(backup, emptyList(), false)
+        assertEquals(listOf("One", "Two"), all(Tables.note).map { it.title!! }.sorted())
+        assertEquals(listOf(Missed("No id", "The file is damaged.")), report.missed)
+    }
+
     @Test fun aKnownNoteGainsOnlyMissingPhotosAndTags() = runTest {
         val backup = anchor(""""vault_notes": [${vault("keep-1700000000000000", "title: \"Mine\"\nkeep_labels:\n  - \"Home\"", "My edited words", origin = "keep")}]""")
         importer.run(backup, emptyList(), false)

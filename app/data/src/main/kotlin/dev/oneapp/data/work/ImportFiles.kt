@@ -113,7 +113,9 @@ internal class Anchor(val notes: List<Incoming>, val rest: Rest, val previews: M
         /** Vault notes the reader can't take, so that none goes missing without a word. */
         private fun unread(root: JsonObject): List<String> = root.objects("vault_notes")
             .filter { !it.flag("deleted") && !it.flag("sample") && (it.string("uid") == null || (it["text"] as? JsonPrimitive)?.isString != true) }
-            .map { it.string("path")?.let(::base) ?: it.string("uid") ?: "A note" }
+            .map { it.string("path")?.let(::base) ?: it.string("uid") ?: "A note" } +
+            // An old note is told apart by its id; one without can't be brought in.
+            root.objects("notes").filter { !it.flag("sample") && it.string("id") == null }.map { it.string("title") ?: "A note" }
 
         private fun previews(root: JsonObject): Map<String, Preview> = buildMap {
             for (o in root.objects("link_previews")) {
@@ -135,10 +137,13 @@ internal class Plan(private val anchor: Anchor?, private val zips: Zips) {
     private val used = mutableSetOf<Pic>()
     private val claimed = mutableSetOf<String>()
     private val fromZip = mutableMapOf<String, Incoming>()
+    private val fromBackup = mutableMapOf<String, Incoming>()
+    private var hasKeep = false
 
     fun addAnchor(incoming: List<Incoming>) {
         for (note in incoming) {
-            val planned = notes.getOrPut(note.key) { Planned(note, "FocusAnchor") }
+            val key = ownKey(note, fromBackup)
+            val planned = notes.getOrPut(key) { Planned(note.copy(key = key), "FocusAnchor") }
             for (name in note.photos) {
                 val pic = anchor?.files?.firstOrNull { it.name.equals(base(name), ignoreCase = true) } ?: inZips(name)
                 if (pic != null) take(planned, pic) else planned.missing.putIfAbsent(stem(name), base(name))
@@ -153,8 +158,9 @@ internal class Plan(private val anchor: Anchor?, private val zips: Zips) {
     suspend fun addKeep(incoming: List<Incoming>, known: suspend (String) -> Boolean, stored: List<Incoming>) {
         val others = (notes.values.map { it.note } + stored).filter { it.key.startsWith("fa:") && it.origin == NoteOrigin.KEEP }.distinctBy { it.key }
         val paths = zips.files.keys.toList()
+        hasKeep = incoming.isNotEmpty()
         for (note in incoming) {
-            val own = ownKey(note)
+            val own = ownKey(note, fromZip)
             val key = if (own in notes || known(own)) own else match(note, others) ?: own
             val planned = notes[key]?.also { merge(it, note) } ?: Planned(note.copy(key = key), "Keep").also { notes[key] = it }
             for (ref in note.photos) {
@@ -172,19 +178,19 @@ internal class Plan(private val anchor: Anchor?, private val zips: Zips) {
     private fun inZips(name: String): Pic? = KeepReader.match(name, zips.files.keys.toList())?.let(zips.files::get)?.takeIf { isImage(it.name) }
 
     /** Photos that no note names. */
-    fun leftOver(): List<Pic> = (anchor?.files.orEmpty() + if (notes.values.any { it.from == "Keep" }) zips.files.values.toList() else emptyList()).filterNot { it in used }
+    fun leftOver(): List<Pic> = (anchor?.files.orEmpty() + if (hasKeep) zips.files.values.toList() else emptyList()).filterNot { it in used }
 
     private fun take(planned: Planned, pic: Pic) {
         planned.pics += pic
         used += pic
     }
 
-    /** Two different notes of an export made in the same microsecond stay two notes. */
-    private fun ownKey(note: Incoming): String {
+    /** Two different notes of one file with the same key, such as two made in the same microsecond, stay two notes. */
+    private fun ownKey(note: Incoming, seen: MutableMap<String, Incoming>): String {
         var key = note.key
         var n = 2
-        while (fromZip[key]?.let { it.title != note.title || it.text != note.text } == true) key = "${note.key}#${n++}"
-        fromZip[key] = note
+        while (seen[key]?.let { it.title != note.title || it.text != note.text } == true) key = "${note.key}#${n++}"
+        seen[key] = note
         return key
     }
 
