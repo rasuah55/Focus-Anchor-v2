@@ -23,7 +23,6 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 
 ## Topics
 
-- **TP10, TP12**: the list of sources and the newsletter blocks of PK-CH11 and CH12 are parts without a place yet. `Open(id)` goes to `Route.SourceOf`, **Add** opens the sheet.
 
 ## Digest and Today
 
@@ -89,6 +88,7 @@ Found by the audits. Each belongs to the next team that touches the file; nobody
 - "Already found" (`known()`, X3.1) isn't shown before a dig on Today's cards.
 - The search field of `NotesScreen` has no use any more since the box (A8) took over **Find**: take it out. "bring back" in the box lists what was deleted, but not projects.
 - A habit's line on a project's page shows only its name and opens all habits. Putting something under a goal doesn't offer opportunities yet.
+- While nothing is followed, Following shows no blocks (as drawn), so the mailbox for newsletters can't be set up from there: check that another way leads to it.
 - `ShareModel.kt` has grown well past 300 lines with K1 to K3.
 - Not looked at by any audit: whether `DigestBook` pays twice when a digest is built again; the screens of Filters; `TasteWrites`; `RepoStep`; changes of the database's shape.
 
