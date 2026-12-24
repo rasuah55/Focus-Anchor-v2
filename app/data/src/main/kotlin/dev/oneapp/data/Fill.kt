@@ -10,10 +10,12 @@ import dev.oneapp.core.search.searchEntryOf
  * and the debug build's FillReceiver only: nothing is logged, undone or sent to the desktop copy.
  */
 object Fill {
-    /** True when no project, note, finding or digest is stored at all. A debug fill goes in only then. */
+    /** True when no project, task, note, topic, finding or digest is stored at all. A debug fill goes in only then. */
     suspend fun isEmpty(db: AppDatabase): Boolean =
         db.project().many(RoomRawQuery("SELECT * FROM project LIMIT 1") {}).isEmpty() &&
             db.note().many(RoomRawQuery("SELECT * FROM note LIMIT 1") {}).isEmpty() &&
+            db.task().many(RoomRawQuery("SELECT * FROM task LIMIT 1") {}).isEmpty() &&
+            db.topic().many(RoomRawQuery("SELECT * FROM topic LIMIT 1") {}).isEmpty() &&
             db.finding().many(RoomRawQuery("SELECT * FROM finding LIMIT 1") {}).isEmpty() &&
             db.digest().many(RoomRawQuery("SELECT * FROM digest LIMIT 1") {}).isEmpty()
 

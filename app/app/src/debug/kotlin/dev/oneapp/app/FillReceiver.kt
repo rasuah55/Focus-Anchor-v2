@@ -19,6 +19,7 @@ class FillReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val name = intent.getStringExtra("scene") ?: return
         if (name !in Scenes.names) return
+        if ((context.applicationContext as OneApp).updateFailed) return
         val graph = context.graph
         val pending = goAsync()
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
