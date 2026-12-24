@@ -185,7 +185,7 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
 
 
     // ---- app
-    val appNight: List<NightStep> by lazy { listOf(NightStep("tidy") { TidyStep(store, settings).run(); fileJob.lookAgain() }) }
+    val appNight: List<NightStep> by lazy { listOf(NightStep("tidy") { TidyStep(store, settings, File(context.filesDir, "photos")).run(); fileJob.lookAgain() }) }
 
 
     companion object { fun open(context: Context): AppDatabase = Room.databaseBuilder(context, AppDatabase::class.java, "one.db").build() }
