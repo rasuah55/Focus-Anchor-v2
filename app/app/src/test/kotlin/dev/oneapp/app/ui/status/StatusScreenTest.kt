@@ -13,6 +13,7 @@ import dev.oneapp.core.TestClock
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.model.Ask
 import dev.oneapp.core.model.AskKind
+import dev.oneapp.core.model.By
 import dev.oneapp.core.model.Tables
 import dev.oneapp.core.model.Task
 import dev.oneapp.core.settings.Settings
@@ -142,7 +143,8 @@ class StatusModelTest {
 
     @Test fun onlyAQuestionWaitsForMyYesNotADeadline() {
         runBlocking {
-            graph.store.quiet {
+            graph.store.write(By.ME, Action.BackUp) {
+                did = "Set up"
                 put(Tables.task, Task(id = "t1", text = "Send the form", dueOn = "2027-01-04", createdAt = 0, updatedAt = 0))
                 put(Tables.ask, Ask(id = "a1", kind = AskKind.LINK, title = "Link", why = "Because", action = "{}", createdAt = 0, fadesAt = Long.MAX_VALUE))
             }

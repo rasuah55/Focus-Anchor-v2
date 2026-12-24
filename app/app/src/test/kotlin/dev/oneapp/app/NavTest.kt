@@ -3,8 +3,9 @@ package dev.oneapp.app
 import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import dev.oneapp.app.ui.Route
 import dev.oneapp.app.ui.Trail
@@ -67,9 +68,10 @@ class NavTest {
         val graph = testGraph()
         runBlocking { graph.status.ok("first:end") }   // past the first start, which shows until then
         compose.setContent { App(graph) }
-        compose.onNodeWithText("Projects").performClick()
-        compose.onNodeWithText("Projects").assertIsSelected()
+        fun tab(name: String) = compose.onNode(hasText(name) and isSelectable())   // the screen's own title says the same word once it has loaded
+        tab("Projects").performClick()
+        tab("Projects").assertIsSelected()
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
-        compose.onNodeWithText("Today").assertIsSelected()
+        tab("Today").assertIsSelected()
     }
 }

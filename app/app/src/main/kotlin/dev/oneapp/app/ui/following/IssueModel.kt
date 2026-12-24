@@ -34,7 +34,8 @@ fun issueState(page: Page, clock: AppClock): IssueState {
 }
 
 private val IMAGE = Regex("""!\[((?:\\.|[^\]\\])*)\]\(([^)]*)\)""")
-private val IMAGE_OR_LINK = Regex("""!\[((?:\\.|[^\]\\])*)\]\(([^)]*)\)|\[((?:!\[(?:\\.|[^\]\\])*\]\([^)]*\)|\\.|[^\]\\])*)\]\(([^)]*)\)""")
+/** A bracket that belongs to the words is written with a backslash and starts no link. */
+private val IMAGE_OR_LINK = Regex("""!\[((?:\\.|[^\]\\])*)\]\(([^)]*)\)|(?<!\\)\[((?:!\[(?:\\.|[^\]\\])*\]\([^)]*\)|\\.|[^\]\\])*)\]\(([^)]*)\)""")
 
 private fun plain(md: String) = md.replace("\\[", "[").replace("\\]", "]")
 
