@@ -43,12 +43,13 @@ class SourceActions(private val finder: SourceFinder) : ActionHandler {
     }
 
     private suspend fun stop(a: Action.StopSource, ctx: Ctx): Outcome {
-        val source = ctx.store.get(Tables.source, a.sourceId) ?: throw CantDo("That source is gone.")
-        val line = "Stopped ${source.title}"
+        var line = ""
         val log = ctx.store.write(ctx.by, a, ctx.why) {
+            val source = get(Tables.source, a.sourceId) ?: throw CantDo("That source is gone.")
+            line = "Stopped ${source.title}"
             did = line; about = Kind.SOURCE to source.id
             put(Tables.source, source.copy(state = SourceState.STOPPED))
         }
-        return Outcome(line, log, listOf(source.id))
+        return Outcome(line, log, listOf(a.sourceId))
     }
 }

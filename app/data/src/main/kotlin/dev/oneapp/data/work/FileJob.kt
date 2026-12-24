@@ -46,7 +46,7 @@ class FileJob(
 
     suspend fun run(noteId: String) {
         val note = store.get(Tables.note, noteId) ?: return
-        if (note.filing != Filing.WAITING) return
+        if (note.filing != Filing.WAITING || takenBack(noteId)) return
         if (!filing()) return leave(note)
         val rows = places.all()
         val now = clock.now()
@@ -87,6 +87,10 @@ class FileJob(
         }
         updateEffects.applyUpdate(note.id, decision)
     }
+
+    /** I undid the app's filing of this note: it stays as I left it, not filed again. */
+    private suspend fun takenBack(noteId: String): Boolean = store.db.logEntry().many(RoomRawQuery(
+        "SELECT * FROM log WHERE aboutId = ? AND \"by\" = 'APP' AND undo = 'DONE' AND action LIKE '{\"type\":\"file_note\"%' LIMIT 1") { it.bindText(1, noteId) }).isNotEmpty()
 
     /** With "file notes" off nothing is filed: the note stops waiting, and the task lines in it are still picked up. */
     private suspend fun leave(note: Note) {

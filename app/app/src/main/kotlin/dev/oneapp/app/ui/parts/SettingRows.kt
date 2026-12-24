@@ -1,5 +1,10 @@
 package dev.oneapp.app.ui.parts
 
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Arrangement.spacedBy
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -51,16 +56,16 @@ fun storedValue(setting: Setting<*>, value: Any): String = (setting as Setting<A
     fun change(v: Any) = on(Action.ChangeSetting(s.key, storedValue(s, v)))
     Column(Modifier.fillMaxWidth().padding(vertical = Look.space.m), verticalArrangement = spacedBy(Look.space.s)) {
         when {
-            default is Boolean -> Row(verticalAlignment = Alignment.CenterVertically) {
+            default is Boolean -> Row(Modifier.fillMaxWidth().toggleable(value = item.value as Boolean, role = Role.Switch) { change(it) }.heightIn(min = Look.space.touch), verticalAlignment = Alignment.CenterVertically) {
                 Text(s.label, Modifier.weight(1f), style = Look.type.body, color = Look.colors.ink)
-                Switch(checked = item.value as Boolean, onCheckedChange = { change(it) })
+                Switch(checked = item.value as Boolean, onCheckedChange = null)
             }
             default is Int || default is Double -> {
                 Text(s.label, style = Look.type.body, color = Look.colors.ink)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = spacedBy(Look.space.m)) {
-                    PlainButton("−", { change(nudge(s, item.value, -1)) })
+                    PlainButton("−", { change(nudge(s, item.value, -1)) }, Modifier.semantics { contentDescription = "Less: ${s.label}" })
                     Text(shown(s, item.value), style = Look.type.label, color = Look.colors.ink)
-                    PlainButton("+", { change(nudge(s, item.value, 1)) })
+                    PlainButton("+", { change(nudge(s, item.value, 1)) }, Modifier.semantics { contentDescription = "More: ${s.label}" })
                 }
             }
             default is String && TIME.matches(default) -> TimeRow(s.label, item.value as String, ::change)
