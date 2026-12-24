@@ -2,7 +2,7 @@
 
 **24 December 2026.** One repository now holds everything: the two documents of the user, the PRD, the drawings, the app with its whole history (`app/`), and these notes. All of it is on the branch `main`, so pushing `main` backs up everything, also what isn't finished (see "Unfinished").
 
-**143 of 206 packages are in `main`** (24 December, evening; `next.py` has today's number), and all tests pass. The eight branches that were half done in the morning are in. What the teams were building when this was written is under "Unfinished".
+**167 of 213 packages are in `main`** (24 December, evening; `next.py` has today's number), and all 2468 tests pass. Seven of the 213 are new: the small comforts the user asked for that evening (`PRD/areas/comforts.md`, PK-K1 to K7).
 
 ## On a new computer
 
@@ -47,15 +47,13 @@ Their keys (typed into the app, never here), a private repository for the deskto
 
 ## Unfinished
 
-What isn't in `main` travels inside it, in the file `unfinished.bundle` beside this one (`keep.py pack` writes it). `bash PRD/tools/build/tools/copy.sh w1 pk-r14` takes such a branch out of it and makes a working copy, on any computer. **Finish these first**: `git merge main`, do what is missing, then `bash putin.sh`. After each: `next.py done …` and `keep.py pack`.
+Nothing is half done: every branch that was begun is in `main`, and there is no `unfinished.bundle`. (Should there be one again: `bash PRD/tools/build/tools/copy.sh w1 <branch>` takes a branch out of it, on any computer.)
 
-| Lot (one lead each) | Branches begun |
-| --- | --- |
-| Research: R14 R15 R16 R21 R17 R18 T13 | `pk-r14` |
-| Projects: P11 P12, P14 P15 | `pk-p11`, `pk-p14` |
-| Topics and test data: TP7 TP10 Q4 | `pk-tp7`, `pk-tp10` |
-| Opportunities and posts: O9 O10, PO6 PO7 PO8 PO9 | `pk-o9`, `pk-po6` |
-| Goals, money, log: G7 G8 G9 G10, M5 M6 M8 A9 | `pk-g7`, `pk-m5` |
-| Desktop copy: DK3 DK4 DK5 DK6 DK8 DK10 | `pk-dk3`, `pk-dk6` |
+What comes next, in this order:
 
-Also open: the drawings. `PRD/drawings/screens.html` was corrected after its pictures were made. `python PRD/drawings/draw.py` (Edge and Pillow, two minutes) draws them again; then bind the sheets as `To try/The screens, drawn.pdf`. The small faults that the audits found are in `hints.md`.
+1. The small comforts, because the user asked for them: K1 K2 K3 (one after the other, the same files), K4 K5, K7 K6.
+2. R18 T13 · PO7 PO8 PO9 · DK4 DK5 DK10 · G10 M8 · N13 N14 N15 AP16 N20.
+3. D13 D15 P13 P16 Q6 T12, then whatever `next.py` shows.
+4. The audits and the small faults in `hints.md`, then stage 8.
+
+For screens a Sonnet that builds alone was cheaper than one that leads Haiku builders: two such hand-backs had to be written again.

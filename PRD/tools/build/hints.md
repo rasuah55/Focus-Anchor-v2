@@ -18,7 +18,7 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 
 ## Topics
 
-- **TP7**: at most one pause a week by the app; it logs its reason. The five-signal minimum is checked by whoever calls `LikesRules`.
+- TP7, TP10 and Q4 are in. **TP12**: Following shows topics as cards, the drawing has lines; "Follow something new" and the sources are missing there. The projects should call `graph.topicCare.offerWatch` (**P13**). Whether the questions about pausing have their buttons on Today, nobody has checked (**AP17**).
 - **TP11**: "Nothing new happened while it was paused." stands only on the topic's page.
 - **TP10, TP12**: the list of sources and the newsletter blocks of PK-CH11 and CH12 are parts without a place yet. `Open(id)` goes to `Route.SourceOf`, **Add** opens the sheet.
 

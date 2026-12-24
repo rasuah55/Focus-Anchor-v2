@@ -263,7 +263,7 @@ Must · covers I6-01, I6-03, I6-04, I6-05
 
 **Without AI.** The findings' own `what`; with AI, `write_account`.
 **Without internet or money.** The account waits.
-**Log and undo.** See Actions; Undo restores.
+**Log and undo.** See Actions; Undo restores. Ending is logged as `StopTopic` by the app.
 **Costs.** One `write_account` a resume.
 
 **It passes when**
