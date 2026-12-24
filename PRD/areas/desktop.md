@@ -11,7 +11,7 @@ Must · covers N2-01, N2-02, N2-03
 
 **What happens.** The phone uploads files to one release, "mailbox". Nothing enters git's history, so clearing is real. `p-<seq, 8 digits>-<n>.bin` go to the desktop: rows changed since the last send and photos not sent yet. `d-<uuid>.bin` come back. It runs in the night step `desktop`, every 2 hours if something changed, and on **Send now** (`SendToDesktop`). A file is deleted only by the side that got it, or by N2.5.
 
-**What I see.** **Send now**: "Sent. Your desktop takes it from here.", "Nothing new to send.", "Waiting for Wi-Fi.", "Your desktop hasn't taken the last copy yet.", "GitHub won't accept the key any more. Make a new one.", "I can't find that repository with this key.", "The passphrase doesn't match the one your desktop uses.", "That repository is public. Make it private.", "That repository is empty. Add a README to it on GitHub, then try again.", "Turn off immutable releases for that repository."
+**What I see.** **Send now**: "Sent. Your desktop takes it from here.", "Nothing new to send.", "Waiting for Wi-Fi.", "Your desktop hasn't taken the last copy yet.", "GitHub won't accept the key any more. Make a new one.", "I can't find that repository with this key.", "The passphrase doesn't match the one your desktop uses.", "That repository is public. Make it private.", "That repository is empty. Add a README to it on GitHub, then try again.", "Turn off immutable releases for that repository.", "GitHub asked me to wait. I'll try again later.", "I can't reach GitHub right now. I'll try again later.", "GitHub answered with an error (500).", "GitHub sent an answer I can't read."
 
 **Limits.** 20 MB a file, 10 `p-` files waiting at most. Sending waits for Wi-Fi with `sync.wifiOnly`, **Send now** too; receiving doesn't.
 
@@ -82,7 +82,7 @@ Must · covers N2-05
 
 **What happens.** A tray program. The first start shows one window, checks all four answers and makes `key.json` if the phone hasn't. It starts at sign-in and looks every 5 minutes, or every 30 after a day with nothing.
 
-**What I see.** Window: "Repository (owner/name)", "Key from GitHub", "Passphrase", "Folder", switch "Start when I sign in", **Save**; faults in N2.1's words, or "I can't write to that folder." Tray: "Last copy: today at 08:12" or "No copy yet", **Open the folder**, **Check now**, **Settings**, **Make a file for a new phone**, "I can't use 2 files" (opens the list), **Quit**.
+**What I see.** Window: "Repository (owner/name)", "Key from GitHub", "Passphrase", "Folder", switch "Start when I sign in", **Save**; faults in N2.1's words, "Type the passphrase.", or "I can't write to that folder." Tray: "Last copy: today at 08:12" or "No copy yet", **Open the folder**, **Check now**, **Settings**, **Make a file for a new phone**, "I can't use 2 files" (opens the list), **Quit**.
 
 **Limits.** One copy running. Built for Windows.
 
@@ -220,7 +220,7 @@ M · after PK-R1 · covers N2.1
 - **Read:** N2.1; `02-architecture.md` "Shared parts"
 - **Write:** `core/sync/GitHubBox.kt`, `GitHubBoxTest.kt`
 - **Do:** `class GitHubBox(http: Http, repo: String, token: String, api: String = "https://api.github.com")`: `suspend fun open()` (private check, release), `list(): List<BoxFile>` (`id, name, size, createdAt, state`), `get(f): ByteArray`, `put(name: String, bytes: ByteArray)`, `remove(f)`. Faults throw `BoxFault(sentence)`. Uploads and deletes go through `Http.send` with `seconds = 120`, `maxBytes = 25_000_000`.
-- **Passes when:** against MockWebServer, the calls of N2.1; 422 on upload deletes and retries.
+- **Passes when:** against `FakeNet`, the calls of N2.1; 422 on upload deletes and retries.
 - **Check:** core `*.GitHubBoxTest`
 
 ### PK-DK2 · What is in the files

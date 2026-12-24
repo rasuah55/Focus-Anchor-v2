@@ -11,7 +11,7 @@ My words left these open. Each was settled by the first of five questions that p
 | No libraries for tracking, crash reports or cloud services, and none that phone home | My data stays with me |
 | Words in photos are read on the phone; the part of that library that reports usage to Google is taken out | My data stays with me |
 | From FocusAnchor: reading dates from a typed line, ranking tasks, study timing and rotating providers, rewritten in Kotlin and checked against their old tests | Simpler: they already work |
-| The app's code lives in a repository of its own on my computer. Nothing is pushed anywhere until I make the private repository | My words: "a new app, in its own repository"; nothing gets published |
+| The app's code and these documents live together in one repository of their own. Only I push it, to a private repository | My words: "a new app, in its own repository"; nothing gets published, and another computer has everything in one step |
 | The app is called "One" and has a plain icon until I name it | Can be changed in one place |
 
 ## My data and copies
