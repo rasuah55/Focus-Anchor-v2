@@ -82,7 +82,7 @@ Must · covers N2-05
 
 **What happens.** A tray program. The first start shows one window, checks all four answers and makes `key.json` if the phone hasn't. It starts at sign-in and looks every 5 minutes, or every 30 after a day with nothing.
 
-**What I see.** Window: "Repository (owner/name)", "Key from GitHub", "Passphrase", "Folder", switch "Start when I sign in", **Save**; faults in N2.1's words, "Type the passphrase.", or "I can't write to that folder." Tray: "Last copy: today at 08:12" or "No copy yet", **Open the folder**, **Check now**, **Settings**, **Make a file for a new phone**, "I can't use 2 files" (opens the list), **Quit**.
+**What I see.** Window: "Repository (owner/name)", "Key from GitHub", "Passphrase", "Folder", switch "Start when I sign in", **Save**; faults in N2.1's words, "Type the passphrase.", "I can't save the settings.", or "I can't write to that folder." Tray: "Last copy: today at 08:12" or "No copy yet", **Open the folder**, **Check now**, **Settings**, **Make a file for a new phone**, "I can't use 2 files" (opens the list), **Quit**.
 
 **Limits.** One copy running. Built for Windows.
 
@@ -103,7 +103,7 @@ Must · covers N2-05
 ### N2.4 · One folder on the desktop feeds the app
 Must · covers N2-04
 
-**What happens.** What I put in "Put new notes here" becomes a note. `.txt` and `.md`: word for word, the file's name as first line unless the text starts with it. Pictures (jpg, png, gif, webp, heic): a note with the photo. The phone looks every 2 hours and when opened. Then the file moves to "Put new notes here\Sent".
+**What happens.** What I put in "Put new notes here" becomes a note. `.txt` and `.md`: word for word, the file's name as first line unless the text starts with it. Pictures (jpg, jpeg, png, gif, webp, heic): a note with the photo. The phone looks every 2 hours and when opened. Then the file moves to "Put new notes here\Sent".
 
 **What I see.** Other files stay, listed as "I can't use these".
 
@@ -122,7 +122,7 @@ Must · covers N2-04
 2. the same file twice gives one note;
 3. a `.pdf` stays and is listed.
 
-**For the builder.** UTF-8 (drop a BOM) or UTF-16 with one, else unusable; skip hidden and `~$` files. One `d-` file per note. Phone: copy the photo, then `AddNote(id = Ids.from("desk|$sha"), origin = DESKTOP, outsideKey = "desk:$sha")`, why "From your desktop" (areas/notes.md PK-N4). Desktop: confirmed when its `data/note.jsonl` has that id. Upload again only if the phone changed and it isn't confirmed. Sent name taken: add " (2)".
+**For the builder.** UTF-8 (drop a BOM) or UTF-16 with one, else unusable, like an empty picture; skip hidden and `~$` files. One `d-` file per note. The sha is of the note's text, or of the picture. Phone: copy the photo, then `AddNote(id = Ids.from("desk|$sha"), origin = DESKTOP, outsideKey = "desk:$sha")`, why "From your desktop" (areas/notes.md PK-N4). Desktop: confirmed when its `data/note.jsonl` has that id. Upload again only if the phone changed and it isn't confirmed. Sent name taken: add " (2)".
 
 ### N2.5 · Clears GitHub, and copes with a computer that's off for weeks
 Must · covers N2-05

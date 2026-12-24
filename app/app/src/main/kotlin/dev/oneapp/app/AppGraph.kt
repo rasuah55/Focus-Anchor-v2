@@ -68,7 +68,7 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
     val settings = SettingsBook(store)
     val status = StatusBook(db, clock)
     val runs = RunBook(db, clock, status)
-    val runner by lazy { ActionRunner(store, listOf(CommonActions(), noteActions, backupActions, desktopActions, projectActions, taskActions, researchActions, topicActions, sourceActions, opportunityActions, postActions, findingActions, growthActions, appActions)) }
+    val runner by lazy { ActionRunner(store, listOf(CommonActions(), noteActions, backupActions, desktopActions, projectActions, taskActions, researchActions, topicActions, sourceActions, opportunityActions, postActions, findingActions, growthActions, studyWork, appActions)) }
     val nightSteps by lazy { noteNight + desktopNight + projectNight + taskNight + researchNight + topicNight + channelNight + opportunityNight + postNight + digestNight + growthNight + assistantNight + moneyNight + appNight }
     val feedsSteps by lazy { desktopFeeds + researchFeeds + channelFeeds }
 
@@ -171,6 +171,7 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
 
     // ---- growth
     val growthActions by lazy { GrowthActions() }
+    val studyWork by lazy { StudyWork() }
     val growthNight: List<NightStep> by lazy { listOf() }
 
 
