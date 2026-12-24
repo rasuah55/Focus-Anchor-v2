@@ -15,6 +15,7 @@ import dev.oneapp.app.ui.thing
 import dev.oneapp.core.model.Kind
 import org.junit.Rule
 import org.junit.Test
+import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
@@ -64,6 +65,7 @@ class NavTest {
 
     @Test fun backWorksInTheApp() {
         val graph = testGraph()
+        runBlocking { graph.status.ok("first:end") }   // past the first start, which shows until then
         compose.setContent { App(graph) }
         compose.onNodeWithText("Projects").performClick()
         compose.onNodeWithText("Projects").assertIsSelected()

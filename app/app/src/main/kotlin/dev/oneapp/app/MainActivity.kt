@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -95,6 +96,9 @@ class MainActivity : ComponentActivity() {
         val up = trail.back()
         BackHandler(enabled = up != null) { up?.let(::show) }
         val nav = Nav(go = { show(trail.go(it)) }, back = { up?.let(::show) })
+        // The first start shows until it has been answered through (first:end); a fresh install starts there.
+        val finished by produceState<Boolean?>(null, graph) { value = graph.status.get("first:end") != null }
+        LaunchedEffect(finished) { if (finished == false && trail.here == Route.Today) show(Trail(listOf(Route.FirstStart()))) }
         // The box is still empty: its part goes in here (PK-A8), with trail.here.thing() as where I am.
         Shell(trail.here, nav.go, box = {}, content = { pages.SaveableStateProvider(trail.here.toText()) { Screen(trail.here, graph, nav) } })
     }

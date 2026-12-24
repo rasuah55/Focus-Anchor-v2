@@ -1,9 +1,11 @@
 package dev.oneapp.app.ui
 
+import android.os.Build
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
 import dev.oneapp.app.ui.theme.Look
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -17,6 +19,10 @@ import dev.oneapp.app.ui.finetuning.FineTuningModel
 import dev.oneapp.app.ui.finetuning.FineTuningScreen
 import dev.oneapp.app.ui.likes.LikesModel
 import dev.oneapp.app.ui.likes.LikesScreen
+import dev.oneapp.app.ui.status.StatusModel
+import dev.oneapp.app.ui.status.StatusScreen
+import dev.oneapp.app.ui.firststart.FirstStartModel
+import dev.oneapp.app.ui.firststart.FirstStartScreen
 import dev.oneapp.app.ui.notes.NotesScreen
 import dev.oneapp.app.ui.note.NoteModel
 import dev.oneapp.app.ui.note.NoteScreen
@@ -59,7 +65,7 @@ import dev.oneapp.core.model.Kind
 
         is Route.OneThing -> OneThing(route.kind)
 
-        is Route.LogStatus -> Later()
+        is Route.LogStatus -> StatusHome(graph, route.part, nav)
 
         Route.Profile -> Later()
 
@@ -71,7 +77,7 @@ import dev.oneapp.core.model.Kind
 
         is Route.BoxScreen -> Later()
 
-        is Route.FirstStart -> FirstStart(route.step)
+        is Route.FirstStart -> FirstStartHome(graph, route.step, nav)
 
         Route.Restore -> Later()
 
@@ -106,6 +112,13 @@ import dev.oneapp.core.model.Kind
     NoteScreen(state, model::on)
 }
 
+/** Log and status: what isn't running, the settings in their groups, Make a report. part = the group a tap opened it at. */
+@Composable private fun StatusHome(graph: AppGraph, part: String?, nav: Nav) {
+    val model = viewModel<StatusModel>(key = "log-status") { StatusModel(graph) }
+    val state by model.state.collectAsStateWithLifecycle()
+    StatusScreen(state, model::on, nav.go, startGroup = part)
+}
+
 /** Fine tuning: every setting that sits in the folded list at the end of Log and status. */
 @Composable private fun FineTuningHome(graph: AppGraph) {
     val model = viewModel<FineTuningModel>(key = "fine-tuning") { FineTuningModel(graph) }
@@ -120,9 +133,15 @@ import dev.oneapp.core.model.Kind
     LikesScreen(state, model::on)
 }
 
-/** The first start, one question per page. Unbuilt until its package lands here. */
-@Suppress("UNUSED_PARAMETER")
-@Composable fun FirstStart(step: String? = null) = Later()
+/** The first start, one page at a time. step = the page Set it up opened; without it, the next page not answered yet. */
+@Composable private fun FirstStartHome(graph: AppGraph, step: String?, nav: Nav) {
+    val maker = Build.MANUFACTURER.lowercase()
+    val model = viewModel<FirstStartModel>(key = "first-start:${step.orEmpty()}") { FirstStartModel(graph, step, maker) }
+    val state by model.state.collectAsStateWithLifecycle()
+    // The first start ends on Today; a page opened by Set it up goes back to where it was opened from.
+    LaunchedEffect(model) { model.over.collect { if (step == null) nav.go(Route.Today) else nav.back() } }
+    FirstStartScreen(state, model::on, nav.go)
+}
 
 /** Anything without a screen of its own, opened as one card. One line per kind; later packages replace their line. */
 @Composable private fun OneThing(kind: Kind) {
