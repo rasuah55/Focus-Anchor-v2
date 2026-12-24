@@ -67,11 +67,11 @@ import dev.oneapp.app.ui.theme.Look
 }
 
 /** More on a note: Sensitive, make it a task or a project, check back, delete. The rest comes later. */
-@Composable fun MoreSheet(sensitive: Boolean, on: (NoteEvent) -> Unit) {
-    Sheet(onDismiss = { on(NoteEvent.More(false)) }) { MoreContent(sensitive, on) }
+@Composable fun MoreSheet(sensitive: Boolean, on: (NoteEvent) -> Unit, onShare: (() -> Unit)?) {
+    Sheet(onDismiss = { on(NoteEvent.More(false)) }) { MoreContent(sensitive, onShare, on) }
 }
 
-@Composable fun MoreContent(sensitive: Boolean, on: (NoteEvent) -> Unit) {
+@Composable fun MoreContent(sensitive: Boolean, onShare: (() -> Unit)? = {}, on: (NoteEvent) -> Unit) {
     Column {
         Row(Modifier.fillMaxWidth().toggleable(value = sensitive, role = Role.Switch) { on(NoteEvent.Sensitive(it)) }.heightIn(min = Look.space.row), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text("Sensitive", style = Look.type.body, color = Look.colors.ink)
@@ -82,6 +82,7 @@ import dev.oneapp.app.ui.theme.Look
         MoreRow("Make it a task") { on(NoteEvent.MakeTask) }
         MoreRow("Make it a project") { on(NoteEvent.MakeProject) }
         MoreRow("Check back") { on(NoteEvent.CheckBack) }
+        if (onShare != null) MoreRow("Share", onShare)
         MoreRow("Delete") { on(NoteEvent.Delete) }
     }
 }

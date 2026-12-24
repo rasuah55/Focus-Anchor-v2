@@ -154,7 +154,7 @@ Should · covers K1-03
 2. a full pull to the right ticks the task, and **Undo** brings it back to its place;
 3. a full pull to the left changes the day and never the deadline.
 
-**For the builder.** One part, `ui/parts/PullRow.kt`, around the rows that are there; `SwipeToDismissBox`. The row's `customActions` for TalkBack.
+**For the builder.** One part, `ui/parts/PullRow.kt`, around the rows that are there; its own horizontal drag, because a short flick passes a `SwipeToDismissBox`. The row's `customActions` for TalkBack.
 
 ### K2.4 · Passes things on as clean text
 Should · covers K1-03

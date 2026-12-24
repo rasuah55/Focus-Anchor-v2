@@ -42,7 +42,7 @@ class Redo(private val store: Store, private val ai: AiDesk, private val http: H
             val now = get(Tables.finding, findingId) ?: return@quiet
             put(Tables.finding, now.copy(
                 title = card.title, what = card.what, whyMe = card.whyMe, unclear = card.unclear, facts = card.facts, by = card.by,
-                body = listOf(card.body.trim(), line).filter { it.isNotEmpty() }.joinToString("\\n\\n"), keep = card.keep,
+                body = listOf(card.body.trim(), line).filter { it.isNotEmpty() }.joinToString("\n\n"), keep = card.keep,
             ))
         }
         status.ok("redo:$findingId", report)

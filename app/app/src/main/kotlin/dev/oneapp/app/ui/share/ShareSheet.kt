@@ -43,6 +43,15 @@ data class ShareState(
     val filed: String? = null, val about: String? = null, val notices: List<String> = emptyList(), val line: String = "",
     val chips: List<PlaceChip> = emptyList(), val chosen: Set<PlaceChip> = emptySet(), val sensitive: Boolean = false,
     val follow: FollowOffer? = null, val followWhy: String? = null, val followed: String? = null, val filing: FilingState? = null,
+    /** "4 January": the link was saved then, and no second note was made. */
+    val savedOn: String? = null, val undone: Boolean = false,
+    /** Set on closing by "Open it": the note to show. */
+    val opened: String? = null,
+    val made: MadeTask? = null,
+    /** What "Look into it" said. */
+    val looked: String? = null,
+    /** Filed under something sensitive. */
+    val inSensitive: Boolean = false,
 )
 
 sealed interface ShareEvent {
@@ -55,6 +64,12 @@ sealed interface ShareEvent {
     data class Filing(val event: NoteEvent) : ShareEvent
     data class Sensitive(val on: Boolean) : ShareEvent
     data object Follow : ShareEvent
+    data object Undo : ShareEvent
+    data object OpenIt : ShareEvent
+    data object MakeTask : ShareEvent
+    /** A day for the task made here. */
+    data class Day(val day: String) : ShareEvent
+    data object LookUp : ShareEvent
     /** Swiped away, Back, the time ran out, or the app was left. */
     data object Close : ShareEvent
 }
@@ -75,14 +90,24 @@ sealed interface ShareEvent {
         }
     }
     Column(touches.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Look.space.m)) {
-        val title = state.trouble ?: state.followed ?: "Saved"
-        Text(title, Modifier.semantics { heading() }, style = Look.type.title, color = Look.colors.ink)
-        if (state.trouble != null || state.followed != null) return@Column
+        val old = state.savedOn?.let { "You saved this on $it." }
+        val ended = state.trouble ?: state.followed ?: "Taken back.".takeIf { state.undone }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Look.space.m), verticalAlignment = Alignment.CenterVertically) {
+            Text(ended ?: old ?: "Saved", Modifier.weight(1f).semantics { heading() }, style = Look.type.title, color = Look.colors.ink)
+            if (ended == null && old == null) PlainButton("Undo", { on(ShareEvent.Undo) })
+        }
+        if (ended != null) return@Column
+        if (old != null) {
+            PlainButton("Open it", { on(ShareEvent.OpenIt) })
+            LineField(state, on)
+            return@Column
+        }
         state.filed?.let { Text(it, style = Look.type.body, color = Look.colors.ink) }
         state.notices.forEach { Text(it, style = Look.type.body, color = Look.colors.ink) }
         state.about?.let { Text(it, style = Look.type.caption, color = Look.colors.inkMuted, maxLines = 3) }
-        OutlinedTextField(state.line, { on(ShareEvent.Line(it)) }, Modifier.fillMaxWidth(), placeholder = { Text("Add a line about it") })
+        LineField(state, on)
         Places(state, on)
+        Then(state, on)
         Follow(state, on)
         Column {
             Row(Modifier.fillMaxWidth().toggleable(state.sensitive, role = Role.Switch) { on(ShareEvent.Sensitive(it)) }.heightIn(min = Look.space.row),
@@ -95,11 +120,34 @@ sealed interface ShareEvent {
     }
 }
 
+@Composable private fun LineField(state: ShareState, on: (ShareEvent) -> Unit) =
+    OutlinedTextField(state.line, { on(ShareEvent.Line(it)) }, Modifier.fillMaxWidth(), placeholder = { Text("Add a line about it") })
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable private fun Places(state: ShareState, on: (ShareEvent) -> Unit) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s), verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
         state.chips.forEach { place -> Chip(place.title, { on(ShareEvent.Place(place)) }, selected = place in state.chosen) }
         Chip("Somewhere else", { on(ShareEvent.Somewhere) })
+    }
+}
+
+/** What to do with it (K1.2): a task, or a quick look. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable private fun Then(state: ShareState, on: (ShareEvent) -> Unit) {
+    // A photo without words has no line to make anything of.
+    if (state.about == null && state.line.isBlank()) return
+    val look = !state.sensitive && !state.inSensitive && state.looked == null
+    state.made?.let { made ->
+        Text("It's a task.", style = Look.type.body, color = Look.colors.ink)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s), verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
+            made.days.forEach { day -> Chip(day.label, { on(ShareEvent.Day(day.day)) }, selected = day.day == made.chosen) }
+        }
+    }
+    state.looked?.let { Text(it, style = Look.type.body, color = Look.colors.ink) }
+    if (state.made != null && !look) return
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s), verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
+        if (state.made == null) Chip("Make it a task", { on(ShareEvent.MakeTask) })
+        if (look) Chip("Look into it", { on(ShareEvent.LookUp) })
     }
 }
 
