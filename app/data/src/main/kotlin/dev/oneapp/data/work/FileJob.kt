@@ -1,5 +1,6 @@
 package dev.oneapp.data.work
 
+import androidx.room.withTransaction
 import androidx.room.RoomRawQuery
 import dev.oneapp.core.DAY_MS
 import dev.oneapp.core.action.Action
@@ -81,11 +82,14 @@ class FileJob(
         }
 
         taskFromNote.run(note.id, lines)
-        // Looked at again: I may have filed it myself while the AI was thinking, and that stays.
-        if (store.get(Tables.note, note.id)?.filing == Filing.WAITING) {
-            runner.run(Action.FileNote(note.id, pick.ids(Kind.PROJECT), pick.ids(Kind.TOPIC), pick.filing, kind), By.APP, why)
+        // Filing and what the note sets off are one: cut off between them, the note still waits and both are done again.
+        store.db.withTransaction {
+            // Looked at again: I may have filed it myself while the AI was thinking, and that stays.
+            if (store.get(Tables.note, note.id)?.filing == Filing.WAITING) {
+                runner.run(Action.FileNote(note.id, pick.ids(Kind.PROJECT), pick.ids(Kind.TOPIC), pick.filing, kind), By.APP, why)
+            }
+            updateEffects.applyUpdate(note.id, decision)
         }
-        updateEffects.applyUpdate(note.id, decision)
     }
 
     /** I undid the app's filing of this note: it stays as I left it, not filed again. */

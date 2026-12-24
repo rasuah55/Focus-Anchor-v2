@@ -1,5 +1,8 @@
 package dev.oneapp.data.action
 
+import kotlinx.serialization.json.jsonObject
+import dev.oneapp.data.RowJson
+import androidx.room.RoomRawQuery
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.model.*
 import dev.oneapp.core.settings.Settings
@@ -18,10 +21,28 @@ class CommonActions : ActionHandler {
 
     private suspend fun undo(a: Action.UndoEntry, ctx: Ctx): Outcome {
         val open = ctx.store.any(Tables.log, a.logId)?.undo == Undo.CAN
+        if (open) notCountingTwice(a.logId, ctx)
         val result = ctx.store.undo(a.logId)
         // Counted also when everything had changed since: I still took it back. A second tap on the same line isn't counted.
         if (open) afterUndo(a.logId, ctx)
         return Outcome(if (result.restored == 0) "That can't be undone any more" else if (result.full) "Undone" else "Undone, except what changed since")
+    }
+
+    /** Taking back a Stop sets a work timer counting again: not beside another one of its project, or the same time counts twice. */
+    private suspend fun notCountingTwice(logId: String, ctx: Ctx) {
+        val changes = ctx.store.db.logChange().many(RoomRawQuery("SELECT * FROM log_change WHERE logId = ? AND \"table\" = 'timer'") { it.bindText(1, logId) })
+        for (change in changes) {
+            val before = change.before?.let { Tables.timer.fromJson(RowJson.parseToJsonElement(it).jsonObject) } ?: continue
+            if (before.kind != TimerKind.WORK || before.state !in COUNTING) continue
+            val now = ctx.store.any(Tables.timer, change.rowId) ?: continue
+            if (now.deletedAt == null && now.state in COUNTING) continue
+            var other = false
+            ctx.store.quiet {
+                other = many(Tables.timer, "SELECT * FROM timer WHERE kind = 'WORK' AND state IN ('RUNNING', 'PAUSED') AND projectId = ? AND id != ? AND deletedAt IS NULL",
+                    before.projectId.orEmpty(), before.id).isNotEmpty()
+            }
+            if (other) throw CantDo("Already counting.")
+        }
     }
 
     private suspend fun move(ctx: Ctx, action: Action, kind: Kind, id: String, toBin: Boolean): Outcome {
@@ -67,6 +88,7 @@ class CommonActions : ActionHandler {
     }
 
     private companion object {
+        val COUNTING = setOf(TimerState.RUNNING, TimerState.PAUSED)
         val NAMES = mapOf(Kind.NOTE to "a note", Kind.PROJECT to "a project", Kind.TOPIC to "a topic", Kind.TASK to "a task", Kind.DECISION to "a decision", Kind.GOAL to "a goal",
             Kind.MILESTONE to "a milestone", Kind.HABIT to "a habit", Kind.STUDY_SUBJECT to "a study subject", Kind.STUDY_CARD to "a question", Kind.TIMER to "a timer",
             Kind.TIME_ENTRY to "some time", Kind.POST_PLACE to "a place for posts", Kind.PROFILE_FACT to "a line of my profile", Kind.CHAT_TURN to "an answer")

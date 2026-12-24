@@ -1,5 +1,7 @@
 package dev.oneapp.data.action
 
+import dev.oneapp.data.RowJson
+import androidx.room.RoomRawQuery
 import dev.oneapp.core.AppClock
 import dev.oneapp.core.DAY_MS
 import dev.oneapp.core.action.Action
@@ -29,7 +31,7 @@ class UpdateEffects(private val store: Store, private val runner: ActionRunner, 
         val projectId = singleProject(noteId)
         val writes = mutableListOf<Outcome>()
         if (projectId != null && (note.filing == Filing.SURE || note.filing == Filing.BY_ME)) {
-            writes += decisionWrites(note, parts, ai, projectId)
+            writes += decisionWrites(note, parts, ai?.takeIf { it.choice.isNotBlank() }, projectId)
             nextStepWrite(note, parts, projectId)?.let { writes += it }
         }
         val tasks = read(Tables.task, "SELECT * FROM task WHERE projectId = ? AND deletedAt IS NULL", projectId.orEmpty())
@@ -57,13 +59,20 @@ class UpdateEffects(private val store: Store, private val runner: ActionRunner, 
         }
     }
 
-    /** A step written since this note, or the same one, stays as it is. */
+    /** A step written since this note, or the same one, stays as it is; one I took back stays away. */
     private suspend fun nextStepWrite(note: Note, parts: List<Pair<UpdateKind, String>>, projectId: String): Outcome? {
         val text = parts.filter { it.first == UpdateKind.NEXT_STEP }.map { stripStep(it.second) }.firstOrNull { it.isNotEmpty() } ?: return null
         val project = store.get(Tables.project, projectId) ?: return null
-        if (project.nextStep == text || (project.nextStepAt ?: 0L) > note.createdAt) return null
+        if (project.nextStep == text || (project.nextStepAt ?: 0L) > note.createdAt || takenBack(projectId, text, note.createdAt)) return null
         return runner.run(Action.SetNextStep(projectId, text), By.APP)
     }
+
+    /** I undid the app's writing of this very step since the note was written. */
+    private suspend fun takenBack(projectId: String, step: String, since: Long): Boolean = store.db.logEntry().many(RoomRawQuery(
+        "SELECT * FROM log WHERE aboutId = ? AND \"by\" = 'APP' AND undo = 'DONE' AND at >= ? AND action LIKE '{\"type\":\"set_next_step\"%'") {
+        it.bindText(1, projectId)
+        it.bindLong(2, since)
+    }).any { (RowJson.decodeFromString(Action.serializer(), it.action) as? Action.SetNextStep)?.text == step }
 
     /** The one active project this note is filed in, or null when it is in none or in several. */
     private suspend fun singleProject(noteId: String): String? =
