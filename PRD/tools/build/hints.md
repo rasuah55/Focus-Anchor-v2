@@ -12,7 +12,6 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 
 ## Research and the night
 
-- **R15** digs for topics with `Depth.DIG`.
 - **R16** brings the handler of `LookUpOnce`: then the small window of sharing gets its chip **Look into it** (K1.2 in `areas/comforts.md`), if K2 is in and left it out.
 - **R17** registers the night with T3's alarms: `graph.alarmCalls.on(Moment.NIGHT) { }` and `afterRestart("night") { }`.
 - **R17** calls `SearchDesk.newRun()` at the start of every run (nobody does yet, so a service that failed once stays off until the app restarts), puts `TidyStep` before `lookAgain`, and starts a missed night. The night's alarm is registered through `AlarmCalls` of PK-T3.
@@ -72,9 +71,7 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 
 ## Goals, habits and study
 
-- `GrowthQueries.today(now, zone)` is fixed at `now`: collect it again when time moves on. `habits(since)` wants today minus 34 days. Each question carries its source (`fromKind`, `fromId`, `fromTitle`, `fromAt`) for "From your note of …".
-- **G8** sorts the due habits by strength itself.
-- **G9** needs a flow that lists the study subjects. There is none yet, so it may add one to `GrowthQueries`, though its sheet doesn't name that file.
+- G7, G8 and G9 are in. `GrowthQueries.today(now, zone)` is fixed at `now`: collect it again when time moves on. **AP17** places today's habits and study on Today, **P18** the **New goal** and **New habit** under **More**. Putting something under a goal doesn't offer opportunities yet.
 
 ## Small comforts
 
