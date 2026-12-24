@@ -88,6 +88,18 @@ class Dig(
         return DigResult(known, wrote)
     }
 
+    /** A one-off question's answer from what its look or dig kept, and the question is done with; nothing found ends it too (R1.2). */
+    suspend fun answer(topicId: String) {
+        val target = target(Kind.TOPIC, topicId)?.takeIf { it.question } ?: return
+        if (store.get(Tables.topic, topicId)?.state != TopicState.ACTIVE) return
+        val kept = store.db.daoOf(Tables.finding).many(RoomRawQuery(
+            "SELECT * FROM finding WHERE topicId = ? AND deletedAt IS NULL AND kind NOT IN ('ANSWER', 'ACCOUNT') ORDER BY importance DESC LIMIT 10",
+        ) { it.bindText(1, topicId) })
+        val now = clock.now()
+        if (kept.isEmpty()) answered(topicId, now, found = false)
+        else write(target, Ids.from("dig|$topicId|${clock.today()}"), kept, now)
+    }
+
     /** The night's step "dig": the finding with the highest importance that is unclear, else a topic whose turn it is. At most one a night. */
     suspend fun byItself(c: StepContext) {
         if (!c.online || c.over()) return
@@ -218,10 +230,10 @@ class Dig(
     }
 
     /** A question asked once is done with when it is answered; that is a change of state, so it has its line. */
-    private suspend fun answered(topicId: String, now: Long) {
+    private suspend fun answered(topicId: String, now: Long, found: Boolean = true) {
         store.write(By.APP, Action.BuildDigest(clock.today().toString())) {
             val topic = get(Tables.topic, topicId)?.takeIf { it.kind == TopicKind.QUESTION && it.state == TopicState.ACTIVE } ?: return@write
-            did = "Answered ${topic.title}"; about = Kind.TOPIC to topic.id; undo = Undo.NEVER
+            did = if (found) "Answered ${topic.title}" else "Looked up ${topic.title}, and found nothing more"; about = Kind.TOPIC to topic.id; undo = Undo.NEVER
             put(Tables.topic, topic.copy(state = TopicState.ENDED, stateSince = now))
         }
     }

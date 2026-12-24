@@ -5,6 +5,10 @@ import dev.oneapp.core.money.Doing
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import android.net.Uri
+import dev.oneapp.app.phone.BackupFolder
+import dev.oneapp.core.settings.Settings
+import dev.oneapp.data.work.BackupStep
 import androidx.room.Room
 import dev.oneapp.app.notify.Notifier
 import dev.oneapp.app.phone.KeyVault
@@ -16,6 +20,7 @@ import dev.oneapp.app.work.BigNewsStep
 import dev.oneapp.app.work.DueWork
 import dev.oneapp.app.work.NightStarter
 import dev.oneapp.app.work.SmallJobs
+import dev.oneapp.app.work.Starter
 import java.io.File
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -27,7 +32,6 @@ import dev.oneapp.core.model.DigestPart
 import dev.oneapp.core.feeds.SourceFinder
 import dev.oneapp.core.mail.ImapBox
 import dev.oneapp.core.mail.MailBox
-import dev.oneapp.core.model.Kind
 import dev.oneapp.core.money.Rates
 import dev.oneapp.data.query.MoneyPage
 import dev.oneapp.data.KeyTest
@@ -75,6 +79,7 @@ import dev.oneapp.data.work.PageJob
 import dev.oneapp.data.work.Places
 import dev.oneapp.data.work.ReadStep
 import dev.oneapp.data.work.RepoStep
+import dev.oneapp.data.work.Restore
 import dev.oneapp.data.work.SourcesStep
 import dev.oneapp.data.work.StepContext
 import dev.oneapp.data.work.TidyStep
@@ -85,8 +90,7 @@ import dev.oneapp.data.work.ProjectsStep
 import dev.oneapp.data.work.WaitingStep
 import dev.oneapp.data.work.lookedAt
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.MutableStateFlow
 import okhttp3.OkHttpClient
 
 /**
@@ -107,15 +111,20 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
     // ---- notes
     val noteActions by lazy { NoteActions() }
     val backupActions by lazy { BackupActions { backupJob } }
-    /** The folder I picked for backups; null until there is one (PK-N13 gives it). */
-    open val backupFolder: () -> Folder? = { null }
+    /** The folder I picked for backups; null until there is one. */
+    open val backupFolder: suspend () -> Folder? = {
+        settings.get(Settings.backupFolder).takeIf { it.isNotBlank() }?.let { BackupFolder(context, Uri.parse(it)) }
+    }
     val backupJob by lazy {
         BackupJob(db, store, backupFolder, { name -> File(context.filesDir, "photos/$name").takeIf { it.isFile }?.inputStream() },
             context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty(), File(context.filesDir, "backup-index.json"))
     }
+    val restore by lazy {
+        Restore(db, store, context.filesDir, context.cacheDir, backupFolder, context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty())
+    }
     val photoFiles by lazy { PhotoFiles(File(context.filesDir, "photos")) }
     val photoWords by lazy { PhotoWords(store, File(context.filesDir, "photos")) }
-    val noteNight: List<NightStep> by lazy { listOf() }
+    val noteNight: List<NightStep> by lazy { listOf(NightStep("backup") { BackupStep(settings, runner).run() }) }
     val taskFromNote by lazy { TaskFromNote(runner, store, settings) }
     val updateEffects by lazy { UpdateEffects(store, runner, clock) }
     val places by lazy { Places(store, sensitivity) }
@@ -150,14 +159,9 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
 
 
     // ---- research
-    /** The work the research actions start (PK-R18 gives the real one). Until then nothing starts and nothing runs. */
-    open val researchStarter: ResearchStarter = object : ResearchStarter {
-        override fun dig(kind: Kind, id: String) {}
-        override fun check(topicId: String?) {}
-        override fun once(topicId: String, dig: Boolean) {}
-        override fun redo(findingId: String) {}
-        override fun running(): Flow<Set<String>> = flowOf(emptySet())
-    }
+    /** What DigService is at. */
+    val digging = MutableStateFlow(emptySet<String>())
+    open val researchStarter: ResearchStarter by lazy { Starter(this) }
     val researchActions by lazy { ResearchActions(researchStarter) }
     val researchNight: List<NightStep> by lazy {
         listOf(NightStep("feeds") { feedStep.run(it) }, NightStep("looks") { lookStep.run(it, clock.now() + 12 * HOUR_MS) },
