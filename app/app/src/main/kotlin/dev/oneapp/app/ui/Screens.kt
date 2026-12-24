@@ -31,6 +31,8 @@ import dev.oneapp.app.ui.projects.ProjectScreen
 import dev.oneapp.app.ui.projects.ProjectsEvent
 import dev.oneapp.app.ui.projects.ProjectsModel
 import dev.oneapp.app.ui.projects.ProjectsScreen
+import dev.oneapp.app.ui.digest.DigestModel
+import dev.oneapp.app.ui.digest.DigestScreen
 import dev.oneapp.app.ui.finetuning.FineTuningModel
 import dev.oneapp.app.ui.following.IssueOf
 import dev.oneapp.app.ui.finetuning.FineTuningScreen
@@ -81,7 +83,7 @@ import dev.oneapp.core.model.Tables
 
         Route.Tasks -> TasksHome(graph)
 
-        is Route.DigestOf -> Later()
+        is Route.DigestOf -> DigestHome(graph, nav, route.day)
 
         Route.Digests -> Later()
 
@@ -120,6 +122,13 @@ import dev.oneapp.core.model.Tables
 
         Route.Import -> Later()
     }
+}
+
+/** One day's digest. */
+@Composable private fun DigestHome(graph: AppGraph, nav: Nav, day: String) {
+    val model = viewModel<DigestModel>(key = "digest:$day") { DigestModel(graph, day) }
+    val state by model.state.collectAsStateWithLifecycle()
+    DigestScreen(state, model::on, nav.go)
 }
 
 /** The starter's example screen, until its package puts the real Notes here. */

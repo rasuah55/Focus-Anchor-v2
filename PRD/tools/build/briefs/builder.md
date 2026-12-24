@@ -16,6 +16,14 @@ You are a builder. You get one or more packages of an Android app and build them
 | Tests by module | `:core:test`, `:data:testDebugUnitTest`, `:app:testDebugUnitTest`, `:desktop:test`. Always with `--tests` and the classes you mean: a dozen teams share one build queue, and everything is run once more when your work is put in |
 | Saving | after each finished package: `git add -A && git commit -q -m "PK-T1: Reading dates" ` and, as a second `-m`, the attribution line your own system instructions give. Never push |
 
+## Read little, take few steps
+
+Everything you have read is paid for again with each of your steps. So:
+
+- `grep -n` for the place, `sed -n` for the lines you need. No whole files where a part will do, no whole diffs, no build logs: `g.sh` prints what matters.
+- Calls that don't depend on each other go into one message, several look-ups into one Bash call.
+- Write a new file in one go. After a build, fix all its errors in one go.
+
 ## Each package
 
 1. Read its sheet. Then look up what you use, with `grep -n` and `sed -n`, not by reading everything: `app/core/src/main/kotlin/dev/oneapp/core/model/` (`Rows.kt`, `Enums.kt`, `Parts.kt`), `action/Action.kt`, `settings/Settings.kt`. Look at the example the sheet names. Finished examples of every kind: `core/.../digest/Shorten.kt`; `data/.../action/NoteActions.kt`, `query/NoteQueries.kt`, `work/TidyStep.kt`; `app/.../ui/notes/NotesScreen.kt`, `NotesModel.kt`; and their tests.
