@@ -137,7 +137,7 @@ private fun questionFilled(state: TodayState): Boolean = state.timers.isEmpty() 
 }
 
 /** The running timer takes the place of Next: what I'm doing, the time left under it, and Pause or Resume and Stop (both plain). */
-@Composable private fun TimerCard(t: TimerView, on: (TodayEvent) -> Unit) {
+@Composable internal fun TimerCard(t: TimerView, on: (TodayEvent) -> Unit) {
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(Look.space.cardCorner)).background(Look.colors.surface).padding(Look.space.l),
         verticalArrangement = Arrangement.spacedBy(Look.space.xs),

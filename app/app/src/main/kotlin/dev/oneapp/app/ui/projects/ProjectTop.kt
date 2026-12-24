@@ -31,7 +31,13 @@ import dev.oneapp.data.work.InShort
  * The top of a project's page (P2.1, P2.3): the lines of the tier in their order. Where the next step stands it has its buttons,
  * and each open problem has its own. The tasks that look finished follow.
  */
-@Composable fun ProjectTop(state: ProjectPage, go: (Route) -> Unit, on: (ProjectEvent) -> Unit, onChange: () -> Unit) {
+@Composable fun ProjectTop(
+    state: ProjectPage, go: (Route) -> Unit, on: (ProjectEvent) -> Unit,
+    /** The timer of this project that is going: it stands where the Next card stood. */
+    running: (@Composable () -> Unit)? = null,
+    onChange: () -> Unit,
+) {
+    if (running != null && state.next?.let { n -> state.lines.none { stands(it, n.line) } } != false) running()
     state.ended?.let { ended ->
         Framed {
             Text(ended, style = Look.type.title, color = Look.colors.ink)
@@ -44,7 +50,7 @@ import dev.oneapp.data.work.InShort
         val next = state.next
         val problem = state.problems.firstOrNull { stands(line, "Open problem: ${it.part}") }
         when {
-            next != null && stands(line, next.line) -> NextStepCard(next, on, onChange)
+            next != null && stands(line, next.line) -> if (running != null) running() else NextStepCard(next, on, onChange)
             next?.guess != null && line == next.guess -> Unit
             problem != null -> Framed {
                 Said(line, state.whole[line])

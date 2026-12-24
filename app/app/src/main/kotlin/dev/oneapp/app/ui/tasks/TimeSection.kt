@@ -29,13 +29,13 @@ import dev.oneapp.app.ui.theme.Look
  * its one filled button adds the entry for today. Tap an entry to change it or delete it (Delete moves it to the bin).
  * Nothing counted yet: "No time counted yet."
  */
-@Composable fun TimeSection(state: TimeState, on: (TimeEvent) -> Unit) {
+@Composable fun TimeSection(state: TimeState, on: (TimeEvent) -> Unit, titled: Boolean = true) {
     if (state.loading) return
     var adding by remember { mutableStateOf(false) }
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
     var changing by remember { mutableStateOf<TimeLine?>(null) }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
-        Text("Time", style = Look.type.label, color = Look.colors.inkMuted)
+        if (titled) Text("Time", style = Look.type.label, color = Look.colors.inkMuted)
         state.totals?.let { Text(it, style = Look.type.body, color = Look.colors.ink) }
         if (state.entries.isEmpty()) Text("No time counted yet.", style = Look.type.body, color = Look.colors.inkMuted)
         state.entries.forEach { e ->

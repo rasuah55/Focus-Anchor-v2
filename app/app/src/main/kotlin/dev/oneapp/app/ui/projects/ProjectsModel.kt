@@ -70,6 +70,8 @@ sealed interface ProjectsEvent {
     data object ShowMore : ProjectsEvent
     data class Change(val action: Action.ChangeSetting) : ProjectsEvent
     data object Undo : ProjectsEvent
+    data class NewGoal(val title: String) : ProjectsEvent
+    data class NewHabit(val title: String, val times: Int, val windowDays: Int, val remindAt: String) : ProjectsEvent
 }
 
 /**
@@ -115,6 +117,8 @@ class ProjectsModel(private val graph: AppGraph) : ViewModel() {
             ProjectsEvent.ShowMore -> limit.value += PAGE
             is ProjectsEvent.Change -> run(event.action)
             ProjectsEvent.Undo -> undo.value?.logId?.let { run(Action.UndoEntry(it)) }
+            is ProjectsEvent.NewGoal -> run(Action.AddGoal(event.title))
+            is ProjectsEvent.NewHabit -> run(Action.AddHabit(event.title, event.times, event.windowDays, event.remindAt))
         }
     }
 

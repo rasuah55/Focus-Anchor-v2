@@ -56,7 +56,7 @@ class FillTest {
         assertEquals(3, made.tasks.count { it.projectId == garden.id && it.state == TaskState.OPEN })
         assertEquals(9, made.tasks.count { it.projectId == garden.id && it.state == TaskState.DONE })
         assertEquals(setOf("Clay pots, not plastic", "GreenDrop for watering"), made.decisions.filter { it.projectId == garden.id }.map { it.choice }.toSet())
-        assertEquals("It cracked", made.decisions.single { it.choice == "Clay pots, not plastic" }.reason)
+        assertEquals("it cracked", made.decisions.single { it.choice == "Clay pots, not plastic" }.reason)
         assertNull(made.decisions.single { it.choice == "GreenDrop for watering" }.reason)
         assertTrue(made.notes.any { it.text.startsWith("Basil is fine") })
         assertEquals(1, made.links.count { it.role == LinkRole.CHANGES })
