@@ -10,6 +10,11 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 - Nothing runs while `OneApp.updateFailed`: no share screen, receiver or worker.
 - A sensitive note, topic or project never travels with others. Whoever calls `ProjectWatch` or `LongReader` checks `Sensitivity` first.
 
+## The big tests (Q7 to Q12)
+
+- Q5 is in: `Play` (`app/app/src/test/.../Play.kt`, `PlayFakes.kt`) moves time through the real app. It calls `mainInPlace()` itself; `@After play.close()` is enough. `play.model.answer` and `.cost` set the pretended model (its answers are nearly empty unless set), `play.mail.deliver(raw)` brings mail, `play.graph.keys.set` adds search keys. The night and actions run off the test's dispatcher, because in `runTest`'s skipped time every step's time limit would fire at once. `openToday()` only loads the state and moves 5 seconds until **AP17** has Today mark a digest as opened.
+- **Q12** wants 2 GB for the tests: on a computer with 7 GB run it alone, with no other build and no agents at work.
+
 ## Research and the night
 
 - R14, R15, R16, R17 and R21 are in. `ResearchStarter` does nothing until **R18**, so what I ask to be dug or looked up again waits for it too. No screen calls `cardTap` yet, and "Already found" isn't shown before a dig (**D14**, **AP17**). A dig's account counts as the AI's only when one of its quotes checks out.
