@@ -70,7 +70,7 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 
 - PO8 and PO9 are in. **N21** places `PostIdeasList(state, on)` with `PostIdeasModel(graph)`; it has no scrolling and no side padding of its own, shows its own line with Undo, and lists only open ideas; `PostEvent.Open` goes on with `routeTo`. "Used it" on an idea I kept (A1.3) is on its card at `OneThing(POST_IDEA)`: nobody has checked that the kept note leads there (**N21**).
 - **PO4** is in: opportunities are left out of the material for posts, and a sensitive opportunity topic sends none of its words.
-- **PO7** brings `PostGuard` and the fading (A1.3, check 2), `ideasPart`, and what starts PO6's maker on the morning after a project or something I shipped is finished. `SuggestPosts` seeds the usual places through `seedPlaces(store)`; the night's step calls the maker directly, so it has to seed them too.
+- PO7 is in: the guard follows changes and runs at night, not when the app starts. A task or project made from an idea isn't tagged when a source of the idea becomes sensitive (small, open).
 
 ## Goals, habits and study
 

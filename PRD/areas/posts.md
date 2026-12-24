@@ -54,7 +54,7 @@ A field is the project's `field`, else its title; for a finding, its topic's par
 ### A1.2 · Shows what each idea is based on, and never uses anything tagged sensitive
 Must · covers A1-05, A1-09
 
-**What happens.** `Sensitivity.of` is asked for every single thing before it becomes material. Also left out: a note about a sensitive thing, and a decision or task made from a sensitive note. If a source is tagged or deleted later, a new idea goes to the bin at once. A kept one's note gets the sensitive tag too, and the idea is binned.
+**What happens.** `Sensitivity.of` is asked for every single thing before it becomes material. Also left out: a note about a sensitive thing, and a decision or task made from a sensitive note. If a source is tagged or deleted later, a new idea goes to the bin at once. A kept one's note gets the sensitive tag too; deleting a source leaves a kept idea, and the idea is binned.
 
 **What I see.** "Based on" with a row per source: a note's first line and date ("Compared two printers · 3 January"), a decision, task or finding by its title and date. A tap opens it.
 
