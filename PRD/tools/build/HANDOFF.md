@@ -41,4 +41,13 @@ Their keys (typed into the app, never here), a private repository for the deskto
 
 ## Unfinished
 
-Being finished right now, each on its branch: R13 T3 · AP6 T10 T11 · Q3 AP10 AP11 AP13 · AP19 D16 A10 · P7 P10 · CH11 CH12 · AP15 N19 · N9 · DK7 DK9 · A3 A4 A5 · A6 A7 · O1 O6 O7 O8 · O3 O4 O5 · PO2 PO3 PO5 · G5 G6 · audit-private audit-digest · fix-look fix-safe.
+The user asked to wrap up on 24 December before everything was done. What isn't in `main` travels inside it, in the file `unfinished.bundle` beside this one: `bash PRD/tools/build/tools/copy.sh w1 pk-ap6` makes a working copy of such a branch, on any computer. **Finish these first** (one Sonnet each, no builders): `git merge main`, do what is missing, then `bash putin.sh`. The last commit of each branch says the same in more detail.
+
+| Branch | Holds | Still missing |
+| --- | --- | --- |
+| `pk-ap6` | AP6 T10 T11: Today, Tasks, Next card | Reviewed. Run the tests of `ui.today`, `ui.tasks`, `ui.note` (the last run had 104 of 106; both failures are fixed, not run again), look at the pictures, walk the seven moments (`PRD/drawings/moments.md`) |
+| `pk-ap10` | AP10 AP11 AP13: Log and status, first start, signing | Reviewed. Merging `main` clashes in `Screens.kt` and `SettingRows.kt`. `StatusModel` has to call `going(graph.db.appQueries().goingFacts(graph.clock), today)`; its sum in `standingCounts` counts deadlines as waiting; one test is doubled; look at the pictures. This branch also brings the ignore lines for signing keys |
+| `pk-ch11` | CH11 CH12: sources and newsletters on screen | Reviewed. The last build failed, the cause is fixed, not built again. Run `ui.following.*`, `MailStepTest`, `SourceActionsTest`, look at the pictures. It also repairs a fault that `main` still has: choosing a YouTube channel or forum to follow fails (`SourceFinder`) |
+| `pk-o1` | O1 O6 O7 O8: opportunities, my profile | Reviewed. `:app` doesn't compile: `OpportunitiesModel` uses `keysSet`, `daysIn`, `useOf` from the private companion of `ProjectsModel`. Then the opportunity tests and `OpportunityActionsTest`, and the pictures |
+| `fix-safe` | Four faults found by an audit | Tests and fixes are written, never compiled: filing cut off halfway, a next step that comes back, two work timers at once, timers of a split project. Run `FileJobTest`, `UpdateEffectsTest`, `TimerWorkTest`, `ProjectStateTest`. `NoteModel.file` has the same gap as `FileJob` and isn't fixed |
+| `fix-erased` | What I erase also leaves the log's words | Only the tests are written; `TidyStep` isn't changed yet |

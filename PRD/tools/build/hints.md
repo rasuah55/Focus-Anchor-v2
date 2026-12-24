@@ -27,7 +27,7 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 ## Digest and Today
 
 - **D13**: the chip row is one row that scrolls sideways. Today's digest cards stay plain until D13 builds a `FindingCardState`.
-- **AP17** places the Next card on Today.
+- **AP17** places the Next card and the timers on Today, groups its questions, and shows suggested links. With **TP12** it also places `Sources()`, `Newsletters()` and `SignUp()` of CH11 and CH12; "Whole issue" opens `Route.OneThing(PAGE, id)`.
 
 ## Notes, copies and bringing in
 
@@ -56,6 +56,11 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 - **DK3**: the functions in `Mail.kt` are top-level (`parts`, `MailIn`, `deskMail`, `keyOf`). `StatusBook.ok` can't set `lastOkAt`: use `db.status()`. Lines of the rows as in `BackupJob.lines()`. The graph has a section "desktop".
 - **DK3 to DK6** use what DK7 and DK9 brought: `Inbox(dir, AppClock)` with `ready()`, then `sent(sha)` once the phone's `data/note.jsonl` has `Ids.from("desk|$sha")`; a first look never takes anything, so **Check now** looks twice, 10 seconds apart; `unusable()` feeds the tray. `WindowsDesk()`, `SettingsFile(File(APPDATA, "One/desktop.json"), desk)`, `Saver(file, desk) { repo, token -> GitHubBox(http, repo, token) }`, `SettingsWindow(saver, loaded).show()`. `load()`: null means the first start, an `IOException` means show the window with `null`. After saving, read the settings again. `desk.open(folder)`. Not yet seen by anyone: the window on a screen, the real sign-in shortcut, signing out and in.
 - Tests use `FakeNet`, not a second web server. GitHub's "immutable" releases are known by that word in its answer, which is a guess until tried for real. The pause of one second counts per host.
+
+## Opportunities
+
+- "Look for opportunities" is left out of O7: there is no sheet for its plan, and `CheckNow` has no handler for it yet (it would crash). **O9, O10** bring both.
+- **O10** judges the conditions again when my profile changes, and makes the suggestions for the profile.
 
 ## Posts
 
