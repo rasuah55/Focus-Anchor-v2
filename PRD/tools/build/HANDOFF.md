@@ -1,21 +1,44 @@
 # Handoff: where the build stands and how to go on
 
-**Paused on 23 December 2026, about 1:10 pm India time, because the user asked for it ("Pause soon, save the progress and a handoff"). Nothing goes on until they say so.**
+**24 December 2026.** One repository now holds everything: the two documents of the user, the PRD, the drawings, the app with its whole history (`app/`), and these notes. All of it is on the branch `main`; if other branches exist besides it, they hold unfinished packages (see "Unfinished").
 
-**To go on, also from another account or after a restart:** open `E:\Focus Anchor v2` in a new session and say: *Read PRD\tools\build\HANDOFF.md and carry on with the build.* That session then:
-1. reads this file, `state.md` from "THE USER SAID" of 06:37 UTC on, and every note in `handoff/` (one per team: what is in, what waits on which branch, what is missing, traps, decisions);
-2. sets the working copies up again: the old temp folder (`…\Temp\claude\s\234289800523`) was cleared on 23 December 2026 at the user's word (see below). The Android SDK was moved to `E:\Android\Sdk` first; `app\local.properties` names it, `main` builds with it, and every new working copy needs that same `sdk.dir` line. The scripts and briefs still name the old scratchpad path (`S=`, `B=`), so change that first;
-3. **first finishes what waits on a branch**, in this order: `audit-private` and `audit-digest` (faults already put right, only their last test run is missing), `pk-r13` and then the chain R14 R15 R16 R21 (nearly everything left hangs on it), `pk-ap6` (Today, Tasks), then the others;
-4. then the packages nobody has started, as many teams side by side as the open packages allow. The user's words: "use as many parallel teams of agents as you can", "don't worry about usage at all. I'll let you know when to pause, and at that point, you can save the progress and a handoff";
-5. when all are in: the stage tests of `09-tests.md`, a last look by fresh eyes, and what only the user can do (at the end of this file).
+## On a new computer
 
-Teams without a note in `handoff/` were cut off by the usage limit. Their work is on their branch as it stood; `git log` and `git diff main...unfinished/<branch>` show it, and nobody has reviewed it.
+1. Get the repository into a folder with a short path.
+2. It needs Git for Windows (with Git Bash), Python 3, a JDK 17 and the Android SDK. `python PRD/tools/build/tools/start.py` says what is missing, writes the SDK's path into `app/local.properties`, and shows the first command. The first build needs internet for the libraries.
+3. Open the folder in Claude and say: *Read PRD\tools\build\HANDOFF.md and carry on with the build.*
 
-This file and the folder it is in are a copy of the build's running notes, brought up to date every ten minutes while the teams work.
+Nothing else has to come along. Working copies, logs and scratch lie in `work/`, which git ignores and which can be deleted whenever no team is running. Nothing goes into the computer's temp folders.
 
-- **The app so far:** `E:\Focus Anchor v2\app`, a local repository without a remote. Branch `main` holds only what was reviewed and passed every test. Branches `unfinished/…` hold every team's work as it last stood, also what it hadn't committed.
-- **What is done and what isn't:** `done.txt` (packages in main), `doing.txt` (being built), and the last entries of `state.md` (who does what, open points, hints for the packages still to come). `python tools/next.py` lists what can be built next, `python tools/path.py` the longest chains.
-- **What has to be built:** the PRD, from `00-START-HERE.md` on; `10-build-plan.md` has the order, `09-tests.md` the test at the end of each stage.
-- **How it is built:** `briefs/lead.md`, `briefs/builder.md` and `briefs/audit.md`. A Sonnet lead for each part, two Haiku builders each, every team in working copies of its own, one way into main (`tools/putin.sh`: every test, once).
-- **If the working folder is gone** (it lies in a temp folder): clone `app`, make `git worktree` copies `w1` … again, put the tools and briefs back at the paths they name, take up each `unfinished/…` branch with `git merge main`, a review and `putin.sh`.
-- **What still needs the user:** their keys (typed into the app, never here), a private repository for the desktop copy, their export files, a real newsletter mailbox, and trying the app on their phone in the last stage. Nothing may be published or pushed without their word.
+## What the session does then
+
+1. Reads this file, then `PRD/00-START-HERE.md`. `hints.md` beside this file holds what the sheets don't say, by package. `state.md` is the diary of the build and only needed when something is unclear.
+2. Runs `python PRD/tools/build/tools/next.py` (what can be built now) and `path.py` (the longest chains first).
+3. Gives each team a lot of 5 to 9 packages: a Sonnet lead (`briefs/lead.md`) with up to two Haiku builders (`briefs/builder.md`), two working copies each. The prompt that worked: *"You lead a lot of packages of an Android app that small models (Haiku) build. The project folder is …; first read PRD\tools\build\briefs\lead.md in it and follow it exactly. Your working copies: w1 and w2. Your lot: … What I know that may help: …"* with the lines of `hints.md` for these packages.
+4. After a lot: `next.py done …`, corrections of the PRD that the lead names, decisions into `PRD/11-decisions.md`, new hints into `hints.md`, `python PRD/tools/check_prd.py`, `save.sh "…"`.
+5. After each stage: the stage's test in `PRD/09-tests.md` and an audit by fresh eyes (`briefs/audit.md`). The stages are in `PRD/10-build-plan.md`.
+
+| Tool (`PRD/tools/build/tools/`) | What it does |
+| --- | --- |
+| `copy.sh w1 pk-r14` | a working copy `work/w1` on a branch. In it: `bash g.sh …` builds and tests, `bash putin.sh` is the only way into `main` (every test, once, one branch after the other) |
+| `next.py`, `path.py` | what is done, what can be built, what hangs on it |
+| `save.sh "What changed"` | saves changes to the PRD and these notes in `main` |
+| `keep.py 120` | saves the open work of all copies every five minutes, as branches `unfinished/…` |
+| `watch.py 25` | says when the queue is stuck or memory runs short |
+
+One build runs at a time; a second one only while 1.7 GB of memory are free (`ROOM` in `g.py`; `SMALL` holds the limits for a computer with 16 GB).
+
+## What the user wants
+
+- Their words of 22 and 23 December: "Use Haiku/Sonnet agents as best as you can, Opus can step in if/where need be." · "Continue, and use as many parallel teams of agents as you can." · "don't worry about usage at all. I'll let you know when to pause, and at that point, you can save the progress and a handoff."
+- Questions only when essential; everything else follows from the intent document (its order: Three choices, latest answers, first points, "Suggested" points, then the PRD skeleton).
+- The two documents at the top are theirs and stay as they are.
+- Only they push to GitHub, into a private repository. Nothing is published, no keys are entered, no real paid service is called from a test. They test the app once, at the very end.
+
+## What only the user can bring
+
+Their keys (typed into the app, never here), a private repository for the desktop copy, the export files (Google Takeout, FocusAnchor, file one and file two), a mailbox for newsletters, and trying the app on their phone in stage 8. `PRD/00-START-HERE.md` lists what is needed when.
+
+## Unfinished
+
+Being finished right now, each on its branch: R13 T3 · AP6 T10 T11 · Q3 AP10 AP11 AP13 · AP19 D16 A10 · P7 P10 · CH11 CH12 · AP15 N19 · N9 · DK7 DK9 · A3 A4 A5 · A6 A7 · O1 O6 O7 O8 · O3 O4 O5 · PO2 PO3 PO5 · G5 G6 · audit-private audit-digest · fix-look fix-safe.

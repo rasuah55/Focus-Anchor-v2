@@ -62,7 +62,11 @@ class AfterLook(
 
     /** A pause for want of news ends by itself as soon as a look finds something. */
     private suspend fun foundAgain(t: Topic): Boolean =
-        t.state == TopicState.PAUSED && t.stateBy == By.APP && t.stateWhy == NO_NEWS && found(t).any { it.foundAt >= t.stateSince }
+        t.state == TopicState.PAUSED && t.stateBy == By.APP && t.stateWhy == NO_NEWS && found(t).any { it.foundAt >= t.stateSince } && !resumeTakenBack(t)
+
+    /** I undid the app's resume of this very pause: the topic stays paused until I resume it. */
+    private suspend fun resumeTakenBack(t: Topic): Boolean = many(Tables.log,
+        "SELECT * FROM log WHERE aboutId = ? AND by = 'APP' AND undo = 'DONE' AND action LIKE '{\"type\":\"resume_topic\"%' AND at >= ${t.stateSince}", t.id).isNotEmpty()
 
     /** The topic's findings from its looks, the accounts and shifts left out. */
     private suspend fun found(t: Topic): List<Finding> = findings(t).filter { it.kind != FindingKind.ACCOUNT && it.kind != FindingKind.SHIFT }

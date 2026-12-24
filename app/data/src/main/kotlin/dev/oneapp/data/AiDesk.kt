@@ -47,13 +47,17 @@ class AiDesk(private val http: Http, private val keys: Keys, private val money: 
 
     private class Try(val provider: Provider, val held: Held, val estimate: Double, val unmark: (suspend () -> Unit)?)
 
+    /** Whether a request could go out at all, so that nothing is asked of me for one that couldn't. */
+    suspend fun ready(): Boolean = usableKey() != null
+
+    private suspend fun usableKey(): String? = keys.get(KeyName.OPENROUTER)
+        ?.takeIf { it.isNotBlank() && settings.get(Settings.aiOn) && connected() && money.now().level != Level.NONE }
+
     /** Null = no answer from AI: the caller keeps the rules' answer. notProvider = the one that wrote a card I reported. */
     suspend fun <T> ask(job: Job<T>, input: String, group: String, sensitive: Boolean = false, notProvider: String? = null): T? {
-        val key = keys.get(KeyName.OPENROUTER)?.takeIf { it.isNotBlank() }
-        if (key == null || !settings.get(Settings.aiOn) || !connected()) return null
-        val level = money.now().level
+        val key = usableKey() ?: return null
         // Grouped lines are only ever made by the app itself, so they stop when money is tight (C2.1).
-        if (level == Level.NONE || job.id == Jobs.groupLines.id && !allows(level, Doing.AUTO_EXTRA)) return null
+        if (job.id == Jobs.groupLines.id && !allows(money.now().level, Doing.AUTO_EXTRA)) return null
         if (hostRests() || keyAtLimit(key)) return null
         val tried = mutableSetOf<String>()
         while (tried.size < TRIES) {

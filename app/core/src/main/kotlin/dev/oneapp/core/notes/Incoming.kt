@@ -16,4 +16,5 @@ data class Incoming(
     val summary: String?,
     val photos: List<String>,   // names as the file writes them; match() finds the file in the zip
     val projectId: String?,
-    val origin: NoteOrigin)
+    val origin: NoteOrigin,
+    val was: String? = null)    // "Was: growing · Photo book": what only the old app's fields said, to become the note's last line

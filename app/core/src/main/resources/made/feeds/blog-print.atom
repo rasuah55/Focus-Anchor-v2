@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Paper and print notes</title>
+  <subtitle>Notes on paper, inks and printing at home and at print shops. Invented example blog.</subtitle>
+  <link href="https://printnotes.example/feed.atom" rel="self" type="application/atom+xml"/>
+  <link href="https://printnotes.example/" rel="alternate" type="text/html"/>
+  <id>https://printnotes.example/</id>
+  <updated>2027-01-05T06:30:00Z</updated>
+  <generator uri="https://wordpress.org/" version="6.4">WordPress</generator>
+  <author>
+    <name>Ilse Varga</name>
+  </author>
+  <language>en</language>
+  <entry>
+    <title>Printly raises its price</title>
+    <link href="https://printnotes.example/printly-raises-its-price/" rel="alternate" type="text/html"/>
+    <id>https://printnotes.example/?p=1812</id>
+    <published>2027-01-05T06:30:00Z</published>
+    <updated>2027-01-05T06:30:00Z</updated>
+    <author><name>Ilse Varga</name></author>
+    <summary type="html">Printly moves its matte paper up by a fifth from February. What it means for a photo book.</summary>
+  </entry>
+  <entry>
+    <title>Matte or silk for a photo book</title>
+    <link href="https://printnotes.example/matte-or-silk-for-a-photo-book/" rel="alternate" type="text/html"/>
+    <id>https://printnotes.example/?p=1808</id>
+    <published>2027-01-02T09:15:00Z</published>
+    <updated>2027-01-02T09:15:00Z</updated>
+    <author><name>Ilse Varga</name></author>
+    <summary type="html">Matte hides fingerprints; silk shows colour. A test with the same photo on both.</summary>
+  </entry>
+  <entry>
+    <title>Reading a paper spec sheet</title>
+    <link href="https://printnotes.example/reading-a-paper-spec-sheet/" rel="alternate" type="text/html"/>
+    <id>https://printnotes.example/?p=1801</id>
+    <published>2026-12-30T08:00:00Z</published>
+    <updated>2026-12-30T08:00:00Z</updated>
+    <author><name>Ilse Varga</name></author>
+    <summary type="html">What GSM, caliper and brightness mean, and which one matters for a book.</summary>
+  </entry>
+  <entry>
+    <title>Ink that dries before the page is turned</title>
+    <link href="https://printnotes.example/ink-that-dries/" rel="alternate" type="text/html"/>
+    <id>https://printnotes.example/?p=1795</id>
+    <published>2026-12-26T10:20:00Z</published>
+    <updated>2026-12-26T10:20:00Z</updated>
+    <author><name>Ilse Varga</name></author>
+    <summary type="html">Drying times for four ink types on three papers.</summary>
+  </entry>
+  <entry>
+    <title>A home printer, honestly</title>
+    <link href="https://printnotes.example/a-home-printer-honestly/" rel="alternate" type="text/html"/>
+    <id>https://printnotes.example/?p=1790</id>
+    <published>2026-12-22T07:45:00Z</published>
+    <updated>2026-12-23T12:00:00Z</updated>
+    <author><name>Ilse Varga</name></author>
+    <summary type="html">Running cost per page, with the cheap printer and the good one.</summary>
+  </entry>
+  <entry>
+    <title>Cutting a book block cleanly</title>
+    <link href="https://printnotes.example/cutting-a-book-block/" rel="alternate" type="text/html"/>
+    <id>https://printnotes.example/?p=1784</id>
+    <published>2026-12-19T09:00:00Z</published>
+    <updated>2026-12-19T09:00:00Z</updated>
+    <author><name>Ilse Varga</name></author>
+    <summary type="html">Why the blade should be sharp and the paper cold.</summary>
+  </entry>
+  <entry>
+    <title>Bleed, trim and the margin you forget</title>
+    <link href="https://printnotes.example/bleed-trim-margin/" rel="alternate" type="text/html"/>
+    <id>https://printnotes.example/?p=1778</id>
+    <published>2026-12-16T11:30:00Z</published>
+    <updated>2026-12-16T11:30:00Z</updated>
+    <author><name>Ilse Varga</name></author>
+    <summary type="html">Three millimetres of bleed, and a safe area that most designs break.</summary>
+  </entry>
+  <entry>
+    <title>Choosing a cover weight</title>
+    <link href="https://printnotes.example/choosing-a-cover-weight/" rel="alternate" type="text/html"/>
+    <id>https://printnotes.example/?p=1771</id>
+    <published>2026-12-12T08:10:00Z</published>
+    <updated>2026-12-12T08:10:00Z</updated>
+    <author><name>Ilse Varga</name></author>
+    <summary type="html">300 gsm, 250 gsm or card: what each one feels like in the hand.</summary>
+  </entry>
+  <entry>
+    <title>Proofs you can trust on a screen</title>
+    <link href="https://printnotes.example/proofs-on-a-screen/" rel="alternate" type="text/html"/>
+    <id>https://printnotes.example/?p=1766</id>
+    <published>2026-12-09T14:00:00Z</published>
+    <updated>2026-12-09T14:00:00Z</updated>
+    <author><name>Ilse Varga</name></author>
+    <summary type="html">Calibrating a monitor enough to predict a print. Not perfectly, but enough.</summary>
+  </entry>
+  <entry>
+    <title>Paper samples worth keeping</title>
+    <link href="https://printnotes.example/paper-samples-worth-keeping/" rel="alternate" type="text/html"/>
+    <id>https://printnotes.example/?p=1760</id>
+    <published>2026-12-05T10:45:00Z</published>
+    <updated>2026-12-05T10:45:00Z</updated>
+    <author><name>Ilse Varga</name></author>
+    <summary type="html">Build a small sample book so you can feel the difference before you order.</summary>
+  </entry>
+  <entry>
+    <title>Storing prints so they keep</title>
+    <link href="https://printnotes.example/storing-prints/" rel="alternate" type="text/html"/>
+    <id>https://printnotes.example/?p=1754</id>
+    <published>2026-12-01T06:50:00Z</published>
+    <updated>2026-12-01T06:50:00Z</updated>
+    <author><name>Ilse Varga</name></author>
+    <summary type="html">Light, humidity and sleeves: what actually slows fading.</summary>
+  </entry>
+  <entry>
+    <title>A year of printing for one household</title>
+    <link href="https://printnotes.example/a-year-of-printing/" rel="alternate" type="text/html"/>
+    <id>https://printnotes.example/?p=1748</id>
+    <published>2026-11-26T09:30:00Z</published>
+    <updated>2026-11-26T09:30:00Z</updated>
+    <author><name>Ilse Varga</name></author>
+    <summary type="html">About 900 pages, two cartridges and one jam. The numbers, honestly kept.</summary>
+  </entry>
+  <entry>
+    <title>Foil, emboss and when to skip them</title>
+    <link href="https://printnotes.example/foil-and-emboss/" rel="alternate" type="text/html"/>
+    <id>https://printnotes.example/?p=1740</id>
+    <published>2026-11-20T12:00:00Z</published>
+    <updated>2026-11-20T12:00:00Z</updated>
+    <author><name>Ilse Varga</name></author>
+    <summary type="html">Finishes that add cost without adding much to a photo book.</summary>
+  </entry>
+  <entry>
+    <title>Recycled paper, a fair test</title>
+    <link href="https://printnotes.example/recycled-paper-test/" rel="alternate" type="text/html"/>
+    <id>https://printnotes.example/?p=1733</id>
+    <published>2026-11-14T08:20:00Z</published>
+    <updated>2026-11-14T08:20:00Z</updated>
+    <author><name>Ilse Varga</name></author>
+    <summary type="html">Same job, three recycled papers, one white. What we would order again.</summary>
+  </entry>
+  <entry>
+    <title>Why a print run has a minimum</title>
+    <link href="https://printnotes.example/print-run-minimum/" rel="alternate" type="text/html"/>
+    <id>https://printnotes.example/?p=1726</id>
+    <published>2026-11-07T07:00:00Z</published>
+    <updated>2026-11-07T07:00:00Z</updated>
+    <author><name>Ilse Varga</name></author>
+    <summary type="html">Set-up cost spread over copies: the arithmetic behind a minimum order.</summary>
+  </entry>
+</feed>

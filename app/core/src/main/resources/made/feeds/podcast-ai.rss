@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" xmlns:podcast="https://podcastindex.org/namespace/1.0" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+  <channel>
+    <title>Small Models Weekly</title>
+    <link>https://smallmodels.example/</link>
+    <language>en-us</language>
+    <description>Short conversations about running small AI models on ordinary phones and laptops. Invented example show.</description>
+    <itunes:author>Tovah Lind</itunes:author>
+    <itunes:summary>Short conversations about running small AI models on ordinary phones and laptops.</itunes:summary>
+    <itunes:explicit>false</itunes:explicit>
+    <itunes:type>episodic</itunes:type>
+    <itunes:image href="https://smallmodels.example/cover.jpg"/>
+    <itunes:category text="Technology"/>
+    <itunes:owner>
+      <itunes:name>Tovah Lind</itunes:name>
+      <itunes:email>hello@smallmodels.example</itunes:email>
+    </itunes:owner>
+    <lastBuildDate>Tue, 05 Jan 2027 06:00:00 GMT</lastBuildDate>
+    <item>
+      <title>A small model that fits in 2 GB</title>
+      <link>https://smallmodels.example/episodes/fits-in-2gb</link>
+      <guid isPermaLink="false">smallmodels-ep-12</guid>
+      <pubDate>Mon, 04 Jan 2027 05:00:00 GMT</pubDate>
+      <description>We test a 1-billion-parameter model on a phone with 2 GB of memory: what loads, what slows down, and what we would not trust it with.</description>
+      <content:encoded><![CDATA[<p>We test a 1-billion-parameter model on a phone with 2 GB of memory.</p><p>Invented example show notes.</p>]]></content:encoded>
+      <itunes:summary>What loads, what slows down, and what we would not trust it with.</itunes:summary>
+      <itunes:subtitle>Testing a small model on a 2 GB phone</itunes:subtitle>
+      <itunes:author>Tovah Lind</itunes:author>
+      <itunes:duration>49:47</itunes:duration>
+      <itunes:episode>12</itunes:episode>
+      <itunes:season>2</itunes:season>
+      <itunes:episodeType>full</itunes:episodeType>
+      <itunes:explicit>false</itunes:explicit>
+      <enclosure url="https://cdn.smallmodels.example/audio/ep12.mp3" length="47980000" type="audio/mpeg"/>
+      <podcast:transcript url="https://smallmodels.example/episodes/fits-in-2gb/transcript.vtt" type="text/vtt"/>
+    </item>
+    <item>
+      <title>Why we stopped chasing the biggest model</title>
+      <link>https://smallmodels.example/episodes/stopped-chasing</link>
+      <guid isPermaLink="false">smallmodels-ep-11</guid>
+      <pubDate>Mon, 28 Dec 2026 05:00:00 GMT</pubDate>
+      <description>A short one on why a model that is good enough and always on beats the biggest one in the cloud.</description>
+      <content:encoded><![CDATA[<p>A short one on why a model that is good enough and always on beats the biggest one in the cloud.</p>]]></content:encoded>
+      <itunes:summary>A short one on why good enough and always on can win.</itunes:summary>
+      <itunes:subtitle>Good enough, always on</itunes:subtitle>
+      <itunes:author>Tovah Lind</itunes:author>
+      <itunes:duration>00:13:40</itunes:duration>
+      <itunes:episode>11</itunes:episode>
+      <itunes:season>2</itunes:season>
+      <itunes:episodeType>full</itunes:episodeType>
+      <itunes:explicit>false</itunes:explicit>
+      <enclosure url="https://cdn.smallmodels.example/audio/ep11.mp3" length="13120000" type="audio/mpeg"/>
+    </item>
+  </channel>
+</rss>
