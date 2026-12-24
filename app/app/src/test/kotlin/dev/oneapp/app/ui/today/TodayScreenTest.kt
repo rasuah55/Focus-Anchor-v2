@@ -272,8 +272,11 @@ class TodayModelTest {
         runBlocking { graph.runner.run(Action.ChangeSetting("money.monthLimitInr", "0")) }
         clock.set("2026-12-22T09:00")
         waitFor { it.notice?.text == MONEY_USED_UP }
-        clock.set("2027-01-01T08:00")
+        // The limit first, and seen: with the clock first, a list drawn in between would say "used up" for January too.
         runBlocking { graph.runner.run(Action.ChangeSetting("money.monthLimitInr", "2000")) }
+        waitFor { it.notice == null }
+        clock.set("2027-01-01T08:00")
+        runBlocking { graph.status.ok("step:tidy") }   // anything that has it drawn again
         val s = waitFor { it.notice?.text == "There's money again." }
         assertEquals("There's money again.", s.notice!!.text)
     }

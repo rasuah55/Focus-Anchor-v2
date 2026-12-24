@@ -53,7 +53,7 @@ class DueWork(private val graph: AppGraph) {
             if (late < 0) continue
             val sensitive = graph.sensitivity.of(Kind.TIMER, timer.id)
             if (late < HOUR_MS) graph.notifier.ringing(timer.id, timer.label, timer.kind == TimerKind.COUNTDOWN, sensitive)
-            else if (late <= DAY_MS) graph.notifier.missed(timer.id, timer.label, at, sensitive)
+            else if (late <= DAY_MS) graph.notifier.missed(timer.id, timer.label, at, sensitive, timer.targetId.takeIf { timer.targetKind == Kind.TASK })
             // By the app: state RANG, and a countdown's time is counted.
             graph.runner.run(Action.StopTimer(timer.id), By.APP)
         }

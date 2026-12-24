@@ -92,6 +92,10 @@ private val PARTS = mapOf(
                     if (openGroup == group.name) item(key = "rows:${group.name}") {
                         Column(verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
                             SettingRows(group.items, { on(StatusEvent.Change(it)) })
+                            if (group.name == PHONE && state.addTile) {
+                                Text("A button for new notes in quick settings", style = Look.type.body, color = Look.colors.ink)
+                                PlainButton("Add it", { on(StatusEvent.AddTile) })
+                            }
                             if (group.name == PHONE) state.skipped.forEach { step ->
                                 Text(FirstStartModel.page(step, Build.MANUFACTURER.lowercase()).title, style = Look.type.body, color = Look.colors.ink)
                                 PlainButton("Set it up", { go(Route.FirstStart(step.page)) })

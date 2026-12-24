@@ -22,6 +22,7 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>
 
         <!-- notes -->
@@ -39,11 +40,26 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="image/*" />
             </intent-filter>
+            <!-- "Save to One" in the menu over selected text in other apps (K1.1). -->
+            <intent-filter android:label="@string/save_to">
+                <action android:name="android.intent.action.PROCESS_TEXT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
         </activity>
+        <!-- "New note" in quick settings (K1.3). Only the system can reach it. -->
+        <service android:name=".phone.NewNoteTile" android:exported="true" android:icon="@drawable/ic_notify" android:label="@string/new_note"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
 
 
         <!-- tasks -->
         <receiver android:name=".work.AlarmReceiver" android:exported="false" />
+        <!-- The buttons of notifications (K2.1). -->
+        <receiver android:name=".notify.NoticeReceiver" android:exported="false" />
         <receiver android:name=".work.BootReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
@@ -59,9 +75,20 @@
         <service android:name=".work.NightService" android:exported="false" android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Gets the daily digest ready overnight" />
         </service>
+        <!-- A dig I asked for (R1.2): goes on when I leave. -->
+        <service android:name=".work.DigService" android:exported="false" android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Looks into something I asked about" />
+        </service>
 
 
         <!-- app -->
+        <!-- "My day" on the home screen (K2.2). -->
+        <receiver android:name=".phone.DayWidget" android:exported="false" android:label="My day">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/day_widget" />
+        </receiver>
 
 
         <!-- Reading words in photos happens on the phone; the part that reports usage to Google is taken out -->

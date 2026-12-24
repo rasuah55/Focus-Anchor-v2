@@ -2,7 +2,7 @@
 
 **24 December 2026.** One repository now holds everything: the two documents of the user, the PRD, the drawings, the app with its whole history (`app/`), and these notes. All of it is on the branch `main`, so pushing `main` backs up everything, also what isn't finished (see "Unfinished").
 
-**167 of 213 packages are in `main`** (24 December, evening; `next.py` has today's number), and all 2468 tests pass. Seven of the 213 are new: the small comforts the user asked for that evening (`PRD/areas/comforts.md`, PK-K1 to K7).
+**184 of 213 packages are in `main`** (24 December, late evening; `next.py` has today's number), and all 2611 tests pass. The small comforts the user asked for that day (`PRD/areas/comforts.md`, PK-K1 to K7) are all in.
 
 ## On a new computer
 
@@ -47,15 +47,10 @@ Their keys (typed into the app, never here), a private repository for the deskto
 
 ## Unfinished
 
-Nothing is half done: every branch that was begun is in `main`, and there is no `unfinished.bundle`. (Should there be one again: `bash PRD/tools/build/tools/copy.sh w1 <branch>` takes a branch out of it, on any computer.)
+Nothing is half done. Three packages have drafts that somebody has to read, finish and put in: **P17** (branch `pk-p17-draft`, also in `unfinished.bundle`), **T12** (`work/tmp/t12/`) and **N15** (`work/tmp/n14/`), the last two only on the computer they were written on. What each builder has to know stands in `hints.md`.
+
+What comes next, in this order: T12 P17 N15 D14 (short chains), Q5 (seven other test packages wait for it), DK4 PO7 AP16 TP11 R19 Q6 G10 M8 DK10, then N20 TP12 DK5, then whatever `next.py` shows. After that the audits and the small faults in `hints.md`, then stage 8.
 
 The drawings and `To try/The screens, drawn.pdf` were made again on 24 December (`python PRD/drawings/draw.py`, half a minute with Edge and Pillow; the sheets are bound at 110 dots per inch).
 
-What comes next, in this order:
-
-1. The small comforts, because the user asked for them: K1 K2 K3 (one after the other, the same files), K4 K5, K7 K6.
-2. R18 T13 · PO7 PO8 PO9 · DK4 DK5 DK10 · G10 M8 · N13 N14 N15 AP16 N20.
-3. D13 D15 P13 P16 Q6 T12, then whatever `next.py` shows.
-4. The audits and the small faults in `hints.md`, then stage 8.
-
-For screens a Sonnet that builds alone was cheaper than one that leads Haiku builders: two such hand-backs had to be written again.
+How the teams work now: start builders with the agent type `builder` (`.claude/agents/builder.md`; a session knows it when it starts with that file there). It has four tools; a general agent begins with 51,000 tokens of tool descriptions and pays for them again with each step (measured on 24 December; how much `builder` saves isn't measured yet). One package for each builder, two if they are small, and at most five builders at a time: six builders with chains of three packages had histories of up to 366,000 tokens and used half of a 5-hour allowance in 40 minutes, and whoever waits longer than five minutes for a build pays for the whole history again. For screens a Sonnet that builds alone was cheaper than one that leads Haiku builders: two such hand-backs had to be written again.

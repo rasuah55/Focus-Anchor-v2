@@ -1,5 +1,6 @@
 package dev.oneapp.app
 
+import androidx.compose.runtime.MonotonicFrameClock
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import dev.oneapp.core.AppClock
@@ -17,6 +18,8 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.locks.ReentrantLock
+import kotlin.concurrent.withLock
 import kotlin.coroutines.CoroutineContext
 
 /** A whole app for one test: database in memory, a clock the test moves, no internet but what the test lays ready. Close graph.db in @After. */
@@ -26,14 +29,17 @@ fun testGraph(clock: AppClock = TestClock(), net: FakeNet = FakeNet()): AppGraph
 /** The scopes that did anything on the main thread since [mainInPlace]: those of the test's models. */
 private val models: MutableSet<Job> = ConcurrentHashMap.newKeySet()
 
+/** One thing at a time, as on the phone's main thread: two at once would write the same state and lose half of it. */
+private val turn = ReentrantLock()
+
 /** In @Before of a test with a model: what the model does on the main thread runs right where it is. */
 @OptIn(ExperimentalCoroutinesApi::class)
 fun mainInPlace() = Dispatchers.setMain(object : CoroutineDispatcher() {
-    override fun isDispatchNeeded(context: CoroutineContext): Boolean {
-        context[Job]?.let { job -> models += generateSequence(job) { it.parent }.last() }
-        return false
+    override fun dispatch(context: CoroutineContext, block: Runnable) {
+        // What a drawn screen does itself carries its frame clock, and ends with the screen.
+        if (context[MonotonicFrameClock] == null) context[Job]?.let { job -> models += generateSequence(job) { it.parent }.last() }
+        turn.withLock { block.run() }
     }
-    override fun dispatch(context: CoroutineContext, block: Runnable) = block.run()
 })
 
 /** First thing in @After: ends the work of the test's models and waits for it. Left running, it fails on the closed database, and a later test gets the blame. */
