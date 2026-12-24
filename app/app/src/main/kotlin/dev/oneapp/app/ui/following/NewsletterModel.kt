@@ -65,6 +65,8 @@ private fun copyText(context: Context, text: String) =
 /** The block on Following with its sheet, and the sign-up that waits for Today. */
 data class NewslettersScreen(
     val block: NewsletterState = NewsletterState(), val setup: MailSetupState? = null, val signUp: ConfirmState? = null, val signUpDone: FollowingUndo? = null,
+    /** The newsletters and the mailbox have been read once. */
+    val loaded: Boolean = false,
 )
 
 class NewsletterModel(
@@ -89,6 +91,7 @@ class NewsletterModel(
     val state: StateFlow<NewslettersScreen> = combine(graph.db.channelQueries().newsletters(), mailbox, ui) { rows, box, u ->
         u.copy(
             block = u.block.copy(address = box.address, refused = box.refused, lines = rows.map { line(it, box.readAt) }),
+            loaded = true,
             signUp = rows.firstOrNull { it.confirmUrl != null }?.let { ConfirmState(it.id, it.title) },
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), NewslettersScreen())
@@ -224,14 +227,6 @@ class NewsletterModel(
     private fun block(change: (NewsletterState) -> NewsletterState) = ui.update { it.copy(block = change(it.block)) }
 
     private fun sheet(change: (MailSetupState) -> MailSetupState) = ui.update { it.copy(setup = it.setup?.let(change)) }
-}
-
-/** "Newsletters" as Following places it: the block and the set-up sheet. */
-@Composable fun Newsletters(graph: AppGraph, modifier: Modifier = Modifier) {
-    val model = viewModel<NewsletterModel> { NewsletterModel(graph) }
-    val state by model.state.collectAsStateWithLifecycle()
-    NewsletterBlock(state.block, model::on, modifier)
-    state.setup?.let { MailSetupSheet(it, model::on) }
 }
 
 /** The sign-up to confirm as Today places it, one at a time; nothing when none waits. */

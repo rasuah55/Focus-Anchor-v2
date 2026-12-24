@@ -28,6 +28,7 @@ import dev.oneapp.core.research.First
 import dev.oneapp.core.text.Words
 import dev.oneapp.core.text.ageWords
 import dev.oneapp.core.today
+import dev.oneapp.data.query.Sensitivity
 import dev.oneapp.data.action.Outcome
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -44,7 +45,8 @@ private const val NEWEST = 3
 sealed interface Planning {
     /** **Change**: the plan of this topic. */
     data class Change(val topic: Topic) : Planning
-    data class Opportunities(val sentence: String) : Planning
+    /** ownWords: typed for a sensitive topic, so the search isn't tied to it. */
+    data class Opportunities(val sentence: String, val ownWords: Boolean = false) : Planning
     /** A chip of "Also in …". */
     data class Ready(val sentence: String) : Planning
 }
@@ -66,6 +68,7 @@ data class TopicState(
     val areas: List<Named> = emptyList(), val sensitive: Boolean = false, val online: Boolean = true,
     val today: LocalDate = LocalDate.of(1970, 1, 1),
     val planning: Planning? = null, val plans: Int = 0, val undo: UndoState? = null,
+    val askWords: Boolean = false,                          // a sensitive topic: what to look for is mine to say
 )
 
 sealed interface TopicEvent {
@@ -74,6 +77,10 @@ sealed interface TopicEvent {
     data object LookNow : TopicEvent
     data object Change : TopicEvent
     data object Opportunities : TopicEvent
+    /** My own words for a sensitive topic's opportunities; NoWords closes the question. */
+    data class LookFor(val words: String) : TopicEvent
+    data object NoWords : TopicEvent
+    data object Study : TopicEvent
     data class CheckBack(val day: LocalDate) : TopicEvent
     /** until = null: until I say. */
     data class Pause(val until: LocalDate?) : TopicEvent
@@ -90,7 +97,7 @@ sealed interface TopicEvent {
 
 /** One topic's page, or an area's: its topics and the ready plans not started. */
 class TopicModel(private val graph: AppGraph, private val id: String, run: suspend (Action) -> Outcome = { graph.runner.run(it) }) : ViewModel() {
-    private data class Ui(val planning: Planning? = null, val plans: Int = 0)
+    private data class Ui(val planning: Planning? = null, val plans: Int = 0, val askWords: Boolean = false)
 
     private val undoing = Undoing(viewModelScope, run)
     private val deck = FindingDeck(graph, viewModelScope, undoing)
@@ -106,7 +113,7 @@ class TopicModel(private val graph: AppGraph, private val id: String, run: suspe
         viewModelScope.launch {
             merge(*changes.toTypedArray()).conflate().collect {
                 val u = ui.value
-                _state.value = build().copy(planning = u.planning, plans = u.plans, undo = undoing.line.value)
+                _state.value = build().copy(planning = u.planning, plans = u.plans, undo = undoing.line.value, askWords = u.askWords)
             }
         }
         viewModelScope.launch { undoing.line.collect { _state.value = _state.value.copy(undo = it) } }
@@ -118,7 +125,10 @@ class TopicModel(private val graph: AppGraph, private val id: String, run: suspe
             is TopicEvent.Remind -> deck.remind(event.id, event.day)
             TopicEvent.LookNow -> lookNow()
             TopicEvent.Change -> viewModelScope.launch { topic()?.let { plan(Planning.Change(it)) } }
-            TopicEvent.Opportunities -> viewModelScope.launch { topic()?.let { plan(Planning.Opportunities(subject(it))) } }
+            TopicEvent.Opportunities -> viewModelScope.launch { opportunities() }
+            is TopicEvent.LookFor -> plan(Planning.Opportunities(event.words.trim(), ownWords = true))
+            TopicEvent.NoWords -> ui.update { it.copy(askWords = false) }
+            TopicEvent.Study -> send(Action.AddStudy(_state.value.title, Kind.TOPIC, id))
             is TopicEvent.CheckBack -> send(Action.CheckBack(event.day.toString(), Kind.TOPIC, id, label = _state.value.title))
             is TopicEvent.Pause -> send(Action.PauseTopic(id, until = event.until?.toString()))
             TopicEvent.Resume -> send(Action.ResumeTopic(id))
@@ -145,6 +155,12 @@ class TopicModel(private val graph: AppGraph, private val id: String, run: suspe
     private fun lookNow() {
         if (!graph.connected()) return
         viewModelScope.launch { if (undoing.run(Action.CheckNow(id)) != null) undoing.line.value = undoing.line.value?.copy(logId = null) }
+    }
+
+    /** Nothing of a sensitive topic goes into a search, so there I say what to look for. */
+    private suspend fun opportunities() {
+        val t = topic() ?: return
+        if (Sensitivity(graph.db).of(Kind.TOPIC, id)) ui.update { it.copy(askWords = true) } else plan(Planning.Opportunities(subject(t)))
     }
 
     /**
@@ -272,7 +288,9 @@ class TopicModel(private val graph: AppGraph, private val id: String, run: suspe
     val plan = viewModel<PlanModel>(key = "topic-plan:$id:${state.plans}") {
         when (planning) {
             is Planning.Change -> PlanModel(graph, "", planned = planning.topic)
-            is Planning.Opportunities -> PlanModel(graph, planning.sentence, ask = { Action.PlanTopic(it, TopicKind.OPPORTUNITY, forKind = Kind.TOPIC, forId = id) })
+            is Planning.Opportunities -> PlanModel(graph, planning.sentence, ask = {
+                if (planning.ownWords) Action.PlanTopic(it, TopicKind.OPPORTUNITY) else Action.PlanTopic(it, TopicKind.OPPORTUNITY, forKind = Kind.TOPIC, forId = id)
+            })
             is Planning.Ready -> PlanModel(graph, planning.sentence)
         }
     }
