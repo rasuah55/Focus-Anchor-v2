@@ -178,15 +178,21 @@ object Judge {
         (Words.of(SameStory.headline(a)).toSet() intersect Words.of(SameStory.headline(b)).toSet()).size
 
     /**
-     * The line a digest shows for a topic with nothing new: "Nothing new since Thursday.", or "Nothing yet. Checked this morning.".
+     * The line a digest shows for a topic with nothing new: "Nothing new since Thursday." (a date from a week back), or "Nothing yet. Checked this morning.".
      * Null when something was found at or after the last check.
      */
     fun newsLine(lastFoundAt: Long?, lastCheckedAt: Long?, now: Long, zone: ZoneId): String? {
         val checked = lastCheckedAt ?: return null
         if (lastFoundAt == null) return "Nothing yet. Checked ${checkedWhen(checked, now, zone)}."
         if (lastFoundAt >= checked) return null
-        val day = Instant.ofEpochMilli(lastFoundAt).atZone(zone).dayOfWeek
-        return "Nothing new since ${day.getDisplayName(TextStyle.FULL, Locale.ENGLISH)}."
+        val found = Instant.ofEpochMilli(lastFoundAt).atZone(zone).toLocalDate()
+        val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
+        val since = when {
+            found == today -> checkedWhen(lastFoundAt, now, zone)
+            found > today.minusDays(7) -> found.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.ENGLISH)
+            else -> "${found.dayOfMonth} ${found.month.getDisplayName(TextStyle.FULL, Locale.ENGLISH)}" + if (found.year == today.year) "" else " ${found.year}"
+        }
+        return "Nothing new since $since."
     }
 
     private fun checkedWhen(checked: Long, now: Long, zone: ZoneId): String {
