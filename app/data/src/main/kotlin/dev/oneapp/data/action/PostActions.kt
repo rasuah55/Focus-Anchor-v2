@@ -5,12 +5,13 @@ import dev.oneapp.core.action.Action
 import dev.oneapp.core.model.*
 import dev.oneapp.core.posts.Places
 import dev.oneapp.data.Store
+import dev.oneapp.data.work.MadeIdeas
 
 /**
  * The actions of areas/posts.md (A1, A2). SuggestPosts hands the work to [maker], which writes the ideas and their log itself.
  * NoteActions is the example for the rest.
  */
-class PostActions(private val maker: suspend (about: String?, by: By) -> List<String> = { _, _ -> emptyList() }) : ActionHandler {
+class PostActions(private val maker: suspend (about: String?, by: By) -> MadeIdeas = { _, _ -> MadeIdeas(emptyList(), null) }) : ActionHandler {
     override suspend fun run(action: Action, ctx: Ctx): Outcome? = when (action) {
         is Action.SuggestPosts -> suggest(action, ctx)
         is Action.SetPostIdea -> setIdea(action, ctx)
@@ -20,14 +21,15 @@ class PostActions(private val maker: suspend (about: String?, by: By) -> List<St
 
     private suspend fun suggest(a: Action.SuggestPosts, ctx: Ctx): Outcome {
         seedPlaces(ctx.store)
-        val ids = maker(a.about, ctx.by)
+        val made = maker(a.about, ctx.by)
+        val ids = made.ids + made.open
         val line = when {
             ids.size == 1 -> "Came up with 1 idea for posts"
             ids.isNotEmpty() -> "Came up with ${ids.size} ideas for posts"
             a.about != null -> "Nothing on ${a.about} to build an idea on yet."
             else -> "Nothing new worth posting about this week."
         }
-        return Outcome(line, logId = null, ids = ids)
+        return Outcome(line, logId = made.logId, ids = ids)
     }
 
     private suspend fun setIdea(a: Action.SetPostIdea, ctx: Ctx): Outcome {

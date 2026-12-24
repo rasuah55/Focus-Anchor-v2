@@ -9,6 +9,7 @@ import dev.oneapp.core.ai.Provider
 import dev.oneapp.core.dayOf
 import dev.oneapp.core.model.*
 import dev.oneapp.core.money.Doing
+import dev.oneapp.core.money.For
 import dev.oneapp.core.money.Level
 import dev.oneapp.core.money.allows
 import dev.oneapp.core.net.Blocked
@@ -58,14 +59,14 @@ class AiDesk(private val http: Http, private val keys: Keys, private val money: 
         ?.takeIf { it.isNotBlank() && settings.get(Settings.aiOn) && connected() && money.now().level != Level.NONE }
 
     /** Null = no answer from AI: the caller keeps the rules' answer. notProvider = the one that wrote a card I reported. */
-    suspend fun <T> ask(job: Job<T>, input: String, group: String, sensitive: Boolean = false, notProvider: String? = null): T? {
+    suspend fun <T> ask(job: Job<T>, input: String, group: String, sensitive: Boolean = false, notProvider: String? = null, what: For? = null): T? {
         val key = usableKey() ?: return null
         // Grouped lines are only ever made by the app itself, so they stop when money is tight (C2.1).
         if (job.id == Jobs.groupLines.id && !allows(money.now().level, Doing.AUTO_EXTRA)) return null
         if (hostRests() || keyAtLimit(key)) return null
         val tried = mutableSetOf<String>()
         while (tried.size < TRIES) {
-            val next = turn.withLock { prepare(job, input, group, sensitive, tried, notProvider) } ?: break
+            val next = turn.withLock { prepare(job, input, group, sensitive, tried, notProvider, what) } ?: break
             tried += next.provider.slug
             val got = send(job, input, key, next) ?: break
             val value = got.value
@@ -85,7 +86,7 @@ class AiDesk(private val http: Http, private val keys: Keys, private val money: 
     fun providerFor(group: String, at: Long): String? = providers.providerFor(group, at)
 
     /** The third try goes to a spare model, when there is one. Null = nobody to ask, or no money for it. */
-    private suspend fun prepare(job: Job<*>, input: String, group: String, sensitive: Boolean, tried: Set<String>, notProvider: String?): Try? {
+    private suspend fun prepare(job: Job<*>, input: String, group: String, sensitive: Boolean, tried: Set<String>, notProvider: String?, what: For?): Try? {
         val usual = settings.get(Settings.aiModel)
         var open = providers.usable().filter { it.slug !in tried && it.slug != notProvider }
         if (tried.size == TRIES - 1) open = open.filter { it.model != usual }.ifEmpty { open }
@@ -95,7 +96,7 @@ class AiDesk(private val http: Http, private val keys: Keys, private val money: 
             return null
         }
         val estimate = AiRequest.estimate(job, input, provider)
-        val held = money.hold(estimate, "openrouter:${provider.slug}", job.id, job.what) ?: return null
+        val held = money.hold(estimate, "openrouter:${provider.slug}", job.id, what ?: job.what) ?: return null
         if (provider.model != usual) sayOnce()
         return Try(provider, held, estimate, if (sensitive) providers.markSensitive(provider.slug) else null)
     }

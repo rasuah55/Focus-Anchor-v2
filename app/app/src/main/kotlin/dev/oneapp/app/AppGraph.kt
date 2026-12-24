@@ -13,13 +13,17 @@ import dev.oneapp.app.work.AlarmPlanner
 import dev.oneapp.app.work.DueWork
 import dev.oneapp.app.work.NightStarter
 import dev.oneapp.app.work.SmallJobs
+import java.io.File
+import java.time.DayOfWeek
+import java.time.LocalDate
 import dev.oneapp.core.AppClock
 import dev.oneapp.core.HOUR_MS
 import dev.oneapp.core.SystemClock
+import dev.oneapp.core.model.By
+import dev.oneapp.core.model.DigestPart
 import dev.oneapp.core.feeds.SourceFinder
 import dev.oneapp.core.mail.ImapBox
 import dev.oneapp.core.mail.MailBox
-import dev.oneapp.core.model.DigestPart
 import dev.oneapp.core.money.Rates
 import dev.oneapp.data.query.MoneyPage
 import dev.oneapp.data.KeyTest
@@ -59,6 +63,7 @@ import dev.oneapp.data.work.MailStep
 import dev.oneapp.data.work.MoneyBackStep
 import dev.oneapp.data.work.Night
 import dev.oneapp.data.work.NightStep
+import dev.oneapp.data.work.PostMaker
 import dev.oneapp.data.work.OppHunt
 import dev.oneapp.data.work.PageJob
 import dev.oneapp.data.work.Places
@@ -71,7 +76,6 @@ import dev.oneapp.data.work.LinkStep
 import dev.oneapp.data.work.ProjectsStep
 import dev.oneapp.data.work.WaitingStep
 import dev.oneapp.data.work.lookedAt
-import java.io.File
 import kotlinx.coroutines.delay
 import okhttp3.OkHttpClient
 
@@ -200,8 +204,15 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
 
 
     // ---- posts
-    val postActions by lazy { PostActions() }
-    val postNight: List<NightStep> by lazy { listOf() }
+    val postMaker by lazy { PostMaker(store, clock, aiDesk, moneyBook, settings) }
+    val postActions by lazy { PostActions { about, by -> postMaker.make(about, by) } }
+    // Tuesday and Friday; the morning after a project finished or a note said "shipped" is not yet here (PK-PO6 leaves it out).
+    val postNight: List<NightStep> by lazy {
+        listOf(NightStep("posts") {
+            val day = LocalDate.parse(it.day).dayOfWeek
+            if (day == DayOfWeek.TUESDAY || day == DayOfWeek.FRIDAY) postMaker.make(null, By.APP)
+        })
+    }
     val ideasPart: suspend (lastDigestAt: Long) -> DigestPart? by lazy { { null } }      // PK-PO7; the digest's section "Ideas for posts"
 
 
