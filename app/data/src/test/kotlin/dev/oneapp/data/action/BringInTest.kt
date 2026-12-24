@@ -179,6 +179,30 @@ class BringInTest {
         assertEquals(source.id, link.toId)
     }
 
+    @Test fun twoDecisionsOfOneChoiceAndDayAreBothKept() = runTest {
+        val file = readOneFile("""{"format":"one-projects","version":1,"projects":[{"key":"a","title":"A","decisions":[
+            {"choice":"Wait","reason":"Price"},{"choice":"Wait","reason":"Weather"}]}]}""")
+        bringIn(store, file)
+        bringIn(store, file)
+        assertEquals(listOf("Price", "Weather"), all(Tables.decision).map { it.reason.orEmpty() }.sorted())
+    }
+
+    @Test fun aTopicThatComesBackBringsItsAreaWithIt() = runTest {
+        val file = readOneFile("""{"format":"one-interests","version":1,"topics":[{"key":"a","sentence":"Gold","area":"Finance"}]}""")
+        store.undo(bringIn(store, file).logId!!)
+        bringIn(store, file)
+        val area = all(Tables.topic).single { it.kind == TopicKind.AREA }
+        assertEquals(area.id, all(Tables.topic).single { it.kind != TopicKind.AREA }.parentId)
+    }
+
+    @Test fun aNameIMadeMyselfSinceWinsOverTheBinnedOne() = runTest {
+        val file = readOneFile("""{"format":"one-interests","version":1,"topics":[{"key":"a","sentence":"Gold"}]}""")
+        store.undo(bringIn(store, file).logId!!)
+        bringIn(store, readOneFile("""{"format":"one-interests","version":1,"topics":[{"key":"b","sentence":"Gold"}]}"""))
+        bringIn(store, file)
+        assertEquals(1, all(Tables.topic).size)
+    }
+
     @Test fun aKnownNameIsSkipped() = runTest {
         bringIn(store, readOneFile("""{"format":"one-interests","version":1,"topics":[{"key":"a","sentence":"Gold"}]}"""))
         val again = bringIn(store, readOneFile("""{"format":"one-interests","version":1,"topics":[{"key":"b","sentence":"gold"}]}"""))

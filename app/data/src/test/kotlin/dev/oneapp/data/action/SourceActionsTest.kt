@@ -67,6 +67,21 @@ class SourceActionsTest {
         assertEquals(SourceKind.YOUTUBE, row.kind)
     }
 
+    // A ready plan's source has a random id; following its address by hand must find it, not add a second one.
+    @Test fun followingASourceThatAReadyPlanAddedTakesThatOne() = runTest {
+        fireship()
+        val address = "https://www.youtube.com/feeds/videos.xml?channel_id=UCsBjURrPoezykLs9EqgamOA"
+        store.write(By.ME, Action.BringIn("test", 1)) {
+            did = "Planned"
+            put(Tables.source, Source(id = "from-a-plan", kind = SourceKind.YOUTUBE, title = "Fireship", address = address, createdAt = now))
+        }
+        val followed = runner.run(Action.FollowSource(channel))
+        assertEquals("Following Fireship", followed.line)
+        assertEquals(listOf("from-a-plan"), followed.ids)
+        assertEquals(1, sourceRows())
+        assertTrue(assertNotNull(store.get(Tables.source, "from-a-plan")).picked)
+    }
+
     @Test fun undoOfAStopMakesTheSourceActiveAgain() = runTest {
         fireship()
         val followed = runner.run(Action.FollowSource(channel))

@@ -78,8 +78,12 @@ private class Bringing(private val clock: AppClock) {
             lastWorkAt = worked, nextStep = p.nextStep, repoUrl = p.repo, outsideKey = p.key, createdAt = created ?: now, updatedAt = now)
         if (twin == null) put(Tables.project, row) else if (twin.deletedAt != null) unbin(Tables.project, twin)
         if (twin == null || twin.deletedAt != null) projects++ else already++
+        val seen = mutableMapOf<String, Int>()
         for (d in p.decisions) {
-            add(Tables.decision, Decision(id = id("decision", "${p.key}|${d.choice}|${d.on}"), projectId = projectId, choice = d.choice, rejected = d.rejected,
+            // The same choice on the same day can be two decisions, with other reasons: each is kept.
+            val same = "${p.key}|${d.choice}|${d.on}"
+            val n = seen.merge(same, 1, Int::plus)!!
+            add(Tables.decision, Decision(id = id("decision", if (n == 1) same else "$same|$n"), projectId = projectId, choice = d.choice, rejected = d.rejected,
                 reason = d.reason, leansOn = d.leansOn, decidedAt = d.on?.let(::start) ?: now))
         }
         val leftOff = p.leftOff ?: return@with
@@ -109,13 +113,17 @@ private class Bringing(private val clock: AppClock) {
         val title = t.title ?: t.sentence
         val wanted = Words.plain(title)
         val old = any(Tables.topic, id)
-        val twin = old ?: many(Tables.topic, "SELECT * FROM topic WHERE deletedAt IS NULL AND kind != 'AREA'").firstOrNull { Words.plain(it.title) == wanted }
+        // A live one of this name wins over the binned one, so that a name never comes twice.
+        val twin = old?.takeIf { it.deletedAt == null }
+            ?: many(Tables.topic, "SELECT * FROM topic WHERE deletedAt IS NULL AND kind != 'AREA'").firstOrNull { Words.plain(it.title) == wanted }
+            ?: old
         if (twin != null) {
             if (twin.deletedAt == null) {
                 already++
                 return@with twin.id
             }
             unbin(Tables.topic, twin)
+            twin.parentId?.let { any(Tables.topic, it) }?.takeIf { it.deletedAt != null }?.let { unbin(Tables.topic, it) }
             newTopics += twin.id
             return@with twin.id
         }
