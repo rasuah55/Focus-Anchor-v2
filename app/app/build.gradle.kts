@@ -59,6 +59,7 @@ dependencies {
     implementation(libs.mlkit.text)
     implementation(libs.mlkit.text.devanagari)
     testImplementation(libs.junit)
+    testImplementation(libs.android.mail)
     testImplementation(libs.kotlin.test.junit)
     testImplementation(libs.coroutines.test)
     testImplementation(libs.robolectric)

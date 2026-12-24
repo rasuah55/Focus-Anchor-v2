@@ -13,7 +13,9 @@ import dev.oneapp.data.action.NoteActions
 import dev.oneapp.data.action.TaskActions
 import dev.oneapp.data.action.TaskFromNote
 import dev.oneapp.data.memoryStore
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -43,9 +45,9 @@ class TidyErasedTest {
     private suspend fun asks() = store.db.ask().many(RoomRawQuery("SELECT * FROM ask"))
 
     /** Everything any table holds that has these words in it. */
-    private fun holding(words: String): List<String> {
+    private suspend fun holding(words: String): List<String> = withContext(Dispatchers.IO) {
         fun names(sql: String, column: Int) = store.db.query(sql, null).use { c -> buildList { while (c.moveToNext()) add(c.getString(column)) } }
-        return names("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'search_fts%'", 0).filter { table ->
+        names("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'search_fts%'", 0).filter { table ->
             store.db.query("SELECT * FROM `$table`", null).use { c ->
                 var found = false
                 while (c.moveToNext()) found = found || (0 until c.columnCount).any { c.getType(it) == android.database.Cursor.FIELD_TYPE_STRING && words in c.getString(it) }
