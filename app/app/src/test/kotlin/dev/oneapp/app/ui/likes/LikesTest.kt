@@ -99,6 +99,27 @@ class LikesTest {
         assertEquals(listOf<LikesEvent>(LikesEvent.Set("topic:t1", 0.4)), events)
     }
 
+    @Test fun aChoiceClosesTheRowAgain() {
+        compose.shot("likes-choices") { LikesScreen(full) {} }
+        compose.onNodeWithText("Mint").performClick()
+        compose.onNodeWithText("Less").performClick()
+        compose.onNodeWithText("Much less").assertDoesNotExist()
+    }
+
+    @Test fun theMostLikedComesFirstAndAGoneTopicHasNoLine() {
+        withGold()
+        runBlocking {
+            graph.store.quiet {
+                put(Tables.taste, Taste(id = "topic:t1", label = "Gold", weight = 0.0, evidence = 1, by = By.APP, updatedAt = 0))
+                put(Tables.taste, Taste(id = "topic:gone", label = "Old", weight = 0.8, evidence = 1, by = By.APP, updatedAt = 0))
+                put(Tables.taste, Taste(id = "kind:NEWS", label = "News", weight = 0.0, evidence = 1, by = By.APP, updatedAt = 0))
+                put(Tables.taste, Taste(id = "kind:PAPER", label = "Papers", weight = 0.4, evidence = 1, by = By.APP, updatedAt = 0))
+            }
+        }
+        val groups = waitFor { it.groups.isNotEmpty() }.groups
+        assertEquals(listOf("Topics" to listOf("Gold"), "Kinds" to listOf("Papers", "News")), groups.map { g -> g.title to g.rows.map { it.name } })
+    }
+
     @Test fun emptyScreenSaysWhatItLearnsFrom() {
         compose.shot("likes-empty") { LikesScreen(LikesState(loading = false)) {} }
         compose.onNodeWithText("Nothing to show yet. It learns from what you open.").assertIsDisplayed()

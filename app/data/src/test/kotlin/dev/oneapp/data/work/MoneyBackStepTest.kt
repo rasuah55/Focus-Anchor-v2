@@ -12,13 +12,15 @@ import dev.oneapp.core.net.KeyName
 import dev.oneapp.core.net.Keys
 import dev.oneapp.core.net.Pacer
 import dev.oneapp.core.settings.Settings
+import dev.oneapp.data.DigestBook
 import dev.oneapp.data.MoneyBook
+import dev.oneapp.data.action.Ctx
+import dev.oneapp.data.action.NoteActions
 import dev.oneapp.data.RestStore
 import dev.oneapp.data.SettingsBook
 import dev.oneapp.data.StatusBook
 import dev.oneapp.data.memoryStore
 import kotlinx.coroutines.runBlocking
-import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -36,8 +38,9 @@ import kotlin.test.assertTrue
 class MoneyBackStepTest {
     private val clock = TestClock("2027-01-05T07:30")
     private val store = memoryStore(clock)
+    private val net = FakeNet()
     private val status = StatusBook(store.db, clock)
-    private val http = Http(OkHttpClient.Builder().addInterceptor(FakeNet()).build(), Pacer(RestStore(status), clock) {})
+    private val http = Http(net.client(), Pacer(RestStore(status), clock) {})
     private val settings = SettingsBook(store)
     private val money = MoneyBook(store, settings, Rates(http))
     private val keys = object : Keys { override fun get(name: KeyName): String? = null }
@@ -143,6 +146,37 @@ class MoneyBackStepTest {
         step.run("2027-01-07")
         assertNull(memory())
         assertEquals("Wrote up 1 finding now there's money again", wroteUp().single().did)
+    }
+
+    // money:said holds the one day Today shows the line: a later night of the same month and level leaves it
+    @Test fun theDayTheLineWasSaidStays() = runBlocking {
+        limit(0)
+        step.run("2027-01-05")
+        step.run("2027-01-09")
+        assertEquals("2027-01:NONE:2027-01-05", said())
+    }
+
+    // C2.2 · money:said was TIGHT without a night having seen it, and the limit is raised
+    @Test fun whatTodaySaidIsCaughtUpOnce() = runBlocking {
+        status.ok("money:said", "2027-01:TIGHT:2027-01-05")
+        finding("f1")
+        step.run("2027-01-06")
+        finding("f2")
+        step.run("2027-01-07")
+        assertEquals(listOf(listOf("f1")), asked)
+        assertEquals(1, wroteUp().size)
+    }
+
+    // C2.1 · with limit 0 a note saves and a digest is built, with no request to openrouter.ai
+    @Test fun withLimitNothingANoteSavesAndADigestIsBuilt() = runBlocking {
+        limit(0)
+        finding("f1")
+        NoteActions().run(Action.AddNote("Buy film"), Ctx(store, By.ME, null))
+        DigestBook(store).build("2027-01-05")
+        step.run("2027-01-05")
+        assertEquals(1, store.db.daoOf(Tables.note).many(RoomRawQuery("SELECT * FROM note")).size)
+        assertEquals(1, store.db.daoOf(Tables.digest).many(RoomRawQuery("SELECT * FROM digest")).size)
+        assertTrue(net.asked.none { it.url.host == "openrouter.ai" })
     }
 
     @Test fun withAiOffNothingIsDone() = runBlocking {

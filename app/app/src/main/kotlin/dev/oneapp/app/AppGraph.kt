@@ -183,7 +183,7 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
         net.getNetworkCapabilities(net.activeNetwork)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
     }
     val aiDesk by lazy { AiDesk(http, keys, moneyBook, settings, store, File(context.noBackupFilesDir, "ai"), connected) }
-    // The card writer (write_card) is not built yet: until it is, nothing is rewritten and the step claims nothing.
+    // Empty until the night's card writer (write_card, PK-R14) is here: nothing is rewritten, the step claims nothing and keeps its memory.
     val moneyBackStep by lazy { MoneyBackStep(store, settings, status, moneyBook) { _ -> 0 } }
     val moneyNight: List<NightStep> by lazy { listOf(NightStep("moneyback") { moneyBackStep.run(it.day) }) }
 

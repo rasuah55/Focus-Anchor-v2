@@ -1,6 +1,7 @@
 package dev.oneapp.data.work
 
 import androidx.room.RoomRawQuery
+import androidx.room.withTransaction
 import dev.oneapp.core.DAY_MS
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.model.*
@@ -35,7 +36,7 @@ fun toRedo(findings: List<Finding>, today: LocalDate, now: Long): List<String> {
 
 /**
  * The night's step "moneyback" (C2.2). Below NORMAL it keeps money:said and remembers the low month; at the first night back at NORMAL
- * or CAREFUL it has the cards written again and writes one line. Nothing is written twice: the memory is emptied once it is caught up.
+ * or CAREFUL it has the cards written again and writes one line. Nothing is written twice: the memory is emptied with that line.
  * rewrite gets the ids to write again and says how many it wrote; when none is written the memory stays, for the next night.
  */
 class MoneyBackStep(
@@ -51,12 +52,18 @@ class MoneyBackStep(
         val now = store.clock.now()
         val level = money.now().level
         val month = YearMonth.from(today).toString()
-        if (level != Level.NORMAL) status.ok(SAID, "$month:${level.name}:$today")
+        val said = status.get(SAID)
+        val memory = status.get(MEMORY)
+        // Today's line may have said it was low on a day no night saw it: that counts too, unless it was caught up since.
+        val saidLow = said?.detail?.split(':')?.getOrNull(1) in setOf(Level.TIGHT.name, Level.NONE.name) &&
+            (said?.lastOkAt ?: 0) > (memory?.lastOkAt ?: 0)
+        // The day in money:said is the one day Today shows the line: it stays for its month and level.
+        if (level != Level.NORMAL && said?.detail?.startsWith("$month:${level.name}:") != true) status.ok(SAID, "$month:${level.name}:$today")
         if (level == Level.TIGHT || level == Level.NONE) {
-            if (status.get(MEMORY)?.detail == null) status.ok(MEMORY, month)
+            if (memory?.detail == null) status.ok(MEMORY, month)
             return
         }
-        if (status.get(MEMORY)?.detail == null) return
+        if (memory?.detail == null && !saidLow) return
         val ids = toRedo(recent(now), today, now)
         if (ids.isEmpty()) {
             status.ok(MEMORY, null)
@@ -64,11 +71,14 @@ class MoneyBackStep(
         }
         val written = rewrite(ids)
         if (written == 0) return
-        store.write(By.APP, Action.BuildDigest(day)) {
-            did = "Wrote up $written ${if (written == 1) "finding" else "findings"} now there's money again"
-            undo = Undo.NEVER
+        // The line and the emptied memory together, so a night cut off here says it once.
+        store.db.withTransaction {
+            store.write(By.APP, Action.BuildDigest(day)) {
+                did = "Wrote up $written ${if (written == 1) "finding" else "findings"} now there's money again"
+                undo = Undo.NEVER
+            }
+            status.ok(MEMORY, null)
         }
-        status.ok(MEMORY, null)
     }
 
     private suspend fun recent(now: Long): List<Finding> = store.db.daoOf(Tables.finding).many(

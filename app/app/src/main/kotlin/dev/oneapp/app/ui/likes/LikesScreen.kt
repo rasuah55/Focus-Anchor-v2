@@ -43,7 +43,7 @@ private val CHOICES = listOf(
                 items(group.rows, key = { it.id }) { row ->
                     Card(row.name, open == row.id, { open = if (open == row.id) null else row.id }, muted = row.words) {
                         Column {
-                            CHOICES.forEach { (label, weight) -> PlainButton(label, { on(LikesEvent.Set(row.id, weight)) }) }
+                            CHOICES.forEach { (label, weight) -> PlainButton(label, { on(LikesEvent.Set(row.id, weight)); open = null }) }
                         }
                     }
                 }
