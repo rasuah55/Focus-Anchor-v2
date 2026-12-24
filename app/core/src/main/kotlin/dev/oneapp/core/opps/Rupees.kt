@@ -10,49 +10,100 @@ data class Amount(val low: Double, val high: Double?, val currency: String, val 
 
 /** Finds money in a page's words and shows it in rupees, with the original beside it. Rules only. */
 object Rupees {
+    private const val SIGN = """₹|INR|Rs\.?|US\$|USD|\$|€|EUR|£|GBP"""
+    private const val SCALE = """lakhs?|lacs?|LPA\b|L\b|crores?|cr\b|million|billion|mn\b|bn\b|m\b|k\b"""
     private val MONEY = Regex(
-        """(?<![A-Za-z])(?<cur>₹|INR|Rs\.?|US\$|USD|\$|€|EUR|£|GBP)\s?(?<lo>\d[\d,]*(?:\.\d+)?)\s?(?<mul>lakhs?|lacs?|L\b|crores?|cr\b|k\b)?(?:/-)?""" +
-            """(?:\s?(?:-|–|to)\s?(?:₹|INR|Rs\.?|\$|€|£)?\s?(?<hi>\d[\d,]*(?:\.\d+)?)\s?(?<mulhi>lakhs?|lacs?|L\b|crores?|cr\b|k\b)?)?""" +
-            """(?:\s*(?:/|per\s+|a\s+|for\s+a\s+period\s+of\s+(?:one\s+)?)(?<per>hour|hr|day|week|month|annum|year|yr|word|article|piece|project))?""",
+        """(?<![A-Za-z])(?<cur>$SIGN)\s?(?<lo>\d[\d,]*(?:\.\d+)?)\s?(?<mul>$SCALE)?(?:/-)?""" +
+            """(?:\s?(?:-|–|—|to)\s?(?<curhi>$SIGN)?\s?(?<hi>\d[\d,]*(?:\.\d+)?)\s?(?<mulhi>$SCALE)?(?:/-)?)?""" +
+            """(?:\s*(?:/\s*|per\s+|an?\s+|every\s+|for\s+a\s+period\s+of\s+(?:one\s+)?)(?<per>hour|hr|day|week|month|mo|annum|year|yr|word|article|piece|project)""" +
+            """(?![a-z])|\s*(?<adv>hourly|daily|weekly|monthly|yearly|annually|p\.\s?m\.|pm|p\.\s?a\.|pa)(?![a-z]))?""",
         RegexOption.IGNORE_CASE,
     )
     private val FEE = Regex(
         """(?i)\b(?:application|entry|submission|reading|registration)\s+fee\s*(?:of|is|:)?\s*(?<amt>(?:₹|INR|Rs\.?|US\$|\$|€|""" +
             """£)\s?\d[\d,]*(?:\.\d+)?|\d[\d,]*(?:\.\d+)?\s*(?:US\s+Dollars?|USD|INR|EUR))""",
     )
+    private val NO_FEE = Regex(
+        """(?i)\b(?:no\s+(?:application|entry|submission|reading|registration)\s+fees?|(?:application|entry|submission|registration)\s+fees?""" +
+            """\s*:?\s*(?:no\s+fee|nil|free|none|(?:₹|INR|Rs\.?|US\$|\$|€|£)?\s?0(?![\d.,])(?:\s*(?:US\s+Dollars?|USD|INR|EUR))?)|""" +
+            """free\s+to\s+(?:apply|enter|submit))\b""",
+    )
+    /** Words before a sum that make it something I pay, not something I get. */
+    private val COST_BEFORE = Regex(
+        """(?i)(?:\b(?:application|entry|submission|reading|registration|participation|processing|exam|tuition|course|ticket)\s+fees?\b""" +
+            """[^₹$€£\d.]{0,25}|\b(?:costs?|price[ds]?|tickets?)\s*(?:of|is|:)?\s*)$""",
+    )
+    private val UP_TO = Regex("""(?i)\bup\s?to\s*(?::\s*)?$""")
     private val NUMBER = Regex("""\d[\d,]*(?:\.\d+)?""")
     private val MONEY_WORD = Regex("""(?i)\b(?:stipend|salar|pay|fee|prize|grant|award|rate)""")
     private const val NEAR_LETTERS = 80
+    private const val BEFORE_LETTERS = 45
 
-    /** Every sum of money in [text], in order. A number with no money sign, or with no period or money word near it, is not money. A fee of 0 is no fee. */
-    fun find(text: String): List<Amount> {
-        val fees = FEE.findAll(text).toList()
-        val feeSums = fees.mapNotNull { m -> feeOf(m.groups["amt"]!!.value)?.let { m.range to it } }
-        val sums = MONEY.findAll(text)
-            .filter { m -> fees.none { f -> m.range.first in f.range } }
-            .filter { m -> m.groups["per"] != null || moneyWordNear(text, m.range) }
-            .map { m -> m.range to fromMatch(m) }
-        return (feeSums + sums).sortedBy { it.first.first }.map { it.second }
+    /**
+     * Every sum of money in [text], in order. A number with no money sign, or with no period or money word near it, is not money.
+     * A fee of 0 is no fee. "up to X" has low = 0 and high = X.
+     */
+    fun find(text: String): List<Amount> = (fees(text) + sums(text)).sortedBy { it.first.first }.map { it.second }
+
+    /** The first sum that is paid to me, never a fee or a price. */
+    fun pay(text: String): Amount? = sums(text).firstOrNull { !COST_BEFORE.containsMatchIn(before(text, it.first)) }?.second
+
+    /** The fee to apply, or null when there is none or the page doesn't say. */
+    fun fee(text: String): Amount? = fees(text).firstOrNull()?.second
+
+    /** The page says that applying costs nothing. It wins over a fee named elsewhere. */
+    fun free(text: String): Boolean = NO_FEE.containsMatchIn(text)
+
+    private fun fees(text: String): List<Pair<IntRange, Amount>> =
+        if (free(text)) emptyList() else FEE.findAll(text).toList().mapNotNull { m -> feeOf(m.groups["amt"]!!.value)?.let { m.range to it } }
+
+    private fun sums(text: String): List<Pair<IntRange, Amount>> {
+        val fees = FEE.findAll(text).map { it.range }.toList()
+        return MONEY.findAll(text)
+            .filter { m -> fees.none { m.range.first in it } }
+            .filter { m -> m.groups["per"] != null || m.groups["adv"] != null || moneyWordNear(text, m.range) }
+            .map { m -> m.range to fromMatch(m, UP_TO.containsMatchIn(before(text, m.range))) }
+            .toList()
     }
+
+    private fun before(text: String, range: IntRange): String = text.substring(maxOf(0, range.first - BEFORE_LETTERS), range.first)
 
     /** The sum as shown: rupees exact when already in rupees; otherwise about rupees, rounded, with the original in brackets. No rate: the original alone. */
     fun show(a: Amount, inrPer: (String) -> Double?): String {
         val per = a.per?.let { " " + perWords(it) }.orEmpty()
-        if (a.currency == "INR") return rupeeText(a.low, a.high) + per
-        val original = a.currency + " " + plain(a.low) + a.high?.let { " to " + plain(it) }.orEmpty()
-        val rate = inrPer(a.currency) ?: return original + per
-        return "about " + rupeeText(roundRupees(a.low * rate), a.high?.let { roundRupees(it * rate) }) + per + " ($original)"
+        val most = a.high?.takeIf { a.low == 0.0 }
+        val upTo = if (most != null) "up to " else ""
+        val low = most ?: a.low
+        val high = if (most != null) null else a.high
+        if (a.currency == "INR") return upTo + rupeeText(low, high) + per
+        val original = a.currency + " " + plain(low) + high?.let { " to " + plain(it) }.orEmpty()
+        val rate = inrPer(a.currency) ?: return upTo + original + per
+        return upTo + "about " + rupeeText(roundRupees(low * rate), high?.let { roundRupees(it * rate) }) + per + " ($original)"
     }
 
-    private fun fromMatch(m: MatchResult): Amount {
-        val lowUnit = unit(m.groups["mul"]?.value) ?: unit(m.groups["mulhi"]?.value)
-        val highUnit = unit(m.groups["mulhi"]?.value) ?: lowUnit
-        return Amount(
-            low = number(m.groups["lo"]!!.value) * (lowUnit ?: 1.0),
-            high = m.groups["hi"]?.let { number(it.value) * (highUnit ?: 1.0) },
-            currency = code(m.groups["cur"]!!.value),
-            per = m.groups["per"]?.value?.lowercase()?.let { if (it == "hr") "hour" else if (it == "annum" || it == "yr") "year" else it },
-        )
+    private fun fromMatch(m: MatchResult, upTo: Boolean): Amount {
+        val currency = code(m.groups["cur"]!!.value)
+        val rawLow = number(m.groups["lo"]!!.value)
+        val rawHigh = m.groups["hi"]?.let { number(it.value) }
+        val highName = m.groups["mulhi"]?.value
+        // "5-10 lakh" shares its unit; "50,000 to 1 lakh" does not.
+        val lowName = m.groups["mul"]?.value ?: highName?.takeIf { rawHigh != null && rawLow <= rawHigh }
+        val low = rawLow * unit(lowName)
+        val otherCurrency = m.groups["curhi"]?.value?.let { code(it) != currency } == true
+        // A smaller "high" is no range ("to 3 winners"), and another currency is the same sum said twice.
+        val high = rawHigh?.let { it * unit(highName ?: lowName?.takeIf { _ -> rawLow <= it }) }?.takeIf { !otherCurrency && it >= low }
+        val written = m.groups["per"]?.value ?: m.groups["adv"]?.value
+        val per = written?.let(::period) ?: "year".takeIf { lowName.equals("LPA", true) || highName.equals("LPA", true) }
+        return if (high == null && upTo) Amount(0.0, low, currency, per) else Amount(low, high, currency, per)
+    }
+
+    private fun period(s: String): String = when (val p = s.lowercase().replace(".", "").replace(" ", "")) {
+        "hr", "hourly" -> "hour"
+        "daily" -> "day"
+        "weekly" -> "week"
+        "mo", "monthly", "pm" -> "month"
+        "annum", "yr", "yearly", "annually", "pa" -> "year"
+        else -> p
     }
 
     private fun feeOf(text: String): Amount? {
@@ -67,12 +118,15 @@ object Rupees {
 
     private fun number(s: String): Double = s.replace(",", "").toDouble()
 
-    private fun unit(s: String?): Double? = when {
-        s == null -> null
-        s.startsWith("lak", true) || s.startsWith("lac", true) || s.equals("l", true) -> 100_000.0
-        s.startsWith("cr", true) -> 10_000_000.0
-        s.startsWith("k", true) -> 1_000.0
-        else -> null
+    private fun unit(s: String?): Double {
+        val u = s?.lowercase() ?: return 1.0
+        return when {
+            u.startsWith("l") -> 100_000.0
+            u.startsWith("cr") -> 10_000_000.0
+            u.startsWith("b") -> 1_000_000_000.0
+            u.startsWith("m") -> 1_000_000.0
+            else -> 1_000.0
+        }
     }
 
     private fun code(raw: String): String = when (raw.trim().replace(Regex("\\s+"), " ").uppercase().trimEnd('.')) {

@@ -91,4 +91,14 @@ class OppPagesTest {
         val item = OppPages.onePage("<html><body><p>Apply by 12 March 2027.</p></body></html>", "https://example.org/call", OppKind.FUNDING, clock)
         assertEquals("https://example.org/call", item.title)
     }
+
+    @Test fun eventsInAListAreReadAndAVenueKeepsItsTown() {
+        val html = """<html><head><script type="application/ld+json">{"@type":"ItemList","itemListElement":[
+            {"@type":"ListItem","item":{"@type":"Event","name":"Open mic","location":{"@type":"Place","name":"Blue Room",
+            "address":{"addressLocality":"Mumbai"}}}},
+            {"@type":"ListItem","item":{"@type":"Event","name":"Webinar","location":[{"@type":"VirtualLocation"}]}}]}</script></head><body></body></html>"""
+        val items = events(html)
+        assertEquals(listOf("Blue Room, Mumbai", "Online"), items.map { it.where })
+        assertTrue(items.all { OppPages.eventFits(it, "Mumbai") })
+    }
 }

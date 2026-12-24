@@ -27,7 +27,9 @@ object Gaps {
         val termWords = terms.flatMap(Words::of).toSet()
         val groups = mutableListOf<Pair<String, MutableList<Pair<Complaint, String>>>>()
         complaints.filter { it.at in from..today && !OWN_PRODUCT.containsMatchIn(it.text) }.sortedBy { it.at }.forEach { c ->
-            val sentence = Words.sentences(c.text).firstOrNull { s -> COMPLAINT.containsMatchIn(s) && terms.any { Words.has(Words.of(s).toSet(), it) } }
+            val sentence = Words.sentences(c.text).firstOrNull { s ->
+                COMPLAINT.containsMatchIn(s.replace('’', '\'')) && terms.any { Words.has(Words.of(s).toSet(), it) }
+            }
                 ?: return@forEach
             val words = Words.of(sentence).toSet() - termWords
             val group = groups.firstOrNull { (first, _) -> (Words.of(first).toSet() - termWords).intersect(words).size >= SHARED_WORDS }
@@ -36,7 +38,9 @@ object Gaps {
         return groups.mapNotNull { (_, items) ->
             val people = items.mapNotNull { it.first.author }.distinct()
             if (people.size < MIN_PEOPLE) return@mapNotNull null
-            Gap(title = items.minBy { it.second.length }.second, complaints = items.map { it.first }, people = people)
+            // The quote is the complaining sentence, and the same one found twice is one.
+            val quotes = items.map { (c, sentence) -> c.copy(text = sentence) }.distinct()
+            Gap(title = items.minBy { it.second.length }.second, complaints = quotes, people = people)
         }
     }
 }

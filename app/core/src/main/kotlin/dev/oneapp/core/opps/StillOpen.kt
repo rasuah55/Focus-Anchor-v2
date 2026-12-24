@@ -1,6 +1,7 @@
 package dev.oneapp.core.opps
 
 import dev.oneapp.core.feeds.PageRead
+import dev.oneapp.core.model.OppKind
 import dev.oneapp.core.model.Opportunity
 import dev.oneapp.core.net.Got
 import kotlinx.serialization.json.JsonObject
@@ -25,17 +26,21 @@ object StillOpen {
             """opportunity)\s+(?:has\s+expired|is\s+closed))\b""",
     )
     /** "closed for international journalists" limits the close to one group: that is for a person to check, not a close. */
-    private val ONE_GROUP = Regex("""(?i)^\s+for\s+(?!20\d\d\b)""")
+    private val ONE_GROUP = Regex("""(?i)^\s+for\s+(?!(?:(?:this|the)\s+)?(?:20\d\d|current|year|cycle|season|round|session|call|now)\b)""")
 
     /** Why it is closed, or null while it stays open. [zone] is the organiser's zone: the deadline day is over from midnight after it. */
     fun check(o: Opportunity, page: Got?, read: PageRead?, now: Long, zone: ZoneId): String? {
         val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
-        val deadline = o.deadline?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
-        if (deadline != null && today.isAfter(deadline)) return "Closed on " + dayWords(deadline, today) + "."
+        // The deadline, else the source's end date; an event with no end is over once its start has passed.
+        val last = day(o.deadline)?.takeIf { today.isAfter(it) }
+            ?: (day(o.endsOn) ?: day(o.startsOn).takeIf { o.oppKind == OppKind.EVENT })?.takeIf { today.isAfter(it) }
+        if (last != null) return "Closed on " + dayWords(last, today) + "."
         if (page != null && (page.code == 404 || page.code == 410)) return "Closed: the page has gone."
         if (read != null && saysClosed(read, now)) return "Closed: they say so."
         return null
     }
+
+    private fun day(s: String?): LocalDate? = s?.let { runCatching { LocalDate.parse(it.take(10)) }.getOrNull() }
 
     /** The unknown things of an opportunity, by their plain names. Empty when everything is known. */
     fun unknown(o: Opportunity): List<String> = buildList {

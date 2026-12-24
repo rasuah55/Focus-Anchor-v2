@@ -60,4 +60,15 @@ class GapsTest {
         val gaps = Gaps.group(listOf(complaint("c", daysAgo = 1), complaint("b", daysAgo = 3), complaint("a", daysAgo = 5)), terms, today)
         assertEquals(listOf("a", "b", "c"), gaps[0].people)
     }
+
+    @Test fun aCurlyApostropheCountsAndTheQuoteIsTheSentence() {
+        val text = "Hello all. There’s no good way to time watering of orchids. Thanks."
+        val gaps = Gaps.group(listOf(complaint("a", text), complaint("b", text), complaint("c", text)), terms, today)
+        assertEquals("There’s no good way to time watering of orchids.", gaps.single().complaints.first().text)
+    }
+
+    @Test fun theSameComplaintFoundTwiceIsOneQuote() {
+        val gaps = Gaps.group(listOf(complaint("a"), complaint("a"), complaint("b"), complaint("c")), terms, today)
+        assertEquals(3, gaps.single().complaints.size)
+    }
 }

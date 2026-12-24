@@ -158,4 +158,53 @@ class OppReadersTest {
         assertNull(OppSources.urlOf(src("himalayas"), emptyMap()))
         assertEquals("https://jobicy.com/api/jobs?count=50&geo=in", OppSources.urlOf(src("jobicy"), mapOf("country" to "in")))
     }
+
+    @Test fun aBrokenRowNeverLosesTheOthers() {
+        val items = read("jobicy", """{"jobs":[null,7,{"jobTitle":"No address"},{"url":"https://jobicy.com/jobs/9","jobTitle":"Tutor","pubDate":"soon"}]}""")
+        assertEquals(listOf("Tutor"), items.map { it.title })
+        val feed = """<?xml version="1.0"?><rss version="2.0"><channel><title>J</title><link>https://jobs.example/</link>
+            <item><title>Odd time</title><link>https://jobs.example/1</link><description>Deadline: 12 March 2027 13:75 pm</description></item>
+            <item><title>Tutor</title><link>https://jobs.example/2</link><description>Writing.</description></item></channel></rss>"""
+        assertEquals(2, read("wwr", feed).size)
+    }
+
+    @Test fun jobicyWordsAreReadAndAListedDenialIsNoTrap() {
+        val items = read("jobicy", """{"jobs":[
+            {"url":"https://jobicy.com/jobs/1","jobTitle":"Tutor","jobDescription":"<p>Pay a security deposit first.</p>"},
+            {"url":"https://jobicy.com/jobs/2","jobTitle":"Editor","jobExcerpt":"We ask no payment, security deposit or training fee."},
+            {"url":"https://jobicy.com/jobs/3","jobTitle":"Typist","jobExcerpt":"No experience needed. Pay a training fee."}]}""")
+        assertEquals("Pay a security deposit first.", items[0].text)
+        assertEquals(listOf(true, false, true), items.map { it.junk })
+    }
+
+    @Test fun confsKeepsTheCity() {
+        val items = read("confs", """[{"name":"X","url":"https://x.example","online":false,"city":"Mumbai","country":"India"}]""")
+        assertEquals("Mumbai, India", items[0].where)
+        assertTrue(OppPages.eventFits(items[0], "Mumbai"))
+    }
+
+    @Test fun gapListsGiveComplaintsWithoutNames() {
+        val hn = """{"hits":[{"objectID":"1","author":"priya","comment_text":"I wish there was a <i>watering</i> timer.","created_at_i":1798000000},
+            {"objectID":"2"}]}"""
+        val one = OppReaders.complaints(src("hn"), hn.toByteArray()).single()
+        assertEquals("I wish there was a watering timer.", one.text)
+        assertEquals("https://news.ycombinator.com/item?id=1", one.url)
+        assertEquals(1798000000_000, one.at)
+        assertFalse("priya" in one.toString())
+        val stack = """{"items":[{"title":"Is there an app for watering?","link":"https://softwarerecs.example/q/1",
+            "creation_date":1798000000,"owner":{"user_id":42}}]}"""
+        assertTrue(one.author != null)
+        assertEquals("Is there an app for watering?", OppReaders.complaints(src("softwarerecs"), stack.toByteArray()).single().text)
+        val github = """{"items":[{"title":"Feature request: watering","body":null,"html_url":"https://github.com/a/b/issues/1",
+            "created_at":"2026-12-20T09:00:00Z","user":{"login":"priya"}}]}"""
+        assertEquals("Feature request: watering", OppReaders.complaints(src("github"), github.toByteArray()).single().text)
+        assertEquals(emptyList<Complaint>(), OppReaders.complaints(src("github"), "<html>".toByteArray()))
+        assertEquals(emptyList<OppItem>(), read("hn", hn))
+    }
+
+    @Test fun cityAddressesAreWrittenAsEachSiteWantsThem() {
+        assertEquals("https://lu.ma/mumbai", OppSources.urlOf(src("luma"), mapOf("city" to "Mumbai")))
+        assertEquals("https://www.meetup.com/find/?location=in--Mumbai&source=EVENTS", OppSources.urlOf(src("meetup"), mapOf("city" to "mumbai")))
+        assertEquals(Shape.PAGE_LIST, src("inlaks").shape)
+    }
 }
