@@ -15,6 +15,9 @@ import dev.oneapp.app.ui.opps.OpportunitiesScreen
 import dev.oneapp.app.ui.opps.OpportunityScreen
 import dev.oneapp.app.ui.opps.ProfileModel
 import dev.oneapp.app.ui.opps.ProfileScreen
+import dev.oneapp.app.ui.projects.ProjectsEvent
+import dev.oneapp.app.ui.projects.ProjectsModel
+import dev.oneapp.app.ui.projects.ProjectsScreen
 import dev.oneapp.app.ui.finetuning.FineTuningModel
 import dev.oneapp.app.ui.finetuning.FineTuningScreen
 import dev.oneapp.app.ui.notes.NotesScreen
@@ -32,7 +35,7 @@ import dev.oneapp.core.model.Kind
     when (route) {
         Route.Today -> Later()
 
-        Route.Projects -> Later()
+        Route.Projects -> ProjectsHome(graph, nav)
 
         Route.Following -> Later()
 
@@ -85,6 +88,19 @@ import dev.oneapp.core.model.Kind
     val model = viewModel<NotesModel> { NotesModel(graph) }
     val state by model.state.collectAsStateWithLifecycle()
     NotesScreen(state, model::on)
+}
+
+/** The Projects list. Opening a project goes to its page; everything else goes to the model. */
+@Composable private fun ProjectsHome(graph: AppGraph, nav: Nav) {
+    val model = viewModel<ProjectsModel> { ProjectsModel(graph) }
+    val state by model.state.collectAsStateWithLifecycle()
+    ProjectsScreen(state) { event ->
+        when (event) {
+            is ProjectsEvent.Open -> nav.go(Route.ProjectOf(event.id))
+            ProjectsEvent.Import -> nav.go(Route.Import)
+            else -> model.on(event)
+        }
+    }
 }
 
 /** A note: its text, where it's filed, and the sheets over it. Deleting it goes back to where I came from. */

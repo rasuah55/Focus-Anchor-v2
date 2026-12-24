@@ -3,6 +3,7 @@ package dev.oneapp.app.ui.opps
 import dev.oneapp.app.testGraph
 import dev.oneapp.core.TestClock
 import dev.oneapp.core.digest.Filter
+import dev.oneapp.core.digest.FilterKey
 import dev.oneapp.core.digest.Sort
 import dev.oneapp.core.model.*
 import dev.oneapp.core.today
@@ -80,5 +81,15 @@ class OpportunitiesModelTest {
         val state = model.await { s -> s.open.any { it.mine.isNotEmpty() } }
         assertEquals(listOf("Ask about hours"), state.open.first { it.id == "work" }.mine)
         assertEquals("Saved", model.await { it.undo != null }.undo?.line)
+    }
+
+    @Test fun usingAFilterKeepsTheDaysAndMovesItsChipUp() = runBlocking {
+        offer("fund", fit = 0.5, deadline = day(5))
+        graph.status.ok("filter:deadline", "${day(-31)},${day(-1)}")
+        val model = OpportunitiesModel(graph)
+        model.await { it.filterUse[FilterKey.DEADLINE] == 1 }
+        model.on(OppEvent.SetFilter(Filter(deadline = 7)))
+        assertEquals(2, model.await { it.filterUse[FilterKey.DEADLINE] == 2 }.filterUse[FilterKey.DEADLINE])
+        assertEquals("${day(-1)},${day(0)}", graph.status.get("filter:deadline")?.detail)
     }
 }

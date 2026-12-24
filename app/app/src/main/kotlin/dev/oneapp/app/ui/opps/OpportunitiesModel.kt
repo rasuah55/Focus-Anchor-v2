@@ -5,8 +5,12 @@ import androidx.lifecycle.viewModelScope
 import dev.oneapp.app.AppGraph
 import dev.oneapp.app.ui.parts.FilterPlace
 import dev.oneapp.app.ui.parts.FilterPlaces
+import dev.oneapp.app.ui.projects.ProjectsModel.Companion.daysIn
+import dev.oneapp.app.ui.projects.ProjectsModel.Companion.keysSet
+import dev.oneapp.app.ui.projects.ProjectsModel.Companion.useOf
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.digest.Filter
+import dev.oneapp.core.digest.FilterKey
 import dev.oneapp.core.digest.Filters
 import dev.oneapp.core.digest.Row
 import dev.oneapp.core.digest.Shorten
@@ -67,7 +71,7 @@ data class OppItem(
 /** What the screen shows. The groups are in order: open, not for me as far as I can tell, done and closed, you said no. */
 data class OppsState(
     val loading: Boolean = true, val today: LocalDate = LocalDate.of(1970, 1, 1), val chip: OppChip? = null, val filter: Filter = Filter(),
-    val sort: Sort = Sort.BEST, val places: FilterPlaces = FilterPlaces(), val searching: Boolean = false,
+    val filterUse: Map<FilterKey, Int> = emptyMap(), val sort: Sort = Sort.BEST, val places: FilterPlaces = FilterPlaces(), val searching: Boolean = false,
     val open: List<OppItem> = emptyList(), val notForMe: List<OppItem> = emptyList(), val done: List<OppItem> = emptyList(),
     val declined: List<OppItem> = emptyList(), val undo: OppUndo? = null,
 ) {
@@ -102,19 +106,35 @@ class OpportunitiesModel(private val graph: AppGraph) : ViewModel() {
         .flatMapLatest { queries.matching(opportunitiesQuery(it, graph.clock.today(), graph.clock.zone())) }
     private val around = combine(queries.lines(), queries.places(), queries.searches()) { lines, places, searches -> Triple(lines, places, searches) }
 
+    private val use = graph.status.all().map { useOf(it, graph.clock.today()) }
+
     val state: StateFlow<OppsState> = combine(rows, around, view, undo) { found, (lines, places, searches), v, u ->
         build(found, lines.groupBy({ it.findingId }, { it.text }), v).copy(places = places(places), searching = searches > 0, undo = u)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), OppsState())
+    }.combine(use) { s, u -> s.copy(filterUse = u) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), OppsState())
 
     fun on(event: OppEvent) {
         when (event) {
             is OppEvent.Chip -> view.value = view.value.copy(chip = event.chip)
-            is OppEvent.SetFilter -> view.value = view.value.copy(filter = event.filter)
+            is OppEvent.SetFilter -> setFilter(event.filter)
             is OppEvent.SetSort -> view.value = view.value.copy(sort = event.sort)
             is OppEvent.Set -> run(Action.SetOpportunity(event.id, event.state), event.why)
             is OppEvent.AddLine -> run(Action.AddNote(event.text, aboutKind = Kind.FINDING, aboutId = event.id), null, say = "Saved")
             is OppEvent.OpenPage -> Unit
             OppEvent.Undo -> undo.value?.logId?.let { run(Action.UndoEntry(it), null) }
+        }
+    }
+
+    /** Each key that becomes set is used once today, so that the chips in view follow what I use ("filter:<key>", the days in the detail). */
+    private fun setFilter(new: Filter) {
+        val started = keysSet(new) - keysSet(view.value.filter)
+        view.value = view.value.copy(filter = new)
+        viewModelScope.launch {
+            val today = graph.clock.today()
+            started.forEach { key ->
+                val id = "filter:${key.name.lowercase()}"
+                graph.status.ok(id, (daysIn(graph.status.get(id), today) + today).joinToString(","))
+            }
         }
     }
 

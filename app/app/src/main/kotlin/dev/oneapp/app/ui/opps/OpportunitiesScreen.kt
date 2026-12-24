@@ -57,7 +57,7 @@ import dev.oneapp.core.digest.Sort
                     OppChip.entries.forEach { c -> Chip(c.label, { send(OppEvent.Chip(if (state.chip == c) null else c)) }, selected = state.chip == c) }
                 }
             }
-            item { FilterRow(state.filter, Listing.OPPORTUNITIES, state.places, { send(OppEvent.SetFilter(it)) }, today = state.today) }
+            item { FilterRow(state.filter, Listing.OPPORTUNITIES, state.places, { send(OppEvent.SetFilter(it)) }, today = state.today, use = state.filterUse) }
             item { Chip(state.sort.label, { sorting = true }) }
             // "Look for opportunities" belongs here once a plan sheet exists to show what would be searched.
             if (!state.loading && state.all.isEmpty()) item {
