@@ -1,5 +1,6 @@
 package dev.oneapp.data.action
 
+import dev.oneapp.core.DAY_MS
 import dev.oneapp.core.Ids
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.ai.Jobs
@@ -10,6 +11,7 @@ import dev.oneapp.core.opps.OppPlan
 import dev.oneapp.core.research.Corrections
 import dev.oneapp.core.research.First
 import dev.oneapp.core.research.PlanByRules
+import dev.oneapp.core.research.TopicRules
 import dev.oneapp.core.text.Words
 import dev.oneapp.core.today
 import dev.oneapp.data.AiDesk
@@ -207,7 +209,11 @@ class TopicActions(private val desk: AiDesk) : ActionHandler {
             if (t.state != TopicState.ACTIVE) throw CantDo("Only a topic I'm following can be paused.")
             // A pause by the app says why, in the words I'm shown (I6.2).
             line = a.reason?.takeIf { ctx.by == By.APP } ?: "Paused ${t.title}"; did = line; about = Kind.TOPIC to t.id
-            put(Tables.topic, t.copy(state = TopicState.PAUSED, stateBy = ctx.by, stateWhy = a.reason, stateSince = now, resumeOn = a.until, updatedAt = now))
+            // The no-news pause is the app's, also when I said yes to it: it gets a monthly look. Any other pause by the app waits for me.
+            val noNews = a.reason == TopicRules.NO_NEWS
+            val next = if (noNews) now + 30 * DAY_MS else t.nextCheckAt.takeIf { ctx.by != By.APP }
+            put(Tables.topic, t.copy(state = TopicState.PAUSED, stateBy = if (noNews) By.APP else ctx.by, stateWhy = a.reason, stateSince = now,
+                resumeOn = a.until, nextCheckAt = next, updatedAt = now))
         }
         return Outcome(line, log, listOf(a.topicId))
     }

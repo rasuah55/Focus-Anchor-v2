@@ -13,6 +13,7 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 ## Research and the night
 
 - **R15** digs for topics with `Depth.DIG`.
+- **R16** brings the handler of `LookUpOnce`: then the small window of sharing gets its chip **Look into it** (K1.2 in `areas/comforts.md`), if K2 is in and left it out.
 - **R17** registers the night with T3's alarms: `graph.alarmCalls.on(Moment.NIGHT) { }` and `afterRestart("night") { }`.
 - **R17** calls `SearchDesk.newRun()` at the start of every run (nobody does yet, so a service that failed once stays off until the app restarts), puts `TidyStep` before `lookAgain`, and starts a missed night. The night's alarm is registered through `AlarmCalls` of PK-T3.
 - `Feeds` already shares `Night.lock`; no second lock. `plan.everyDays` stays empty unless I asked for a rhythm.
@@ -54,27 +55,31 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 
 ## Desktop
 
-- **DK3**: the functions in `Mail.kt` are top-level (`parts`, `MailIn`, `deskMail`, `keyOf`). `StatusBook.ok` can't set `lastOkAt`: use `db.status()`. Lines of the rows as in `BackupJob.lines()`. The graph has a section "desktop".
-- **DK3 to DK6** use what DK7 and DK9 brought: `Inbox(dir, AppClock)` with `ready()`, then `sent(sha)` once the phone's `data/note.jsonl` has `Ids.from("desk|$sha")`; a first look never takes anything, so **Check now** looks twice, 10 seconds apart; `unusable()` feeds the tray. `WindowsDesk()`, `SettingsFile(File(APPDATA, "One/desktop.json"), desk)`, `Saver(file, desk) { repo, token -> GitHubBox(http, repo, token) }`, `SettingsWindow(saver, loaded).show()`. `load()`: null means the first start, an `IOException` means show the window with `null`. After saving, read the settings again. `desk.open(folder)`. Not yet seen by anyone: the window on a screen, the real sign-in shortcut, signing out and in.
+- DK3, DK6 and DK8 are in. Nothing calls `DesktopSync` before **DK4**. **DK10** shows "Use the new phone" (`Poll.once(useNewPhone = true)`). To check in DK4 or DK10: `GitHubBox.list()` deletes half-uploaded files, which could be the other side's upload that is still running. `Mail.kt` has top-level functions; `StatusBook.ok` can't set `lastOkAt`: use `db.status()`.
+- **DK4, DK5, DK10** use what DK7 and DK9 brought: `Inbox(dir, AppClock)` with `ready()`, then `sent(sha)` once the phone's `data/note.jsonl` has `Ids.from("desk|$sha")`; a first look never takes anything, so **Check now** looks twice, 10 seconds apart; `unusable()` feeds the tray. `WindowsDesk()`, `SettingsFile(File(APPDATA, "One/desktop.json"), desk)`, `Saver(file, desk) { repo, token -> GitHubBox(http, repo, token) }`, `SettingsWindow(saver, loaded).show()`. `load()`: null means the first start, an `IOException` means show the window with `null`. After saving, read the settings again. `desk.open(folder)`. Not yet seen by anyone: the window on a screen, the real sign-in shortcut, signing out and in.
 - Tests use `FakeNet`, not a second web server. GitHub's "immutable" releases are known by that word in its answer, which is a guess until tried for real. The pause of one second counts per host.
 
 ## Opportunities
 
-- Still missing on screen, for **O10**'s team: **More** on the open card (`OppCard.kt`) with **Make it a project**, **Make it a goal** and **Follow this** (O1.2), and **Look for opportunities** on the empty list, with the plan sheet for it (`huntNow` in `AppGraph` was an empty stub before O9; `CheckNow` needs its handler).
-- O9 is in: gaps through `OppSources` and `OppReaders.complaints`; the look-up in the App Store isn't written. `Deadline.words` is the line on screen. Closing something undated after 45 days isn't built yet.
-- **O10** judges the conditions again when my profile changes, and makes the suggestions for the profile. `ProfileHints` (O1) has no caller yet; `SetProfile` finds its row by the key. A free opportunity has `cost = null` and leaves "cost" out of `unknown`; O9 keeps pay and cost in their own currency, the rupees come here.
+- Still missing on screen, for the next team that opens these files: **More** on the open card (`OppCard.kt`) with **Make it a project**, **Make it a goal** and **Follow this** (O1.2), and **Look for opportunities** on the empty list, with the plan sheet for it (`huntNow` in `AppGraph` was an empty stub before O9; `CheckNow` needs its handler).
+- O9 is in: gaps through `OppSources` and `OppReaders.complaints`; the look-up in the App Store isn't written. `Deadline.words` is the line on screen.
+- O10 is in: it judges again when my profile changes (`OneApp`), and closes what has no date after 45 days.
 
 ## Posts
 
 - **PO4** is in: opportunities are left out of the material for posts, and a sensitive opportunity topic sends none of its words.
-- **PO6** plugs `maker(about, by)` into `PostActions` in `AppGraph`; the maker writes the rows and the log. The handler returns no log id for suggestions yet, so its answer has no Undo: let the maker return one. Until then asking for ideas answers "Nothing new worth posting about this week." `Likes` here is `posts.Likes(subjects, places, shapes)`, not the digest's.
-- **PO7** brings `PostGuard` and the fading (A1.3, check 2). `SuggestPosts` seeds the usual places through `seedPlaces(store)`; the night's step calls the maker directly, so it has to seed them too.
+- **PO7** brings `PostGuard` and the fading (A1.3, check 2), `ideasPart`, and what starts PO6's maker on the morning after a project or something I shipped is finished. `SuggestPosts` seeds the usual places through `seedPlaces(store)`; the night's step calls the maker directly, so it has to seed them too.
 
 ## Goals, habits and study
 
 - `GrowthQueries.today(now, zone)` is fixed at `now`: collect it again when time moves on. `habits(since)` wants today minus 34 days. Each question carries its source (`fromKind`, `fromId`, `fromTitle`, `fromAt`) for "From your note of …".
 - **G8** sorts the due habits by strength itself.
 - **G9** needs a flow that lists the study subjects. There is none yet, so it may add one to `GrowthQueries`, though its sheet doesn't name that file.
+
+## Small comforts
+
+- The area is `areas/comforts.md` (K1 to K7), asked for on 24 December. K1, K2, K3 write the same files: one builder, in this order. **K4** touches `Notifier.kt`, like **T12** and **T13**: merge `main` first. The habit's notice has no caller before **G8** or **AP17**.
+- **A8** (the box): the shortcut **Find** (K3) opens it with the keyboard; until then it opens Notes with its search.
 
 ## Small faults that are known and still open
 

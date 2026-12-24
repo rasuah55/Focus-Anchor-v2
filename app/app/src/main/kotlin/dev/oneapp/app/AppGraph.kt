@@ -11,14 +11,19 @@ import dev.oneapp.app.phone.PhotoWords
 import dev.oneapp.app.work.AlarmCalls
 import dev.oneapp.app.work.AlarmPlanner
 import dev.oneapp.app.work.DueWork
+import dev.oneapp.app.work.NightStarter
 import dev.oneapp.app.work.SmallJobs
+import java.io.File
+import java.time.DayOfWeek
+import java.time.LocalDate
 import dev.oneapp.core.AppClock
 import dev.oneapp.core.HOUR_MS
 import dev.oneapp.core.SystemClock
+import dev.oneapp.core.model.By
+import dev.oneapp.core.model.DigestPart
 import dev.oneapp.core.feeds.SourceFinder
 import dev.oneapp.core.mail.ImapBox
 import dev.oneapp.core.mail.MailBox
-import dev.oneapp.core.model.DigestPart
 import dev.oneapp.core.money.Rates
 import dev.oneapp.data.query.MoneyPage
 import dev.oneapp.data.KeyTest
@@ -47,6 +52,7 @@ import dev.oneapp.data.work.BackupJob
 import dev.oneapp.data.work.CardStep
 import dev.oneapp.data.work.DigestStep
 import dev.oneapp.data.work.FeedStep
+import dev.oneapp.data.work.Feeds
 import dev.oneapp.data.work.FeedsStep
 import dev.oneapp.data.work.FileJob
 import dev.oneapp.data.work.Folder
@@ -55,7 +61,10 @@ import dev.oneapp.data.work.LikesStep
 import dev.oneapp.data.work.LookStep
 import dev.oneapp.data.work.MailStep
 import dev.oneapp.data.work.MoneyBackStep
+import dev.oneapp.data.work.Night
 import dev.oneapp.data.work.NightStep
+import dev.oneapp.data.work.OppChecks
+import dev.oneapp.data.work.PostMaker
 import dev.oneapp.data.work.OppHunt
 import dev.oneapp.data.work.PageJob
 import dev.oneapp.data.work.Places
@@ -64,11 +73,11 @@ import dev.oneapp.data.work.RepoStep
 import dev.oneapp.data.work.SourcesStep
 import dev.oneapp.data.work.StepContext
 import dev.oneapp.data.work.TidyStep
+import dev.oneapp.data.work.TopicCare
 import dev.oneapp.data.work.LinkStep
 import dev.oneapp.data.work.ProjectsStep
 import dev.oneapp.data.work.WaitingStep
 import dev.oneapp.data.work.lookedAt
-import java.io.File
 import kotlinx.coroutines.delay
 import okhttp3.OkHttpClient
 
@@ -156,6 +165,9 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
     val longReader by lazy { LongReader(store, http, aiDesk, moneyBook, RestStore(status)) }
     val readStep by lazy { ReadStep(store, http, longReader, keys) }
     val cardStep by lazy { CardStep(store, aiDesk, moneyBook) }
+    val night by lazy { Night(store, runs, status, settings, clock, nightSteps) }
+    val feeds by lazy { Feeds(runs, clock, night, feedsSteps) }
+    val nightStarter by lazy { NightStarter(this) }
     val sourcesStep by lazy { SourcesStep(store, sourceFinder) }
     val feedStep by lazy { FeedStep(store, http, clock) }
     val lookStep by lazy { LookStep(store, status, runs, searchDesk, settings) }
@@ -173,8 +185,9 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
         listOf(NightStep("watched") {
             for (topicId in lookedAt(db, clock.now() - 12 * 3_600_000L, clock)) if (!it.over()) afterLook.run(topicId)
             RepoStep(store, status, http, keys).run(it)
-        })
+        }, NightStep("topics") { topicCare.run(it.day) })
     }
+    val topicCare by lazy { TopicCare(store, settings, sensitivity) { action, by, why -> runner.run(action, by, why) } }      // projects call offerWatch
 
 
     // ---- channels
@@ -189,13 +202,26 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
     // ---- opportunities
     val opportunityActions by lazy { OpportunityActions() }
     val oppHunt by lazy { OppHunt(store, http, searchDesk, status) }
-    val opportunityNight: List<NightStep> by lazy { listOf(NightStep("opps") { if (it.online) oppHunt.look(over = it::over) }) }
-    val huntNow: suspend (topicId: String) -> Unit by lazy { { id -> oppHunt.look(id) } }   // "Look now" on a search for opportunities
+    val oppChecks by lazy { OppChecks(store, http, aiDesk) }
+    val opportunityNight: List<NightStep> by lazy {
+        listOf(NightStep("opps") {
+            if (it.online) oppHunt.look(over = it::over)
+            oppChecks.run(it.online, it::over)
+        })
+    }
+    val huntNow: suspend (topicId: String) -> Unit by lazy { { id -> oppHunt.look(id); oppChecks.run(online = true) } }   // "Look now" on a search for opportunities
 
 
     // ---- posts
-    val postActions by lazy { PostActions() }
-    val postNight: List<NightStep> by lazy { listOf() }
+    val postMaker by lazy { PostMaker(store, clock, aiDesk, moneyBook, settings) }
+    val postActions by lazy { PostActions { about, by -> postMaker.make(about, by) } }
+    // Tuesday and Friday; the morning after a project finished or a note said "shipped" is not yet here (PK-PO6 leaves it out).
+    val postNight: List<NightStep> by lazy {
+        listOf(NightStep("posts") {
+            val day = LocalDate.parse(it.day).dayOfWeek
+            if (day == DayOfWeek.TUESDAY || day == DayOfWeek.FRIDAY) postMaker.make(null, By.APP)
+        })
+    }
     val ideasPart: suspend (lastDigestAt: Long) -> DigestPart? by lazy { { null } }      // PK-PO7; the digest's section "Ideas for posts"
 
 

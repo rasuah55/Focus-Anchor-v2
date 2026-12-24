@@ -244,6 +244,17 @@ Smaller choices, made while the areas were written. Each area file has its own.
 | The in-app AI can't answer the app's questions for me, undo, rewrite my notes or my profile, back up, send to the desktop or clear digests; I do these with one tap | My data is safe; my words stay mine |
 | What I erase for good also leaves the log: the line and its day stay, its words and contents go, and it can't be undone any more | My data is safe |
 
+**Small comforts**
+
+| Decision | Why |
+| --- | --- |
+| Selected text from other apps is saved first, asked about afterwards | My data is safe |
+| A link I already have opens its note, with no second one | Asks less of me |
+| Notifications about one task or habit have buttons; the digest's doesn't | Asks less of me |
+| A pull on a task ticks it or moves it to tomorrow, and never deletes | Can be undone |
+| No voice notes, no PDFs or other files: my first document leaves both out | My words |
+| Projects as targets in the share menu, reading the digest aloud, handling several notes at once: not now | Simpler |
+
 **The app itself**
 
 | Decision | Why |
