@@ -17,6 +17,16 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -30,6 +40,7 @@ import dev.oneapp.app.ui.note.FilingState
 import dev.oneapp.app.ui.note.NoteEvent
 import dev.oneapp.app.ui.note.PlaceChip
 import dev.oneapp.app.ui.parts.Chip
+import dev.oneapp.app.ui.parts.MainButton
 import dev.oneapp.app.ui.parts.PlainButton
 import dev.oneapp.app.ui.parts.Sheet
 import dev.oneapp.app.ui.theme.Look
@@ -52,6 +63,9 @@ data class ShareState(
     val looked: String? = null,
     /** Filed under something sensitive. */
     val inSensitive: Boolean = false,
+    val mode: ShareMode = ShareMode.SHARED,
+    /** The empty window of "New note" or "New task", with nothing saved yet. */
+    val fresh: Boolean = false,
 )
 
 sealed interface ShareEvent {
@@ -70,6 +84,9 @@ sealed interface ShareEvent {
     /** A day for the task made here. */
     data class Day(val day: String) : ShareEvent
     data object LookUp : ShareEvent
+    data object Save : ShareEvent
+    /** What I had copied, read when I tapped Paste. */
+    data class Paste(val text: String) : ShareEvent
     /** Swiped away, Back, the time ran out, or the app was left. */
     data object Close : ShareEvent
 }
@@ -90,13 +107,22 @@ sealed interface ShareEvent {
         }
     }
     Column(touches.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Look.space.m)) {
+        if (state.fresh) {
+            NewForm(state, on)
+            return@Column
+        }
+        val task = state.mode == ShareMode.NEW_TASK
         val old = state.savedOn?.let { "You saved this on $it." }
         val ended = state.trouble ?: state.followed ?: "Taken back.".takeIf { state.undone }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Look.space.m), verticalAlignment = Alignment.CenterVertically) {
-            Text(ended ?: old ?: "Saved", Modifier.weight(1f).semantics { heading() }, style = Look.type.title, color = Look.colors.ink)
-            if (ended == null && old == null) PlainButton("Undo", { on(ShareEvent.Undo) })
+            Text(ended ?: old ?: if (task) "It's a task." else "Saved", Modifier.weight(1f).semantics { heading() }, style = Look.type.title, color = Look.colors.ink)
+            if (ended == null && old == null && !task) PlainButton("Undo", { on(ShareEvent.Undo) })
         }
         if (ended != null) return@Column
+        if (task) {
+            state.made?.let { DayChips(it, on) }
+            return@Column
+        }
         if (old != null) {
             PlainButton("Open it", { on(ShareEvent.OpenIt) })
             LineField(state, on)
@@ -131,6 +157,37 @@ sealed interface ShareEvent {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
+@Composable private fun DayChips(made: MadeTask, on: (ShareEvent) -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s), verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
+        made.days.forEach { day -> Chip(day.label, { on(ShareEvent.Day(day.day)) }, selected = day.day == made.chosen) }
+    }
+}
+
+/** The empty window (K1.3), ready to type into. Paste shows while there is text to paste; it is read only on the tap. */
+@Composable private fun NewForm(state: ShareState, on: (ShareEvent) -> Unit) {
+    val task = state.mode == ShareMode.NEW_TASK
+    val focus = remember { FocusRequester() }
+    val focused = LocalWindowInfo.current.isWindowFocused
+    val keyboard = LocalSoftwareKeyboardController.current
+    val clipboard = LocalClipboardManager.current
+    var copied by remember { mutableStateOf(false) }
+    // The keyboard comes, and what is copied can be asked about, only once this window has the focus.
+    LaunchedEffect(focused) {
+        if (!focused) return@LaunchedEffect
+        focus.requestFocus()
+        keyboard?.show()
+        copied = clipboard.hasText()
+    }
+    Text(state.trouble ?: if (task) "New task" else "New note", Modifier.semantics { heading() }, style = Look.type.title, color = Look.colors.ink)
+    OutlinedTextField(state.line, { on(ShareEvent.Line(it)) }, Modifier.fillMaxWidth().focusRequester(focus),
+        placeholder = { Text(if (task) "What do you want to do?" else "What do you want to keep?") })
+    Row(horizontalArrangement = Arrangement.spacedBy(Look.space.l), verticalAlignment = Alignment.CenterVertically) {
+        MainButton("Save", { on(ShareEvent.Save) })
+        if (copied) PlainButton("Paste", { clipboard.getText()?.let { on(ShareEvent.Paste(it.text)) } })
+    }
+}
+
 /** What to do with it (K1.2): a task, or a quick look. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable private fun Then(state: ShareState, on: (ShareEvent) -> Unit) {
@@ -139,9 +196,7 @@ sealed interface ShareEvent {
     val look = !state.sensitive && !state.inSensitive && state.looked == null
     state.made?.let { made ->
         Text("It's a task.", style = Look.type.body, color = Look.colors.ink)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s), verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
-            made.days.forEach { day -> Chip(day.label, { on(ShareEvent.Day(day.day)) }, selected = day.day == made.chosen) }
-        }
+        DayChips(made, on)
     }
     state.looked?.let { Text(it, style = Look.type.body, color = Look.colors.ink) }
     if (state.made != null && !look) return

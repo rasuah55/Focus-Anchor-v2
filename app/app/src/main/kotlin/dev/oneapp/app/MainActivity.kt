@@ -36,6 +36,11 @@ import dev.oneapp.app.ui.theme.OneTheme
 import dev.oneapp.app.ui.toText
 import dev.oneapp.app.ui.whereIWas
 
+/** "Find" on the app's icon (K1.3). */
+private const val FIND = "dev.oneapp.app.FIND"
+
+private fun Intent.wanted(): Route? = if (action == FIND) Route.BoxScreen("") else route()
+
 /** The one window. What a notification asked for opens on top of where I was. */
 class MainActivity : ComponentActivity() {
     private var asked by mutableStateOf<Route?>(null)
@@ -43,7 +48,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        if (savedInstanceState == null) asked = intent.route()
+        if (savedInstanceState == null) asked = intent.wanted()
         val app = application as OneApp
         setContent { if (app.updateFailed) FailedUpdate(app) else App(app.graph, asked) { asked = null } }
     }
@@ -65,7 +70,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        asked = intent.route()
+        asked = intent.wanted()
     }
 }
 
