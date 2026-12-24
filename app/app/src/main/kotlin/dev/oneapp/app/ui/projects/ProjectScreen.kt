@@ -28,6 +28,8 @@ import dev.oneapp.app.ui.parts.Empty
 import dev.oneapp.app.ui.parts.Line
 import dev.oneapp.app.ui.parts.PlainButton
 import dev.oneapp.app.ui.parts.Section
+import dev.oneapp.app.ui.parts.ShareOut
+import dev.oneapp.app.ui.parts.plain
 import dev.oneapp.app.ui.parts.UndoLine
 import dev.oneapp.app.ui.theme.Look
 import dev.oneapp.core.model.Kind
@@ -181,6 +183,7 @@ import dev.oneapp.core.model.ProjectState
         OpenSheet.FINISH -> EndSheet("Finish ${state.title}", ProjectState.FINISHED, close) { on(ProjectEvent.End(ProjectState.FINISHED, it)) }
         OpenSheet.DROP -> EndSheet("Drop ${state.title}", ProjectState.DROPPED, close) { on(ProjectEvent.End(ProjectState.DROPPED, it)) }
         OpenSheet.SPLIT -> state.split?.let { SplitSheet(it, close, on) }
+        OpenSheet.SHARE -> ShareOut(plain(state), state.sensitive, close)
     }
 }
 

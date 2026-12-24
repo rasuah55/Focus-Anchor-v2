@@ -34,7 +34,10 @@ import dev.oneapp.app.ui.theme.Look
  * One task in a list: a box and its text, the reason and the length. Tap the text to open it in place. A written next step has no box:
  * it shows "Make it a task" under its text. start = the filled Start, only when nothing else on the screen is filled.
  */
-@Composable fun TaskCard(row: TaskRow, open: Boolean, detail: TaskDetail?, on: (TasksEvent) -> Unit, onTap: (() -> Unit)?, startFilled: Boolean) {
+@Composable fun TaskCard(
+    row: TaskRow, open: Boolean, detail: TaskDetail?, on: (TasksEvent) -> Unit, onTap: (() -> Unit)?, startFilled: Boolean,
+    actions: Modifier = Modifier,   // what a screen reader offers on the row, besides opening it
+) {
     // Back closes the open row first. A task opened on its own has nothing to close (onTap = null).
     BackHandler(enabled = open && onTap != null) { onTap?.invoke() }
     // Opened, the row is a card like every other one (07-screens, Card; drawings/task-open.png).
@@ -46,7 +49,7 @@ import dev.oneapp.app.ui.theme.Look
             }
             Column(
                 Modifier.weight(1f).clickable(role = Role.Button, onClickLabel = if (open) "Close" else "Open", enabled = onTap != null, onClick = { onTap?.invoke() })
-                    .semantics(mergeDescendants = true) { stateDescription = if (open) "Open" else "Closed" },
+                    .semantics(mergeDescendants = true) { stateDescription = if (open) "Open" else "Closed" }.then(actions),
                 verticalArrangement = Arrangement.spacedBy(Look.space.xs),
             ) {
                 Text(row.text, style = if (open) Look.type.title else Look.type.body, color = Look.colors.ink)
