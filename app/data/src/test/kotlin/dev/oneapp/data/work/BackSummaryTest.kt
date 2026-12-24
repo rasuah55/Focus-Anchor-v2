@@ -1,6 +1,7 @@
 package dev.oneapp.data.work
 
 import androidx.test.core.app.ApplicationProvider
+import dev.oneapp.core.DAY_MS as DAY
 import dev.oneapp.core.FakeNet
 import dev.oneapp.core.TestClock
 import dev.oneapp.core.model.*
@@ -74,7 +75,7 @@ class BackSummaryTest {
 
     /** A project left alone since [days] ago, with one finished task. */
     private suspend fun project(days: Long = 21, sensitive: Boolean = false) {
-        val then = clock.now() - days * 86_400_000L
+        val then = clock.now() - days * DAY
         store.db.daoOf(Tables.project).add(Project(id = "p", title = "Balcony garden", stateSince = then, lastWorkAt = then, sensitive = sensitive,
             createdAt = then, updatedAt = then))
         store.db.daoOf(Tables.task).add(Task(id = "t", text = "Line the planters", projectId = "p", state = TaskState.DONE, doneAt = then,
@@ -99,7 +100,7 @@ class BackSummaryTest {
         assertEquals("Grow herbs.", block.purpose)
     }
 
-    @Test fun unchangedAsksOnceAndAChangeAsksAgain() = runBlocking {
+    @Test fun unchangedAsksOnceAlsoAfterAWakeAndAChangeAsksAgain() = runBlocking {
         project()
         answer()
         back.ask("p")
@@ -107,11 +108,79 @@ class BackSummaryTest {
         assertEquals(1, sent().size)
         assertEquals("Buy soil", back.show("p").block?.next)
         assertTrue("Line the planters" in sent().single())
+        // Waking and going to sleep change the row, not the project; a day passing doesn't either.
         clock.forward(days = 1)
         val row = store.get(Tables.project, "p")!!
-        store.db.daoOf(Tables.project).change(row.copy(updatedAt = clock.now()))
+        store.db.daoOf(Tables.project).change(row.copy(state = ProjectState.ASLEEP, stateSince = clock.now(), updatedAt = clock.now()))
+        back.ask("p")
+        assertEquals(1, sent().size)
+        store.db.daoOf(Tables.task).change(store.get(Tables.task, "t")!!.copy(text = "Line the big planters", updatedAt = clock.now()))
         back.ask("p")
         assertEquals(2, sent().size)
+    }
+
+    @Test fun aChangeOutsideAsksAgainAndIsNotSent() = runBlocking {
+        project(days = 70)
+        status.ok("outside:p")
+        store.db.daoOf(Tables.decision).add(Decision(id = "d", projectId = "p", choice = "GreenDrop", decidedAt = clock.now() - 80 * DAY))
+        answer()
+        back.ask("p")
+        store.db.daoOf(Tables.finding).add(Finding(id = "f", kind = FindingKind.NEWS, title = "Kit discontinued", what = "It is gone.", foundAt = clock.now()))
+        store.db.daoOf(Tables.link).add(Link(id = "c", fromKind = Kind.FINDING, fromId = "f", toKind = Kind.DECISION, toId = "d", role = LinkRole.CHANGES,
+            createdAt = clock.now()))
+        back.ask("p")
+        assertEquals(2, sent().size)
+        assertFalse(sent().any { "discontinued" in it || "Nothing you rely on" in it })
+    }
+
+    @Test fun anEndedProjectAndABareNameAskNothing() = runBlocking {
+        project()
+        answer()
+        store.db.daoOf(Tables.project).change(store.get(Tables.project, "p")!!.copy(state = ProjectState.FINISHED))
+        back.ask("p")
+        val then = clock.now() - 21 * DAY
+        store.db.daoOf(Tables.project).add(Project(id = "bare", title = "Sell prints", stateSince = then, lastWorkAt = then, sensitive = true,
+            createdAt = then, updatedAt = then))
+        back.ask("bare", yes = true)
+        assertFalse(back.show("bare").offer)
+        assertTrue(sent().isEmpty())
+    }
+
+    @Test fun aLinkIsRemovedALongTextCutAndAnEmptyBlockHidden() = runBlocking {
+        project()
+        val long = (1..40).joinToString(" ") { "word" }
+        answer(leftOff = "You lined the planters. See https://soil.example/buy now. Then $long.", next = null)
+        back.ask("p")
+        assertEquals("You lined the planters.", back.show("p").block?.leftOff)
+        store.db.daoOf(Tables.task).change(store.get(Tables.task, "t")!!.copy(text = "Paint the rail"))
+        answer(leftOff = "You spent 450 rupees.", next = null)
+        back.ask("p")
+        assertEquals(2, sent().size)
+        assertNull(back.show("p").block)
+    }
+
+    @Test fun aStepDoneSinceIsNotSentAsTheStep() = runBlocking {
+        project()
+        val then = clock.now() - 40 * DAY
+        store.db.daoOf(Tables.project).change(store.get(Tables.project, "p")!!.copy(nextStep = "Line the planters", nextStepAt = then))
+        answer()
+        back.ask("p")
+        // The prompt names NEXT_STEP too; the input has it as a heading of its own.
+        assertFalse("NEXT_STEP\\n" in sent().single())
+        store.db.daoOf(Tables.project).change(store.get(Tables.project, "p")!!.copy(nextStep = "Sow the basil", nextStepAt = clock.now()))
+        back.ask("p")
+        assertTrue("NEXT_STEP\\nSow the basil" in sent().last())
+    }
+
+    @Test fun aSensitiveTasksWordsStayAtHomeAsTheStepToo() = runBlocking {
+        project()
+        val then = clock.now() - 21 * DAY
+        store.db.daoOf(Tables.note).add(Note(id = "n", text = "Rest", sensitive = true, createdAt = then, updatedAt = then))
+        store.db.daoOf(Tables.task).add(Task(id = "s", text = "call the clinic", projectId = "p", fromKind = Kind.NOTE, fromId = "n", createdAt = then, updatedAt = then))
+        store.db.daoOf(Tables.project).change(store.get(Tables.project, "p")!!.copy(nextStep = "call the clinic", nextStepAt = then))
+        answer()
+        back.ask("p")
+        assertFalse("clinic" in sent().single())
     }
 
     @Test fun aStepFromTheRulesLeavesAisStepOut() = runBlocking {
@@ -138,6 +207,9 @@ class BackSummaryTest {
         back.ask("p")
         assertTrue(sent().isEmpty())
         assertTrue(back.show("p").offer)
+        key = null
+        assertFalse(back.show("p").offer)
+        key = "sk-test"
         back.ask("p", yes = true)
         assertEquals(1, sent().size)
         assertFalse(back.show("p").offer)
@@ -145,7 +217,7 @@ class BackSummaryTest {
 
     @Test fun whatCameFromASensitiveNoteStaysAtHome() = runBlocking {
         project()
-        val then = clock.now() - 21 * 86_400_000L
+        val then = clock.now() - 21 * DAY
         store.db.daoOf(Tables.note).add(Note(id = "n", text = "Next: call the clinic", sensitive = true, createdAt = then, updatedAt = then))
         store.db.daoOf(Tables.link).add(Link(id = "l", fromKind = Kind.NOTE, fromId = "n", toKind = Kind.PROJECT, toId = "p", role = LinkRole.IN, createdAt = then))
         store.db.daoOf(Tables.decision).add(Decision(id = "d", projectId = "p", choice = "Sunrise clinic", noteId = "n", decidedAt = then))
@@ -157,7 +229,7 @@ class BackSummaryTest {
 
     @Test fun aSensitiveNoteStaysAtHome() = runBlocking {
         project()
-        val then = clock.now() - 21 * 86_400_000L
+        val then = clock.now() - 21 * DAY
         store.db.daoOf(Tables.note).add(Note(id = "n", text = "The clinic said to rest", sensitive = true, createdAt = then, updatedAt = then))
         store.db.daoOf(Tables.link).add(Link(id = "l", fromKind = Kind.NOTE, fromId = "n", toKind = Kind.PROJECT, toId = "p", role = LinkRole.IN, createdAt = then))
         answer()

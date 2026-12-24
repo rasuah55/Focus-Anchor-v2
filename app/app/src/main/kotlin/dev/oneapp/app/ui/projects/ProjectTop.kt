@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -69,7 +70,7 @@ import dev.oneapp.data.work.InShort
 }
 
 /** A line of the top. One that was cut opens on a tap, and closes on the next. */
-@Composable private fun Said(line: String, whole: String?) {
+@Composable private fun Said(line: String, whole: String?) = key(line) {
     var open by rememberSaveable { mutableStateOf(false) }
     val tap = if (whole == null) Modifier else Modifier.clickable(onClickLabel = if (open) "Close" else "Open") { open = !open }.heightIn(min = Look.space.touch)
     Text(if (open && whole != null) whole else line, tap, style = Look.type.body, color = Look.colors.ink)

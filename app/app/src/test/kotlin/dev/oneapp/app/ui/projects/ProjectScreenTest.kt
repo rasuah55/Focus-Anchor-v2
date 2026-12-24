@@ -103,7 +103,7 @@ class ProjectScreenTest {
         val page = photoBook.copy(lines = listOf(cut), problems = emptyList(), next = null, whole = mapOf(cut to "Open problem: the export cuts the edges"),
             inShort = InShort(Back("You ordered paper.", "Order ink", true, null), offer = true))
         val events = mutableListOf<ProjectEvent>()
-        compose.shot("project-in-short") { ProjectScreen(page) { events += it } }
+        compose.shot("project-in-short", textSize = 2f) { ProjectScreen(page) { events += it } }
         compose.onNodeWithText(cut).performClick()
         compose.onNodeWithText("Open problem: the export cuts the edges").assertIsDisplayed()
         compose.onNodeWithText("Written by AI").assertExists()
