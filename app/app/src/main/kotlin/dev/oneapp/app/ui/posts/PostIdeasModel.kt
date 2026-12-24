@@ -12,6 +12,7 @@ import dev.oneapp.core.dayOf
 import dev.oneapp.core.model.*
 import dev.oneapp.core.settings.Settings
 import dev.oneapp.core.today
+import dev.oneapp.data.action.seedPlaces
 import dev.oneapp.data.query.IdeaProject
 import dev.oneapp.data.query.IdeaSource
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -49,7 +50,7 @@ data class IdeaChoices(
 data class PostIdeasState(
     val loading: Boolean = true, val ideas: List<IdeaItem> = emptyList(), val any: Boolean = false, val filter: IdeaFilter = IdeaFilter(),
     val choices: IdeaChoices = IdeaChoices(), val settings: List<SettingItem> = emptyList(), val working: Boolean = false, val none: String? = null,
-    val undo: UndoState? = null,
+    val undo: UndoState? = null, val places: List<PostPlace> = emptyList(),
 )
 
 sealed interface PostEvent {
@@ -60,7 +61,10 @@ sealed interface PostEvent {
     data class Narrow(val filter: IdeaFilter) : PostEvent
     data class Change(val change: Action.ChangeSetting) : PostEvent
     data object Suggest : PostEvent
+    /** "Places and formats" was opened. */
     data object Places : PostEvent
+    data class SavePlace(val place: Action.SetPostPlace) : PostEvent
+    data class RemovePlace(val id: String) : PostEvent
     data object Undo : PostEvent
 }
 
@@ -90,7 +94,10 @@ class PostIdeasModel(private val graph: AppGraph, private val focus: String? = n
             is PostEvent.Change -> run(event.change)
             PostEvent.Suggest -> suggest()
             PostEvent.Undo -> undoing.line.value?.logId?.let { run(Action.UndoEntry(it)) }
-            PostEvent.Places -> Unit
+            // The list starts as the usual places, also before the first ideas were made.
+            PostEvent.Places -> { viewModelScope.launch { seedPlaces(graph.store) } }
+            is PostEvent.SavePlace -> run(event.place)
+            is PostEvent.RemovePlace -> run(Action.Delete(Kind.POST_PLACE, event.id))
             is PostEvent.Open -> Unit
         }
     }
@@ -135,7 +142,7 @@ class PostIdeasModel(private val graph: AppGraph, private val focus: String? = n
         )
         return PostIdeasState(
             loading = false, ideas = shown.map { item(it, sources[it.id].orEmpty(), byId) }, any = r.ideas.isNotEmpty(), filter = f,
-            choices = choices, working = v.working, none = v.none,
+            choices = choices, working = v.working, none = v.none, places = r.places,
         )
     }
 
