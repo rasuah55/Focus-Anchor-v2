@@ -54,9 +54,10 @@ import dev.oneapp.app.ui.theme.Look
     var openCard by rememberSaveable { mutableStateOf<String?>(null) }
     var sheet by rememberSaveable { mutableStateOf(false) }
     val hold = { sheet = true }
+    val scroll = rememberScrollState()
     Box(Modifier.fillMaxSize()) {
     Column(
-        Modifier.fillMaxSize().background(Look.colors.bg).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = Look.space.side, vertical = Look.space.xl),
+        Modifier.fillMaxSize().background(Look.colors.bg).safeDrawingPadding().verticalScroll(if (state.loading) rememberScrollState() else scroll).padding(horizontal = Look.space.side, vertical = Look.space.xl),
         verticalArrangement = Arrangement.spacedBy(Look.space.m),
     ) {
         if (state.loading) return@Column

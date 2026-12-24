@@ -52,7 +52,9 @@ class Notifier(private val context: Context, private val settings: SettingsBook,
             val (d, lead) = picks.single()
             val title = if (d.sensitive) Words.SENSITIVE_TITLE else Words.dueTitle(d.kind == DueKind.OPPORTUNITY, lead)
             val text = if (d.sensitive) null else "${d.title} · ${Words.date(d.day)}"
-            post(Channel.DEADLINES, "due:${d.kind}:${d.id}", title, text, Route.OneThing(kindOf(d), d.id))
+            val tag = "due:${d.kind}:${d.id}"
+            val buttons = if (d.kind == DueKind.TASK) taskButtons(d.id, tag) else emptyList()
+            post(Channel.DEADLINES, tag, title, text, Route.OneThing(kindOf(d), d.id), buttons = buttons)
         } else {
             val names = picks.map { (d, _) -> if (d.sensitive) Words.SENSITIVE_IN_LIST else d.title }
             val route = if (picks.all { it.first.kind == DueKind.OPPORTUNITY }) Route.Opportunities else Route.Tasks
@@ -83,20 +85,25 @@ class Notifier(private val context: Context, private val settings: SettingsBook,
         else post(Channel.TIMERS, "ring:$timerId", label, if (countdown) Words.TIMES_UP else Words.REMINDER, Route.OneThing(Kind.TIMER, timerId))
     }
 
-    /** A timer that was for an hour ago or more, up to a day: said without sound. [at] = when it was for. */
-    suspend fun missed(timerId: String, label: String, at: Long, sensitive: Boolean) {
+    /** A timer that was for an hour ago or more, up to a day: said without sound. [at] = when it was for, [taskId] = the task it was about. */
+    suspend fun missed(timerId: String, label: String, at: Long, sensitive: Boolean, taskId: String? = null) {
         if (!settings.get(Settings.notifyTimers)) return
         val route = Route.OneThing(Kind.TIMER, timerId)
-        if (sensitive) return post(Channel.TIMERS, "ring:$timerId", Words.SENSITIVE_TITLE, null, route, silent = true)
+        val tag = "ring:$timerId"
+        val buttons = taskId?.let { taskButtons(it, tag) }.orEmpty()
+        if (sensitive) return post(Channel.TIMERS, tag, Words.SENSITIVE_TITLE, null, route, silent = true, buttons = buttons)
         val forWhen = LocalDateTime.ofInstant(Instant.ofEpochMilli(at), clock.zone())
-        post(Channel.TIMERS, "ring:$timerId", label, Words.missed(forWhen, clock.today()), route, silent = true)
+        post(Channel.TIMERS, tag, label, Words.missed(forWhen, clock.today()), route, silent = true, buttons = buttons)
     }
 
     /** A habit's reminder: no sound, it opens Today. */
     suspend fun habit(habitId: String, title: String, sensitive: Boolean) {
         if (!settings.get(Settings.notifyTimers)) return
-        if (sensitive) post(Channel.TIMERS, "habit:$habitId", Words.SENSITIVE_TITLE, null, Route.Today, silent = true)
-        else post(Channel.TIMERS, "habit:$habitId", title, Words.HABIT_TEXT, Route.Today, silent = true)
+        val tag = "habit:$habitId"
+        // The tick is for the day of the reminder, also when I tap after midnight.
+        val done = listOf(Words.DONE to noticeButton(context, Tap(Press.HABIT_DONE, habitId, tag, clock.today().toString())))
+        if (sensitive) post(Channel.TIMERS, tag, Words.SENSITIVE_TITLE, null, Route.Today, silent = true, buttons = done)
+        else post(Channel.TIMERS, tag, title, Words.HABIT_TEXT, Route.Today, silent = true, buttons = done)
     }
 
     /** A study subject's reminder: "3 study questions", then the subject. No sound. */
@@ -105,6 +112,17 @@ class Notifier(private val context: Context, private val settings: SettingsBook,
         if (sensitive) post(Channel.TIMERS, "study:$subjectId", Words.SENSITIVE_TITLE, null, Route.Study(subjectId), silent = true)
         else post(Channel.TIMERS, "study:$subjectId", Words.studyTitle(count), subject, Route.Study(subjectId), silent = true)
     }
+
+    /** What a notification says once one of its buttons was tapped: under the same tag, without sound, gone after 10 seconds. */
+    fun answer(tag: String, title: String, route: Route, undo: PendingIntent? = null) {
+        val channel = if (tag.startsWith("due:")) Channel.DEADLINES else Channel.TIMERS
+        post(channel, tag, title, null, route, silent = true, buttons = listOfNotNull(undo?.let { Words.UNDO to it }), goneAfter = ANSWER_MS)
+    }
+
+    private fun taskButtons(taskId: String, tag: String) = listOf(
+        Words.DONE to noticeButton(context, Tap(Press.DONE, taskId, tag)),
+        Words.TOMORROW to noticeButton(context, Tap(Press.TOMORROW, taskId, tag)),
+    )
 
     /** The lead a date is due for today, if one is still to be posted: a week before (not if it was set under a week ahead), or the day before. */
     private fun lead(d: Due, today: LocalDate): Lead? {
@@ -129,7 +147,8 @@ class Notifier(private val context: Context, private val settings: SettingsBook,
         return Quiet.until(now, from, until) != null
     }
 
-    private fun post(channel: Channel, tag: String, title: String, text: String?, route: Route, silent: Boolean = false) {
+    private fun post(channel: Channel, tag: String, title: String, text: String?, route: Route, silent: Boolean = false,
+        buttons: List<Pair<String, PendingIntent>> = emptyList(), goneAfter: Long? = null) {
         val open = PendingIntent.getActivity(context, tag.hashCode(), openIntent(context, route),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val note = NotificationCompat.Builder(context, channel.id)
@@ -140,8 +159,16 @@ class Notifier(private val context: Context, private val settings: SettingsBook,
             .setAutoCancel(true)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setSilent(silent)
+            .apply {
+                buttons.forEach { (label, tap) -> addAction(0, label, tap) }
+                goneAfter?.let { setTimeoutAfter(it) }
+            }
             .build()
         manager.notify(tag, 0, note)
+    }
+
+    private companion object {
+        const val ANSWER_MS = 10_000L
     }
 
     private enum class Channel(val id: String, val label: String, val importance: Int) {

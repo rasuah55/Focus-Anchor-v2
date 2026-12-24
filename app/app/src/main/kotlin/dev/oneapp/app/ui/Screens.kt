@@ -18,7 +18,14 @@ import dev.oneapp.app.ui.opps.OpportunitiesScreen
 import dev.oneapp.app.ui.opps.OpportunityScreen
 import dev.oneapp.app.ui.opps.ProfileModel
 import dev.oneapp.app.ui.opps.ProfileScreen
+import dev.oneapp.app.ui.parts.UndoLine
 import dev.oneapp.app.ui.projects.DecisionAlone
+import dev.oneapp.app.ui.projects.OffersEvent
+import dev.oneapp.app.ui.projects.OffersModel
+import dev.oneapp.app.ui.projects.OffersPart
+import dev.oneapp.app.ui.projects.SuggestionsEvent
+import dev.oneapp.app.ui.projects.SuggestionsModel
+import dev.oneapp.app.ui.projects.SuggestionsPart
 import dev.oneapp.app.ui.projects.ProjectModel
 import dev.oneapp.app.ui.projects.ProjectScreen
 import dev.oneapp.app.ui.projects.ProjectsEvent
@@ -159,7 +166,28 @@ import dev.oneapp.core.model.Tables
 @Composable private fun ProjectHome(graph: AppGraph, nav: Nav, id: String) {
     val model = viewModel<ProjectModel>(key = "project:$id") { ProjectModel(graph, id) }
     val state by model.state.collectAsStateWithLifecycle()
-    ProjectScreen(state, nav.go, model::on)
+    val links = viewModel<SuggestionsModel>(key = "links:$id") { SuggestionsModel(graph, id) }
+    val linkState by links.state.collectAsStateWithLifecycle()
+    val offers = viewModel<OffersModel>(key = "offers:$id") { OffersModel(graph, id) }
+    val offerState by offers.state.collectAsStateWithLifecycle()
+    ProjectScreen(
+        state, nav.go,
+        offered = {
+            SuggestionsPart(linkState, nav.go, links::on)
+            OffersPart(state.title, offerState, offers::on)
+        },
+        said = {
+            linkState.undo?.let { u -> UndoLine(u.line, u.logId?.let { { links.on(SuggestionsEvent.Undo) } }) }
+            offerState.undo?.let { u -> UndoLine(u.line, u.logId?.let { { offers.on(OffersEvent.Undo) } }) }
+        },
+        on = model::on,
+    )
+    offerState.plan?.let { topic ->
+        val plan = viewModel<PlanModel>(key = "watch-plan:$id:${offerState.plans}") { PlanModel(graph, "", planned = topic) }
+        val planState by plan.state.collectAsStateWithLifecycle()
+        LaunchedEffect(planState.closed) { if (planState.closed) offers.on(OffersEvent.PlanClosed(planState.undo?.let { UndoState(it.line, it.logId) })) }
+        if (!planState.closed) PlanSheet(planState, plan::on)
+    }
 }
 
 /** One decision on its own. Its project is not woken by this: I opened the decision, not the project. */
