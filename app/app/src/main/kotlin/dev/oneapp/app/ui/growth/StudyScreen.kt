@@ -47,6 +47,7 @@ import dev.oneapp.app.ui.theme.Look
             }
             item(key = "on") { Line("On", { on(StudyEvent.SetOn(!state.on)) }, end = if (state.on) "On" else "Off") }
             item(key = "per-day") { Line("Questions a day", { on(StudyEvent.SetPerDay(state.perDay % 10 + 1)) }, end = "${state.perDay}") }
+            item(key = "remind") { RemindRow(state.remindAt) { on(StudyEvent.Remind(it)) } }
             item(key = "more") { Line("More", { moreOpen = !moreOpen }, open = moreOpen) }
             if (moreOpen) item(key = "settings") { SettingRows(state.settings, { on(StudyEvent.Change(it)) }) }
             item(key = "delete") { PlainButton("Delete", { on(StudyEvent.Delete) }) }
@@ -71,12 +72,12 @@ import dev.oneapp.app.ui.theme.Look
         if (q.right != null) {
             Text(if (q.right == true) "Right." else "The answer: ${q.answer}.", style = Look.type.label, color = Look.colors.ink)
         }
-        q.explain?.let { Text(it, style = Look.type.body, color = Look.colors.ink) }
-        q.from?.let { from ->
-            val route = q.fromRoute
-            if (route != null) Line(from, { on(StudyEvent.Open(route)) }) else Age(from)
-        }
         if (q.right != null) {
+            q.explain?.let { Text(it, style = Look.type.body, color = Look.colors.ink) }
+            q.from?.let { from ->
+                val route = q.fromRoute
+                if (route != null) Line(from, { on(StudyEvent.Open(route)) }) else Age(from)
+            }
             if (q.right == true) {
                 Row(horizontalArrangement = Arrangement.spacedBy(Look.space.s)) {
                     Chip("Hard", { on(StudyEvent.Hard) })

@@ -1,6 +1,5 @@
 package dev.oneapp.app.ui.growth
 
-import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -16,7 +15,9 @@ import dev.oneapp.core.model.By
 import dev.oneapp.core.model.CardState
 import dev.oneapp.core.model.StudyCard
 import dev.oneapp.core.model.Tables
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
@@ -47,7 +48,7 @@ class StudyScreenTest {
         from = "From your note of 4 January", fromRoute = null, chosen = chosen, right = chosen?.let { choices[it] == "1,045 tonnes" },
     )
 
-    @Test fun aQuestionWithFourChoices() { compose.shot("study-question") { StudyScreen(StudyScreenState(loading = false, title = "Trade figures", question = question())) {} }; compose.checkRules() }
+    @Test fun aQuestionWithFourChoices() { compose.shot("study-question") { StudyScreen(StudyScreenState(loading = false, title = "Trade figures", question = question())) {} }; compose.checkRules(); compose.onNodeWithText("From your note of 4 January").assertDoesNotExist() }
     @Test fun dark() = compose.shot("study-dark", dark = true) { StudyScreen(StudyScreenState(loading = false, title = "Trade figures", question = question(chosen = 0))) {} }
     @Test fun largeText() = compose.shot("study-200", textSize = 2f) { StudyScreen(StudyScreenState(loading = false, title = "Trade figures", question = question(chosen = 1))) {} }
     @Test fun rightAnswerOffersHardAndEasy() {
@@ -80,9 +81,10 @@ class StudyScreenTest {
         val model = StudyModel(graph, subject)
         model.state.first { it.question != null }
         model.on(StudyEvent.Choose(0))
+        model.state.first { it.question?.right != null }
         model.on(StudyEvent.Easy)
-        val reviews = graph.store.db.daoOf(Tables.studyReview).many(RoomRawQuery("SELECT * FROM study_review")).filter { it.deletedAt == null }
-        assertEquals(listOf(4), reviews.map { it.rating })
+        suspend fun ratings() = graph.store.db.daoOf(Tables.studyReview).many(RoomRawQuery("SELECT * FROM study_review")).filter { it.deletedAt == null }.map { it.rating }
+        withTimeout(10_000) { while (ratings() != listOf(4)) delay(20) }
         assertTrue(model.state.first { it.question != null }.question!!.right == true)
     }
 }

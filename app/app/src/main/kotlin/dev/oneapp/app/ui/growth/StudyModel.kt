@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -52,7 +53,7 @@ data class StudyQuestion(
 
 /** Everything the study screen shows. gone = the subject was deleted: the screen goes back. */
 data class StudyScreenState(
-    val loading: Boolean = true, val gone: Boolean = false, val title: String = "", val on: Boolean = true, val perDay: Int = 3,
+    val loading: Boolean = true, val gone: Boolean = false, val title: String = "", val on: Boolean = true, val perDay: Int = 3, val remindAt: String? = null,
     val question: StudyQuestion? = null, val finished: Boolean = false, val noSources: Boolean = false,
     val settings: List<SettingItem> = emptyList(), val undo: UndoState? = null,
 )
@@ -69,11 +70,14 @@ sealed interface StudyEvent {
     data class Open(val route: Route) : StudyEvent
     data class SetOn(val on: Boolean) : StudyEvent
     data class SetPerDay(val perDay: Int) : StudyEvent
+    /** A time such as 09:00, or "" for no reminder. */
+    data class Remind(val at: String) : StudyEvent
     data class Change(val change: Action.ChangeSetting) : StudyEvent
     data object Delete : StudyEvent
     data object Undo : StudyEvent
 }
 
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 /** One study subject's questions, one at a time. Answers are actions; Hard and Easy take the last answer back and give another. */
 class StudyModel(private val graph: AppGraph, private val subjectId: String) : ViewModel() {
     private data class Shown(val row: QuestionRow, val chosen: Int?, val logId: String?)
@@ -82,7 +86,8 @@ class StudyModel(private val graph: AppGraph, private val subjectId: String) : V
     private val undoing = Undoing(viewModelScope) { graph.runner.run(it) }
 
     /** Today's questions of this subject, in the order they come. Collected for the whole life of the model. */
-    private val queue: StateFlow<List<QuestionRow>> = graph.db.growthQueries().today(graph.clock.now(), graph.clock.zone())
+    private val queue: StateFlow<List<QuestionRow>> = halfMinute()
+        .flatMapLatest { graph.db.growthQueries().today(graph.clock.now(), graph.clock.zone()) }
         .map { rows -> rows.filter { it.subjectId == subjectId } }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
@@ -94,7 +99,7 @@ class StudyModel(private val graph: AppGraph, private val subjectId: String) : V
         if (s == null) StudyScreenState(loading = false, gone = true) else {
             val cur = now ?: due.firstOrNull()?.let { Shown(it, null, null) }
             StudyScreenState(
-                loading = false, title = s.title, on = s.isOn, perDay = s.perDay,
+                loading = false, title = s.title, on = s.isOn, perDay = s.perDay, remindAt = s.remindAt,
                 question = cur?.let(::question), finished = cur == null && s.cards > 0, noSources = s.cards == 0,
                 settings = items, undo = u,
             )
@@ -112,6 +117,7 @@ class StudyModel(private val graph: AppGraph, private val subjectId: String) : V
             is StudyEvent.SetOn -> run(Action.EditStudy(subjectId, on = event.on))
             is StudyEvent.SetPerDay -> run(Action.EditStudy(subjectId, perDay = event.perDay))
             is StudyEvent.Change -> run(event.change)
+            is StudyEvent.Remind -> run(Action.EditStudy(subjectId, remindAt = event.at))
             StudyEvent.Delete -> run(Action.Delete(Kind.STUDY_SUBJECT, subjectId))
             StudyEvent.Undo -> undoing.line.value?.logId?.let { run(Action.UndoEntry(it)) }
         }

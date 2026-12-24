@@ -37,12 +37,14 @@ import dev.oneapp.app.ui.parts.Sheet
 import dev.oneapp.app.ui.parts.UndoLine
 import dev.oneapp.app.ui.theme.Look
 import dev.oneapp.core.model.GoalState
+import java.time.LocalDate
 
 /** A goal: its milestones, what is under it, and More. Holds no logic: it sends events. */
 @Composable fun GoalScreen(state: GoalScreenState, on: (GoalEvent) -> Unit) {
     var moreOpen by rememberSaveable { mutableStateOf(false) }
     var changeOpen by rememberSaveable { mutableStateOf(false) }
     var milestoneOpen by rememberSaveable { mutableStateOf(false) }
+    var putOpen by rememberSaveable { mutableStateOf(false) }
 
     Box(Modifier.fillMaxSize().background(Look.colors.bg).safeDrawingPadding()) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = Look.space.side, vertical = Look.space.xl), verticalArrangement = Arrangement.spacedBy(Look.space.m)) {
@@ -59,10 +61,11 @@ import dev.oneapp.core.model.GoalState
             if (state.milestones.isEmpty()) item { Empty("Add a first milestone.") }
             items(state.milestones, key = { "m:${it.id}" }) { m -> MilestoneRow(m) { on(GoalEvent.Tick(m.id, !m.done)) } }
             item(key = "add-milestone") { PlainButton("Add a milestone", { milestoneOpen = true }) }
-            underGroup("Projects", state.projects)
-            underGroup("Topics", state.topics)
-            underGroup("Habits", state.habits)
-            underGroup("Opportunities", state.opportunities)
+            underGroup("Projects", state.projects, on)
+            underGroup("Topics", state.topics, on)
+            underGroup("Habits", state.habits, on)
+            underGroup("Opportunities", state.opportunities, on)
+            item(key = "put") { PlainButton("Put something under it", { putOpen = true }) }
             item(key = "more") { Line("More", { moreOpen = !moreOpen }, open = moreOpen) }
             if (moreOpen) {
                 item(key = "look") { Line("Look for opportunities", { on(GoalEvent.LookForOpportunities) }) }
@@ -79,6 +82,10 @@ import dev.oneapp.core.model.GoalState
         }
     }
 
+    if (putOpen) Sheet(onDismiss = { putOpen = false }) {
+        if (state.choices.isEmpty()) Empty("Nothing to put under it yet.")
+        state.choices.forEach { c -> Line(c.title, { on(GoalEvent.PutUnder(c.kind, c.id)); putOpen = false }, end = c.kind.name.lowercase().replaceFirstChar { it.uppercase() }) }
+    }
     if (milestoneOpen) Sheet(onDismiss = { milestoneOpen = false }) {
         var title by rememberSaveable { mutableStateOf("") }
         OutlinedTextField(title, { title = it }, label = { Text("Milestone") }, modifier = Modifier.fillMaxWidth())
@@ -87,11 +94,14 @@ import dev.oneapp.core.model.GoalState
     if (changeOpen) Sheet(onDismiss = { changeOpen = false }) {
         var title by rememberSaveable { mutableStateOf(state.title) }
         var why by rememberSaveable { mutableStateOf(state.why.orEmpty()) }
-        var target by rememberSaveable { mutableStateOf("") }
+        var target by rememberSaveable { mutableStateOf(state.targetOn) }
         OutlinedTextField(title, { title = it }, label = { Text("Goal") }, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(why, { why = it }, label = { Text("Why") }, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(target, { target = it }, label = { Text("Target day, yyyy-mm-dd, or empty") }, modifier = Modifier.fillMaxWidth())
-        MainButton("Save", { on(GoalEvent.Change(title.trim(), why.trim(), target.trim())); changeOpen = false }, Modifier.padding(top = Look.space.m))
+        val day = target.trim()
+        val bad = day.isNotEmpty() && runCatching { LocalDate.parse(day) }.isFailure
+        if (bad) Age("That's not a day.")
+        MainButton("Save", { if (!bad) { on(GoalEvent.Change(title.trim(), why.trim(), day)); changeOpen = false } }, Modifier.padding(top = Look.space.m))
     }
 }
 
@@ -105,8 +115,8 @@ import dev.oneapp.core.model.GoalState
     }
 }
 
-private fun androidx.compose.foundation.lazy.LazyListScope.underGroup(title: String, rows: List<UnderItem>) {
+private fun androidx.compose.foundation.lazy.LazyListScope.underGroup(title: String, rows: List<UnderItem>, on: (GoalEvent) -> Unit) {
     if (rows.isEmpty()) return
     item(key = "under:$title") { Text(title, Modifier.padding(top = Look.space.l).semantics { heading() }, style = Look.type.label, color = Look.colors.inkMuted) }
-    items(rows, key = { "under:$title:${it.id}" }) { Line(it.title, {}) }
+    items(rows, key = { "under:$title:${it.id}" }) { Line(it.title, { on(GoalEvent.Open(it.kind, it.id)) }) }
 }

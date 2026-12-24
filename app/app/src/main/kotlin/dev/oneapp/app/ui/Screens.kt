@@ -30,6 +30,12 @@ import dev.oneapp.app.ui.finetuning.FineTuningScreen
 import dev.oneapp.app.ui.likes.LikesModel
 import dev.oneapp.app.ui.likes.LikesScreen
 import dev.oneapp.app.ui.growth.GoalModel
+import dev.oneapp.core.model.TopicKind
+import dev.oneapp.core.action.Action
+import dev.oneapp.app.ui.parts.UndoState
+import dev.oneapp.app.ui.following.PlanSheet
+import dev.oneapp.app.ui.following.PlanModel
+import dev.oneapp.app.ui.growth.GoalEvent
 import dev.oneapp.app.ui.growth.GoalScreen
 import dev.oneapp.app.ui.growth.GrowthSection
 import dev.oneapp.app.ui.growth.StudyEvent
@@ -176,7 +182,15 @@ import dev.oneapp.core.model.Tables
     val model = viewModel<GoalModel>(key = "goal:$id") { GoalModel(graph, id) }
     val state by model.state.collectAsStateWithLifecycle()
     LaunchedEffect(state.gone) { if (state.gone) nav.back() }
-    GoalScreen(state, model::on)
+    GoalScreen(state) { if (it is GoalEvent.Open) nav.go(routeTo(it.kind, it.id)) else model.on(it) }
+    if (state.planning) {
+        val plan = viewModel<PlanModel>(key = "goal-plan:$id:${state.plans}") {
+            PlanModel(graph, state.title) { Action.PlanTopic(it, TopicKind.OPPORTUNITY, forKind = Kind.GOAL, forId = id) }
+        }
+        val planState by plan.state.collectAsStateWithLifecycle()
+        LaunchedEffect(planState.closed) { if (planState.closed) model.on(GoalEvent.PlanClosed(planState.undo?.let { UndoState(it.line, it.logId) })) }
+        if (!planState.closed) PlanSheet(planState, plan::on)
+    }
 }
 
 /** A study subject: its questions, one at a time, and its settings. Once it is deleted the screen goes back. */

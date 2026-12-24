@@ -36,10 +36,18 @@ import dev.oneapp.app.ui.theme.Look
     val habitState by habits.state.collectAsStateWithLifecycle()
     val subjects = viewModel<SubjectsModel>(key = "growth:study") { SubjectsModel(graph) }
     val subjectState by subjects.state.collectAsStateWithLifecycle()
+    GrowthParts(goalState, habitState, subjectState, go, goals::on, habits::on)
+}
+
+/** The three parts as they are now. */
+@Composable internal fun GrowthParts(
+    goals: GoalsState, habits: HabitsState, subjects: SubjectsState, go: (Route) -> Unit,
+    onGoals: (GoalsEvent) -> Unit, onHabits: (HabitsEvent) -> Unit,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(Look.space.m)) {
-        GoalsSection(goalState, go, goals::on)
-        HabitsSection(habitState, habits::on)
-        StudySection(subjectState, go)
+        GoalsSection(goals, go, onGoals)
+        HabitsSection(habits, onHabits)
+        StudySection(subjects, go)
     }
 }
 

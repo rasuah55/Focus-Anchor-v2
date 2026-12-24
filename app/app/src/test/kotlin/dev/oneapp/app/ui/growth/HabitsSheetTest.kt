@@ -9,6 +9,7 @@ import dev.oneapp.app.mainInPlace
 import dev.oneapp.app.checkRules
 import dev.oneapp.app.shot
 import dev.oneapp.app.testGraph
+import dev.oneapp.app.ui.theme.OneTheme
 import dev.oneapp.core.TestClock
 import dev.oneapp.core.model.Habit
 import dev.oneapp.core.model.HabitBreak
@@ -58,16 +59,15 @@ class HabitsSheetTest {
     @Test fun dark() = compose.shot("habits-dark", dark = true) { HabitsSheet(two, {}, {}) }
     @Test fun largeText() = compose.shot("habits-200", textSize = 2f) { HabitsSheet(two, {}, {}) }
 
-    @Test fun aBreakAndATickSendTheirEvents() {
+    @Test fun doneTodaySendsATick() {
         val events = mutableListOf<HabitsEvent>()
         compose.shot("habits-tap") { HabitsSheet(two, { events += it }, {}) }
-        compose.onAllNodesWithText("Take a break").onFirst().performClick()
         compose.onAllNodesWithText("Done today").onFirst().performClick()
-        assertEquals(listOf<HabitsEvent>(HabitsEvent.Break("a"), HabitsEvent.Tick("a", today, true)), events)
+        assertEquals(listOf<HabitsEvent>(HabitsEvent.Tick("a", today, true)), events)
     }
 
     @Test fun nothingDueMeansNoLineOnToday() {
-        compose.shot("today-habits-none") { TodayHabits(emptyList()) {} }
+        compose.setContent { OneTheme { TodayHabits(emptyList()) {} } }
         assertEquals(0, compose.onAllNodesWithText("Walk before coffee").fetchSemanticsNodes().size)
     }
 

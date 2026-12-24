@@ -47,7 +47,7 @@ data class HabitRow(
 }
 
 /** One study subject in its list. cards = its questions that aren't binned or suspended. */
-data class SubjectRow(val id: String, val title: String, val isOn: Boolean, val perDay: Int, val cards: Int)
+data class SubjectRow(val id: String, val title: String, val isOn: Boolean, val perDay: Int, val cards: Int, val remindAt: String?)
 
 /**
  * A card that may be asked: its subject is on and what it was made from is still there. For the line under the answer,
@@ -113,6 +113,16 @@ private fun local(at: Long, zone: ZoneId): LocalDateTime = Instant.ofEpochMilli(
         ORDER BY title, l.fromId""")
     fun under(goalId: String): Flow<List<UnderRow>>
 
+    /** Every project, topic and habit that could be put under this goal: those that aren't binned and aren't under it already. */
+    @Query("""
+        SELECT x.kind, x.id, x.title, x.topicKind FROM (
+            SELECT 'PROJECT' AS kind, id, title, NULL AS topicKind FROM project WHERE deletedAt IS NULL
+            UNION ALL SELECT 'TOPIC', id, title, kind FROM topic WHERE deletedAt IS NULL
+            UNION ALL SELECT 'HABIT', id, title, NULL FROM habit WHERE deletedAt IS NULL
+        ) x WHERE NOT EXISTS (SELECT 1 FROM link l WHERE l.fromId = x.id AND l.toId = :goalId AND l.role = 'UNDER' AND +l.state = 'ACTIVE' AND l.deletedAt IS NULL)
+        ORDER BY x.title, x.id""")
+    fun forGoal(goalId: String): Flow<List<UnderRow>>
+
     /** Every habit that isn't binned. Ticks and breaks from `since` on: pass the day 34 days before today (yyyy-mm-dd), which the sums need. */
     @Query("""
         SELECT h.id, h.title, h.times, h.windowDays, h.remindAt, h.createdOn,
@@ -127,7 +137,7 @@ private fun local(at: Long, zone: ZoneId): LocalDateTime = Instant.ofEpochMilli(
 
     /** Every study subject that isn't binned, oldest first. cards counts its questions that aren't binned or suspended. */
     @Query("""
-        SELECT s.id, s.title, s."on" AS isOn, s.perDay,
+        SELECT s.id, s.title, s."on" AS isOn, s.perDay, s.remindAt,
             (SELECT COUNT(*) FROM study_card c WHERE c.subjectId = s.id AND c.deletedAt IS NULL AND c.state != 'SUSPENDED') AS cards
         FROM study_subject s WHERE s.deletedAt IS NULL ORDER BY s.createdAt, s.id""")
     fun subjects(): Flow<List<SubjectRow>>

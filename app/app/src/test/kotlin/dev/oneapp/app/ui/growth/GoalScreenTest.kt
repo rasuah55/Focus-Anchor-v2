@@ -10,6 +10,7 @@ import dev.oneapp.app.mainInPlace
 import dev.oneapp.app.checkRules
 import dev.oneapp.app.shot
 import dev.oneapp.app.testGraph
+import dev.oneapp.app.ui.theme.OneTheme
 import dev.oneapp.core.TestClock
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.model.GoalState
@@ -69,7 +70,7 @@ class GoalScreenTest {
     }
 
     @Test fun theGoalsSectionDrawsNothingUntilThereIsAGoal() {
-        compose.shot("growth-empty") { GrowthSection(graph) {} }
+        compose.setContent { OneTheme { GrowthParts(GoalsState(false), HabitsState(false), SubjectsState(false), {}, {}, {}) } }
         assertEquals(0, compose.onAllNodesWithText("Goals").fetchSemanticsNodes().size)
     }
 
@@ -79,15 +80,27 @@ class GoalScreenTest {
         assertEquals("3 of 5 done", GoalModel(graph, id).state.first { !it.loading }.progress)
     }
 
+    @Test fun aSecondGoalTakesAProjectFromTheFirst() = runBlocking {
+        val a = graph.runner.run(Action.AddGoal("A")).ids.single()
+        val b = graph.runner.run(Action.AddGoal("B")).ids.single()
+        val habit = graph.runner.run(Action.AddHabit("Sketch")).ids.single()
+        graph.runner.run(Action.PutUnderGoal(a, Kind.HABIT, habit))
+        GoalModel(graph, b).on(GoalEvent.PutUnder(Kind.HABIT, habit))
+        GoalModel(graph, b).state.first { s -> s.habits.any { it.id == habit } }
+        assertEquals(emptyList(), graph.db.growthQueries().under(a).first())
+    }
+
     @Test fun keepItLeavesItActiveAndPutAwayReachesIt() = runBlocking {
         val id = graph.runner.run(Action.AddGoal("Photo book", milestones = listOf("Bind it"))).ids.single()
         graph.runner.run(Action.TickMilestone(graph.db.growthQueries().milestones(id).first().single().id, true))
         val model = GoalModel(graph, id)
         assertTrue(model.state.first { !it.loading }.askReached)
         model.on(GoalEvent.KeepIt)
-        assertFalse(model.state.first { !it.loading }.askReached)
+        model.state.first { !it.loading && !it.askReached }
+        assertFalse(GoalModel(graph, id).state.first { !it.loading }.askReached)
         assertEquals(GoalState.ACTIVE, graph.store.get(Tables.goal, id)!!.state)
         model.on(GoalEvent.MarkReached)
+        model.state.first { it.state == GoalState.REACHED }
         assertEquals(GoalState.REACHED, graph.store.get(Tables.goal, id)!!.state)
     }
 }

@@ -9,7 +9,6 @@ import dev.oneapp.core.action.Action
 import dev.oneapp.core.digest.Shorten
 import dev.oneapp.core.model.GoalState
 import dev.oneapp.core.model.Kind
-import dev.oneapp.core.model.TopicKind
 import dev.oneapp.core.today
 import dev.oneapp.data.query.GoalRow
 import dev.oneapp.data.query.UnderRow
@@ -71,6 +70,7 @@ data class GoalScreenState(
     val state: GoalState = GoalState.ACTIVE, val progress: String? = null, val milestones: List<MilestoneItem> = emptyList(),
     val projects: List<UnderItem> = emptyList(), val topics: List<UnderItem> = emptyList(), val habits: List<UnderItem> = emptyList(),
     val opportunities: List<UnderItem> = emptyList(), val askReached: Boolean = false, val undo: UndoState? = null,
+    val targetOn: String = "", val choices: List<UnderItem> = emptyList(), val planning: Boolean = false, val plans: Int = 0,
 )
 
 sealed interface GoalEvent {
@@ -83,6 +83,10 @@ sealed interface GoalEvent {
     data object MarkReached : GoalEvent
     data object LetGo : GoalEvent
     data object LookForOpportunities : GoalEvent
+    /** The plan sheet was closed; what it did can be taken back. */
+    data class PlanClosed(val undo: UndoState?) : GoalEvent
+    data class PutUnder(val kind: Kind, val id: String) : GoalEvent
+    data class Open(val kind: Kind, val id: String) : GoalEvent
     data object Delete : GoalEvent
     data object Undo : GoalEvent
 }
@@ -90,16 +94,20 @@ sealed interface GoalEvent {
 /** One goal as its screen shows it. Changes are actions; the state comes back from the database. */
 class GoalModel(private val graph: AppGraph, private val goalId: String) : ViewModel() {
     private val undoing = Undoing(viewModelScope) { graph.runner.run(it) }
-    private val kept = MutableStateFlow(false)
+    /** The question about the last milestone is asked once. */
+    private val asked = "asked:goal:$goalId"
+    /** How many plan sheets were opened, and whether one is open now. */
+    private val plan = MutableStateFlow(0 to false)
 
-    val state: StateFlow<GoalScreenState> = combine(
-        graph.db.growthQueries().goal(goalId), graph.db.growthQueries().milestones(goalId), graph.db.growthQueries().under(goalId), undoing.line, kept,
-    ) { goal, milestones, under, u, keptOn ->
+    private val screen = combine(
+        graph.db.growthQueries().goal(goalId), graph.db.growthQueries().milestones(goalId), graph.db.growthQueries().under(goalId),
+        graph.db.growthQueries().forGoal(goalId), graph.status.all(),
+    ) { goal, milestones, under, choices, statuses ->
         if (goal == null) GoalScreenState(loading = false, gone = true) else {
             val done = milestones.count { it.doneAt != null }
             val all = milestones.isNotEmpty() && done == milestones.size
             GoalScreenState(
-                loading = false, title = goal.title, why = goal.why, state = goal.state,
+                loading = false, title = goal.title, why = goal.why, state = goal.state, targetOn = goal.targetOn.orEmpty(),
                 targetLine = goal.targetOn?.let { "By " + Shorten.dayWords(it, graph.clock.today()) },
                 progress = if (milestones.isEmpty()) null else "$done of ${milestones.size} done",
                 milestones = milestones.map { MilestoneItem(it.id, it.title, it.doneAt != null) },
@@ -107,24 +115,34 @@ class GoalModel(private val graph: AppGraph, private val goalId: String) : ViewM
                 topics = under.filter { it.kind == Kind.TOPIC }.map(::unders),
                 habits = under.filter { it.kind == Kind.HABIT }.map(::unders),
                 opportunities = under.filter { it.kind == Kind.FINDING }.map(::unders),
-                askReached = all && goal.state == GoalState.ACTIVE && !keptOn, undo = u,
+                choices = choices.map(::unders),
+                askReached = all && goal.state == GoalState.ACTIVE && statuses.none { it.id == asked },
             )
         }
+    }
+
+    val state: StateFlow<GoalScreenState> = combine(screen, undoing.line, plan) { s, u, (plans, planning) ->
+        s.copy(undo = u, plans = plans, planning = planning)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), GoalScreenState())
 
     fun on(event: GoalEvent) {
         when (event) {
             is GoalEvent.AddMilestone -> run(Action.AddMilestone(goalId, event.title))
-            is GoalEvent.Tick -> { kept.value = false; run(Action.TickMilestone(event.milestoneId, event.done)) }
+            is GoalEvent.Tick -> run(Action.TickMilestone(event.milestoneId, event.done))
             is GoalEvent.Change -> run(Action.EditGoal(goalId, title = event.title, why = event.why, targetOn = event.targetOn))
-            GoalEvent.KeepIt -> kept.value = true
-            GoalEvent.MarkReached -> run(Action.EditGoal(goalId, state = GoalState.REACHED))
+            GoalEvent.KeepIt -> answered()
+            GoalEvent.MarkReached -> { answered(); run(Action.EditGoal(goalId, state = GoalState.REACHED)) }
             GoalEvent.LetGo -> run(Action.EditGoal(goalId, state = GoalState.DROPPED))
-            GoalEvent.LookForOpportunities -> run(Action.PlanTopic(state.value.title, TopicKind.OPPORTUNITY, forKind = Kind.GOAL, forId = goalId))
+            GoalEvent.LookForOpportunities -> plan.value = plan.value.first + 1 to true
+            is GoalEvent.PlanClosed -> { plan.value = plan.value.first to false; event.undo?.let { undoing.line.value = it } }
+            is GoalEvent.PutUnder -> run(Action.PutUnderGoal(goalId, event.kind, event.id))
+            is GoalEvent.Open -> Unit
             GoalEvent.Delete -> run(Action.Delete(Kind.GOAL, goalId))
             GoalEvent.Undo -> undoing.line.value?.logId?.let { run(Action.UndoEntry(it)) }
         }
     }
+
+    private fun answered() { viewModelScope.launch { graph.status.ok(asked) } }
 
     private fun run(action: Action) { viewModelScope.launch { undoing.run(action) } }
 
