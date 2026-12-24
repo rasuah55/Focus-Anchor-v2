@@ -12,9 +12,11 @@ import dev.oneapp.app.phone.PhotoFiles
 import dev.oneapp.app.phone.PhotoWords
 import dev.oneapp.app.work.AlarmCalls
 import dev.oneapp.app.work.AlarmPlanner
+import dev.oneapp.app.work.BigNewsStep
 import dev.oneapp.app.work.DueWork
 import dev.oneapp.app.work.NightStarter
 import dev.oneapp.app.work.SmallJobs
+import dev.oneapp.app.work.Starter
 import java.io.File
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -26,7 +28,6 @@ import dev.oneapp.core.model.DigestPart
 import dev.oneapp.core.feeds.SourceFinder
 import dev.oneapp.core.mail.ImapBox
 import dev.oneapp.core.mail.MailBox
-import dev.oneapp.core.model.Kind
 import dev.oneapp.core.money.Rates
 import dev.oneapp.data.query.MoneyPage
 import dev.oneapp.data.KeyTest
@@ -79,12 +80,12 @@ import dev.oneapp.data.work.StepContext
 import dev.oneapp.data.work.TidyStep
 import dev.oneapp.data.work.TopicCare
 import dev.oneapp.data.work.LinkStep
+import dev.oneapp.data.work.OutsideRun
 import dev.oneapp.data.work.ProjectsStep
 import dev.oneapp.data.work.WaitingStep
 import dev.oneapp.data.work.lookedAt
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.MutableStateFlow
 import okhttp3.OkHttpClient
 
 /**
@@ -100,7 +101,7 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
     val runs = RunBook(db, clock, status)
     val runner by lazy { ActionRunner(store, listOf(CommonActions(), noteActions, backupActions, desktopActions, projectActions, taskActions, researchActions, topicActions, sourceActions, opportunityActions, postActions, findingActions, growthActions, studyWork, appActions)) }
     val nightSteps by lazy { noteNight + desktopNight + projectNight + taskNight + researchNight + topicNight + channelNight + opportunityNight + postNight + digestNight + growthNight + assistantNight + moneyNight + appNight }
-    val feedsSteps by lazy { desktopFeeds + researchFeeds + channelFeeds }
+    val feedsSteps by lazy { desktopFeeds + researchFeeds + channelFeeds + taskFeeds }
 
     // ---- notes
     val noteActions by lazy { NoteActions() }
@@ -131,8 +132,10 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
     // ---- projects
     val projectActions by lazy { ProjectActions() }
     val projectNight: List<NightStep> by lazy {
-        listOf(NightStep("projects") { ProjectsStep(store, settings).run() }, NightStep("links") { LinkStep(store, places, runner).run() })
+        listOf(NightStep("projects") { ProjectsStep(store, settings).run() }, NightStep("links") { LinkStep(store, places, runner).run() },
+            NightStep("outside") { outsideRun.run(it) })
     }
+    val outsideRun by lazy { OutsideRun(store, searchDesk, judgeStep, settings, status, sensitivity, connected) }      // the project's page calls opened
 
 
     // ---- tasks
@@ -142,17 +145,13 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
     val alarmPlanner by lazy { AlarmPlanner(context, store, settings) }
     val alarmCalls = AlarmCalls()       // research registers the night's run under Moment.NIGHT
     val dueWork by lazy { DueWork(this) }
+    val taskFeeds by lazy { listOf(FeedsStep("bignews") { BigNewsStep(store, status, settings, sensitivity, notifier, clock).run() }) }
 
 
     // ---- research
-    /** The work the research actions start (PK-R18 gives the real one). Until then nothing starts and nothing runs. */
-    open val researchStarter: ResearchStarter = object : ResearchStarter {
-        override fun dig(kind: Kind, id: String) {}
-        override fun check(topicId: String?) {}
-        override fun once(topicId: String, dig: Boolean) {}
-        override fun redo(findingId: String) {}
-        override fun running(): Flow<Set<String>> = flowOf(emptySet())
-    }
+    /** What DigService is at. */
+    val digging = MutableStateFlow(emptySet<String>())
+    open val researchStarter: ResearchStarter by lazy { Starter(this) }
     val researchActions by lazy { ResearchActions(researchStarter) }
     val researchNight: List<NightStep> by lazy {
         listOf(NightStep("feeds") { feedStep.run(it) }, NightStep("looks") { lookStep.run(it, clock.now() + 12 * HOUR_MS) },

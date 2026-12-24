@@ -34,6 +34,8 @@ import dev.oneapp.app.ui.projects.ProjectScreen
 import dev.oneapp.app.ui.projects.ProjectsEvent
 import dev.oneapp.app.ui.projects.ProjectsModel
 import dev.oneapp.app.ui.projects.ProjectsScreen
+import dev.oneapp.app.ui.digest.DigestModel
+import dev.oneapp.app.ui.digest.DigestScreen
 import dev.oneapp.app.ui.finetuning.FineTuningModel
 import dev.oneapp.app.ui.following.IssueOf
 import dev.oneapp.app.ui.finetuning.FineTuningScreen
@@ -84,7 +86,7 @@ import dev.oneapp.core.model.Tables
 
         Route.Tasks -> TasksHome(graph)
 
-        is Route.DigestOf -> Later()
+        is Route.DigestOf -> DigestHome(graph, nav, route.day)
 
         Route.Digests -> Later()
 
@@ -114,7 +116,8 @@ import dev.oneapp.core.model.Tables
 
         is Route.Study -> StudyOf(graph, nav, route.subjectId)
 
-        is Route.BoxScreen -> Later()
+        // Until the box itself is here (PK-A8): the notes, with a field to search them.
+        is Route.BoxScreen -> NotesHome(graph, nav, find = route.line)
 
         is Route.FirstStart -> FirstStartHome(graph, route.step, nav)
 
@@ -124,9 +127,16 @@ import dev.oneapp.core.model.Tables
     }
 }
 
+/** One day's digest. */
+@Composable private fun DigestHome(graph: AppGraph, nav: Nav, day: String) {
+    val model = viewModel<DigestModel>(key = "digest:$day") { DigestModel(graph, day) }
+    val state by model.state.collectAsStateWithLifecycle()
+    DigestScreen(state, model::on, nav.go)
+}
+
 /** The starter's example screen, until its package puts the real Notes here. */
-@Composable private fun NotesHome(graph: AppGraph, nav: Nav) {
-    val model = viewModel<NotesModel> { NotesModel(graph) }
+@Composable private fun NotesHome(graph: AppGraph, nav: Nav, find: String? = null) {
+    val model = viewModel<NotesModel>(key = if (find == null) "notes" else "find") { NotesModel(graph, find) }
     val state by model.state.collectAsStateWithLifecycle()
     NotesScreen(state) { if (it is NotesEvent.Open) nav.go(Route.NoteOf(it.id)) else model.on(it) }
 }
