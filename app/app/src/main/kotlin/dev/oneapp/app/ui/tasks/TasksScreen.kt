@@ -46,9 +46,10 @@ import androidx.compose.foundation.layout.FlowRow
  */
 @Composable fun TasksScreen(state: TasksState, on: (TasksEvent) -> Unit, readLine: (String) -> List<String> = { emptyList() }) {
     var adding by rememberSaveable { mutableStateOf(false) }
+    val scroll = rememberScrollState()
     Box(Modifier.fillMaxSize()) {
     Column(
-        Modifier.fillMaxSize().background(Look.colors.bg).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = Look.space.side, vertical = Look.space.xl),
+        Modifier.fillMaxSize().background(Look.colors.bg).safeDrawingPadding().verticalScroll(if (state.loading) rememberScrollState() else scroll).padding(horizontal = Look.space.side, vertical = Look.space.xl),
         verticalArrangement = Arrangement.spacedBy(Look.space.m),
     ) {
         if (state.loading) return@Column
@@ -86,9 +87,10 @@ import androidx.compose.foundation.layout.FlowRow
 
 /** One task on its own (OneThing): its card, open, with the same sheets as the list. */
 @Composable fun OneTaskScreen(state: TasksState, on: (TasksEvent) -> Unit) {
+    val scroll = rememberScrollState()
     Box(Modifier.fillMaxSize()) {
     Column(
-        Modifier.fillMaxSize().background(Look.colors.bg).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = Look.space.side, vertical = Look.space.xl),
+        Modifier.fillMaxSize().background(Look.colors.bg).safeDrawingPadding().verticalScroll(if (state.loading) rememberScrollState() else scroll).padding(horizontal = Look.space.side, vertical = Look.space.xl),
         verticalArrangement = Arrangement.spacedBy(Look.space.m),
     ) {
         if (state.loading) return@Column

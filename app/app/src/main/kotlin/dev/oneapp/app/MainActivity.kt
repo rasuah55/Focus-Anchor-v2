@@ -20,8 +20,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import dev.oneapp.app.ui.Nav
 import dev.oneapp.app.ui.Route
@@ -36,6 +34,7 @@ import dev.oneapp.app.ui.status.updateReport
 import dev.oneapp.core.SystemClock
 import dev.oneapp.app.ui.theme.OneTheme
 import dev.oneapp.app.ui.toText
+import dev.oneapp.app.ui.whereIWas
 
 /** The one window. What a notification asked for opens on top of where I was. */
 class MainActivity : ComponentActivity() {
@@ -89,21 +88,16 @@ class MainActivity : ComponentActivity() {
 /** The shell with the screen I'm on. Where I was survives a rotation, and a list is where I left it when I come back to it. */
 @Composable fun App(graph: AppGraph, asked: Route? = null, opened: () -> Unit = {}) {
     OneTheme {
-        var saved by rememberSaveable { mutableStateOf(Trail().toText()) }
-        val trail = remember(saved) { Trail.of(saved) }
-        val pages = rememberSaveableStateHolder()
-        fun show(next: Trail) {
-            (trail.routes - next.routes.toSet()).forEach { pages.removeState(it.toText()) }
-            saved = next.toText()
-        }
-        LaunchedEffect(asked) { if (asked != null) { show(trail.go(asked)); opened() } }
+        val where = whereIWas(graph)
+        val trail = where.trail
+        LaunchedEffect(asked) { if (asked != null) { where.show(where.trail.go(asked)); opened() } }
         val up = trail.back()
-        BackHandler(enabled = up != null) { up?.let(::show) }
-        val nav = Nav(go = { show(trail.go(it)) }, back = { up?.let(::show) })
+        BackHandler(enabled = up != null) { up?.let(where::show) }
+        val nav = Nav(go = { where.show(where.trail.go(it)) }, back = { up?.let(where::show) })
         // The first start shows until it has been answered through (first:end); a fresh install starts there.
         val finished by produceState<Boolean?>(null, graph) { value = graph.status.get("first:end") != null }
-        LaunchedEffect(finished) { if (finished == false && trail.here == Route.Today) show(Trail(listOf(Route.FirstStart()))) }
+        LaunchedEffect(finished) { if (finished == false && trail.here == Route.Today) where.show(Trail(listOf(Route.FirstStart()))) }
         // The box is still empty: its part goes in here (PK-A8), with trail.here.thing() as where I am.
-        Shell(trail.here, nav.go, box = {}, content = { pages.SaveableStateProvider(trail.here.toText()) { Screen(trail.here, graph, nav) } })
+        Shell(trail.here, nav.go, box = {}, content = { where.pages.SaveableStateProvider(trail.here.toText()) { Screen(trail.here, graph, nav) } })
     }
 }
