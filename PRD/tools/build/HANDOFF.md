@@ -58,4 +58,4 @@ What comes next, in this order:
 3. D13 D15 P13 P16 Q6 T12, then whatever `next.py` shows.
 4. The audits and the small faults in `hints.md`, then stage 8.
 
-For screens a Sonnet that builds alone was cheaper than one that leads Haiku builders: two such hand-backs had to be written again.
+How the teams work now: start builders with the agent type `builder` (`.claude/agents/builder.md`; a session knows it when it starts with that file there). It has four tools, so each of its steps costs a fifth of what a general agent's costs at the start. One package for each builder, two if they are small; at most five at a time, or they wait longer than five minutes for a build and pay for their whole history again. A chain of three in one builder cost twice as much for each package. For screens a Sonnet that builds alone was cheaper than one that leads Haiku builders: two such hand-backs had to be written again.
