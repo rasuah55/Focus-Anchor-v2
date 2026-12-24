@@ -49,6 +49,8 @@ import dev.oneapp.app.ui.theme.Look
             else -> Text(line, style = Look.type.body, color = Look.colors.ink)
         }
     }
+    if (state.checking) Text("Checking what changed outside…", style = Look.type.caption, color = Look.colors.inkMuted)
+    state.unchecked?.let { Text(it, style = Look.type.caption, color = Look.colors.inkMuted) }
     state.looksFinished.forEach { t ->
         Framed {
             Text("Looks finished: ${t.text}", style = Look.type.body, color = Look.colors.ink)

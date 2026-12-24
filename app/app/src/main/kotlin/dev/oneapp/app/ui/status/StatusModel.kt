@@ -7,6 +7,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.oneapp.app.AppGraph
 import dev.oneapp.app.phone.Step
+import dev.oneapp.app.phone.TILE
+import dev.oneapp.app.phone.TILE_THERE
+import dev.oneapp.app.phone.addTile
 import dev.oneapp.app.ui.parts.SettingItem
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.model.Status
@@ -52,6 +55,8 @@ data class StatusState(
     val skipped: List<Step> = emptyList(),
     val report: String? = null,
     val undo: StatusUndo? = null,
+    /** The button for new notes isn't in quick settings yet. */
+    val addTile: Boolean = false,
 )
 
 /** What was just changed, and the log entry that takes it back (null: nothing to take back). */
@@ -61,6 +66,7 @@ sealed interface StatusEvent {
     data object MakeReport : StatusEvent
     data class Change(val action: Action.ChangeSetting) : StatusEvent
     data object Undo : StatusEvent
+    data object AddTile : StatusEvent
 }
 
 /** The settings of each group, by the names of 07-screens.md. "Phone" has no setting of its own: its rows are the skipped steps. */
@@ -90,6 +96,7 @@ class StatusModel(private val graph: AppGraph) : ViewModel() {
 
     fun on(event: StatusEvent) {
         when (event) {
+            StatusEvent.AddTile -> addTile(graph)
             StatusEvent.MakeReport -> viewModelScope.launch { report.value = makeReport() }
             is StatusEvent.Change -> run(event.action)
             StatusEvent.Undo -> undo.value?.logId?.let { run(Action.UndoEntry(it)) }
@@ -121,6 +128,7 @@ class StatusModel(private val graph: AppGraph) : ViewModel() {
             folded = lines.filter { it.good && it.id != "money" },
             allRunning = lines.all { it.good },
             going = going, groups = groups, skipped = skipped,
+            addTile = statuses.none { it.id == TILE && it.detail == TILE_THERE },
         )
     }
 

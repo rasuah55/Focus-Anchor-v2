@@ -18,7 +18,9 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /** Everything the screen shows, ready to draw: words are made here, not in the composable. */
-data class NotesState(val loading: Boolean = true, val months: List<NoteMonth> = emptyList(), val unsureOnly: Boolean = false, val more: Boolean = false)
+data class NotesState(val loading: Boolean = true, val months: List<NoteMonth> = emptyList(), val unsureOnly: Boolean = false, val more: Boolean = false,
+    /** What I'm looking for; null = no search field. */
+    val search: String? = null)
 data class NoteMonth(val name: String, val notes: List<NoteItem>)
 data class NoteItem(val id: String, val line: String, val muted: String, val unsure: Boolean)
 
@@ -27,23 +29,27 @@ sealed interface NotesEvent {
     /** A tap on a row: the screen's host goes to the note. */
     data class Open(val id: String) : NotesEvent
     data object ReachedEnd : NotesEvent
+    data class Search(val text: String) : NotesEvent
 }
 
 /** The example for every screen's model: one StateFlow out, one on(event) in. It never writes. */
-class NotesModel(private val graph: AppGraph) : ViewModel() {
+class NotesModel(private val graph: AppGraph, find: String? = null) : ViewModel() {
+    private val search = MutableStateFlow(find)
     private val unsure = MutableStateFlow(false)
     private val pages = MutableStateFlow(1)
 
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
-    private val rows = combine(unsure, pages) { u, p -> u to p * PAGE }.flatMapLatest { (u, limit) -> graph.db.noteQueries().list(u, limit) }
+    private val rows = combine(unsure, pages, search) { u, p, s -> Triple(u, p * PAGE, s.orEmpty().trim()) }
+        .flatMapLatest { (u, limit, words) -> graph.db.noteQueries().list(u, limit, words) }
 
-    val state: StateFlow<NotesState> = combine(rows, unsure, pages) { rows, u, p -> NotesState(false, months(rows), u, rows.size == p * PAGE) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), NotesState())
+    val state: StateFlow<NotesState> = combine(rows, unsure, pages, search) { rows, u, p, s -> NotesState(false, months(rows), u, rows.size == p * PAGE, s) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), NotesState(search = find))
 
     fun on(event: NotesEvent) {
         when (event) {
             is NotesEvent.ShowUnsure -> { pages.value = 1; unsure.value = event.on }
             is NotesEvent.Open -> Unit
+            is NotesEvent.Search -> { pages.value = 1; search.value = event.text }
             NotesEvent.ReachedEnd -> if (state.value.more) pages.value++
         }
     }
