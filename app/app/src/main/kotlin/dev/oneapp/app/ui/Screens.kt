@@ -3,6 +3,11 @@ package dev.oneapp.app.ui
 import android.os.Build
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
+import dev.oneapp.app.ui.tasks.TimeSection
+import dev.oneapp.app.ui.tasks.TimeModel
+import dev.oneapp.app.ui.projects.MoreModel
+import dev.oneapp.app.ui.projects.MoreExtras
+import dev.oneapp.app.ui.projects.MoreEvent
 import dev.oneapp.app.ui.today.TodayPlaced
 import dev.oneapp.app.ui.theme.Look
 import androidx.compose.runtime.Composable
@@ -195,6 +200,10 @@ import dev.oneapp.core.model.Tables
     val linkState by links.state.collectAsStateWithLifecycle()
     val offers = viewModel<OffersModel>(key = "offers:$id") { OffersModel(graph, id) }
     val offerState by offers.state.collectAsStateWithLifecycle()
+    val more = viewModel<MoreModel>(key = "more:$id") { MoreModel(graph, id) }
+    val moreState by more.state.collectAsStateWithLifecycle()
+    val time = viewModel<TimeModel>(key = "time:$id") { TimeModel(graph, id) }
+    val timeState by time.state.collectAsStateWithLifecycle()
     ProjectScreen(
         state, nav.go,
         offered = {
@@ -204,9 +213,13 @@ import dev.oneapp.core.model.Tables
         said = {
             linkState.undo?.let { u -> UndoLine(u.line, u.logId?.let { { links.on(SuggestionsEvent.Undo) } }) }
             offerState.undo?.let { u -> UndoLine(u.line, u.logId?.let { { offers.on(OffersEvent.Undo) } }) }
+            moreState.undo?.let { u -> UndoLine(u.line, u.logId?.let { { more.on(MoreEvent.Undo) } }) }
         },
+        more = moreState, onMore = more::on,
+        time = { TimeSection(timeState, time::on, titled = false) },
         on = model::on,
     )
+    MoreExtras(graph, id, state.title, moreState, more::on)
     offerState.plan?.let { topic ->
         val plan = viewModel<PlanModel>(key = "watch-plan:$id:${offerState.plans}") { PlanModel(graph, "", planned = topic) }
         val planState by plan.state.collectAsStateWithLifecycle()
@@ -329,6 +342,32 @@ import dev.oneapp.core.model.Tables
     PostIdeaScreen(state) { if (it is PostEvent.Open) nav.go(routeTo(it.kind, it.id)) else model.on(it) }
 }
 
+/** A tap on a timer's notice: on to what the timer belongs to. This step is not kept, so Back doesn't come here again. */
+@Composable private fun TimerOpens(graph: AppGraph, id: String, nav: Nav) {
+    LaunchedEffect(id) {
+        val to = timerOpens(graph, id)
+        nav.back()
+        nav.go(to)
+    }
+}
+
+/** The timer's task, else its project, else the note or topic it is about; Today when it belongs to nothing or that is gone. */
+internal suspend fun timerOpens(graph: AppGraph, id: String): Route {
+    val timer = graph.store.get(Tables.timer, id)?.takeIf { it.deletedAt == null } ?: return Route.Today
+    val target = timer.targetId
+    if (timer.targetKind == Kind.TASK && target != null && graph.store.get(Tables.task, target)?.let { it.deletedAt == null } == true) {
+        return Route.OneThing(Kind.TASK, target)
+    }
+    timer.projectId?.let { pid -> if (graph.store.get(Tables.project, pid)?.let { it.deletedAt == null } == true) return Route.ProjectOf(pid) }
+    return when {
+        target == null -> Route.Today
+        timer.targetKind == Kind.NOTE && graph.store.get(Tables.note, target)?.let { it.deletedAt == null } == true -> Route.NoteOf(target)
+        timer.targetKind == Kind.TOPIC && graph.store.get(Tables.topic, target)?.let { it.deletedAt == null } == true -> Route.TopicOf(target)
+        timer.targetKind == Kind.FINDING && graph.store.get(Tables.finding, target)?.let { it.deletedAt == null } == true -> Route.OneThing(Kind.FINDING, target)
+        else -> Route.Today
+    }
+}
+
 /** Anything without a screen of its own, opened as one card. One line per kind; later packages replace their line. */
 @Composable private fun OneThing(graph: AppGraph, route: Route.OneThing, nav: Nav) {
     when (route.kind) {
@@ -338,7 +377,7 @@ import dev.oneapp.core.model.Tables
         Kind.PROJECT -> Later()
         Kind.DECISION -> DecisionHome(graph, route.id)
         Kind.TASK -> OneTaskHome(graph, route.id)
-        Kind.TIMER -> Later()
+        Kind.TIMER -> TimerOpens(graph, route.id, nav)
         Kind.TIME_ENTRY -> Later()
         Kind.GOAL -> Later()
         Kind.MILESTONE -> Later()
