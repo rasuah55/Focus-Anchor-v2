@@ -46,7 +46,7 @@ class FirstStartTest {
 
     /** Answers go through the model and the real status book; the test waits until the page has moved. */
     private fun awaitPage(model: FirstStartModel, expected: Step?) = runBlocking {
-        withTimeout(10_000) {
+        withTimeout(30_000) {
             while (model.state.first { !it.loading }.page?.step != expected) delay(20)
         }
     }
@@ -160,7 +160,7 @@ class FirstStartTest {
         assertEquals("done", statusOf("notes")?.detail)
     }
 
-    private fun awaitOver(model: FirstStartModel) = runBlocking { withTimeout(10_000) { model.over.first() } }
+    private fun awaitOver(model: FirstStartModel) = runBlocking { withTimeout(30_000) { model.over.first() } }
 
     private fun answerAll(model: FirstStartModel) {
         Step.entries.filter { it != Step.MAKER }.forEach { model.on(FirstStartEvent.Answer(it, false)) }

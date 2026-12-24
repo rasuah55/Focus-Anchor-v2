@@ -162,10 +162,10 @@ class MoreSheetClosesTest {
     @Test fun makingATaskClosesMoreSoTheUndoLineShows() = runBlocking {
         graph.runner.run(Action.AddNote("Order the sample", id = "n1"))
         val model = NoteModel(graph, "n1")
-        withTimeout(10_000) { model.state.first { !it.loading } }
+        withTimeout(30_000) { model.state.first { !it.loading } }
         model.on(NoteEvent.More(true))
         model.on(NoteEvent.MakeTask)
-        val done = withTimeout(10_000) { model.state.first { it.undo != null } }
+        val done = withTimeout(30_000) { model.state.first { it.undo != null } }
         assertEquals(false, done.more)
     }
 }

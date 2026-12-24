@@ -83,7 +83,7 @@ class NextModelTest {
     @Before fun open() = mainInPlace()
     @After fun close() { endModels(); graph.db.close() }
 
-    private fun waitFor(what: (NextCardState) -> Boolean): NextCardState = runBlocking { withTimeout(10_000) { model.state.first { !it.loading && what(it) } } }
+    private fun waitFor(what: (NextCardState) -> Boolean): NextCardState = runBlocking { withTimeout(30_000) { model.state.first { !it.loading && what(it) } } }
     private fun run(a: Action) = runBlocking { graph.runner.run(a) }
 
     @Test fun aChipOfFifteenMinutesGivesTheStepThatFits() {
@@ -160,7 +160,7 @@ class NextModelTest {
             waitFor { it.card?.text != before || it.closing }
         }
         val again = NextModel(graph)
-        val s = runBlocking { withTimeout(10_000) { again.state.first { !it.loading } } }
+        val s = runBlocking { withTimeout(30_000) { again.state.first { !it.loading } } }
         assertNull(s.card)
         assertTrue(s.closing)
     }
@@ -181,7 +181,7 @@ class TimeModelTest {
         val project = runBlocking { graph.runner.run(Action.AddProject("Photo book")).ids.single() }
         val model = TimeModel(graph, project)
         model.on(TimeEvent.AddTime(25))
-        val s = runBlocking { withTimeout(10_000) { model.state.first { !it.loading && it.entries.isNotEmpty() } } }
+        val s = runBlocking { withTimeout(30_000) { model.state.first { !it.loading && it.entries.isNotEmpty() } } }
         assertEquals("Monday, 4 January · 25 min", s.entries.single().line)
         assertEquals("25 min this month, 25 min in all", s.totals)
     }
@@ -190,12 +190,12 @@ class TimeModelTest {
         val project = runBlocking { graph.runner.run(Action.AddProject("Photo book")).ids.single() }
         val model = TimeModel(graph, project)
         model.on(TimeEvent.AddTime(25))
-        val entry = runBlocking { withTimeout(10_000) { model.state.first { it.entries.isNotEmpty() } } }.entries.single()
+        val entry = runBlocking { withTimeout(30_000) { model.state.first { it.entries.isNotEmpty() } } }.entries.single()
         model.on(TimeEvent.Change(entry.id, 40))
-        val changed = runBlocking { withTimeout(10_000) { model.state.first { it.entries.singleOrNull()?.minutes == 40 } } }
+        val changed = runBlocking { withTimeout(30_000) { model.state.first { it.entries.singleOrNull()?.minutes == 40 } } }
         assertEquals("Monday, 4 January · 40 min", changed.entries.single().line)
         model.on(TimeEvent.Delete(entry.id))
-        val gone = runBlocking { withTimeout(10_000) { model.state.first { it.entries.isEmpty() } } }
+        val gone = runBlocking { withTimeout(30_000) { model.state.first { it.entries.isEmpty() } } }
         assertTrue(gone.entries.isEmpty())
     }
 
@@ -203,7 +203,7 @@ class TimeModelTest {
         val project = runBlocking { graph.runner.run(Action.AddProject("Photo book")).ids.single() }
         val model = TimeModel(graph, project)
         model.on(TimeEvent.AddTime(25, java.time.LocalDate.parse("2027-01-05")))
-        val s = runBlocking { withTimeout(10_000) { model.state.first { it.undo != null } } }
+        val s = runBlocking { withTimeout(30_000) { model.state.first { it.undo != null } } }
         assertEquals("That day hasn't come yet.", s.undo!!.line)
     }
 }

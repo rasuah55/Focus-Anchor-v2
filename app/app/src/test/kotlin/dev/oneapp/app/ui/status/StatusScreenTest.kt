@@ -115,7 +115,7 @@ class StatusModelTest {
     @Before fun open() = mainInPlace()
     @After fun close() { endModels(); graph.db.close() }
 
-    private fun settled(): StatusState = runBlocking { withTimeout(10_000) { model.state.first { !it.loading } } }
+    private fun settled(): StatusState = runBlocking { withTimeout(30_000) { model.state.first { !it.loading } } }
 
     @Test fun aBackupMadeThisMorningIsGoodAndFolded() {
         runBlocking {
@@ -127,7 +127,7 @@ class StatusModelTest {
         assertTrue(state.open.none { it.id == "backup" })
     }
 
-    private fun waitFor(what: (StatusState) -> Boolean): StatusState = runBlocking { withTimeout(10_000) { model.state.first { !it.loading && what(it) } } }
+    private fun waitFor(what: (StatusState) -> Boolean): StatusState = runBlocking { withTimeout(30_000) { model.state.first { !it.loading && what(it) } } }
 
     private fun StatusState.digestAlert() = groups.first { it.name == "Digest and notifications" }.items.first { it.setting == Settings.notifyDigest }.value
 

@@ -1,0 +1,115 @@
+package dev.oneapp.app.ui.projects
+
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import dev.oneapp.app.ui.parts.Line
+import dev.oneapp.app.ui.parts.MainButton
+import dev.oneapp.app.ui.parts.PlainButton
+import dev.oneapp.app.ui.parts.Sheet
+import dev.oneapp.app.ui.theme.Look
+import dev.oneapp.core.model.Project
+import dev.oneapp.core.model.ProjectState
+
+/** Which sheet of the project page is open. Each one asks one question or groups a few settings. */
+enum class OpenSheet {
+    NONE, MORE, ADD_LINE, ADD_TASK, ADD_TIME, CHANGE_NEXT, ADD_DECISION, CHANGE_DECISION, REPLACE_DECISION,
+    PURPOSE, RENAME, SETTINGS, FINISH, DROP, SPLIT,
+}
+
+/** One field and one button. An empty answer is not kept; [missing] says so. */
+@Composable fun FieldSheet(title: String, label: String, button: String, initial: String = "", missing: String? = null, onDismiss: () -> Unit, onSave: (String) -> Unit) = Sheet(onDismiss) {
+    var text by rememberSaveable { mutableStateOf(initial) }
+    var tried by rememberSaveable { mutableStateOf(false) }
+    Text(title, style = Look.type.title, color = Look.colors.ink)
+    Field(text, label) { text = it }
+    if (tried && text.isBlank() && missing != null) Text(missing, style = Look.type.caption, color = Look.colors.inkMuted)
+    MainButton(button, { tried = true; if (text.isNotBlank()) { onSave(text); onDismiss() } }, Modifier.padding(top = Look.space.l))
+}
+
+/** "What did you choose?" and nothing else. */
+@Composable fun DecisionSheet(title: String, button: String, initial: String = "", onDismiss: () -> Unit, onSave: (String) -> Unit) =
+    FieldSheet(title, "What did you choose?", button, initial, "Write what you chose.", onDismiss, onSave)
+
+@Composable private fun Field(value: String, label: String, onChange: (String) -> Unit) =
+    OutlinedTextField(value = value, onValueChange = onChange, modifier = Modifier.fillMaxWidth(), label = { Text(label) })
+
+@Composable private fun Tick(text: String, ticked: Boolean, onChange: (Boolean) -> Unit) = Row(
+    Modifier.fillMaxWidth().heightIn(min = Look.space.row).toggleable(ticked, role = Role.Checkbox, onValueChange = onChange),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    Checkbox(ticked, null, Modifier.padding(end = Look.space.m))
+    Text(text, style = Look.type.body, color = Look.colors.ink)
+}
+
+/** Finish or drop a project: what came out of it is optional. Keep it open changes nothing. */
+@Composable fun EndSheet(title: String, state: ProjectState, onDismiss: () -> Unit, onEnd: (String?) -> Unit) = Sheet(onDismiss) {
+    var reason by rememberSaveable { mutableStateOf("") }
+    Text(title, style = Look.type.title, color = Look.colors.ink)
+    Field(reason, "What came out of it?") { reason = it }
+    MainButton(if (state == ProjectState.FINISHED) "Finish it" else "Drop it", { onEnd(reason); onDismiss() }, Modifier.padding(top = Look.space.l))
+    PlainButton("Keep it open", onDismiss)
+}
+
+/** What the project is for. With a purpose already there, "Why did it change?" is asked too, and is optional. */
+@Composable fun PurposeSheet(current: String?, onDismiss: () -> Unit, onSave: (String, String?) -> Unit) = Sheet(onDismiss) {
+    var text by rememberSaveable { mutableStateOf(current.orEmpty()) }
+    var reason by rememberSaveable { mutableStateOf("") }
+    Field(text, "What it's for") { text = it }
+    if (current != null) Field(reason, "Why did it change?") { reason = it }
+    MainButton("Save", { onSave(text, reason); onDismiss() }, Modifier.padding(top = Look.space.l))
+}
+
+/** The side branch as a project of its own: its name, and the notes and open tasks that move, all ticked. */
+@Composable fun SplitSheet(offer: SplitOffer, onDismiss: () -> Unit, onSplit: (ProjectEvent.Split) -> Unit) = Sheet(onDismiss) {
+    var name by rememberSaveable { mutableStateOf(offer.name) }
+    val left = remember { mutableStateListOf<String>() }
+    Field(name, "Name") { name = it }
+    (offer.notes + offer.tasks).forEach { (id, text) -> Tick(text, id !in left) { on -> if (on) left.remove(id) else left.add(id) } }
+    MainButton("Make it a project", {
+        onSplit(ProjectEvent.Split(name, offer.notes.map { it.first } - left.toSet(), offer.tasks.map { it.first } - left.toSet()))
+        onDismiss()
+    }, Modifier.padding(top = Look.space.l))
+}
+
+@Composable fun SettingsSheet(project: Project, onDismiss: () -> Unit, onSave: (ProjectEvent.Settings) -> Unit) = Sheet(onDismiss) {
+    var names by rememberSaveable { mutableStateOf(project.names.joinToString(", ")) }
+    var field by rememberSaveable { mutableStateOf(project.field.orEmpty()) }
+    var repo by rememberSaveable { mutableStateOf(project.repoUrl.orEmpty()) }
+    var autoTasks by rememberSaveable { mutableStateOf(project.autoTasks) }
+    var sensitive by rememberSaveable { mutableStateOf(project.sensitive) }
+    Text("Settings of this project", style = Look.type.title, color = Look.colors.ink)
+    Field(names, "Other names") { names = it }
+    Field(field, "Field") { field = it }
+    Field(repo, "Repository link") { repo = it }
+    Tick("Add tasks by itself", autoTasks) { autoTasks = it }
+    Tick("Sensitive", sensitive) { sensitive = it }
+    MainButton("Save", { onSave(ProjectEvent.Settings(names, field, repo, autoTasks, sensitive)); onDismiss() }, Modifier.padding(top = Look.space.l))
+}
+
+/** More: the things that change a whole project, each one line. */
+@Composable fun MoreSheet(state: ProjectState, onPick: (OpenSheet) -> Unit, on: (ProjectEvent) -> Unit, onDismiss: () -> Unit) = Sheet(onDismiss) {
+    val open = state == ProjectState.ACTIVE || state == ProjectState.ASLEEP
+    Line("Rename", { onPick(OpenSheet.RENAME) })
+    Line("What it's for", { onPick(OpenSheet.PURPOSE) })
+    if (state == ProjectState.ACTIVE) Line("Put to sleep", { on(ProjectEvent.PutToSleep); onDismiss() })
+    if (open) Line("Finish", { onPick(OpenSheet.FINISH) })
+    if (open) Line("Drop", { onPick(OpenSheet.DROP) })
+    Line("Delete", { on(ProjectEvent.Delete); onDismiss() })
+    Line("Settings of this project", { onPick(OpenSheet.SETTINGS) })
+}

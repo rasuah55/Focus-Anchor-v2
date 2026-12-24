@@ -17,6 +17,9 @@ data class PauseFacts(val emptyLooks: Int, val quietDays: Int, val idleDays: Int
 
 /** When a topic is paused, due, ended, and how far I opened what it showed (05-rules.md, 7). */
 object TopicRules {
+    /** The words of a pause for want of news. Such a topic is still looked at, once a month. */
+    const val NO_NEWS = "Paused: nothing new for six weeks"
+
     private const val YOUNG_DAYS = 60
     private const val NO_NEWS_LOOKS = 6
     private const val NO_NEWS_DAYS = 45
@@ -33,7 +36,7 @@ object TopicRules {
     fun pause(t: Topic, f: PauseFacts, now: Long): String? {
         if (t.kind != TopicKind.INTEREST || t.state != TopicState.ACTIVE) return null
         if (now - t.createdAt < YOUNG_DAYS * DAY_MS) return null
-        if (f.emptyLooks >= NO_NEWS_LOOKS && f.quietDays >= NO_NEWS_DAYS) return "Paused: nothing new for six weeks"
+        if (f.emptyLooks >= NO_NEWS_LOOKS && f.quietDays >= NO_NEWS_DAYS) return NO_NEWS
         if (f.idleDays >= IDLE_DAYS && f.digestsOpened >= DIGESTS_OPENED && f.shown >= SHOWN_FOR_IDLE) {
             return "Paused: you haven't opened anything on this in two months"
         }

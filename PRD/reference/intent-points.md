@@ -562,3 +562,9 @@ Made by a script from the intent document, so every point can be ticked off. The
 - **W3-04** The PRD’s frame is there already. It gets filled in once nothing marked “Before the PRD” is left.
 - **W3-05** After the PRD, a new idea goes on a list for the next version, unless it fixes something that doesn’t work.
 - **W3-06** Building and testing stay within the same ₹2,000 a month. Weeks and months of use are played back from saved results, and phones I don’t own are tried remotely.
+
+## K1 · Small comforts, said on 24 December 2026 while the app was being built
+
+- **K1-01** Plan and build quality of life features as well, like how sharing to a notes app opens a small window to create notes.
+- **K1-02** Sharing links, selected text, screenshots or anything relevant to our app can open a small window where those things can be sent to the app for storage and processing.
+- **K1-03** That's just one quality of life feature, which is definitely a useful one. You can check if there's any others worth including.
