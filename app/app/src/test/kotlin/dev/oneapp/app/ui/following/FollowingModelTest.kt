@@ -1,22 +1,22 @@
 package dev.oneapp.app.ui.following
 
+import dev.oneapp.app.endModels
+import dev.oneapp.app.mainInPlace
 import dev.oneapp.app.testGraph
+import dev.oneapp.core.research.First
 import dev.oneapp.core.TestClock
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.model.Ask
 import dev.oneapp.core.model.AskKind
+import dev.oneapp.core.model.By
 import dev.oneapp.core.model.Kind
 import dev.oneapp.core.model.RowJson
 import dev.oneapp.core.model.Tables
 import dev.oneapp.core.model.Topic
 import dev.oneapp.core.model.TopicKind
 import dev.oneapp.core.model.TopicState
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Before
@@ -28,7 +28,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /** Following's model on a real graph and database in memory: what each list holds, and what each answer does. */
-@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class FollowingModelTest {
@@ -36,8 +35,8 @@ class FollowingModelTest {
     private val graph = testGraph(clock)
     private val model by lazy { FollowingModel(graph) }
 
-    @Before fun open() = Dispatchers.setMain(Dispatchers.Unconfined)
-    @After fun close() { Dispatchers.resetMain(); graph.db.close() }
+    @Before fun open() = mainInPlace()
+    @After fun close() { endModels(); graph.db.close() }
 
     private fun waitFor(what: (FollowingState) -> Boolean): FollowingState = runBlocking { withTimeout(10_000) { model.state.first { !it.loading && what(it) } } }
 
@@ -46,7 +45,7 @@ class FollowingModelTest {
         Topic(id = id, kind = kind, title = title, sentence = title, state = state, parentId = parentId, preset = preset, lastCheckedAt = checkedAt,
             stateSince = clock.now(), createdAt = clock.now(), updatedAt = clock.now(), deletedAt = if (binned) clock.now() else null)
 
-    private suspend fun put(vararg rows: Topic) = graph.store.quiet { rows.forEach { put(Tables.topic, it) } }
+    private suspend fun put(vararg rows: Topic) = graph.store.write(By.ME, Action.AddNote("setup")) { did = "Set up"; rows.forEach { put(Tables.topic, it) } }
 
     private suspend fun ask(id: String, kind: AskKind, action: Action, topicId: String) = graph.store.quiet {
         put(Tables.ask, Ask(id = id, kind = kind, title = "Follow solar pumps?", why = "It comes up in 6 things you read or wrote.",
@@ -75,8 +74,8 @@ class FollowingModelTest {
         }
         val s = waitFor { it.loose.isNotEmpty() || it.areas.isNotEmpty() }
         assertTrue(s.following)
-        assertEquals(listOf(TopicGroup("Finance", listOf(TopicItem("japan", "Japanese policy", "Not checked yet"),
-            TopicItem("gold", "What moves gold", "Checked this morning")))), s.areas)
+        assertEquals(listOf("Finance"), s.areas.map { it.title })
+        assertEquals(listOf(TopicItem("japan", "Japanese policy", "Not checked yet"), TopicItem("gold", "What moves gold", "Checked this morning")), s.areas.single().topics)
         assertEquals(listOf("Making AI models efficient", "Orphan topic"), s.loose.map { it.title })
         assertEquals(listOf("Old gold plan"), s.paused.map { it.title })
         assertEquals(listOf("Gone topic", "Stopped topic"), s.ended.map { it.title })
@@ -151,15 +150,42 @@ class FollowingModelTest {
         model.on(FollowingEvent.FollowAll)
         val s = waitFor { it.radar.isEmpty() && it.loose.size == 3 }
         assertEquals(listOf("Radar 1", "Radar 2", "Radar 3"), s.loose.map { it.title })
-        assertEquals(null, s.problem)
+        assertTrue(s.undo?.logId != null)
     }
 
     @Test fun aHundredTopicsAnswerWithinASecond() {
-        runBlocking { graph.store.quiet { (1..100).forEach { put(Tables.topic, topic("t$it", "Topic $it", parentId = null, checkedAt = clock.now() - it * 60_000L)) } } }
+        runBlocking { put(*(1..100).map { topic("t$it", "Topic $it", parentId = null, checkedAt = clock.now() - it * 60_000L) }.toTypedArray()) }
         val started = System.nanoTime()
         val s = waitFor { it.loose.size == 100 }
         val seconds = (System.nanoTime() - started) / 1e9
         assertEquals(100, s.loose.size)
         assertTrue(seconds < 1.0, "took $seconds s")
+    }
+
+    @Test fun nothingFollowedOffersTheReadyPlansEightAtFirst() {
+        val s = waitFor { it.ready.isNotEmpty() }
+        assertEquals(First.topics.size, s.ready.size)
+        assertEquals(First.topics.take(8).map { it.title }, s.readyShown.map { it.title })
+        assertEquals(8, s.readyShown.size)
+        assertEquals(First.topics.size - 8, s.readyMore)
+    }
+
+    @Test fun anAreaNamesItsReadyPlansThatAreNotStarted() {
+        val gold = First.topics.first()
+        runBlocking { put(topic("fin", "Finance", kind = TopicKind.AREA), topic("gold", gold.title, parentId = "fin", preset = gold.key)) }
+        val s = waitFor { it.areas.isNotEmpty() }
+        val also = s.areas.single().also.map { it.title }
+        assertEquals(First.topics.filter { it.area.equals("finance", ignoreCase = true) && it.key != gold.key }.map { it.title }, also)
+        assertTrue(s.ready.isEmpty())
+    }
+
+    @Test fun followAllOfTheReadyPlansStartsEachWithItsOwnPlan() {
+        waitFor { it.ready.isNotEmpty() }
+        model.on(FollowingEvent.FollowAllReady)
+        fun count(s: FollowingState) = s.areas.sumOf { a -> a.topics.size } + s.loose.size
+        val s = runCatching { waitFor { count(it) == First.topics.size } }.getOrElse { error("${count(model.state.value)} followed; ${model.state.value.undo}") }
+        assertTrue(s.ready.isEmpty())
+        val presets = runBlocking { graph.db.topicQueries().list().first() }.mapNotNull { it.preset }.toSet()
+        assertEquals(First.topics.map { it.key }.toSet(), presets)
     }
 }

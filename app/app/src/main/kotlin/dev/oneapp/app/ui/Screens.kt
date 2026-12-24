@@ -23,9 +23,7 @@ import dev.oneapp.app.ui.projects.ProjectsScreen
 import dev.oneapp.app.ui.finetuning.FineTuningModel
 import dev.oneapp.app.ui.following.IssueOf
 import dev.oneapp.app.ui.finetuning.FineTuningScreen
-import dev.oneapp.app.ui.following.FollowingEvent
-import dev.oneapp.app.ui.following.FollowingModel
-import dev.oneapp.app.ui.following.FollowingScreen
+import dev.oneapp.app.ui.following.Following
 import dev.oneapp.app.ui.likes.LikesModel
 import dev.oneapp.app.ui.likes.LikesScreen
 import dev.oneapp.app.ui.status.StatusModel
@@ -53,7 +51,7 @@ import dev.oneapp.core.model.Kind
 
         Route.Projects -> ProjectsHome(graph, nav)
 
-        Route.Following -> FollowingHome(graph, nav)
+        Route.Following -> Following(graph, nav.go)
 
         Route.Notes -> NotesHome(graph, nav)
 
@@ -104,13 +102,6 @@ import dev.oneapp.core.model.Kind
     val model = viewModel<NotesModel> { NotesModel(graph) }
     val state by model.state.collectAsStateWithLifecycle()
     NotesScreen(state) { if (it is NotesEvent.Open) nav.go(Route.NoteOf(it.id)) else model.on(it) }
-}
-
-/** Following: the question that waits, the areas with their topics. Opening a topic goes to its page; everything else goes to the model. */
-@Composable private fun FollowingHome(graph: AppGraph, nav: Nav) {
-    val model = viewModel<FollowingModel>(key = "following") { FollowingModel(graph) }
-    val state by model.state.collectAsStateWithLifecycle()
-    FollowingScreen(state) { if (it is FollowingEvent.Open) nav.go(Route.TopicOf(it.id)) else model.on(it) }
 }
 
 /** Today: where things stand, what is next, the digest. The Next card is not placed yet; its package puts it in the slot. */

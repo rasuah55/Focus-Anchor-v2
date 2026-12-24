@@ -68,7 +68,9 @@ class TopicActions(private val desk: AiDesk) : ActionHandler {
             if (forKind != null && forId != null) link(Kind.TOPIC to id, forKind to forId, LinkRole.FOR, ctx.by)
         }
         // An area is never searched, so it needs no better plan. AI's plan would be made from the private words themselves.
-        val answer = if (made.kind == TopicKind.AREA || secret) null else withTimeoutOrNull(AI_WAIT_MS) {
+        // A ready plan asked for in its own words is the plan: nothing to pay for.
+        val ready = First.topics.any { it.sentence == a.sentence }
+        val answer = if (made.kind == TopicKind.AREA || secret || ready) null else withTimeoutOrNull(AI_WAIT_MS) {
             desk.ask(Jobs.planTopic, "LINE\n${a.sentence}", group = id, sensitive = Sensitivity(store.db).of(Kind.TOPIC, id))
         }
         if (answer != null && answer.title.isNotBlank() && answer.lookFor.isNotEmpty()) replace(store, a, id, made, answer)

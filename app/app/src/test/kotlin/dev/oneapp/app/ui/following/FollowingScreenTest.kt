@@ -7,6 +7,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import dev.oneapp.app.checkRules
 import dev.oneapp.app.shot
+import dev.oneapp.app.ui.parts.UndoState
+import dev.oneapp.core.research.First
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -27,7 +29,8 @@ class FollowingScreenTest {
     private val radar = radarNames.mapIndexed { i, name -> TopicItem("r$i", name, "Not checked yet") }
 
     /** Nothing followed yet: the sentence, the first eight ready plans as chips, then the rest on a tap. */
-    private val empty = FollowingState(loading = false, following = false, radar = radar, radarShown = radar.take(8), radarMore = 11)
+    private val ready = First.topics.map { ReadyChip(it.title, it.sentence) }
+    private val empty = FollowingState(loading = false, following = false, ready = ready, readyShown = ready.take(8), readyMore = ready.size - 8)
 
     private val full = FollowingState(
         loading = false, following = true,
@@ -49,11 +52,10 @@ class FollowingScreenTest {
     @Test fun emptyShowsEightChipsThenTheRestOnATap() {
         val events = mutableListOf<FollowingEvent>()
         compose.shot("following-empty-tap") { FollowingScreen(empty) { events += it } }
-        compose.onNodeWithText("AI releases").assertIsDisplayed()
-        compose.onNodeWithText("Museum shows").assertDoesNotExist()
-        compose.onNodeWithText("11 more").performClick()
+        compose.onNodeWithText("What moves gold").performClick()
+        compose.onNodeWithText("${ready.size - 8} more").performClick()
         compose.onNodeWithText("Follow all of these").performClick()
-        assertEquals(listOf<FollowingEvent>(FollowingEvent.MoreRadar, FollowingEvent.FollowAll), events)
+        assertEquals(listOf(FollowingEvent.Plan(ready.first().sentence), FollowingEvent.MoreReady, FollowingEvent.FollowAllReady), events)
     }
 
     @Test fun fullLight() { compose.shot("following-full") { FollowingScreen(full) {} }; compose.checkRules() }
@@ -94,7 +96,7 @@ class FollowingScreenTest {
     }
 
     @Test fun aProblemLineShowsWhatWasRefused() {
-        compose.shot("following-problem") { FollowingScreen(full.copy(problem = "That topic is gone.")) {} }
+        compose.shot("following-problem") { FollowingScreen(full.copy(undo = UndoState("That topic is gone.", null))) {} }
         compose.onNodeWithText("That topic is gone.").assertIsDisplayed()
     }
 }

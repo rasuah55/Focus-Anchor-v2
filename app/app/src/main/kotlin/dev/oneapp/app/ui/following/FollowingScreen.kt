@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -23,6 +24,8 @@ import dev.oneapp.app.ui.parts.Chip
 import dev.oneapp.app.ui.parts.Empty
 import dev.oneapp.app.ui.parts.Line
 import dev.oneapp.app.ui.parts.MainButton
+import dev.oneapp.app.ui.parts.PlainButton
+import dev.oneapp.app.ui.parts.UndoLine
 import dev.oneapp.app.ui.parts.Question
 import dev.oneapp.app.ui.parts.Section
 import dev.oneapp.app.ui.theme.Look
@@ -38,17 +41,21 @@ import dev.oneapp.app.ui.theme.Look
             state.question?.let { q ->
                 item(key = "question") { Question(q.title, q.why, q.yes, q.no, onYes = { on(FollowingEvent.Answer(q.askId, true)) }, onNo = { on(FollowingEvent.Answer(q.askId, false)) }) }
             }
-            state.problem?.let { problem -> item(key = "problem") { Text(problem, style = Look.type.caption, color = Look.colors.inkMuted) } }
             if (!state.loading && !state.following) item(key = "empty") { Empty("Tell me what you want to keep up with.") }
             state.areas.forEach { group ->
                 item(key = "area:${group.title}") { Text(group.title, Modifier.padding(top = Look.space.l).semantics { heading() }, style = Look.type.label, color = Look.colors.inkMuted) }
                 items(group.topics, key = { it.id }) { Topic(it, on) }
+                if (group.also.isNotEmpty()) item(key = "also:${group.title}") { AlsoIn(group, on) }
             }
             items(state.loose, key = { it.id }) { Topic(it, on) }
+            if (state.ready.isNotEmpty()) item(key = "ready") { Ready(state, on) }
             radar(state, on)
             folded(FollowSection.NOT_STARTED, state.notStarted, state, on)
             folded(FollowSection.PAUSED, state.paused, state, on)
             folded(FollowSection.ENDED, state.ended, state, on)
+        }
+        state.undo?.let { u ->
+            UndoLine(u.line, u.logId?.let { { on(FollowingEvent.Undo) } }, Modifier.align(Alignment.BottomCenter).padding(horizontal = Look.space.side, vertical = Look.space.m))
         }
     }
 }
@@ -68,17 +75,35 @@ private fun LazyListScope.radar(state: FollowingState, on: (FollowingEvent) -> U
     }
 }
 
-/** The suggested topics as chips, eight at first, then the rest on a tap; and the one button that follows them all. */
-@OptIn(ExperimentalLayoutApi::class)
+/** What came from my radar, as chips, eight at first; and the one button that follows them all. */
 @Composable private fun Radar(state: FollowingState, on: (FollowingEvent) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(Look.space.m)) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s), verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
-            state.radarShown.forEach { topic -> Chip(topic.title, { on(FollowingEvent.Open(topic.id)) }) }
-        }
+        Chips { state.radarShown.forEach { topic -> Chip(topic.title, { on(FollowingEvent.Open(topic.id)) }) } }
         if (state.radarMore > 0) Line("${state.radarMore} more", { on(FollowingEvent.MoreRadar) })
         MainButton("Follow all of these", { on(FollowingEvent.FollowAll) })
     }
 }
+
+/** The ready plans, as chips. With a radar waiting too, its button is the filled one and this one is plain. */
+@Composable private fun Ready(state: FollowingState, on: (FollowingEvent) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(Look.space.m)) {
+        Chips { state.readyShown.forEach { plan -> Chip(plan.title, { on(FollowingEvent.Plan(plan.sentence)) }) } }
+        if (state.readyMore > 0) Line("${state.readyMore} more", { on(FollowingEvent.MoreReady) })
+        if (state.radar.isEmpty()) MainButton("Follow all of these", { on(FollowingEvent.FollowAllReady) })
+        else PlainButton("Follow all of these", { on(FollowingEvent.FollowAllReady) })
+    }
+}
+
+@Composable private fun AlsoIn(group: TopicGroup, on: (FollowingEvent) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
+        Text("Also in ${group.title.replaceFirstChar { it.lowercase() }}: ", style = Look.type.caption, color = Look.colors.inkMuted)
+        Chips { group.also.forEach { plan -> Chip(plan.title, { on(FollowingEvent.Plan(plan.sentence)) }) } }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable private fun Chips(content: @Composable () -> Unit) =
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s), verticalArrangement = Arrangement.spacedBy(Look.space.s)) { content() }
 
 /** A folded group of topics with its count; nothing is drawn for an empty one. */
 private fun LazyListScope.folded(name: String, topics: List<TopicItem>, state: FollowingState, on: (FollowingEvent) -> Unit) {
