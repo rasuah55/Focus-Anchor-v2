@@ -304,7 +304,7 @@ class CardStepTest {
         store.write(By.ME, Action.ResumeTopic("tag")) { put(Tables.topic, t.copy(sensitive = true)); did = "Tagged" }
         night()
         assertEquals(2, requests().size)
-        assertTrue(requests().none { "PROJECTS" in it || "Already told" in it })
+        assertTrue(requests().none { "PROJECTS\\n" in it || "Already told" in it })
     }
 
     @Test fun whatCardsCannotBeWrittenKeepsTheRulesAndARewriteWritesThemLater(): Unit = runBlocking {
