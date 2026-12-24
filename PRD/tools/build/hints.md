@@ -15,6 +15,7 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 - **R14** makes the picked items into findings: judge, read, card, then `AfterLook`. After a join, work out "Only one source so far." and "Tried only by its authors" again. `cards` keeps what `LongReader` wrote and passes `helps`. It sets `Finding.aiWeight`; `weighAgain` keeps it. Quotes from people get `Talk.side`.
 - **R14** also fills the lambda of `moneyBackStep` in `AppGraph` (M7): until then nothing is rewritten when there is money again.
 - **R14, R15** dig for topics with `Depth.DIG`.
+- **R17** registers the night with T3's alarms: `graph.alarmCalls.on(Moment.NIGHT) { }` and `afterRestart("night") { }`.
 - **R17** calls `SearchDesk.newRun()` at the start of every run (nobody does yet, so a service that failed once stays off until the app restarts), puts `TidyStep` before `lookAgain`, and starts a missed night. The night's alarm is registered through `AlarmCalls` of PK-T3.
 - `Feeds` already shares `Night.lock`; no second lock. `plan.everyDays` stays empty unless I asked for a rhythm.
 
@@ -27,6 +28,7 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 ## Digest and Today
 
 - **D13**: the chip row is one row that scrolls sideways. Today's digest cards stay plain until D13 builds a `FindingCardState`.
+- **T12** replaces `notifier.ringing` in `work/DueWork.kt` (T3).
 - **AP17** places the Next card and the timers on Today, groups its questions, and shows suggested links. With **TP12** it also places `Sources()`, `Newsletters()` and `SignUp()` of CH11 and CH12; "Whole issue" opens `Route.OneThing(PAGE, id)`.
 
 ## Notes, copies and bringing in
