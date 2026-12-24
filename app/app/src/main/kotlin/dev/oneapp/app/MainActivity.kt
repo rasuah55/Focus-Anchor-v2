@@ -58,6 +58,8 @@ class MainActivity : ComponentActivity() {
         val graph = app.graph
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             runCatching { graph.status.ok("opened", openedDetail(graph.status.get("opened")?.detail, graph.clock.today())) }
+            // A night that was missed is made up now.
+            runCatching { graph.nightStarter.startIfDue() }
         }
     }
 
