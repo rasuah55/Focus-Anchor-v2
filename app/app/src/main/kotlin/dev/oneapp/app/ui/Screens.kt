@@ -3,6 +3,7 @@ package dev.oneapp.app.ui
 import android.os.Build
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
+import dev.oneapp.app.ui.source.SourcePage
 import dev.oneapp.app.ui.tasks.TimeSection
 import dev.oneapp.app.ui.tasks.TimeModel
 import dev.oneapp.app.ui.projects.MoreModel
@@ -116,7 +117,7 @@ import dev.oneapp.core.model.Tables
 
         is Route.TopicOf -> Topic(graph, nav, route.id)
 
-        is Route.SourceOf -> Later()
+        is Route.SourceOf -> SourcePage(graph, nav, route.id)
 
         is Route.Findings -> FindingsHome(graph, nav, route)
 

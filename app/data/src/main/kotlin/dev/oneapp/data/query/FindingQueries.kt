@@ -47,6 +47,16 @@ import kotlinx.coroutines.flow.Flow
     @Query("SELECT text FROM note WHERE aboutKind = 'FINDING' AND aboutId = :findingId AND deletedAt IS NULL ORDER BY createdAt DESC, id")
     fun linesOn(findingId: String): Flow<List<String>>
 
+    /** How many cards one source brought, and how many of them another site had too (R4.2). */
+    @Query("SELECT COUNT(*) AS cards, COALESCE(SUM(confirms > 1), 0) AS confirmed FROM finding WHERE deletedAt IS NULL " +
+        "AND id IN (SELECT findingId FROM finding_source WHERE sourceId = :sourceId AND deletedAt IS NULL)")
+    fun tallyOf(sourceId: String): Flow<SourceTally>
+
+    /** The latest 20 of them that I haven't dismissed, newest first. */
+    @Query("SELECT id, title, publishedAt, foundAt FROM finding WHERE deletedAt IS NULL AND state != 'DISMISSED' " +
+        "AND id IN (SELECT findingId FROM finding_source WHERE sourceId = :sourceId AND deletedAt IS NULL) ORDER BY foundAt DESC, id LIMIT 20")
+    fun latestFrom(sourceId: String): Flow<List<FromSource>>
+
     /** The findings a filter matches (see findingsQuery). */
     @RawQuery(observedEntities = [Finding::class, FindingSource::class, Link::class])
     fun filteredFindings(query: RoomRawQuery): Flow<List<FindingRow>>
@@ -55,3 +65,7 @@ import kotlinx.coroutines.flow.Flow
     @RawQuery(observedEntities = [Digest::class, Finding::class, FindingSource::class, Link::class])
     fun filteredDigests(query: RoomRawQuery): Flow<List<Digest>>
 }
+
+data class SourceTally(val cards: Int, val confirmed: Int)
+
+data class FromSource(val id: String, val title: String, val publishedAt: Long?, val foundAt: Long)
