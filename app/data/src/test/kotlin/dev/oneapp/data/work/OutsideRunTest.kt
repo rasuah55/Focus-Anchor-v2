@@ -126,6 +126,17 @@ class OutsideRunTest {
         assertEquals(clock.now(), status.get("outside:p")?.lastOkAt)
     }
 
+    @Test fun offlineSaysSinceWhenNothingWasChecked() = runBlocking {
+        project()
+        news()
+        check.opened("p")
+        val checked = clock.now()
+        clock.forward(days = 8)
+        assertNull(check.missedSince("p"))
+        online = false
+        assertEquals(checked, check.missedSince("p"))
+    }
+
     @Test fun twoFindingsAName() = runBlocking {
         project()
         news("Printly raises its price", "Printly launches a new version", "Printly is shutting down")

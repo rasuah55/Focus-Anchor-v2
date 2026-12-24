@@ -54,6 +54,9 @@ class OutsideRun(
         if (connected()) check(projectId) { since -> since > OPEN_DAYS * DAY_MS }
     }
 
+    /** The last good check, when it is over 7 days old and there is no connection to make another; else null. */
+    suspend fun missedSince(projectId: String): Long? = lastCheck(projectId)?.takeIf { !connected() && clock.now() - it > OPEN_DAYS * DAY_MS }
+
     /** The night's step "outside": the sleeping projects whose turn it is, the longest unchecked first. */
     suspend fun run(c: StepContext) {
         if (!c.online) return
