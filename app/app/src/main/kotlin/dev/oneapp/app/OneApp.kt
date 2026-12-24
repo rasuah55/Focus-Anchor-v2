@@ -59,6 +59,7 @@ class OneApp : Application() {
         FeedsWorker.schedule(this)
         graph.alarmPlanner.follow(graph.store.changed, scope)
         graph.oppChecks.follow(graph.store.changed, scope)
+        graph.postGuard.follow(graph.store.changed, scope)
         graph.alarmPlanner.planSoon()
         return true
     }

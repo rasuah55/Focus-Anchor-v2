@@ -23,8 +23,6 @@ import dev.oneapp.app.work.NightStarter
 import dev.oneapp.app.work.SmallJobs
 import dev.oneapp.app.work.Starter
 import java.io.File
-import java.time.DayOfWeek
-import java.time.LocalDate
 import dev.oneapp.core.AppClock
 import dev.oneapp.core.HOUR_MS
 import dev.oneapp.core.SystemClock
@@ -77,7 +75,10 @@ import dev.oneapp.data.work.MoneyBackStep
 import dev.oneapp.data.work.Night
 import dev.oneapp.data.work.NightStep
 import dev.oneapp.data.work.OppChecks
+import dev.oneapp.data.work.PostGuard
 import dev.oneapp.data.work.PostMaker
+import dev.oneapp.data.work.PostsStep
+import dev.oneapp.data.work.ideasSection
 import dev.oneapp.data.work.OppHunt
 import dev.oneapp.data.work.PageJob
 import dev.oneapp.data.work.Places
@@ -88,6 +89,7 @@ import dev.oneapp.data.work.SourcesStep
 import dev.oneapp.data.work.StepContext
 import dev.oneapp.data.work.TidyStep
 import dev.oneapp.data.work.TopicCare
+import dev.oneapp.data.work.BackSummary
 import dev.oneapp.data.work.LinkStep
 import dev.oneapp.data.work.OutsideRun
 import dev.oneapp.data.work.ProjectsStep
@@ -157,6 +159,7 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
         listOf(NightStep("projects") { ProjectsStep(store, settings).run() }, NightStep("links") { LinkStep(store, places, runner).run() },
             NightStep("outside") { outsideRun.run(it) })
     }
+    val backSummary by lazy { BackSummary(store, aiDesk, status, sensitivity) }
     val outsideRun by lazy { OutsideRun(store, searchDesk, judgeStep, settings, status, sensitivity, connected) }      // the project's page calls opened
 
 
@@ -252,14 +255,9 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
     // ---- posts
     val postMaker by lazy { PostMaker(store, clock, aiDesk, moneyBook, settings) }
     val postActions by lazy { PostActions { about, by -> postMaker.make(about, by) } }
-    // Tuesday and Friday; the morning after a project finished or a note said "shipped" is not yet here (PK-PO6 leaves it out).
-    val postNight: List<NightStep> by lazy {
-        listOf(NightStep("posts") {
-            val day = LocalDate.parse(it.day).dayOfWeek
-            if (day == DayOfWeek.TUESDAY || day == DayOfWeek.FRIDAY) postMaker.make(null, By.APP)
-        })
-    }
-    val ideasPart: suspend (lastDigestAt: Long) -> DigestPart? by lazy { { null } }      // PK-PO7; the digest's section "Ideas for posts"
+    val postGuard by lazy { PostGuard(store) }      // OneApp lets it follow what is saved
+    val postNight: List<NightStep> by lazy { listOf(NightStep("posts") { PostsStep(store, settings, status, postGuard, postMaker).run(it) }) }
+    val ideasPart: suspend (lastDigestAt: Long) -> DigestPart? by lazy { { since -> ideasSection(store, since) } }      // the digest's "Ideas for posts"
 
 
     // ---- digest
