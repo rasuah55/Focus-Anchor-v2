@@ -3,6 +3,10 @@ package dev.oneapp.data.work
 import androidx.room.RoomRawQuery
 import androidx.room.withTransaction
 import dev.oneapp.core.DAY_MS
+import dev.oneapp.core.log.Diary
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import dev.oneapp.core.model.*
 import dev.oneapp.core.settings.Settings
 import dev.oneapp.data.AppDatabase
@@ -44,8 +48,7 @@ class TidyStep(private val store: Store, private val settings: SettingsBook, pri
     }
 
     private suspend fun <T : KeptRow> erase(table: Table<T>, row: T) {
-        db.tidyQueries().touching(row.id).forEach { noUndo(it) }
-        db.tidyQueries().forget(row.id)
+        letGoInLog(table, row)
         db.daoOf(table).erase(row)
         eraseAll(Tables.link, "fromId = ? OR toId = ?", row.id, row.id)
         when (table) {
@@ -59,8 +62,25 @@ class TidyStep(private val store: Store, private val settings: SettingsBook, pri
 
     private suspend fun <T : KeptRow> eraseAll(table: Table<T>, where: String, vararg ids: String) {
         val rows = db.daoOf(table).many(RoomRawQuery("SELECT * FROM ${table.name} WHERE $where") { s -> ids.forEachIndexed { i, id -> s.bindText(i + 1, id) } })
-        rows.forEach { row -> db.tidyQueries().touching(row.id).forEach { noUndo(it) }; db.tidyQueries().forget(row.id); db.daoOf(table).erase(row); searchForgets(row) }
+        rows.forEach { row -> letGoInLog(table, row); db.daoOf(table).erase(row); searchForgets(row) }
     }
+
+    /**
+     * What the log holds about a row that goes for good: nothing to undo, and nothing of its contents. The line and its date stay.
+     * A link holds no contents, and the lines that made one are about things that may still be there, so those only lose their undo.
+     */
+    private suspend fun <T : KeptRow> letGoInLog(table: Table<T>, row: T) {
+        if (table == Tables.link) db.tidyQueries().touching(row.id).forEach { noUndo(it) }
+        else db.tidyQueries().about(row.id, wordsOf(row)).forEach { entry ->
+            val undo = if (entry.undo == Undo.CAN) Undo.NEVER else entry.undo
+            store.quiet { put(Tables.log, entry.copy(undo = undo, action = buildJsonObject { put("type", Diary.type(entry)) }.toString())) }
+        }
+        db.tidyQueries().forget(row.id)
+    }
+
+    /** A long note's words, as an action would hold them: each part of a split note is in the line that saved the whole. */
+    private fun wordsOf(row: KeptRow): String? =
+        (row as? Note)?.text?.takeIf { it.length >= LONG_TEXT }?.let { JsonPrimitive(it).toString().removeSurrounding("\"") }
 
     private suspend fun searchForgets(row: KeptRow) { dev.oneapp.core.search.searchEntryOf(row)?.let { db.search().remove(it.kind, it.refId) } }
 
@@ -72,4 +92,5 @@ class TidyStep(private val store: Store, private val settings: SettingsBook, pri
     private suspend fun noUndo(entry: LogEntry) = store.quiet { put(Tables.log, entry.copy(undo = Undo.NEVER)) }
 }
 
+private const val LONG_TEXT = 100
 private val PHOTO = Regex("""[0-9a-f]{64}\.[a-z]+|keep-.*\.part""")

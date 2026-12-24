@@ -34,6 +34,16 @@ object Settings {
     private fun words(key: String, d: List<String>, label: String, where: Where) =
         Setting(key, d, label, where, null, { Json.decodeFromString<List<String>>(it) }, { Json.encodeToString(it) }).also(list::add)
 
+    /** Why a typed value can't be kept, or null when it can. [stored] is the value as [Setting.write] gives it. The row and the action both ask here. */
+    fun refusal(setting: Setting<*>, stored: String): String? {
+        val typed = runCatching { setting.read(stored) as? String }.getOrNull()
+        return when (setting.key) {
+            aiModel.key -> "A model's name has no spaces, and can't be empty.".takeIf { typed.isNullOrEmpty() || typed.any(Char::isWhitespace) }
+            desktopRepo.key -> "Write it as owner/name, or leave it empty.".takeIf { typed == null || (typed.isNotEmpty() && !Regex("""[A-Za-z0-9-]+/[A-Za-z0-9._-]+""").matches(typed)) }
+            else -> null
+        }
+    }
+
     // Digest and catch-up (D1 to D5, S1)
     val digestReadyAt = text("digest.readyAt", "08:00", "When the digest is ready", Where.DIGEST)
     val nightLeadMinutes = int("night.leadMinutes", 180, 30..480, "How long before that the night's work starts, in minutes", Where.FINE)

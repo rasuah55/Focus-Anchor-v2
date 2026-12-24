@@ -75,7 +75,7 @@ import dev.oneapp.app.ui.theme.Look
 @Composable private fun PlainLine(label: String, text: String) {
     Column(verticalArrangement = Arrangement.spacedBy(Look.space.xs)) {
         Text(label, style = Look.type.caption, color = Look.colors.inkMuted)
-        Chip(text, {})
+        Text(text, style = Look.type.body, color = Look.colors.ink)
     }
 }
 
