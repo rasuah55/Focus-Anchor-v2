@@ -20,6 +20,7 @@ import dev.oneapp.data.query.ProjectCounts
 import dev.oneapp.data.query.ProjectQueries
 import dev.oneapp.data.query.SplitRow
 import dev.oneapp.data.query.returnFacts
+import dev.oneapp.data.work.InShort
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -65,6 +66,9 @@ data class ProjectPage(
     val title: String = "",
     val project: Project? = null,
     val lines: List<String> = emptyList(),
+    /** The whole text of each line that was cut. */
+    val whole: Map<String, String> = emptyMap(),
+    val inShort: InShort = InShort(),
     val next: NextLine? = null,
     val problems: List<ProblemLine> = emptyList(),
     val newestNote: String? = null,
@@ -92,6 +96,8 @@ data class ProjectPage(
 
 sealed interface ProjectEvent {
     data object Start : ProjectEvent
+    /** **Use AI for this**: my yes for a sensitive project. */
+    data object UseAi : ProjectEvent
     data class SetNext(val text: String) : ProjectEvent
     data object NotThis : ProjectEvent
     data class Solved(val problem: ProblemLine) : ProjectEvent
@@ -128,11 +134,13 @@ class ProjectModel(private val graph: AppGraph, private val id: String, wake: Bo
     private val skipped = MutableStateFlow(0)
     private val shown = MutableStateFlow(emptyMap<Part, Int>())
     private val acts = Undoing(viewModelScope) { graph.runner.run(it) }
+    /** Counts the answers of the AI: they are kept beside the tables the page watches. */
+    private val asked = MutableStateFlow(0)
 
     /** Emits whenever any part of this project changes. */
     private val changed: Flow<Unit> = merge(
         dao.page(id).map { }, dao.counts(id).map { }, dao.taskList(id, PAGE).map { }, dao.decisionList(id, PAGE).map { },
-        dao.noteList(id, PAGE).map { }, dao.findingList(id, PAGE).map { }, dao.timeList(id, PAGE).map { }, dao.splitAsk(id).map { },
+        dao.noteList(id, PAGE).map { }, dao.findingList(id, PAGE).map { }, dao.timeList(id, PAGE).map { }, dao.splitAsk(id).map { }, asked.map { },
     )
 
     val state: StateFlow<ProjectPage> = combine(changed, skipped, shown, acts.line, graph.outsideRun.checking) { _, skip, more, u, busy ->
@@ -145,11 +153,13 @@ class ProjectModel(private val graph: AppGraph, private val id: String, wake: Bo
         if (wake) viewModelScope.launch {
             if (dao.project(id)?.state == ProjectState.ASLEEP) graph.runner.run(Action.SetProjectState(id, ProjectState.ACTIVE), By.APP, "You opened it")
             graph.outsideRun.opened(id)
+            askInShort(yes = false)
         }
     }
 
     fun on(event: ProjectEvent) {
         when (event) {
+            ProjectEvent.UseAi -> viewModelScope.launch { askInShort(yes = true) }
             ProjectEvent.Start -> { skipped.value = 0; run(Action.StartWork(id)) }
             is ProjectEvent.SetNext -> { skipped.value = 0; run(Action.SetNextStep(id, event.text)) }
             ProjectEvent.NotThis -> skipped.update { it + 1 }
@@ -198,6 +208,11 @@ class ProjectModel(private val graph: AppGraph, private val id: String, wake: Bo
         }
     }
 
+    private suspend fun askInShort(yes: Boolean) {
+        graph.backSummary.ask(id, yes)
+        asked.update { it + 1 }
+    }
+
     private fun run(action: Action) {
         viewModelScope.launch { acts.run(action) }
     }
@@ -216,6 +231,7 @@ class ProjectModel(private val graph: AppGraph, private val id: String, wake: Bo
         val (done, open) = tasks.filter { it.state != TaskState.DROPPED }.partition { it.state == TaskState.DONE }
         return ProjectPage(
             loading = false, id = id, title = p.title, project = p, lines = s.lines,
+            whole = s.lines.zip(s.whole).filter { it.first != it.second }.toMap(), inShort = graph.backSummary.show(id),
             next = s.next?.let { NextLine(it.text, it.line, it.guess) },
             problems = s.problems.map { ProblemLine(it.noteId, it.part) },
             newestNote = facts.notes.firstOrNull { it.aboutId == null }?.id,

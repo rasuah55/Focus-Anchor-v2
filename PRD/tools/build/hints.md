@@ -24,8 +24,7 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 
 ## Digest and Today
 
-- D13 and D15 are in. **D14**: `findingCard(graph, f, online)` in `ui/parts/FindingCards.kt`; `FindingDeck` and `DeckCard` in `ui/parts/FindingDeck.kt`; `DigestModel(graph, day)` draws older days already; `Route.Digests` is still `Later()`; `FindingsModel.setFilter` shows how the use of a filter is counted; Today has a `CatchUp` of its own, which **AP17** replaces with D14's `CatchUpView`. In tests `store.quiet` can't change projects or links, and `connected` has to be overridden. "Search in digests" waits for the box (**A8**). Nothing stores "Sponsored" yet.
-- **T12** has a draft in `work/tmp/t12/` (files and `apply.py`, run from a copy's root); its ringing tests passed, `assembleDebug` never ran. K4's `notify/NoticeReceiver.kt` has `Press`, `Tap`, `noticeButton` and `tapped()`; a tap's tag must not be empty. Keep `Notifier.ringing` (`NotifierTest` calls it). `DueWork.ring` runs `StopTimer` by the app right after ringing (`RANG`); only `DONE` means I stopped it.
+- D13, D14 and D15 are in. **AP17** replaces Today's own `CatchUp` with D14's part: the state from `catchUpState(graph, digest)`, drawn by `CatchUpView(state, on)`; on `Shown(id)` call `graph.digestOpens.opened(id)`, on `Open(to)` call `go(to)`; the line of welcome and the side padding stay Today's. "Search in digests" waits for the box (**A8**). Nothing stores "Sponsored" yet.
 - **AP17** words several questions about sleep as one ("3 projects have been quiet. Put them to sleep?").
 - **AP17** places the Next card (Today has only its empty slot) and the timers on Today, groups its questions, and shows suggested links. With **TP12** it also places `Sources()`, `Newsletters()` and `SignUp()` of CH11 and CH12; "Whole issue" opens `Route.OneThing(PAGE, id)` with `id = Ids.from("page|mail|<id>")` for the item `mail:<id>`; the button isn't wired yet.
 
@@ -39,7 +38,7 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 
 ## Projects
 
-- P13 and P16 are in. **P17** has a draft on the branch `pk-p17-draft` (`BackSummary` with its test, `Summary.whole` in `Return.kt`, `ProjectModel`, `ProjectTop`, `AppGraph.backSummary`; 106 of its tests passed, nobody has read it): start the copy on that branch, merge `main` first (its P16 parts are there already), read it against the sheet, put it in. Traps: waking a project changes `updatedAt`; `Facts.numbers` misses "450 rupees"; a sensitive note also reaches `nextStep` and the decisions; the last lambda of `ProjectScreen` is `on`. A line cut at 110 characters should open on a tap.
+- P13, P16 and P17 are in. Leaving a project's page while its short summary is being asked for can pay for an answer that is then lost (small, open). `Facts.numbers` misses "450 rupees".
 - **P18** places `NextCard` with its timer and `TimeSection`; until then a project's time is plain lines with **Add time**. **AP17** places `SuggestionGroups` on Today; `LinkSheet` is in `FindingCard.kt`.
 - **DK11**: the outside check (P2.2) also asks for my repository as "owner/name", but a result there has only that as its title, so none of the words that make it count ever appears. DK11 reads the repository itself: take that question out of `OutsideRun` when DK11 answers it.
 - The use of a filter is the status row `filter:<key>` (lowercase) with the days in `detail`, as in `Filters.kt`.
@@ -70,7 +69,7 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 
 - PO8 and PO9 are in. **N21** places `PostIdeasList(state, on)` with `PostIdeasModel(graph)`; it has no scrolling and no side padding of its own, shows its own line with Undo, and lists only open ideas; `PostEvent.Open` goes on with `routeTo`. "Used it" on an idea I kept (A1.3) is on its card at `OneThing(POST_IDEA)`: nobody has checked that the kept note leads there (**N21**).
 - **PO4** is in: opportunities are left out of the material for posts, and a sensitive opportunity topic sends none of its words.
-- **PO7** brings `PostGuard` and the fading (A1.3, check 2), `ideasPart`, and what starts PO6's maker on the morning after a project or something I shipped is finished. `SuggestPosts` seeds the usual places through `seedPlaces(store)`; the night's step calls the maker directly, so it has to seed them too.
+- PO7 is in: the guard follows changes and runs at night, not when the app starts. A task or project made from an idea isn't tagged when a source of the idea becomes sensitive (small, open).
 
 ## Goals, habits and study
 
@@ -79,7 +78,6 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 ## Small comforts
 
 - All of `areas/comforts.md` (K1 to K7) is in `main` since the evening of 24 December, and nobody has tried it on a real phone yet: the entry over selected text, the tile, **Add it**, the shortcuts, the widget on a home screen.
-- The widget's "Add a note" looks like a heading: give it the rounded bar that the app's own box has, and set its tick boxes flush with the text (`res/layout/day_widget.xml`).
 - A screen that opens again after Android closed the app stands at its old place only if its list doesn't draw empty first (K7 put that right on Projects, Notes, Today, Tasks and a note; nobody has looked at the others).
 - **A8** (the box): the shortcut **Find** (K3) opens it with the keyboard; until then it opens Notes with its search field ("Find a note"), through the `BoxScreen` line in `Screens.kt`, which A8 replaces.
 

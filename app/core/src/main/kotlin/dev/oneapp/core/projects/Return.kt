@@ -49,7 +49,11 @@ enum class Tier { NOW, SHORT, MEDIUM, LONG }
 data class NextStep(val text: String, val line: String, val guess: String?, val taskId: String?)
 
 /** The lines to show on opening a project, in order. next = the step shown after [skipped] "Not this" taps; problems = those with a line. */
-data class Summary(val tier: Tier, val lines: List<String>, val next: NextStep?, val problems: List<OpenProblem> = emptyList())
+data class Summary(
+    val tier: Tier, val lines: List<String>, val next: NextStep?, val problems: List<OpenProblem> = emptyList(),
+    /** The same lines before any was cut: a tap on a cut one opens it. */
+    val whole: List<String> = lines,
+)
 
 private const val LINE_LIMIT = 110
 private const val GUESS_DAYS = 30L
@@ -90,7 +94,7 @@ fun summary(f: ReturnFacts, today: LocalDate, zone: ZoneId, skipped: Int = 0): S
     val problemLines = problems.map { "Open problem: ${it.part}" } +
         listOfNotNull(if (open.size > problems.size) "${open.size - problems.size} more" else null)
     val sparse = if (steps.isEmpty()) sparseLines(f, zone, today) else null
-    if (sparse != null) return Summary(tier, (sparse + problemLines).map(::clip), null, problems)
+    if (sparse != null) return (sparse + problemLines).let { Summary(tier, it.map(::clip), null, problems, it) }
     val nextBlock = if (next == null) listOf("No next step written.") else listOfNotNull(next.line, next.guess)
     val changed = recentChanges(f)
     val lastHereWithDate = "Last here ${dateText(lastDay, today)}, ${ago(gap)}"
@@ -107,7 +111,7 @@ fun summary(f: ReturnFacts, today: LocalDate, zone: ZoneId, skipped: Int = 0): S
             longChanges(f, changed, today, zone) + decidedLines(f, changed, today, zone) +
             listOfNotNull(dueLine(f, today, LONG_DUE_DAYS, next?.taskId)) + counts(f)
     }
-    return Summary(tier, lines.map(::clip), next, problems)
+    return Summary(tier, lines.map(::clip), next, problems, lines)
 }
 
 private fun mine(notes: List<Note>) = notes.filter { it.deletedAt == null && it.origin !in NOT_MINE }
