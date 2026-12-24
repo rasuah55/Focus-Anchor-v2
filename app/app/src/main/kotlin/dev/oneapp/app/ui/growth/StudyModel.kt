@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import dev.oneapp.app.AppGraph
 import dev.oneapp.app.ui.Route
 import dev.oneapp.app.ui.parts.SettingItem
+import dev.oneapp.app.ui.parts.UndoState
+import dev.oneapp.app.ui.parts.Undoing
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.dayOf
 import dev.oneapp.core.model.Kind
@@ -52,7 +54,7 @@ data class StudyQuestion(
 data class StudyScreenState(
     val loading: Boolean = true, val gone: Boolean = false, val title: String = "", val on: Boolean = true, val perDay: Int = 3,
     val question: StudyQuestion? = null, val finished: Boolean = false, val noSources: Boolean = false,
-    val settings: List<SettingItem> = emptyList(), val undo: GrowthUndo? = null,
+    val settings: List<SettingItem> = emptyList(), val undo: UndoState? = null,
 )
 
 sealed interface StudyEvent {
@@ -77,7 +79,7 @@ class StudyModel(private val graph: AppGraph, private val subjectId: String) : V
     private data class Shown(val row: QuestionRow, val chosen: Int?, val logId: String?)
 
     private val shown = MutableStateFlow<Shown?>(null)
-    private val undo = MutableStateFlow<GrowthUndo?>(null)
+    private val undoing = Undoing(viewModelScope) { graph.runner.run(it) }
 
     /** Today's questions of this subject, in the order they come. Collected for the whole life of the model. */
     private val queue: StateFlow<List<QuestionRow>> = graph.db.growthQueries().today(graph.clock.now(), graph.clock.zone())
@@ -88,7 +90,7 @@ class StudyModel(private val graph: AppGraph, private val subjectId: String) : V
 
     private val settings: Flow<List<SettingItem>> = combine(Settings.all.filter { it.where == Where.STUDY && it.key == RETENTION_KEY }.map { typed(it) }) { it.toList() }
 
-    val state: StateFlow<StudyScreenState> = combine(subject, queue, shown, undo, settings) { s, due, now, u, items ->
+    val state: StateFlow<StudyScreenState> = combine(subject, queue, shown, undoing.line, settings) { s, due, now, u, items ->
         if (s == null) StudyScreenState(loading = false, gone = true) else {
             val cur = now ?: due.firstOrNull()?.let { Shown(it, null, null) }
             StudyScreenState(
@@ -111,7 +113,7 @@ class StudyModel(private val graph: AppGraph, private val subjectId: String) : V
             is StudyEvent.SetPerDay -> run(Action.EditStudy(subjectId, perDay = event.perDay))
             is StudyEvent.Change -> run(event.change)
             StudyEvent.Delete -> run(Action.Delete(Kind.STUDY_SUBJECT, subjectId))
-            StudyEvent.Undo -> undoLast()
+            StudyEvent.Undo -> undoing.line.value?.logId?.let { run(Action.UndoEntry(it)) }
         }
     }
 
@@ -127,7 +129,7 @@ class StudyModel(private val graph: AppGraph, private val subjectId: String) : V
                 val out = graph.runner.run(Action.AnswerCard(cur.row.cardId, if (right) GOOD else FORGOT))
                 shown.value = Shown(cur.row, index, out.logId)
             } catch (e: CantDo) {
-                undo.value = GrowthUndo(e.message.orEmpty(), null)
+                undoing.line.value = UndoState(e.message.orEmpty(), null)
             }
         }
     }
@@ -142,7 +144,7 @@ class StudyModel(private val graph: AppGraph, private val subjectId: String) : V
                 val out = graph.runner.run(Action.AnswerCard(cur.row.cardId, rating))
                 shown.value = cur.copy(logId = out.logId)
             } catch (e: CantDo) {
-                undo.value = GrowthUndo(e.message.orEmpty(), null)
+                undoing.line.value = UndoState(e.message.orEmpty(), null)
             }
         }
     }
@@ -153,18 +155,7 @@ class StudyModel(private val graph: AppGraph, private val subjectId: String) : V
         run(Action.Delete(Kind.STUDY_CARD, cur.row.cardId))
     }
 
-    private fun run(action: Action) {
-        viewModelScope.launch {
-            undo.value = try { graph.runner.run(action).let { GrowthUndo(it.line, it.logId) } } catch (e: CantDo) { GrowthUndo(e.message.orEmpty(), null) }
-        }
-    }
-
-    private fun undoLast() {
-        val logId = undo.value?.logId ?: return
-        viewModelScope.launch {
-            undo.value = try { graph.runner.run(Action.UndoEntry(logId)); null } catch (e: CantDo) { GrowthUndo(e.message.orEmpty(), null) }
-        }
-    }
+    private fun run(action: Action) { viewModelScope.launch { undoing.run(action) } }
 
     private fun question(cur: Shown): StudyQuestion {
         val row = cur.row

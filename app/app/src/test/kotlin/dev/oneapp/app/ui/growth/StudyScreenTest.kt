@@ -5,6 +5,8 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.room.RoomRawQuery
+import dev.oneapp.app.endModels
+import dev.oneapp.app.mainInPlace
 import dev.oneapp.app.checkRules
 import dev.oneapp.app.shot
 import dev.oneapp.app.testGraph
@@ -14,11 +16,8 @@ import dev.oneapp.core.model.By
 import dev.oneapp.core.model.CardState
 import dev.oneapp.core.model.StudyCard
 import dev.oneapp.core.model.Tables
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -39,8 +38,8 @@ class StudyScreenTest {
 
     private val clock = TestClock("2026-12-22T09:00")
     private val graph = testGraph(clock)
-    @Before fun open() = Dispatchers.setMain(Dispatchers.Unconfined)
-    @After fun close() { Dispatchers.resetMain(); graph.db.close() }
+    @Before fun open() = mainInPlace()
+    @After fun close() { endModels(); graph.db.close() }
 
     private val choices = listOf("1,045 tonnes", "980 tonnes", "1,200 tonnes", "76 tonnes")
     private fun question(chosen: Int? = null) = StudyQuestion(

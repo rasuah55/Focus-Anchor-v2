@@ -4,6 +4,8 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
+import dev.oneapp.app.endModels
+import dev.oneapp.app.mainInPlace
 import dev.oneapp.app.checkRules
 import dev.oneapp.app.shot
 import dev.oneapp.app.testGraph
@@ -14,11 +16,8 @@ import dev.oneapp.core.model.HabitDay
 import dev.oneapp.core.model.Tables
 import dev.oneapp.core.model.By
 import dev.oneapp.core.action.Action
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -42,8 +41,8 @@ class HabitsSheetTest {
     private val today = LocalDate.of(2026, 12, 22)
     private val clock = TestClock("2026-12-22T09:00")
     private val graph = testGraph(clock)
-    @Before fun open() = Dispatchers.setMain(Dispatchers.Unconfined)
-    @After fun close() { Dispatchers.resetMain(); graph.db.close() }
+    @Before fun open() = mainInPlace()
+    @After fun close() { endModels(); graph.db.close() }
 
     private fun dots(ticked: Set<Int> = emptySet()) = (0 until HabitsModel.DOTS).map { i ->
         DayDot(today.minusDays((20 - i).toLong()), ticked = (20 - i) in ticked, paused = false, tappable = i >= 13)

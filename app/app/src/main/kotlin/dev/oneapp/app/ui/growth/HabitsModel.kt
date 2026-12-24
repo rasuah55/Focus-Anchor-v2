@@ -3,13 +3,13 @@ package dev.oneapp.app.ui.growth
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.oneapp.app.AppGraph
+import dev.oneapp.app.ui.parts.UndoState
+import dev.oneapp.app.ui.parts.Undoing
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.growth.HabitNow
 import dev.oneapp.core.model.Kind
 import dev.oneapp.core.today
-import dev.oneapp.data.action.CantDo
 import dev.oneapp.data.query.HabitRow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -29,7 +29,7 @@ data class HabitLine(
 )
 
 /** habits = every habit that isn't binned; due = the ones due today, weakest first. */
-data class HabitsState(val loading: Boolean = true, val habits: List<HabitLine> = emptyList(), val due: List<HabitLine> = emptyList(), val undo: GrowthUndo? = null)
+data class HabitsState(val loading: Boolean = true, val habits: List<HabitLine> = emptyList(), val due: List<HabitLine> = emptyList(), val undo: UndoState? = null)
 
 sealed interface HabitsEvent {
     data class Tick(val habitId: String, val day: LocalDate, val done: Boolean) : HabitsEvent
@@ -43,9 +43,9 @@ sealed interface HabitsEvent {
 
 /** The habits of Goals, habits and study (H2.1). Counts come from Habits.of; the screen only shows them. */
 class HabitsModel(private val graph: AppGraph) : ViewModel() {
-    private val undo = MutableStateFlow<GrowthUndo?>(null)
+    private val undoing = Undoing(viewModelScope) { graph.runner.run(it) }
 
-    val state: StateFlow<HabitsState> = combine(graph.db.growthQueries().habits(since(graph.clock.today())), undo) { rows, u ->
+    val state: StateFlow<HabitsState> = combine(graph.db.growthQueries().habits(since(graph.clock.today())), undoing.line) { rows, u ->
         val today = graph.clock.today()
         val lines = rows.map { line(it, today) }
         HabitsState(false, lines, lines.filter { it.dueToday }.sortedBy { it.strength }, u)
@@ -59,22 +59,11 @@ class HabitsModel(private val graph: AppGraph) : ViewModel() {
             is HabitsEvent.Add -> run(Action.AddHabit(event.title, event.times, event.windowDays))
             is HabitsEvent.Change -> run(Action.EditHabit(event.habitId, title = event.title, times = event.times, windowDays = event.windowDays))
             is HabitsEvent.Delete -> run(Action.Delete(Kind.HABIT, event.habitId))
-            HabitsEvent.Undo -> undoLast()
+            HabitsEvent.Undo -> undoing.line.value?.logId?.let { run(Action.UndoEntry(it)) }
         }
     }
 
-    private fun run(action: Action) {
-        viewModelScope.launch {
-            undo.value = try { graph.runner.run(action).let { GrowthUndo(it.line, it.logId) } } catch (e: CantDo) { GrowthUndo(e.message.orEmpty(), null) }
-        }
-    }
-
-    private fun undoLast() {
-        val logId = undo.value?.logId ?: return
-        viewModelScope.launch {
-            undo.value = try { graph.runner.run(Action.UndoEntry(logId)); null } catch (e: CantDo) { GrowthUndo(e.message.orEmpty(), null) }
-        }
-    }
+    private fun run(action: Action) { viewModelScope.launch { undoing.run(action) } }
 
     private fun line(row: HabitRow, today: LocalDate): HabitLine {
         val now: HabitNow = row.now(today)

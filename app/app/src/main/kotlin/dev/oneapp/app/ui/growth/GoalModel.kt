@@ -3,13 +3,14 @@ package dev.oneapp.app.ui.growth
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.oneapp.app.AppGraph
+import dev.oneapp.app.ui.parts.UndoState
+import dev.oneapp.app.ui.parts.Undoing
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.digest.Shorten
 import dev.oneapp.core.model.GoalState
 import dev.oneapp.core.model.Kind
 import dev.oneapp.core.model.TopicKind
 import dev.oneapp.core.today
-import dev.oneapp.data.action.CantDo
 import dev.oneapp.data.query.GoalRow
 import dev.oneapp.data.query.UnderRow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,13 +20,10 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/** What the last change of this section did: its line and the log entry Undo takes back (null = nothing to take back). */
-data class GrowthUndo(val line: String, val logId: String?)
-
 /** One goal in the Goals section. line = "3 of 5 done". */
 data class GoalItem(val id: String, val title: String, val line: String)
 
-data class GoalsState(val loading: Boolean = true, val goals: List<GoalItem> = emptyList(), val putAway: List<GoalItem> = emptyList(), val undo: GrowthUndo? = null)
+data class GoalsState(val loading: Boolean = true, val goals: List<GoalItem> = emptyList(), val putAway: List<GoalItem> = emptyList(), val undo: UndoState? = null)
 
 sealed interface GoalsEvent {
     data class Open(val id: String) : GoalsEvent
@@ -35,9 +33,9 @@ sealed interface GoalsEvent {
 
 /** Goals in the Goals section of Projects: the ones still on the list, and the reached or dropped ones folded under "Put away". */
 class GoalsModel(private val graph: AppGraph) : ViewModel() {
-    private val undo = MutableStateFlow<GrowthUndo?>(null)
+    private val undoing = Undoing(viewModelScope) { graph.runner.run(it) }
 
-    val state: StateFlow<GoalsState> = combine(graph.db.growthQueries().goals(), undo) { rows, u ->
+    val state: StateFlow<GoalsState> = combine(graph.db.growthQueries().goals(), undoing.line) { rows, u ->
         GoalsState(
             loading = false,
             goals = rows.filter { it.state == GoalState.ACTIVE }.map(::item),
@@ -50,22 +48,11 @@ class GoalsModel(private val graph: AppGraph) : ViewModel() {
         when (event) {
             is GoalsEvent.Open -> Unit
             is GoalsEvent.Add -> run(Action.AddGoal(event.title))
-            GoalsEvent.Undo -> undoLast()
+            GoalsEvent.Undo -> undoing.line.value?.logId?.let { run(Action.UndoEntry(it)) }
         }
     }
 
-    private fun run(action: Action) {
-        viewModelScope.launch {
-            undo.value = try { graph.runner.run(action).let { GrowthUndo(it.line, it.logId) } } catch (e: CantDo) { GrowthUndo(e.message.orEmpty(), null) }
-        }
-    }
-
-    private fun undoLast() {
-        val logId = undo.value?.logId ?: return
-        viewModelScope.launch {
-            undo.value = try { graph.runner.run(Action.UndoEntry(logId)); null } catch (e: CantDo) { GrowthUndo(e.message.orEmpty(), null) }
-        }
-    }
+    private fun run(action: Action) { viewModelScope.launch { undoing.run(action) } }
 
     private fun item(g: GoalRow) = GoalItem(g.id, g.title, goalLine(g.done, g.total))
 
@@ -83,7 +70,7 @@ data class GoalScreenState(
     val loading: Boolean = true, val gone: Boolean = false, val title: String = "", val why: String? = null, val targetLine: String? = null,
     val state: GoalState = GoalState.ACTIVE, val progress: String? = null, val milestones: List<MilestoneItem> = emptyList(),
     val projects: List<UnderItem> = emptyList(), val topics: List<UnderItem> = emptyList(), val habits: List<UnderItem> = emptyList(),
-    val opportunities: List<UnderItem> = emptyList(), val askReached: Boolean = false, val undo: GrowthUndo? = null,
+    val opportunities: List<UnderItem> = emptyList(), val askReached: Boolean = false, val undo: UndoState? = null,
 )
 
 sealed interface GoalEvent {
@@ -102,11 +89,11 @@ sealed interface GoalEvent {
 
 /** One goal as its screen shows it. Changes are actions; the state comes back from the database. */
 class GoalModel(private val graph: AppGraph, private val goalId: String) : ViewModel() {
-    private val undo = MutableStateFlow<GrowthUndo?>(null)
+    private val undoing = Undoing(viewModelScope) { graph.runner.run(it) }
     private val kept = MutableStateFlow(false)
 
     val state: StateFlow<GoalScreenState> = combine(
-        graph.db.growthQueries().goal(goalId), graph.db.growthQueries().milestones(goalId), graph.db.growthQueries().under(goalId), undo, kept,
+        graph.db.growthQueries().goal(goalId), graph.db.growthQueries().milestones(goalId), graph.db.growthQueries().under(goalId), undoing.line, kept,
     ) { goal, milestones, under, u, keptOn ->
         if (goal == null) GoalScreenState(loading = false, gone = true) else {
             val done = milestones.count { it.doneAt != null }
@@ -135,22 +122,11 @@ class GoalModel(private val graph: AppGraph, private val goalId: String) : ViewM
             GoalEvent.LetGo -> run(Action.EditGoal(goalId, state = GoalState.DROPPED))
             GoalEvent.LookForOpportunities -> run(Action.PlanTopic(state.value.title, TopicKind.OPPORTUNITY, forKind = Kind.GOAL, forId = goalId))
             GoalEvent.Delete -> run(Action.Delete(Kind.GOAL, goalId))
-            GoalEvent.Undo -> undoLast()
+            GoalEvent.Undo -> undoing.line.value?.logId?.let { run(Action.UndoEntry(it)) }
         }
     }
 
-    private fun run(action: Action) {
-        viewModelScope.launch {
-            undo.value = try { graph.runner.run(action).let { GrowthUndo(it.line, it.logId) } } catch (e: CantDo) { GrowthUndo(e.message.orEmpty(), null) }
-        }
-    }
-
-    private fun undoLast() {
-        val logId = undo.value?.logId ?: return
-        viewModelScope.launch {
-            undo.value = try { graph.runner.run(Action.UndoEntry(logId)); null } catch (e: CantDo) { GrowthUndo(e.message.orEmpty(), null) }
-        }
-    }
+    private fun run(action: Action) { viewModelScope.launch { undoing.run(action) } }
 
     private fun unders(u: UnderRow) = UnderItem(u.id, u.kind, u.title)
 }

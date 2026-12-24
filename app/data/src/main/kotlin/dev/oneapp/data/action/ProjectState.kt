@@ -107,6 +107,9 @@ internal suspend fun ProjectActions.splitProject(a: Action.SplitProject, ctx: Ct
         for (taskId in a.taskIds.distinct()) {
             val task = get(Tables.task, taskId)?.takeIf { it.projectId == old.id } ?: continue
             put(Tables.task, task.copy(projectId = id, updatedAt = now))
+            // A timer that hasn't ended goes with its task, so its time is booked where the task is now. Time already counted stays.
+            many(Tables.timer, "SELECT * FROM timer WHERE targetKind = 'TASK' AND targetId = ? AND state IN ('WAITING', 'RUNNING', 'PAUSED') AND deletedAt IS NULL", taskId)
+                .forEach { put(Tables.timer, it.copy(projectId = id)) }
         }
         put(Tables.projectChange, ProjectChange(id = Ids.new(), projectId = old.id, what = ChangeKind.SPLIT, after = name, at = now))
         // The night asks about a split with these notes; once it is done by the sheet, that question is answered.

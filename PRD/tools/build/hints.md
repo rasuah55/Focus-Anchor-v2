@@ -12,9 +12,7 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 
 ## Research and the night
 
-- **R14** makes the picked items into findings: judge, read, card, then `AfterLook`. After a join, work out "Only one source so far." and "Tried only by its authors" again. `cards` keeps what `LongReader` wrote and passes `helps`. It sets `Finding.aiWeight`; `weighAgain` keeps it. Quotes from people get `Talk.side`.
-- **R14** also fills the lambda of `moneyBackStep` in `AppGraph` (M7): until then nothing is rewritten when there is money again.
-- **R14, R15** dig for topics with `Depth.DIG`.
+- **R15** digs for topics with `Depth.DIG`.
 - **R17** registers the night with T3's alarms: `graph.alarmCalls.on(Moment.NIGHT) { }` and `afterRestart("night") { }`.
 - **R17** calls `SearchDesk.newRun()` at the start of every run (nobody does yet, so a service that failed once stays off until the app restarts), puts `TidyStep` before `lookAgain`, and starts a missed night. The night's alarm is registered through `AlarmCalls` of PK-T3.
 - `Feeds` already shares `Night.lock`; no second lock. `plan.everyDays` stays empty unless I asked for a rhythm.
@@ -29,7 +27,7 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 
 - **D13**: the chip row is one row that scrolls sideways. Today's digest cards stay plain until D13 builds a `FindingCardState`.
 - **T12** replaces `notifier.ringing` in `work/DueWork.kt` (T3).
-- **AP17** places the Next card and the timers on Today, groups its questions, and shows suggested links. With **TP12** it also places `Sources()`, `Newsletters()` and `SignUp()` of CH11 and CH12; "Whole issue" opens `Route.OneThing(PAGE, id)`.
+- **AP17** places the Next card (Today has only its empty slot) and the timers on Today, groups its questions, and shows suggested links. With **TP12** it also places `Sources()`, `Newsletters()` and `SignUp()` of CH11 and CH12; "Whole issue" opens `Route.OneThing(PAGE, id)` with `id = Ids.from("page|mail|<id>")` for the item `mail:<id>`; the button isn't wired yet.
 
 ## Notes, copies and bringing in
 
@@ -40,8 +38,6 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 
 ## Projects
 
-- **P14** (night: sleep, fade, split) leaves alone a project whose sleep I undid, and turns waiting questions `HELD` when a project sleeps, `WAITING` when it wakes.
-- **P15** (suggest links) skips any pair that already has a link, whatever its state.
 - **P11** wakes a sleeping project when I open it, `by = APP`, why "You opened it"; without that, coming back isn't counted in "How it's going".
 - **P11, P12**: the Projects list has its places for goals and for bringing in my list; they are empty until those packages are there.
 - The use of a filter is the status row `filter:<key>` (lowercase) with the days in `detail`, as in `Filters.kt`.
@@ -64,11 +60,11 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 
 - "Look for opportunities" is left out of O7: there is no sheet for its plan, and `CheckNow` has no handler for it yet (it would crash). **O9, O10** bring both.
 - **O9** fetches gaps through `OppSources` (Hacker News, Stack Exchange, GitHub) and reads them with `OppReaders.complaints`; the look-up in the App Store isn't written. Fees: `Rupees.fee` and `Rupees.free`. A deadline is read again from the text, or from `"Deadline: " + deadlineText`; `Deadline.words` is the line on screen. Closing something undated after 45 days isn't built yet.
-- **O10** judges the conditions again when my profile changes, and makes the suggestions for the profile.
+- **O10** judges the conditions again when my profile changes, and makes the suggestions for the profile. `ProfileHints` (O1) has no caller yet; `SetProfile` finds its row by the key. A free opportunity has `cost = null` and leaves "cost" out of `unknown`; O9 keeps pay and cost in their own currency, the rupees come here.
 
 ## Posts
 
-- **PO4** is the safety package of this area: a Sonnet builds it. It fills `Material.project` (without one there is no "Where … stands"). A decision's text is the choice, `rejected` comes first; a finding's text is its title line, then the summary.
+- **PO4** is in: opportunities are left out of the material for posts, and a sensitive opportunity topic sends none of its words.
 - **PO6** plugs `maker(about, by)` into `PostActions` in `AppGraph`; the maker writes the rows and the log. The handler returns no log id for suggestions yet, so its answer has no Undo: let the maker return one. Until then asking for ideas answers "Nothing new worth posting about this week." `Likes` here is `posts.Likes(subjects, places, shapes)`, not the digest's.
 - **PO7** brings `PostGuard` and the fading (A1.3, check 2). `SuggestPosts` seeds the usual places through `seedPlaces(store)`; the night's step calls the maker directly, so it has to seed them too.
 
@@ -88,10 +84,11 @@ Found by the audits. Each belongs to the next team that touches the file; nobody
 - "Showing more: you opened 0 of 5" can appear (`LikesStep`), and "You skipped it on …" for a digest I never opened.
 - `Fact.source` counts from 1 in `CardRules` and `LongReader`, from 0 in `AfterLook` and in the contract.
 - `Judge` drops items of feeds that belong to no topic. The starter lists have none, so nothing is lost yet.
+- A page that was rested can keep its words in its search entry after I erase it.
 - `FeedReader` leaves `FeedItem.site` empty for the `<source>` of an RSS item.
 - Not looked at by any audit: whether `DigestBook` pays twice when a digest is built again; the screens of Filters; `TasteWrites`; `RepoStep`; changes of the database's shape.
 
 ## Last fine tuning, and checks with the real thing
 
-- **AP18** shows shares in fine tuning as 40%, not 0.4.
+- **AP18** shows shares in fine tuning as 40%, not 0.4. "How it's going" in Log and status is worked out again only when a status or a setting changes.
 - Try live in stage 8: Tavily's request, Brave without a date filter, the form of Bing's links, a real mailbox, files from a real Google Takeout and FocusAnchor, the notification's icon, **Take a photo** on the phone, `aapt2` and signing with a real key.

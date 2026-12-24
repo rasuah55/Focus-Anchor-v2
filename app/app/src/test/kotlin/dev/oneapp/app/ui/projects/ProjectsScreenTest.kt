@@ -8,6 +8,8 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import dev.oneapp.app.endModels
+import dev.oneapp.app.mainInPlace
 import dev.oneapp.app.checkRules
 import dev.oneapp.app.shot
 import dev.oneapp.app.testGraph
@@ -17,12 +19,9 @@ import dev.oneapp.core.digest.Filter
 import dev.oneapp.core.digest.FilterKey
 import dev.oneapp.core.model.*
 import dev.oneapp.data.action.link
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Before
@@ -172,8 +171,8 @@ class ProjectsModelTest {
     private val graph = testGraph(clock)
     private val model by lazy { ProjectsModel(graph) }
 
-    @Before fun open() = Dispatchers.setMain(Dispatchers.Unconfined)
-    @After fun close() { Dispatchers.resetMain(); graph.db.close() }
+    @Before fun open() = mainInPlace()
+    @After fun close() { endModels(); graph.db.close() }
 
     private fun waitFor(what: (ProjectsState) -> Boolean): ProjectsState = runBlocking { withTimeout(10_000) { model.state.first { !it.loading && what(it) } } }
 
