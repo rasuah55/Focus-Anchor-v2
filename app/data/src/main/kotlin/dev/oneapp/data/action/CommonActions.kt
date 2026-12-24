@@ -1,7 +1,6 @@
 package dev.oneapp.data.action
 
 import kotlinx.serialization.json.jsonObject
-import dev.oneapp.data.RowJson
 import androidx.room.RoomRawQuery
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.model.*

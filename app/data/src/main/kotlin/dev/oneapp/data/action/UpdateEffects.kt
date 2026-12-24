@@ -1,6 +1,6 @@
 package dev.oneapp.data.action
 
-import dev.oneapp.data.RowJson
+import androidx.room.withTransaction
 import androidx.room.RoomRawQuery
 import dev.oneapp.core.AppClock
 import dev.oneapp.core.DAY_MS
@@ -21,6 +21,9 @@ data class Effects(val openProblems: List<String>, val looksFinished: List<Task>
  * by me or by a sure rule. Open problems and finished tasks are only shown. Running it again adds nothing.
  */
 class UpdateEffects(private val store: Store, private val runner: ActionRunner, private val clock: AppClock) {
+
+    /** A filing and what the note sets off are one: cut off or refused between them, neither is kept. */
+    suspend fun <T> together(block: suspend () -> T): T = store.db.withTransaction { block() }
 
     suspend fun applyUpdate(noteId: String, ai: FoundDecision? = null): Effects {
         val none = Effects(emptyList(), emptyList(), emptyList())

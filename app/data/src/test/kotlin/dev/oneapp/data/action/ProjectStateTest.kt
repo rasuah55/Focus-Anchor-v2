@@ -344,7 +344,7 @@ class ProjectStateTest {
         clock.forward(minutes = 25)
         timers.run(Action.StopTimer(spent))
         val running = timers.run(Action.StartCountdown(25, "Buy drip tape", Kind.TASK, task)).ids.single()
-        val planned = timers.run(Action.SetReminder("Buy drip tape", clock.now() + 3_600_000, Kind.TASK, task)).ids.single()
+        val planned = timers.run(Action.SetReminder(clock.now() + 3_600_000, "Buy drip tape", Kind.TASK, task)).ids.single()
 
         val split = runner.run(Action.SplitProject(old, "Drip irrigation", emptyList(), listOf(task)))
         val new = split.ids.single()

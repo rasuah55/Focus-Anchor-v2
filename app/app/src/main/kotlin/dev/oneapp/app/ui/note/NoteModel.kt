@@ -202,11 +202,14 @@ class NoteModel(private val graph: AppGraph, private val noteId: String) : ViewM
     private fun file(projects: List<String>, topics: List<String>) {
         viewModelScope.launch {
             val line = try {
-                graph.runner.run(Action.FileNote(noteId, projects, topics, Filing.BY_ME)).let { NoteUndo(it.line, it.logId) }
+                graph.updateEffects.together {
+                    val filed = graph.runner.run(Action.FileNote(noteId, projects, topics, Filing.BY_ME))
+                    graph.updateEffects.applyUpdate(noteId)
+                    NoteUndo(filed.line, filed.logId)
+                }
             } catch (e: CantDo) {
                 NoteUndo(e.message!!, null)
             }
-            graph.updateEffects.applyUpdate(noteId)
             ui.update { it.copy(filing = false, another = false, query = "", ticked = emptySet(), undo = line) }
             showUndo()
         }
