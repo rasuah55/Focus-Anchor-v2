@@ -1,5 +1,9 @@
 package dev.oneapp.data
 
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import androidx.room.RoomRawQuery
 import dev.oneapp.core.AppClock
 import dev.oneapp.core.DAY_MS
@@ -43,14 +47,17 @@ class LongReader(
     private suspend fun transcriptOf(findingId: String): String? =
         store.db.item().many(RoomRawQuery(TRANSCRIPT_ITEM) { it.bindText(1, findingId) }).firstOrNull()?.transcriptUrl
 
+    /** A second tap while the first is under way waits, and finds what it kept. */
+    private val one = Mutex()
+
     /** asked = I tapped **Read it for me**. Does nothing for a finding that is gone, or has no transcript and is no video or episode. */
-    suspend fun read(findingId: String, asked: Boolean) {
-        val row = store.get(Tables.finding, findingId) ?: return
-        if (row.deletedAt != null) return
+    suspend fun read(findingId: String, asked: Boolean): Unit = one.withLock {
+        val row = store.get(Tables.finding, findingId) ?: return@withLock
+        if (row.deletedAt != null) return@withLock
         val videoId = videoId(row.url)
         val episode = transcriptOf(findingId)
         val media = row.kind == FindingKind.VIDEO || row.kind == FindingKind.EPISODE
-        if (videoId == null && episode == null && !media) return
+        if (videoId == null && episode == null && !media) return@withLock
         val length = if (row.seconds == null && videoId != null) online { lengthOf(videoId) } else null
 
         val before = status.get("long:$findingId")?.detail
@@ -62,20 +69,23 @@ class LongReader(
             tried = true
             found?.takeIf { it.isNotBlank() }
         }?.let(::cut)
-        val reading = text?.let { reading(row, it, asked) }
+        // Once AI is asked the answer is paid for: leaving the card must not lose it, so it is waited for and kept.
+        withContext(NonCancellable) {
+            val reading = text?.let { reading(row, it, asked) }
 
-        store.quiet {
-            val now = get(Tables.finding, findingId) ?: return@quiet
-            if (now.deletedAt != null) return@quiet
-            var next = now.copy(seconds = now.seconds ?: length)
-            if (reading != null) {
-                next = next.copy(body = reading.body, facts = reading.facts, by = if (reading.by == WroteBy.AI) WroteBy.AI else now.by)
+            store.quiet {
+                val now = get(Tables.finding, findingId) ?: return@quiet
+                if (now.deletedAt != null) return@quiet
+                var next = now.copy(seconds = now.seconds ?: length)
+                if (reading != null) {
+                    next = next.copy(body = reading.body, facts = reading.facts, by = if (reading.by == WroteBy.AI) WroteBy.AI else now.by)
+                }
+                val worth = reading?.worth ?: now.worthTime?.takeIf { reading == null } ?: worthByRules(now, text ?: "${now.title}. ${now.what}", media)
+                next = next.copy(worthTime = worth)
+                if (next != now) put(Tables.finding, next)
             }
-            val worth = reading?.worth ?: now.worthTime?.takeIf { reading == null } ?: worthByRules(now, text ?: "${now.title}. ${now.what}", media)
-            next = next.copy(worthTime = worth)
-            if (next != now) put(Tables.finding, next)
+            if (tried) status.ok("long:$findingId", if (text != null) READ else NONE)
         }
-        if (tried) status.ok("long:$findingId", if (text != null) READ else NONE)
     }
 
     private suspend fun fileAt(url: String): String? {
