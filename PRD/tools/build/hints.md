@@ -12,14 +12,12 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 
 ## The big tests (Q7 to Q12)
 
-- Q5 is in: `Play` (`app/app/src/test/.../Play.kt`, `PlayFakes.kt`) moves time through the real app. It calls `mainInPlace()` itself; `@After play.close()` is enough. `play.model.answer` and `.cost` set the pretended model (its answers are nearly empty unless set), `play.mail.deliver(raw)` brings mail, `play.graph.keys.set` adds search keys. The night and actions run off the test's dispatcher, because in `runTest`'s skipped time every step's time limit would fire at once. `openToday()` only loads the state and moves 5 seconds until **AP17** has Today mark a digest as opened.
+- Q5 is in: `Play` (`app/app/src/test/.../Play.kt`, `PlayFakes.kt`) moves time through the real app. It calls `mainInPlace()` itself; `@After play.close()` is enough. `play.model.answer` and `.cost` set the pretended model (its answers are nearly empty unless set), `play.mail.deliver(raw)` brings mail, `play.graph.keys.set` adds search keys. The night and actions run off the test's dispatcher, because in `runTest`'s skipped time every step's time limit would fire at once. Today marks a digest as opened since AP17: `openToday()` may still do that by itself, look first.
 - **Q12** wants 2 GB for the tests: on a computer with 7 GB run it alone, with no other build and no agents at work.
 
 ## Research and the night
 
-- R14, R15, R16, R17 and R21 are in. `ResearchStarter` does nothing until **R18**, so what I ask to be dug or looked up again waits for it too. No screen calls `cardTap` yet, and "Already found" isn't shown before a dig (**D14**, **AP17**). A dig's account counts as the AI's only when one of its quotes checks out.
 - `Feeds` shares `Night.lock`; no second lock. The night uses the `AlarmReceiver` of T3. `plan.everyDays` stays empty unless I asked for a rhythm.
-- `LookUpOnce` has its handler (R16): the small window of sharing can have its chip **Look into it** (K1.2).
 
 ## Topics
 
@@ -41,7 +39,6 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 
 - What the app does alone at night (**P14** sleep, **TP7** pause) reads `alone.sleepProjects` and `alone.pauseTopics`, doesn't repeat what I undid, and asks first after I undid the same kind twice (A7). An `EditTopic` by the app counts too.
 - Read the action of a log entry with `actionOrNull()`: it is gone once the thing was erased for good.
-- The price of digging deeper (S3.2) isn't shown anywhere yet; it comes with the dig (**R15**, **D14**).
 
 
 ## Desktop
@@ -89,7 +86,6 @@ Found by the audits. Each belongs to the next team that touches the file; nobody
 - The search field of `NotesScreen` has no use any more since the box (A8) took over **Find**: take it out. "bring back" in the box lists what was deleted, but not projects.
 - A habit's line on a project's page shows only its name and opens all habits. Putting something under a goal doesn't offer opportunities yet.
 - While nothing is followed, Following shows no blocks (as drawn), so the mailbox for newsletters can't be set up from there: check that another way leads to it.
-- `run.error` (`Books.kt`) keeps the message of any fault but the mailbox's, and a library's message could name an address: keep the kind of fault, and words only when they are our own (`CantDo`). `BooksTest` expects the message.
 - `OneThing` in `ui/Screens.kt` still says "This comes later." for many kinds. No tap in the app (log, search, digest, desktop, notices) may end there: a kind without a page opens the page it stands on, and something deleted says so.
 - `ShareModel.kt` has grown well past 300 lines with K1 to K3.
 - Not looked at by any audit: whether `DigestBook` pays twice when a digest is built again; the screens of Filters; `TasteWrites`; `RepoStep`; changes of the database's shape.
