@@ -57,10 +57,10 @@ val NOT_FOR_ME_REASONS: List<String> = listOf("Wrong subject", "Can't go", "Pays
     })
     if (more) {
         Sheet(onDismiss = { more = false }) {
-            Line("Make it a project", { more = false; on(OppEvent.MakeProject(item.id, item.title)) })
-            Line("Make it a goal", { more = false; on(OppEvent.MakeGoal(item.id, item.title)) })
+            Line("Make it a project", { more = false; on(OppEvent.MakeProject(item.id, item.title)) }, leads = false)
+            Line("Make it a goal", { more = false; on(OppEvent.MakeGoal(item.id, item.title)) }, leads = false)
             // Following is of the site it is from; without an address there is none.
-            item.url?.let { url -> Line("Follow this", { more = false; on(OppEvent.Follow(url)) }) }
+            item.url?.let { url -> Line("Follow this", { more = false; on(OppEvent.Follow(url)) }, leads = false) }
         }
     }
     if (asking) {
