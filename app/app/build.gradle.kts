@@ -20,8 +20,9 @@ android {
         applicationId = "dev.oneapp.phone"
         minSdk = 33
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        val build = System.getenv("ONEAPP_BUILD")?.toInt()   // the number of the release on GitHub; each has to be higher than the one before
+        versionCode = build ?: 1
+        versionName = "0.1.${build ?: 0}"
     }
     signingConfigs {
         if (releaseKey != null) create("release") {
@@ -32,7 +33,10 @@ android {
         }
     }
     buildTypes {
-        release { if (releaseKey != null) signingConfig = signingConfigs.getByName("release") }
+        release {
+            if (releaseKey != null) signingConfig = signingConfigs.getByName("release")
+            ndk { abiFilters += setOf("arm64-v8a", "armeabi-v7a") }   // what phones have; the libraries for emulators would only make the file bigger
+        }
     }
     buildFeatures { compose = true }
     packaging { resources { excludes += setOf("META-INF/LICENSE.md", "META-INF/NOTICE.md", "META-INF/LICENSE-notice.md", "META-INF/DEPENDENCIES") } }   // both mail libraries carry them

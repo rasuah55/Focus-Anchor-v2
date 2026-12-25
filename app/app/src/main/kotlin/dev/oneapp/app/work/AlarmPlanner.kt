@@ -139,7 +139,7 @@ class AlarmPlanner(private val context: Context, private val store: Store, priva
 
         /** 09:00, or the end of the quiet hours when 09:00 falls in them. */
         fun deadlinesTime(quietFrom: LocalTime, quietUntil: LocalTime): LocalTime =
-            Quiet.until(LocalDate.EPOCH.atTime(NINE), quietFrom, quietUntil)?.toLocalTime() ?: NINE
+            Quiet.until(LocalDate.of(1970, 1, 1).atTime(NINE), quietFrom, quietUntil)?.toLocalTime() ?: NINE
 
         /** When each moment comes next. A timer whose time has passed is planned for now. */
         fun times(input: PlanInput): List<Planned> {
