@@ -59,7 +59,7 @@ Must · covers I7-01, I7-02, I7-03
 3. a new source with 15 entries lists 3; the next check of the same feed lists none.
 4. starting a ready plan that has them follows its channels and podcasts too.
 
-**For the builder.** `address` is the feed link, unique; id `Ids.from("source|" + address)`; `picked = true`. Following a `STOPPED` one makes it `ACTIVE`. With `topicId`, add `LOOKS_IN` from topic to source. Spotify: accept a feed only if one of its first 50 item titles equals the oEmbed title (letters and digits only, lower case); for a show, oEmbed gives the latest episode's title. `NewOnes`: first check = the 3 newest; later = entries published after `source.createdAt` minus 2 days; undated entries are new if no `item` has the key. Each check rewrites `seenAt` of items still in the feed, so they aren't forgotten and listed again. Forum items carry `points` and `comments`. The research area's feed step calls `NewOnes`, and `ForumReader` for `FORUM`.
+**For the builder.** `address` is the feed link, unique; id `Ids.from("source|" + address)`; `picked = true`. One feed is one source, however its address is written (`Urls.feed`), also when it comes in from a ready plan or a file. Following a `STOPPED` one makes it `ACTIVE`. With `topicId`, add `LOOKS_IN` from topic to source. Spotify: accept a feed only if one of its first 50 item titles equals the oEmbed title (letters and digits only, lower case); for a show, oEmbed gives the latest episode's title. `NewOnes`: first check = the 3 newest; later = entries published after `source.createdAt` minus 2 days; undated entries are new if no `item` has the key. Each check rewrites `seenAt` of items still in the feed, so they aren't forgotten and listed again. Forum items carry `points` and `comments`. The research area's feed step calls `NewOnes`, and `ForumReader` for `FORUM`.
 
 ### I7.2 · Says what a video or episode covers and whether it's worth my time
 Should · covers I7-04, I7-05, I7-06
@@ -115,7 +115,7 @@ Must · covers I8-01, I8-02, I8-05, I8-07
 
 **What happens.** A free mailbox used for nothing else is read every 2 hours over IMAP with an app password. Nothing is ever sent. Each new sender becomes a source of kind `NEWSLETTER`. Paid newsletters are read the same way.
 
-**What I see.** Under "Newsletters": **Set up the mailbox**, a sheet:
+**What I see.** Under "Newsletters", also on Following with nothing followed yet: **Set up the mailbox**, a sheet:
 1. "Make a new Gmail account. Use it for newsletters only."
 2. "In that account, turn on 2-Step Verification."
 3. "Open myaccount.google.com/apppasswords. Name it Mail. Copy the 16 letters."

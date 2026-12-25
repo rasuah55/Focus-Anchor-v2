@@ -273,4 +273,13 @@ class FollowingFullTest {
         assertNull(area.parentId)
         assertEquals(0, graph.db.daoOf(Tables.source).many(androidx.room.RoomRawQuery("SELECT * FROM source")).size)
     }
+
+    @Test fun withNothingFollowedTheMailboxCanStillBeSetUp() {
+        show()
+        waitFor("Tell me what you want to keep up with.")
+        scrollTo("Set up the mailbox")
+        compose.onRoot().captureRoboImage("build/shots/following-empty-mailbox.png")
+        compose.onNodeWithText("Set up the mailbox").performClick()
+        waitFor("4. Paste them here.")
+    }
 }
