@@ -11,7 +11,9 @@ object Facts {
     private val MONTH_FIRST = Regex("""(?i)\b($MONTH)\b\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b(?!\s*%)(?:,?\s+(20\d\d)\b)?""")
     private const val SCALE = """crores?|lakhs?|cr|million|billion|trillion|bn|mn|m|k"""
     private const val THING = "tonnes?|users|people|jobs|stars|seats|units|homes"
-    private val MONEY = Regex("""(?i)(?:₹|\brs\.?|\binr|us\$|\$|\busd|€|\beur|£|\bgbp|¥|\bjpy)\s?\d[\d,]*(?:\.\d+)?(?:\s?(?:$SCALE)\b)?""")
+    // Money is written with its sign or code in front, or, for rupees, with the word behind.
+    private val MONEY = Regex("""(?i)(?:₹|\brs\.?|\binr|us\$|\$|\busd|€|\beur|£|\bgbp|¥|\bjpy)\s?\d[\d,]*(?:\.\d+)?(?:\s?(?:$SCALE)\b)?""" +
+        """|\b\d[\d,]*(?:\.\d+)?\s?(?:(?:$SCALE|thousand)\s+)?rupees?\b""")
     private val SHARE = Regex("""(?i)[-+−]?\d+(?:\.\d+)?\s?(?:%|per ?cent\b|percentage points?\b|basis points?\b|bps\b)""")
     private val COUNT = Regex("""(?i)\b\d[\d,]*(?:\.\d+)?\s?(?:(?:crores?|lakhs?|million|billion|trillion)(?:\s+(?:$THING))?|$THING|km|gb|tb|mw|gw|mah)\b""")
     val VERSION = Regex("""(?i)\bv?\d+(?:\.\d+)+\b""")

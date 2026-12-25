@@ -17,6 +17,8 @@ object Words {
     const val DONE = "Done"
     const val TOMORROW = "Tomorrow"
     const val UNDO = "Undo"
+    /** Said for what is tapped while a copy is brought back (N3.2). */
+    const val WAITS = "Bringing a copy back. This is saved once it's in."
     const val STOP = "Stop"
     const val FIVE_MORE = "5 more minutes"
     const val PAUSE = "Pause"

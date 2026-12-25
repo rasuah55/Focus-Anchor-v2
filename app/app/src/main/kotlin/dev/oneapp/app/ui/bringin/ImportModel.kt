@@ -10,6 +10,7 @@ import dev.oneapp.core.sync.Newer
 import dev.oneapp.core.sync.OneFile
 import dev.oneapp.core.sync.Unknown
 import dev.oneapp.core.sync.readOneFile
+import dev.oneapp.data.work.anchorLimit
 import dev.oneapp.data.action.Brought
 import dev.oneapp.data.action.CantDo
 import dev.oneapp.data.action.bringIn
@@ -65,7 +66,7 @@ private const val STOPPED_BY_COPY = "A copy is being brought back. Nothing was c
 private const val LIMIT = 10L * 1024 * 1024
 
 /** Bring things in (B3.4, N4.1): take any file, tell what it is, and show what came of it. */
-class ImportModel(private val graph: AppGraph) : ViewModel() {
+class ImportModel(private val graph: AppGraph, private val biggest: kotlin.Long = anchorLimit()) : ViewModel() {
     private val imports = graph.imports
     // Read here, not later, so that the screen never draws empty first.
     private val shown = MutableStateFlow(onDisk())
@@ -110,7 +111,7 @@ class ImportModel(private val graph: AppGraph) : ViewModel() {
         if (job?.isActive == true) return
         when (event) {
             is ImportEvent.AnyFile -> job = viewModelScope.launch { pick(listOf(event.uri), ::sort) }
-            is ImportEvent.Anchor -> job = viewModelScope.launch { pick(listOf(event.uri)) { copy, name, _ -> imports.take(copy, name, true); null } }
+            is ImportEvent.Anchor -> job = viewModelScope.launch { pick(listOf(event.uri)) { copy, name, _ -> takeAnchor(copy, name) } }
             is ImportEvent.Zips -> job = viewModelScope.launch { pick(event.uris) { copy, name, _ -> imports.take(copy, name, false); null } }
             ImportEvent.BringIn -> imports.start(withProjects = false)
             ImportEvent.BringRest -> imports.start(withProjects = true)
@@ -123,6 +124,13 @@ class ImportModel(private val graph: AppGraph) : ViewModel() {
             ImportEvent.Undo -> job = viewModelScope.launch { undo() }
             ImportEvent.Follow -> job = viewModelScope.launch { follow() }
         }
+    }
+
+    /** One too big to be read is refused here, before anything is begun. */
+    private fun takeAnchor(copy: File, name: String): ImportState? {
+        if (copy.length() > biggest) throw CantDo(TOO_BIG)
+        imports.take(copy, name, true)
+        return null
     }
 
     /** Copies each picked file into the cache and hands it to [with]; what [with] gives back is shown instead of the files. */
@@ -177,7 +185,7 @@ class ImportModel(private val graph: AppGraph) : ViewModel() {
         }
         // FocusAnchor's backup holds its photos and can be far bigger than a list file may be.
         if (copy.length() > LIMIT) {
-            if (!withContext(Dispatchers.IO) { holds(copy, "\"backup_version\"") }) return ImportState.Start(TOO_BIG)
+            if (copy.length() > biggest || !withContext(Dispatchers.IO) { holds(copy, "\"backup_version\"") }) return ImportState.Start(TOO_BIG)
             imports.take(copy, name, true)
             return null
         }

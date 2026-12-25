@@ -92,7 +92,9 @@ class ShareModel(
     init {
         // Held before it exists: no small job, and so no AI, sees it before Sensitive can be set.
         graph.smallJobs.held.add(noteId)
-        inOrder { if (mode == ShareMode.SHARED) save() else restore() }
+        viewModelScope.launch { graph.store.shut.collect { shut -> _state.update { it.copy(waiting = shut) } } }
+        // save() takes the gate itself, after the photos are copied.
+        if (mode == ShareMode.SHARED) inOrder(gated = false) { save() } else inOrder { restore() }
     }
 
     fun on(event: ShareEvent) {
@@ -123,13 +125,14 @@ class ShareModel(
 
     override fun onCleared() = close()
 
-    private fun inOrder(block: suspend () -> Unit) {
+    /** [gated] = what [block] reads and saves stays on one side of a restore. */
+    private fun inOrder(gated: Boolean = true, block: suspend () -> Unit) {
         // Undispatched: each takes its place in the queue at once, so they run in the order they were asked.
         writes.launch(start = CoroutineStart.UNDISPATCHED) {
             lock.withLock {
                 withContext(Dispatchers.IO) {
                     try {
-                        block()
+                        if (gated) graph.store.saving { block() } else block()
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
@@ -145,13 +148,18 @@ class ShareModel(
         // A very long text becomes several notes; all of them are held, and all get what I do on the sheet.
         ids = splitForNotes(noteText(shared.text, shared.subject)).indices.map { if (it == 0) noteId else Ids.from("$noteId|${it + 1}") }
         graph.smallJobs.held.addAll(ids)
+        // Copied while the other app still lets us read them: a restore can keep the saving waiting until the sheet is gone.
         // A sheet restored after a kill finds its note saved, and reads no photo again.
-        if (graph.store.get(Tables.note, noteId) != null) {
-            show(emptyList())
-            return showTask()
+        val photos = if (graph.store.get(Tables.note, noteId) != null) null else copyPhotos()
+        graph.store.saving {
+            if (graph.store.get(Tables.note, noteId) != null) {
+                show(emptyList())
+                showTask()
+            } else {
+                val had = heldAlready()
+                if (had == null) add(photos ?: copyPhotos()) else showOld(had)
+            }
         }
-        val had = heldAlready()
-        if (had == null) add() else showOld(had)
     }
 
     /** A window that was empty, put back after a kill: what it had saved, if anything. */
@@ -216,13 +224,14 @@ class ShareModel(
         _state.update { it.copy(undone = true) }
     }
 
-    private suspend fun add() {
-        val shas = mutableListOf<String>()
-        var unread = false
-        for (uri in shared.photos.take(MAX_PHOTOS)) {
-            val sha = keep(uri)
-            if (sha == null) unread = true else shas += sha
-        }
+    /** The names of the photos that were kept, and whether one couldn't be read. */
+    private suspend fun copyPhotos(): Pair<List<String>, Boolean> {
+        val kept = shared.photos.take(MAX_PHOTOS).map { keep(it) }
+        return kept.filterNotNull() to (null in kept)
+    }
+
+    private suspend fun add(photos: Pair<List<String>, Boolean>) {
+        val (shas, unread) = photos
         val text = noteText(shared.text, shared.subject)
         if (text.isBlank() && shas.isEmpty()) return trouble("There's nothing here I can keep.")
         ids = graph.runner.run(Action.AddNote(text, photoShas = shas, origin = NoteOrigin.SHARED, id = noteId)).ids

@@ -68,7 +68,10 @@ class CommonActions : ActionHandler {
         val row = any(table, id) ?: throw CantDo("That's already gone for good.")
         if (toBin) { if (row.deletedAt == null) bin(table, row) } else {
             unbin(table, row)
-            row.deletedAt?.let { unbinWith(id, it) }
+            row.deletedAt?.let {
+                unbinWith(id, it)
+                if (table == Tables.project) unbinNotes(id, it)
+            }
         }
     }
 
@@ -76,6 +79,16 @@ class CommonActions : ActionHandler {
     private suspend fun Store.Tx.unbinWith(id: String, at: Long) {
         many(Tables.photo, "SELECT * FROM photo WHERE noteId = ? AND deletedAt = ?", id, at.toString()).forEach { unbin(Tables.photo, it) }
         many(Tables.link, "SELECT * FROM link WHERE (fromId = ? OR toId = ?) AND deletedAt = ?", id, id, at.toString()).forEach { unbin(Tables.link, it) }
+    }
+
+    /** "Delete the notes too" bins them one by one right after their project; those come back with it. */
+    private suspend fun Store.Tx.unbinNotes(projectId: String, at: Long) {
+        val sql = "SELECT n.* FROM note n JOIN link l ON l.fromId = n.id WHERE l.toId = ? AND l.role = 'IN' AND l.deletedAt IS NULL " +
+            "AND n.deletedAt BETWEEN ? AND ?"
+        many(Tables.note, sql, projectId, at.toString(), (at + WITH_PROJECT_MS).toString()).forEach { note ->
+            unbin(Tables.note, note)
+            note.deletedAt?.let { unbinWith(note.id, it) }
+        }
     }
 
     private suspend fun tag(a: Action.TagSensitive, ctx: Ctx): Outcome {
@@ -102,6 +115,7 @@ class CommonActions : ActionHandler {
 
     private companion object {
         val COUNTING = setOf(TimerState.RUNNING, TimerState.PAUSED)
+        const val WITH_PROJECT_MS = 60_000L
         val NAMES = mapOf(Kind.NOTE to "a note", Kind.PHOTO to "a photo", Kind.PROJECT to "a project", Kind.TOPIC to "a topic", Kind.TASK to "a task", Kind.DECISION to "a decision", Kind.GOAL to "a goal",
             Kind.MILESTONE to "a milestone", Kind.HABIT to "a habit", Kind.STUDY_SUBJECT to "a study subject", Kind.STUDY_CARD to "a question", Kind.TIMER to "a timer",
             Kind.TIME_ENTRY to "some time", Kind.POST_PLACE to "a place for posts", Kind.PROFILE_FACT to "a line of my profile", Kind.CHAT_TURN to "an answer")

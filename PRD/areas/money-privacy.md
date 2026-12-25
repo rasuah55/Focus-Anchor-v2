@@ -55,7 +55,7 @@ Must · covers C1-02, C1-03, C1-04
 
 **What happens.** Settings pages "AI and money" and "Services and keys"; changes are `ChangeSetting`. "AI and money" shows `ai.on`, `ai.model`, `ai.spareModels`, `ai.providersOff`, `money.monthLimitInr` and `money.askAboveInr`.
 
-**What I see.** "AI and money": "₹148 of ₹2,000 this month". "By job": rows below. "By service": "AI (9 providers)", "Exa", "Tavily", "Brave", each "₹12 · 340 uses". "By day". "Earlier months": "December · ₹132". Empty: "Nothing spent this month."
+**What I see.** "AI and money": "₹148 of ₹2,000 this month". "By job": rows below. "By service": "AI (9 providers)", "Exa", "Tavily", "Brave", each "₹12 · 340 uses". "By day". "Earlier months": "December · ₹132". More than three rows of a kind fold behind "5 more". Empty: "Nothing spent this month."
 
 "Use AI" switch. "Model": name, "about ₹75 a month at your pace", **Change**; the list shows each model with that line. "Spare models". "Providers never to use". "Most the app may cost in a month, in rupees". "Ask before one thing costs more than this, in rupees". Over 2000 typed: "₹2,000 is the most."
 
@@ -220,7 +220,7 @@ Must · covers C3-02, C3-04, C3-05, C3-06, C3-07, C3-08
 | Backup, desktop copy, download | Included; a note's `.md` says `sensitive: true` |
 | The app's own screens and search | Shown as usual |
 
-**Limits.** Covered: notes filed `IN` a tagged project or topic; topics under a tagged area; my lines about a tagged thing; a project's tasks, decisions, time and timers; tasks made from a tagged note; a tagged topic's findings and those that `HELPS` a tagged project; a note's photos and saved pages; answers that used any of these. What was sent before tagging can't be recalled.
+**Limits.** Covered: notes filed `IN` a tagged project or topic; topics under a tagged area; my lines about a tagged thing; a project's tasks, decisions, time and timers; tasks made from a tagged note; tasks and projects made from an idea for a post that rests on a tagged thing; a tagged topic's findings and those that `HELPS` a tagged project; a note's photos and saved pages; answers that used any of these. What was sent before tagging can't be recalled.
 
 **Without AI.** All holds.
 

@@ -12,6 +12,7 @@ import dev.oneapp.core.research.Corrections
 import dev.oneapp.core.research.First
 import dev.oneapp.core.research.PlanByRules
 import dev.oneapp.core.research.TopicRules
+import dev.oneapp.core.text.Urls
 import dev.oneapp.core.text.Words
 import dev.oneapp.core.today
 import dev.oneapp.data.AiDesk
@@ -160,7 +161,7 @@ class TopicActions(private val desk: AiDesk) : ActionHandler {
     private suspend fun Store.Tx.followSources(topicId: String, key: String, by: By) {
         // The spare ones too: they are read only once another source of this topic is broken.
         for (s in First.sources.filter { key in it.topics }) {
-            val found = many(Tables.source, "SELECT * FROM source WHERE address = ?", s.address).firstOrNull()
+            val found = many(Tables.source, "SELECT * FROM source").firstOrNull { Urls.feed(it.address) == Urls.feed(s.address) }
             val source = found ?: Source(id = Ids.new(), kind = s.kind, title = s.title, address = s.address, home = s.home, language = s.language,
                 trust = s.trust, trustWhy = s.trustWhy, stateRun = s.stateRun, paidBy = s.paidBy, createdAt = now).also { put(Tables.source, it) }
             if (found?.deletedAt != null) unbin(Tables.source, found)
