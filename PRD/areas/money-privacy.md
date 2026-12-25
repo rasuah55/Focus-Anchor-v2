@@ -220,7 +220,7 @@ Must · covers C3-02, C3-04, C3-05, C3-06, C3-07, C3-08
 | Backup, desktop copy, download | Included; a note's `.md` says `sensitive: true` |
 | The app's own screens and search | Shown as usual |
 
-**Limits.** Covered: notes filed `IN` a tagged project or topic; topics under a tagged area; my lines about a tagged thing; a project's tasks, decisions, time and timers; tasks made from a tagged note; a tagged topic's findings and those that `HELPS` a tagged project; a note's photos and saved pages; answers that used any of these. What was sent before tagging can't be recalled.
+**Limits.** Covered: notes filed `IN` a tagged project or topic; topics under a tagged area; my lines about a tagged thing; a project's tasks, decisions, time and timers; tasks made from a tagged note; tasks and projects made from an idea for a post that rests on a tagged thing; a tagged topic's findings and those that `HELPS` a tagged project; a note's photos and saved pages; answers that used any of these. What was sent before tagging can't be recalled.
 
 **Without AI.** All holds.
 
