@@ -12,6 +12,7 @@ import dev.oneapp.core.net.Unsendable
 import dev.oneapp.core.net.neverSent
 import dev.oneapp.core.research.search.BRAVE
 import dev.oneapp.core.research.search.Hit
+import dev.oneapp.core.research.search.appStore
 import dev.oneapp.core.research.search.EXA_LITE
 import dev.oneapp.core.research.search.Paid
 import dev.oneapp.core.research.search.ServiceDown
@@ -161,7 +162,9 @@ class SearchDesk(
                 Source("github-new") { githubNew(http, q, since, now, github) },
                 Source("github-active") { githubActive(http, q, since, now, github) },
             )
-            Place.APPS -> listOf(Source("izzy") { izzyApps(q, since) }, Source("show-hn") { showHn(http, q, since) })
+            Place.APPS -> listOf(
+                Source("izzy") { izzyApps(q, since) }, Source("show-hn") { showHn(http, q, since) }, Source("app-store") { appStore(http, q, since) },
+            )
             Place.FORUMS -> listOf(Source("hacker-news") { hackerNews(http, q, since) }, Source("bluesky") { bluesky(http, q, since, now) })
             Place.VIDEOS, Place.PODCASTS -> listOf(Source("itunes") { itunes(http, q, since) })
             else -> emptyList()

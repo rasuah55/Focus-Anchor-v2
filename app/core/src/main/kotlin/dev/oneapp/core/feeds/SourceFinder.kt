@@ -10,6 +10,7 @@ import dev.oneapp.core.net.Http
 import dev.oneapp.core.net.Outgoing
 import dev.oneapp.core.net.neverSent
 import dev.oneapp.core.research.SearchDesk
+import dev.oneapp.core.text.Urls
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -24,8 +25,14 @@ import java.time.Instant
 /** What a link or a name gives: the feeds to add, or, when there are none, the message to show instead. */
 class Found(val choices: List<Choice>, val message: String?)
 
-/** A feed that can be followed. address = the feed link; lastAt = its newest item, or null when not known. */
-class Choice(val address: String, val title: String, val kind: SourceKind, val lastAt: Long?)
+/**
+ * A feed that can be followed. address = the feed link; lastAt = its newest item, or null when not known. When the feed was read: landed =
+ * where the address led, home = the site it names, items = its newest entries, by which the same feed at another address is known.
+ */
+class Choice(
+    val address: String, val title: String, val kind: SourceKind, val lastAt: Long?,
+    val landed: String = address, val home: String? = null, val items: Set<String> = emptySet(),
+)
 
 /**
  * Turns a link or a name I type into the feeds to follow. Only reads: nothing is followed here, that is SourceActions.
@@ -44,6 +51,15 @@ class SourceFinder(private val http: Http, private val desk: SearchDesk, private
         } catch (e: URISyntaxException) {
             Found(emptyList(), NOT_FOUND)
         }
+    }
+
+    /** The feed at this address as it is now, or null when it can't be read. */
+    suspend fun feedOf(address: String): Choice? = try {
+        feedChoice(address)
+    } catch (e: IOException) {
+        null
+    } catch (e: IllegalArgumentException) {
+        null
     }
 
     private suspend fun byLink(link: String): Found {
@@ -115,7 +131,7 @@ class SourceFinder(private val http: Http, private val desk: SearchDesk, private
             val feed = feedAt(url) ?: continue
             if (feed.items.take(50).any { letters(it.title) == wanted }) {
                 val title = name ?: show.text("collectionName") ?: feed.title
-                return Found(listOf(choice(url, title, SourceKind.PODCAST, feed)), null)
+                return Found(listOf(choice(url, title, SourceKind.PODCAST, feed, url)), null)
             }
         }
         return Found(emptyList(), SPOTIFY_NO_FEED)
@@ -141,7 +157,7 @@ class SourceFinder(private val http: Http, private val desk: SearchDesk, private
     private suspend fun byPage(url: String): Found {
         val got = http.get(url)
         if (!got.ok) return Found(emptyList(), NOT_FOUND)
-        readFeed(got)?.let { return Found(listOf(choice(got.url, it.title.ifBlank { hostOf(got.url) }, kindOf(it, null), it)), null) }
+        readFeed(got)?.let { return Found(listOf(choice(got.url, it.title.ifBlank { hostOf(got.url) }, kindOf(it, null), it, got.url)), null) }
         val origin = origin(got.url)
         val alternates = Jsoup.parse(got.text, got.url).select("link[rel~=alternate][type*=xml]").map { it.absUrl("href") }.filter { it.isNotEmpty() }
         val usual = listOf("/feed/", "/feed", "/rss.xml", "/index.xml", "/atom.xml", "/feed.xml", "/rss").map { origin + it }
@@ -194,8 +210,9 @@ class SourceFinder(private val http: Http, private val desk: SearchDesk, private
     private suspend fun feed(url: String, title: String? = null, kind: SourceKind? = null): Found = feedChoice(url, title, kind).found()
 
     private suspend fun feedChoice(url: String, title: String? = null, kind: SourceKind? = null): Choice? {
-        val feed = feedAt(url) ?: return null
-        return choice(url, title ?: feed.title.ifBlank { hostOf(url) }, kindOf(feed, kind), feed)
+        val got = http.get(url, maxBytes = FEED_BYTES)
+        val feed = (if (got.ok) readFeed(got) else null) ?: return null
+        return choice(url, title ?: feed.title.ifBlank { hostOf(url) }, kindOf(feed, kind), feed, got.url)
     }
 
     private suspend fun feedAt(url: String): Feed? {
@@ -232,8 +249,10 @@ class SourceFinder(private val http: Http, private val desk: SearchDesk, private
         if (e.neverSent) throw e else null
     }
 
-    private fun choice(address: String, title: String, kind: SourceKind, feed: Feed): Choice =
-        Choice(address, title, kind, feed.items.mapNotNull { it.publishedAt }.maxOrNull())
+    private fun choice(address: String, title: String, kind: SourceKind, feed: Feed, landed: String): Choice = Choice(
+        address, title, kind, feed.items.mapNotNull { it.publishedAt }.maxOrNull(), landed, feed.home,
+        feed.items.take(SAME_ITEMS).map { Urls.canonical(it.url) + "|" + letters(it.title) }.toSet(),
+    )
 
     private fun kindOf(feed: Feed, given: SourceKind?): SourceKind = given ?: if (feed.items.any { it.seconds != null }) SourceKind.PODCAST else SourceKind.FEED
 
@@ -242,6 +261,7 @@ class SourceFinder(private val http: Http, private val desk: SearchDesk, private
     private companion object {
         const val FEED_BYTES = 20_000_000L
         const val MAX_CHOICES = 5
+        const val SAME_ITEMS = 20
         const val HACKER_NEWS = "https://hn.algolia.com/api/v1/search_by_date?tags=story&numericFilters=points>50"
         const val NOT_FOUND = "I couldn't find a feed there."
         const val NO_CONNECTION = "Needs a connection"

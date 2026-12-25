@@ -192,7 +192,7 @@ In `app/src/test/.../MonthsTest.kt`. Each uses `news()`.
 
 | Test | Laid ready | At the end |
 | --- | --- | --- |
-| `fourteenNightsNeverOpened` | SMALL, AI off; 14 × `night()` | 14 `DAILY` digests, 5 to 18 January, each built that night; the newest 3 or more days also give exactly one live catch-up, `back-2027-01-18`; every finding still `FULL`, `shown` 0; no topic paused; no `spend` above ₹0; 14 night runs, none `FAILED` |
+| `fourteenNightsNeverOpened` | SMALL without its digests, AI off; 14 × `night()` | 14 `DAILY` digests, 5 to 18 January, each built that night; the newest 3 or more days also give exactly one live catch-up, `back-2027-01-18`; every finding still `FULL`, `shown` 0; no topic paused; no `spend` above ₹0; 14 night runs, none `FAILED` |
 | `threeMonths` | NORMAL, from 4 January for 92 nights; digest opened daily except nights 31 to 44; a deadline every 9th day; "Balcony garden" last worked 5 November 2026 | 92 digests; one catch-up while away, a normal digest the day after; every deadline was in a digest or catch-up before it passed (0 missed); at most 5 questions shown at once, none waiting over 14 days unless held; last digest's "Most important" 5 rows plus any due within 3 days; its entries at most 1.5 times day 30's; "Balcony garden" `ASLEEP`, and opening it on 5 April gives the `LONG` tier |
 | `aMonthWithThirtyRupees` | SMALL, AI on; each fake answer costs $0.005, paid search on; 28 nights of February | Spent ≤ ₹30.00; 28 digests; each money line at most once; after level `NONE`, no request to `openrouter.ai` or a paid search; 4 notes added, 4 there |
 | `aMonthWithAiOff` | NORMAL, `ai.on` false; 30 nights | 30 digests; no request to `openrouter.ai`; every new finding `by = RULES` with a `what`; post ideas exist |
