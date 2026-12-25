@@ -2,11 +2,23 @@ package dev.oneapp.data.query
 
 import androidx.room.Dao
 import androidx.room.Query
+import androidx.room.RawQuery
+import androidx.room.RoomRawQuery
+import dev.oneapp.core.digest.Filter
+import dev.oneapp.core.digest.Filters
+import dev.oneapp.core.digest.Listing
 import dev.oneapp.core.model.Filing
 import dev.oneapp.core.model.Kind
+import dev.oneapp.core.model.Link
+import dev.oneapp.core.model.Note
 import dev.oneapp.core.model.PageState
+import dev.oneapp.core.model.Photo
+import dev.oneapp.core.model.Project
+import dev.oneapp.core.model.Topic
 import dev.oneapp.core.model.UpdateKind
 import kotlinx.coroutines.flow.Flow
+import java.time.LocalDate
+import java.time.ZoneId
 
 /** One row of the Notes list: only what the list shows. places = "Photo book, What moves gold". */
 data class NoteRow(val id: String, val text: String, val title: String?, val filing: Filing, val sensitive: Boolean, val createdAt: Long, val places: String?, val photo: String?)
@@ -37,15 +49,9 @@ data class NoteLine(val id: String, val text: String, val createdAt: Long)
  * and takes a limit, which the model raises by 50 when I reach the end.
  */
 @Dao interface NoteQueries {
-    @Query("""
-        SELECT n.id, substr(n.text, 1, 300) AS text, n.title, n.filing, n.sensitive, n.createdAt,
-            (SELECT group_concat(COALESCE(p.title, t.title), ', ') FROM link l LEFT JOIN project p ON p.id = l.toId LEFT JOIN topic t ON t.id = l.toId
-                WHERE l.fromId = n.id AND l.role = 'IN' AND l.state = 'ACTIVE' AND l.deletedAt IS NULL) AS places,
-            (SELECT sha || '.' || ext FROM photo WHERE noteId = n.id AND deletedAt IS NULL ORDER BY position LIMIT 1) AS photo
-        FROM note n WHERE n.deletedAt IS NULL AND (:unsure = 0 OR n.filing IN ('UNSURE', 'NOWHERE'))
-            AND (:search = '' OR instr(lower(COALESCE(n.title, '') || ' ' || n.text), lower(:search)) > 0)
-        ORDER BY n.createdAt DESC, n.id LIMIT :limit""")
-    fun list(unsure: Boolean, limit: Int, search: String = ""): Flow<List<NoteRow>>
+    /** Rows of the Notes list: built by [list], so every value is bound. */
+    @RawQuery(observedEntities = [Note::class, Link::class, Project::class, Topic::class, Photo::class])
+    fun rows(query: RoomRawQuery): Flow<List<NoteRow>>
 
     @Query("SELECT id, text, summary, filing, filingWhy, updateKind, sensitive, createdAt FROM note WHERE id = :id AND deletedAt IS NULL")
     fun detail(id: String): Flow<NoteDetail?>
@@ -79,4 +85,37 @@ data class NoteLine(val id: String, val text: String, val createdAt: Long)
 
     @Query("SELECT id, text, createdAt FROM note WHERE aboutKind = 'NOTE' AND aboutId = :id AND deletedAt IS NULL ORDER BY createdAt DESC, id")
     fun linesAbout(id: String): Flow<List<NoteLine>>
+
+    /** The idea for a post this note was made from, when I kept it. */
+    @Query("""SELECT l.toId FROM link l JOIN post_idea i ON i.id = l.toId AND i.deletedAt IS NULL
+        WHERE l.fromId = :id AND l.role = 'MADE_FROM' AND l.toKind = 'POST_IDEA' AND l.state = 'ACTIVE' AND l.deletedAt IS NULL ORDER BY l.toId LIMIT 1""")
+    fun ideaOf(id: String): Flow<String?>
+}
+
+/** Which notes a chip of the list leaves. KEPT = the notes made from ideas for posts I kept. */
+enum class NoteShow { ALL, UNSURE, PHOTOS, SENSITIVE, KEPT }
+
+/** The list, newest first: the chip's notes that also match the filter. Sensitive = tagged itself, or filed under something tagged. */
+fun NoteQueries.list(show: NoteShow, filter: Filter, today: LocalDate, zone: ZoneId, limit: Int): Flow<List<NoteRow>> {
+    val where = Filters.where(filter, Listing.NOTES, today, zone)
+    val only = when (show) {
+        NoteShow.ALL -> ""
+        NoteShow.UNSURE -> " AND n.filing IN ('UNSURE', 'NOWHERE')"
+        NoteShow.PHOTOS -> " AND EXISTS (SELECT 1 FROM photo ph WHERE ph.noteId = n.id AND ph.deletedAt IS NULL)"
+        NoteShow.SENSITIVE -> " AND (n.sensitive = 1 OR EXISTS (SELECT 1 FROM link s WHERE s.fromId = n.id AND s.role = 'IN' AND s.state = 'ACTIVE' " +
+            "AND s.deletedAt IS NULL AND (s.toId IN (SELECT id FROM project WHERE sensitive = 1 AND deletedAt IS NULL) " +
+            "OR s.toId IN (SELECT id FROM topic WHERE sensitive = 1 AND deletedAt IS NULL))))"
+        NoteShow.KEPT -> " AND n.origin = 'POST_IDEA'"
+    }
+    val sql = """
+        SELECT n.id, substr(n.text, 1, 300) AS text, n.title, n.filing, n.sensitive, n.createdAt,
+            (SELECT group_concat(COALESCE(p.title, t.title), ', ') FROM link l LEFT JOIN project p ON p.id = l.toId LEFT JOIN topic t ON t.id = l.toId
+                WHERE l.fromId = n.id AND l.role = 'IN' AND l.state = 'ACTIVE' AND l.deletedAt IS NULL) AS places,
+            (SELECT sha || '.' || ext FROM photo WHERE noteId = n.id AND deletedAt IS NULL ORDER BY position LIMIT 1) AS photo
+        FROM note n WHERE ${where.sql}$only
+        ORDER BY n.createdAt DESC, n.id LIMIT ?"""
+    return rows(RoomRawQuery(sql) { statement ->
+        where.args.forEachIndexed { i, arg -> statement.bindText(i + 1, arg) }
+        statement.bindLong(where.args.size + 1, limit.toLong())
+    })
 }

@@ -81,6 +81,9 @@ import dev.oneapp.app.ui.theme.Look
         MoreRow("Earlier wording") { on(NoteEvent.ShowEarlier(true)) }
         MoreRow("Make it a task") { on(NoteEvent.MakeTask) }
         MoreRow("Make it a project") { on(NoteEvent.MakeProject) }
+        MoreRow("Make it a topic") { on(NoteEvent.Plan(opportunities = false)) }
+        MoreRow("Make it a goal") { on(NoteEvent.MakeGoal) }
+        MoreRow("Look for opportunities") { on(NoteEvent.Plan(opportunities = true)) }
         MoreRow("Check back") { on(NoteEvent.CheckBack) }
         if (onShare != null) MoreRow("Share", onShare)
         MoreRow("Delete") { on(NoteEvent.Delete) }

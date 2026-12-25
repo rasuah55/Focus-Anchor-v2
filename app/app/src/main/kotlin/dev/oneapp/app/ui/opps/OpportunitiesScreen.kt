@@ -29,6 +29,7 @@ import dev.oneapp.app.ui.parts.FilterRow
 import dev.oneapp.app.ui.parts.Line
 import dev.oneapp.app.ui.parts.Sheet
 import dev.oneapp.app.ui.parts.UndoLine
+import dev.oneapp.app.ui.projects.FieldSheet
 import dev.oneapp.app.ui.theme.Look
 import dev.oneapp.core.digest.Listing
 import dev.oneapp.core.digest.Sort
@@ -46,6 +47,7 @@ import dev.oneapp.core.digest.Sort
     val uri = LocalUriHandler.current
     val send: (OppEvent) -> Unit = { e -> if (e is OppEvent.OpenPage) uri.openUri(e.url); on(e) }
     var sorting by rememberSaveable { mutableStateOf(false) }
+    var asking by rememberSaveable { mutableStateOf(false) }
     fun tap(id: String) { open = if (open == id) null else id }
 
     Box(Modifier.fillMaxSize().background(Look.colors.bg).safeDrawingPadding()) {
@@ -59,13 +61,16 @@ import dev.oneapp.core.digest.Sort
             }
             item { FilterRow(state.filter, Listing.OPPORTUNITIES, state.places, { send(OppEvent.SetFilter(it)) }, today = state.today, use = state.filterUse) }
             item { Chip(state.sort.label, { sorting = true }) }
-            // "Look for opportunities" belongs here once a plan sheet exists to show what would be searched.
             if (!state.loading && state.all.isEmpty()) item {
-                Empty(when {
-                    state.filter.any || state.chip != null -> "Nothing matches these filters."
-                    state.searching -> "The first look is tonight."
-                    else -> "Nothing yet that fits you."
-                })
+                val narrowed = state.filter.any || state.chip != null
+                Empty(
+                    when {
+                        narrowed -> "Nothing matches these filters."
+                        state.searching -> "The first look is tonight."
+                        else -> "Nothing yet that fits you."
+                    },
+                    button = "Look for opportunities".takeIf { !narrowed && !state.searching }, onButton = { asking = true },
+                )
             }
             items(state.open, key = { "open-${it.id}" }) { OppCard(it, open == it.id, { tap(it.id) }, send) }
             if (state.notForMe.isNotEmpty()) {
@@ -84,6 +89,9 @@ import dev.oneapp.core.digest.Sort
         Column(Modifier.align(Alignment.BottomCenter).padding(Look.space.side)) {
             state.undo?.let { u -> UndoLine(u.line, u.logId?.let { { on(OppEvent.Undo) } }) }
         }
+    }
+    if (asking) {
+        FieldSheet("In a few words, what should I look for?", "Look for", "Look", onDismiss = { asking = false }) { send(OppEvent.LookFor(it)) }
     }
     if (sorting) {
         Sheet(onDismiss = { sorting = false }) {

@@ -86,6 +86,9 @@ private val GROUPS: List<Pair<String, List<Setting<*>>>> = listOf(
     "Phone" to emptyList(),
 )
 
+/** The group of Settings that holds the setting with this key; null when none does. */
+internal fun settingsGroup(key: String): String? = GROUPS.firstOrNull { (_, settings) -> settings.any { it.key == key } }?.first
+
 /**
  * Reads the status rows and settings again whenever one of them changes, with the money and the newest digest, and runs each change as an action.
  * It never writes by itself: a report is made from what is read, and "Set it up" is for the screen's host to open.

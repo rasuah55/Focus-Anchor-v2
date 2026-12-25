@@ -60,6 +60,9 @@ data class EarlierItem(val text: String, val firstLine: String, val muted: Strin
 /** The filing sheet: three guesses, then every place, folded under "Another place, or several". */
 data class FilingState(val guesses: List<PlaceChip>, val places: List<PlaceChip>, val query: String, val another: Boolean, val ticked: Set<PlaceChip>)
 
+/** The plan sheet over the note. sentence = null: the note is sensitive, so I'm asked for words of my own first. */
+data class NotePlan(val sentence: String?, val opportunities: Boolean, val ownWords: Boolean = false)
+
 /** Everything the note screen shows, ready to draw. */
 data class NoteState(
     val loading: Boolean = true, val gone: Boolean = false, val deleted: Boolean = false,
@@ -69,6 +72,8 @@ data class NoteState(
     val filing: FilingState? = null, val more: Boolean = false, val earlier: List<EarlierItem>? = null, val undo: NoteUndo? = null,
     val checkBackFrom: LocalDate? = null,   // the Check back sheet is open, counting from this day
     val askFirst: Boolean = false,          // tagged itself, or filed under something that is: Share asks first
+    val idea: String? = null,               // the idea for a post this note was kept from
+    val plan: NotePlan? = null, val plans: Int = 0,
 )
 
 sealed interface NoteEvent {
@@ -95,6 +100,16 @@ sealed interface NoteEvent {
     data class Sensitive(val on: Boolean) : NoteEvent
     data object MakeTask : NoteEvent
     data object MakeProject : NoteEvent
+    data object MakeGoal : NoteEvent
+    /** Make it a topic, or Look for opportunities: the plan sheet shows what would be searched. */
+    data class Plan(val opportunities: Boolean) : NoteEvent
+    /** The words I gave for a sensitive note. */
+    data class LookFor(val words: String) : NoteEvent
+    /** The question for those words was closed; it changes nothing once they are given. */
+    data object NoWords : NoteEvent
+    data class PlanClosed(val undo: NoteUndo?) : NoteEvent
+    /** A tap on "The idea for a post": the screen's host goes to its card. */
+    data class OpenIdea(val id: String) : NoteEvent
     /** Check back: opens the choice of days. */
     data object CheckBack : NoteEvent
     data class CheckBackOn(val day: LocalDate) : NoteEvent
@@ -106,9 +121,10 @@ sealed interface NoteEvent {
 /** The note screen's model: one StateFlow out, one on(event) in. It runs actions and holds no logic of the screen. */
 class NoteModel(private val graph: AppGraph, private val noteId: String) : ViewModel() {
     private data class Ui(val draft: String? = null, val filing: Boolean = false, val another: Boolean = false, val query: String = "",
-        val ticked: Set<PlaceChip> = emptySet(), val more: Boolean = false, val earlier: List<EarlierItem>? = null, val undo: NoteUndo? = null, val deletedBy: String? = null, val checkBackFrom: LocalDate? = null)
+        val ticked: Set<PlaceChip> = emptySet(), val more: Boolean = false, val earlier: List<EarlierItem>? = null, val undo: NoteUndo? = null, val deletedBy: String? = null, val checkBackFrom: LocalDate? = null,
+        val plan: NotePlan? = null, val plans: Int = 0)
     private data class Core(val detail: NoteDetail?, val filed: List<PlaceLink>, val guesses: List<PlaceChip>, val ui: Ui)
-    private data class Extra(val photos: List<PhotoRow>, val page: PageLine?, val asks: List<NoteAsk>, val lines: List<NoteLine>, val places: List<PlaceChoice>)
+    private data class Extra(val photos: List<PhotoRow>, val page: PageLine?, val asks: List<NoteAsk>, val lines: List<NoteLine>, val places: List<PlaceChoice>, val idea: String? = null)
 
     private val ui = MutableStateFlow(Ui())
     private var fading: Job? = null
@@ -121,7 +137,7 @@ class NoteModel(private val graph: AppGraph, private val noteId: String) : ViewM
     private val core = combine(detail, queries.filedUnder(noteId), guesses, ui) { d, filed, g, u -> Core(d, filed, g, u) }
     private val extra = combine(queries.photos(noteId), queries.page(noteId), queries.asks(noteId), queries.linesAbout(noteId), queries.places()) { p, pg, a, l, pl ->
         Extra(p, pg, a, l, pl)
-    }
+    }.combine(queries.ideaOf(noteId)) { e, idea -> e.copy(idea = idea) }
 
     val state: StateFlow<NoteState> = combine(core, extra) { c, e -> build(c, e) }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), NoteState())
 
@@ -159,6 +175,19 @@ class NoteModel(private val graph: AppGraph, private val noteId: String) : ViewM
             is NoteEvent.Sensitive -> run(Action.TagSensitive(Kind.NOTE, noteId, event.on))
             NoteEvent.MakeTask -> run(Action.AddTask(firstLine(state.value.text), fromKind = Kind.NOTE, fromId = noteId))
             NoteEvent.MakeProject -> run(Action.AddProject(firstLine(state.value.text), madeFromKind = Kind.NOTE, madeFromId = noteId))
+            NoteEvent.MakeGoal -> run(Action.AddGoal(firstLine(state.value.text), madeFromKind = Kind.NOTE, madeFromId = noteId))
+            is NoteEvent.Plan -> ui.update {
+                // Nothing of a sensitive note goes into a plan or a search.
+                val sentence = if (state.value.askFirst) null else firstLine(state.value.text)
+                it.copy(plan = NotePlan(sentence, event.opportunities), plans = it.plans + 1, more = false)
+            }
+            is NoteEvent.LookFor -> ui.update { it.copy(plan = it.plan?.copy(sentence = event.words.trim(), ownWords = true), plans = it.plans + 1) }
+            NoteEvent.NoWords -> ui.update { if (it.plan?.sentence == null) it.copy(plan = null) else it }
+            is NoteEvent.PlanClosed -> {
+                ui.update { it.copy(plan = null, undo = event.undo ?: it.undo) }
+                if (event.undo != null) showUndo()
+            }
+            is NoteEvent.OpenIdea -> Unit
             NoteEvent.CheckBack -> ui.update { it.copy(checkBackFrom = graph.clock.today(), more = false) }
             is NoteEvent.CheckBackOn -> run(Action.CheckBack(event.day.toString(), Kind.NOTE, noteId, label = firstLine(state.value.text)))
             NoteEvent.CloseCheckBack -> ui.update { it.copy(checkBackFrom = null) }
@@ -271,6 +300,7 @@ class NoteModel(private val graph: AppGraph, private val noteId: String) : ViewM
             lines = e.lines.map { LineItem(it.id, firstLine(it.text), ageWords(it.createdAt, graph.clock.now(), graph.clock.zone())) },
             filing = if (u.filing) FilingState(c.guesses.take(GUESSES), shown, u.query, u.another, u.ticked) else null,
             more = u.more, earlier = u.earlier, undo = u.undo, checkBackFrom = u.checkBackFrom, askFirst = Sensitivity(graph.db).of(Kind.NOTE, noteId),
+            idea = e.idea, plan = u.plan, plans = u.plans,
         )
     }
 
