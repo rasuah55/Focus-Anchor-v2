@@ -1,9 +1,15 @@
 package dev.oneapp.app.ui.projects
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -11,12 +17,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.oneapp.app.AppGraph
 import dev.oneapp.app.ui.Route
+import dev.oneapp.app.ui.parts.LINK_ANSWERS
 import dev.oneapp.app.ui.parts.Line
 import dev.oneapp.app.ui.parts.MainButton
 import dev.oneapp.app.ui.parts.PlainButton
@@ -136,16 +146,28 @@ class SuggestionsModel(private val graph: AppGraph, private val projectId: Strin
     }
 }
 
-/** Every waiting link, listed by project, with **Yes to all** on top: what "Two links are waiting for a yes" opens. */
-@Composable fun SuggestionGroups(state: SuggestionsState, go: (Route) -> Unit, filled: Boolean = true, on: (SuggestionsEvent) -> Unit) {
+/** What "Two links are waiting for a yes" shows (today-question.png): one card, each link with its two answers, listed by project, **Yes to all** last. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable fun SuggestionGroups(title: String, state: SuggestionsState, go: (Route) -> Unit, filled: Boolean = true, on: (SuggestionsEvent) -> Unit) {
     if (state.rows.isEmpty()) return
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Look.space.m)) {
+    Column(
+        Modifier.testTag("question").fillMaxWidth().clip(RoundedCornerShape(Look.space.cardCorner)).background(Look.colors.surface).padding(Look.space.l),
+        verticalArrangement = Arrangement.spacedBy(Look.space.s),
+    ) {
+        Text(title, Modifier.semantics { heading() }, style = Look.type.title, color = Look.colors.ink)
+        state.rows.groupBy { it.projectId }.values.flatten().forEach { row ->
+            // "Touches your choice of …" is a sentence of its own; the other reasons follow "Might help <project>:".
+            val why = if (row.why.startsWith("Touches")) row.why else waitingLine(row).let { "${it.text}: ${it.why}" }
+            Text(row.project, style = Look.type.caption, color = Look.colors.inkMuted)
+            Text(why, Modifier.fillMaxWidth().clickable(role = Role.Button) { go(Route.OneThing(Kind.FINDING, row.findingId)) }, style = Look.type.body, color = Look.colors.ink)
+            Text(row.detail, style = Look.type.caption, color = Look.colors.inkMuted)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.l)) {
+                PlainButton(LINK_ANSWERS.yes, { on(SuggestionsEvent.Yes(row)) })
+                PlainButton(LINK_ANSWERS.no, { on(SuggestionsEvent.No(row)) })
+            }
+        }
         // filled = false under a running timer: the screen then has no filled button of its own.
         if (filled) MainButton("Yes to all", { on(SuggestionsEvent.YesToAll) }) else PlainButton("Yes to all", { on(SuggestionsEvent.YesToAll) })
-        state.rows.groupBy { it.projectId }.values.forEach { rows ->
-            Text(rows.first().project, Modifier.semantics { heading() }, style = Look.type.title, color = Look.colors.ink)
-            rows.forEach { Suggested(it, go, on) }
-        }
     }
 }
 

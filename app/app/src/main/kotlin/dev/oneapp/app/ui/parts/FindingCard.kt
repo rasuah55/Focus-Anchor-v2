@@ -189,7 +189,7 @@ import dev.oneapp.app.ui.theme.Look
     var chosen by rememberSaveable { mutableStateOf(listOf<String>()) }
     Text("Link to a project", style = Look.type.title, color = Look.colors.ink)
     if (projects.isEmpty()) Text("No projects yet.", style = Look.type.body, color = Look.colors.inkMuted)
-    FlowRow(horizontalArrangement = spacedBy(Look.space.s), verticalArrangement = spacedBy(Look.space.s)) {
+    FlowRow(horizontalArrangement = spacedBy(Look.space.s)) {
         projects.forEach { (id, name) -> Chip(name, { chosen = if (id in chosen) chosen - id else chosen + id }, selected = id in chosen) }
     }
     if (chosen.isNotEmpty()) MainButton("Link it", { onLink(chosen); onDismiss() })

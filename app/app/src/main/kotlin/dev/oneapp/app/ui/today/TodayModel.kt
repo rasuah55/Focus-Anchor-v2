@@ -32,6 +32,11 @@ import dev.oneapp.app.ui.digest.catchUpState
 import dev.oneapp.core.model.Ask
 import dev.oneapp.core.model.AskKind
 import dev.oneapp.app.ui.digest.inMyOrder
+import dev.oneapp.app.ui.parts.CardView
+import dev.oneapp.app.ui.parts.FindingDeck
+import dev.oneapp.app.ui.parts.FindingEvent
+import dev.oneapp.core.model.FindingState
+import dev.oneapp.core.model.Form
 import dev.oneapp.core.dayOf
 import dev.oneapp.core.today
 import dev.oneapp.data.action.Outcome
@@ -78,7 +83,7 @@ data class QuestionView(
 data class StudyLine(val title: String, val subjectId: String)
 
 /** One card or one line of an entry in the digest: kind+id point at the thing. */
-data class EntryView(val kind: Kind, val id: String, val line: String, val why: String?)
+data class EntryView(val kind: Kind, val id: String, val line: String, val why: String?, val form: Form = Form.FULL)
 
 /** A section of the digest, shown as one line with its count. */
 data class PartView(val title: String, val count: Int)
@@ -112,6 +117,8 @@ data class TodayState(
     val undo: UndoState? = null,
     val catchUpView: CatchUpState? = null,      // the catch-up's own parts, after days away
     val study: StudyLine? = null,               // study questions to answer today
+    val cards: Map<String, CardView> = emptyMap(),      // the digest's top findings as their full cards, by id
+    val open: Set<String> = emptySet(),                 // which of those cards are open
 )
 
 sealed interface TodayEvent {
@@ -130,6 +137,9 @@ sealed interface TodayEvent {
     /** "Still on it": the question is answered, the timer keeps running, and it is not asked again. */
     data class Asked(val timerId: String) : TodayEvent
     data object Undo : TodayEvent
+    /** A tap on a finding's card, and the day chosen for its reminder. */
+    data class Card(val id: String, val event: FindingEvent) : TodayEvent
+    data class Remind(val id: String, val day: LocalDate) : TodayEvent
     /** "Stop" on the still-working question: asked, and the timer stops. */
     data class StillStop(val timerId: String) : TodayEvent
 }
@@ -141,6 +151,7 @@ sealed interface TodayEvent {
  */
 class TodayModel(private val graph: AppGraph, run: suspend (Action) -> Outcome = { graph.runner.run(it) }) : ViewModel() {
     private val undoing = Undoing(viewModelScope, run)
+    private val deck = FindingDeck(graph, viewModelScope, undoing)
     private val _state = MutableStateFlow(TodayState())
     val state: StateFlow<TodayState> = _state
 
@@ -164,6 +175,9 @@ class TodayModel(private val graph: AppGraph, run: suspend (Action) -> Outcome =
             graph.settings.flow(Settings.desktopOn).map { },
             db.appQueries().activeTopics().map { },
             db.taskQueries().timers().map { },
+            db.invalidationTracker.createFlow("finding", "finding_source", "link").map { },
+            deck.marks.map { },
+            graph.researchStarter.running().map { },
         )
         viewModelScope.launch {
             merge(*changes.toTypedArray(), halfMinute()).conflate().collect { _state.value = build().copy(undo = undoing.line.value) }
@@ -186,6 +200,8 @@ class TodayModel(private val graph: AppGraph, run: suspend (Action) -> Outcome =
             is TodayEvent.AnswerAll -> Action.AnswerAsk(event.askIds, event.yes)
             is TodayEvent.Opened -> null
             TodayEvent.Undo -> undoing.line.value?.logId?.let { Action.UndoEntry(it) }
+            is TodayEvent.Card -> { deck.on(event.id, event.event); null }
+            is TodayEvent.Remind -> { deck.remind(event.id, event.day); null }
         }
         viewModelScope.launch {
             if (event is TodayEvent.Opened) graph.digestOpens.opened(event.digestId)
@@ -248,7 +264,13 @@ class TodayModel(private val graph: AppGraph, run: suspend (Action) -> Outcome =
         val nextProject = running.firstOrNull()?.let { r -> allTimers.firstOrNull { it.id == r.id }?.projectId } ?: pickNextNow(graph)?.projectId
         val resume = appQ.resumeProject(nextProject.orEmpty()).first()?.let { ResumeView(it.id, it.title, it.leftOff, it.nextStep) }
         val order = graph.settings.get(Settings.sectionOrder)
-        val digestView = digest?.let { digestView(it.copy(parts = inMyOrder(it.parts, order)), today, if (it.kind == DigestKind.CATCH_UP) catchUpItems else topCount) }
+        var digestView = digest?.let { digestView(it.copy(parts = inMyOrder(it.parts, order)), today, if (it.kind == DigestKind.CATCH_UP) catchUpItems else topCount) }
+        val findings = digestView?.top.orEmpty().filter { !catchUp && it.kind == Kind.FINDING }
+            .mapNotNull { e -> graph.store.get(Tables.finding, e.id)?.takeIf { it.deletedAt == null } }
+        // What I dismissed leaves today's digest, here as on its own screen.
+        val dismissed = findings.filter { it.state == FindingState.DISMISSED }.map { it.id }.toSet()
+        digestView = digestView?.let { d -> d.copy(top = d.top.filterNot { it.id in dismissed }) }
+        val cards = findings.filterNot { it.id in dismissed }.associate { it.id to deck.view(it) }
         val shownTimers = allTimers.filterNot { gone(it) }
         val rung = shownTimers.filter { it.state == TimerState.RANG && (it.kind == TimerKind.REMINDER || it.kind == TimerKind.COUNTDOWN) }
             .map {
@@ -274,6 +296,8 @@ class TodayModel(private val graph: AppGraph, run: suspend (Action) -> Outcome =
             question = question,
             blocks = blocks,
             digest = digestView,
+            cards = cards,
+            open = deck.marks.value.open,
             resume = resume,
             lookNow = lookNow,
             addSomething = firstDay && activeTopics == 0,
@@ -330,7 +354,7 @@ class TodayModel(private val graph: AppGraph, run: suspend (Action) -> Outcome =
     /** The digest as Today shows it: the top cards, then one line per other section. The top part is the first `count` entries. */
     private fun digestView(d: Digest, today: LocalDate, count: Int): DigestView {
         val top: List<DigestPart> = d.parts.filter { it.key == "top" }
-        val entries = top.flatMap { it.entries }.take(count).map { EntryView(it.kind, it.id, it.line, it.why) }
+        val entries = top.flatMap { it.entries }.take(count).map { EntryView(it.kind, it.id, it.line, it.why, it.form) }
         val lines = d.parts.filter { it.key != "top" && it.entries.isNotEmpty() }
             .map { PartView(it.title, it.entries.sumOf { e -> 1 + e.groupIds.size }) }
         return DigestView(

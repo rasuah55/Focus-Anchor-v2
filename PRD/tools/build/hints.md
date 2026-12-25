@@ -32,7 +32,6 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 ## Projects
 
 - P13, P16 and P17 are in. Leaving a project's page while its short summary is being asked for can pay for an answer that is then lost (small, open). `Facts.numbers` misses "450 rupees".
-- **DK11**: the outside check (P2.2) also asks for my repository as "owner/name", but a result there has only that as its title, so none of the words that make it count ever appears. DK11 reads the repository itself: take that question out of `OutsideRun` when DK11 answers it.
 - The use of a filter is the status row `filter:<key>` (lowercase) with the days in `detail`, as in `Filters.kt`.
 
 ## The box, the log, and what the app does alone
@@ -43,8 +42,6 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 
 ## Desktop
 
-- DK3, DK4, DK6 and DK8 are in. **DK10** shows "Use the new phone" (`Poll.once(useNewPhone = true)`). `Mail.kt` has top-level functions; `StatusBook.ok` can't set `lastOkAt`: use `db.status()`.
-- **DK10** uses what DK7 and DK9 brought: `Inbox(dir, AppClock)` with `ready()`, then `sent(sha)` once the phone's `data/note.jsonl` has `Ids.from("desk|$sha")`; a first look never takes anything, so **Check now** looks twice, 10 seconds apart; `unusable()` feeds the tray. `WindowsDesk()`, `SettingsFile(File(APPDATA, "One/desktop.json"), desk)`, `Saver(file, desk) { repo, token -> GitHubBox(http, repo, token) }`, `SettingsWindow(saver, loaded).show()`. `load()`: null means the first start, an `IOException` means show the window with `null`. After saving, read the settings again. `desk.open(folder)`. Not yet seen by anyone: the window on a screen, the real sign-in shortcut, signing out and in.
 - Tests use `FakeNet`, not a second web server. GitHub's "immutable" releases are known by that word in its answer, which is a guess until tried for real. The pause of one second counts per host.
 
 ## Opportunities
@@ -93,4 +90,5 @@ Found by the audits. Each belongs to the next team that touches the file; nobody
 ## Last fine tuning, and checks with the real thing
 
 - Only a real phone shows (T12): ringing with the app closed and the phone locked, the screen waking up, the sound that goes on, the running notices that count, and that Android lets the service start. After a force-stop the running notices come back only with the next change.
+- The desktop program was built (77 MB, `gradlew :desktop:appImage`, then `app/desktop/build/appImage/One`) and never started by anyone: `One.exe` on a PC without Java, the first window, the tray and its dialogs, starting at sign-in, sleep and wake, a second start, one round with the phone and a real GitHub repository.
 - Try live in stage 8: Tavily's request, Brave without a date filter, the form of Bing's links, a real mailbox, files from a real Google Takeout and FocusAnchor, the notification's icon, **Take a photo** on the phone, `aapt2` and signing with a real key.

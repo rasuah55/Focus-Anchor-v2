@@ -17,8 +17,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import dev.oneapp.app.ui.Route
 import dev.oneapp.app.ui.parts.Line
 import dev.oneapp.app.ui.parts.MainButton
@@ -36,10 +34,7 @@ import dev.oneapp.core.model.Kind
     links: SuggestionsState, onLinks: (SuggestionsEvent) -> Unit,
 ) {
     when {
-        q.links -> Column(Modifier.testTag("question").fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Look.space.m)) {
-            Text(q.title, Modifier.semantics { heading() }, style = Look.type.title, color = Look.colors.ink)
-            SuggestionGroups(links, go, filled, onLinks)
-        }
+        q.links -> SuggestionGroups(q.title, links, go, filled, onLinks)
         q.items.isNotEmpty() -> Several(q, filled, on, go)
         else -> Question(
             q.title, q.why, yes = q.answers.yes, no = q.answers.no, third = q.answers.third, yesFilled = filled,

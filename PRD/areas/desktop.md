@@ -299,6 +299,6 @@ M · after PK-DK8, PK-DK9 · covers N2.3, N2.6
 M · after PK-R1, PK-R4, PK-P11, PK-P17, PK-R22 · covers N2.2
 - **Read:** N2.2; `areas/projects.md` PK-P11
 - **Write:** `core/feeds/RepoReader.kt`, `data/work/ReposStep.kt`, `app/ui/projects/ProjectTop.kt`, `ReposStepTest.kt`, `app/AppGraph.kt`
-- **Do:** `class RepoReader(http: Http) { suspend fun commit(url: String, key: String?): Change?; suspend fun release(url: String, key: String?): Change? }`, `Change(text, at)`; only `Http.get`. `FeedsStep("repos")`, oldest check first. Days by `Shorten.dayWords`. Register `repos` in `AppGraph`.
+- **Do:** `class RepoReader(http: Http) { suspend fun commit(url: String, key: String?): Change?; suspend fun release(url: String, key: String?): Change? }`, `Change(text, at)`; only `Http.get`. `FeedsStep("repos")`, oldest check first. Ages by `ageWords`. Register `repos` in `AppGraph`.
 - **Passes when:** N2.2, 1 to 3.
 - **Check:** data `work.ReposStepTest`

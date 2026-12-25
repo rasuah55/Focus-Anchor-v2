@@ -1,5 +1,6 @@
 package dev.oneapp.app.ui.projects
 
+import androidx.compose.ui.test.onRoot
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.LocalActivityResultRegistryOwner
@@ -327,5 +328,23 @@ class ProjectFullTest {
         compose.onNodeWithText("Stop").assertExists()
         compose.onNodeWithText("Time").performScrollTo().performClick()
         compose.waitUntil(10_000) { compose.onAllNodesWithText("Monday, 4 January · 40 min").fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test fun aHabitsLineSaysHowItStandsThisWeek() = runBlocking {
+        val pid = project()
+        graph.runner.run(Action.AddHabit("Sort ten photos", 4, 7, projectId = pid))
+        val habit = graph.db.growthQueries().habits("2026-12-01").first().single()
+        val model = MoreModel(graph, pid)
+        assertTrue(model.until { it.habits.isNotEmpty() }.habits.single().end!!.startsWith("0 of the last 7 days."))
+        graph.runner.run(Action.TickHabit(habit.id, "2027-01-04", true))
+        model.until { it.habits.single().end!!.startsWith("1 of the last 7 days.") }
+        Unit
+    }
+
+    @Test fun aHabitsLineIsDrawnUnderItsName() {
+        val more = grown.copy(habits = listOf(GrowthLine("h1", "Sort ten photos", "1 of the last 7 days.")))
+        compose.shot("project-full-habit") { ProjectScreen(photoBook, more = more) {} }
+        compose.onNodeWithText("1 of the last 7 days.").performScrollTo().assertIsDisplayed()
+        compose.onRoot().captureRoboImage("build/shots/project-full-habit.png")
     }
 }
