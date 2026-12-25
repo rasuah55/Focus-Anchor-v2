@@ -3,6 +3,7 @@ package dev.oneapp.app.ui.opps
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.oneapp.app.AppGraph
+import dev.oneapp.app.ui.parts.CalendarEvent
 import dev.oneapp.app.ui.parts.FilterPlace
 import dev.oneapp.app.ui.parts.FilterPlaces
 import dev.oneapp.app.ui.projects.ProjectsModel.Companion.daysIn
@@ -13,20 +14,19 @@ import dev.oneapp.core.digest.Filter
 import dev.oneapp.core.digest.FilterKey
 import dev.oneapp.core.digest.Filters
 import dev.oneapp.core.digest.Row
-import dev.oneapp.core.digest.Shorten
 import dev.oneapp.core.digest.Sort
-import dev.oneapp.core.model.Condition
 import dev.oneapp.core.model.Kind
 import dev.oneapp.core.model.OppKind
 import dev.oneapp.core.model.OppState
-import dev.oneapp.core.model.Verdict
 import dev.oneapp.core.opps.Conditions
 import dev.oneapp.core.research.Weigh
-import dev.oneapp.core.text.Urls
 import dev.oneapp.core.today
 import dev.oneapp.data.action.CantDo
+import dev.oneapp.data.query.OppLine
 import dev.oneapp.data.query.OppPlace
 import dev.oneapp.data.query.OppRow
+import dev.oneapp.data.query.ProfileLine
+import dev.oneapp.data.query.Sensitivity
 import dev.oneapp.data.query.opportunitiesQuery
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -41,7 +41,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
-import java.time.temporal.ChronoUnit
 
 /** The chips over the list: one kind, or the ones I'm interested in. */
 enum class OppChip(val label: String) { INTERESTED("Interested"), WORK("Work"), FUNDING("Funding"), BUILD("To build for"), EVENTS("Events") }
@@ -67,6 +66,10 @@ data class OppItem(
     val id: String, val title: String, val kind: OppKind, val state: OppState, val line: String? = null, val muted: String? = null,
     val urgent: String? = null, val what: String? = null, val facts: List<String> = emptyList(), val asked: List<Asked> = emptyList(),
     val needed: List<String> = emptyList(), val missing: String? = null, val url: String? = null, val mine: List<String> = emptyList(),
+    /** Closed, and I had said Interested or that I was on it: Done is offered. */
+    val wasOn: Boolean = false,
+    /** What "Put it in my calendar" would fill in; null without a day. */
+    val calendar: CalendarEvent? = null,
 )
 
 /** What the screen shows. The groups are in order: open, not for me as far as I can tell, done and closed, you said no. */
@@ -77,6 +80,8 @@ data class OppsState(
     val declined: List<OppItem> = emptyList(), val undo: OppUndo? = null,
     /** The words the plan sheet was opened with; plans counts the sheets. */
     val planning: String? = null, val plans: Int = 0,
+    /** Neither my city nor my skills are in my profile. */
+    val profileEmpty: Boolean = false,
 ) {
     val all: List<OppItem> get() = open + notForMe + done + declined
 }
@@ -99,6 +104,8 @@ sealed interface OppEvent {
     /** Look for opportunities, with my words: the plan sheet shows what would be searched. */
     data class LookFor(val words: String) : OppEvent
     data class PlanClosed(val undo: OppUndo?) : OppEvent
+    /** The line "My profile". */
+    data object Profile : OppEvent
     data object Undo : OppEvent
 }
 
@@ -115,12 +122,18 @@ class OpportunitiesModel(private val graph: AppGraph) : ViewModel() {
 
     private val rows = view.map { it.filter }.distinctUntilChanged()
         .flatMapLatest { queries.matching(opportunitiesQuery(it, graph.clock.today(), graph.clock.zone())) }
-    private val around = combine(queries.lines(), queries.places(), queries.searches()) { lines, places, searches -> Triple(lines, places, searches) }
+    private class Around(val lines: List<OppLine>, val places: List<OppPlace>, val searches: Int, val profile: List<ProfileLine>)
+
+    private val around = combine(queries.lines(), queries.places(), queries.searches(), queries.profile()) { lines, places, searches, profile ->
+        Around(lines, places, searches, profile)
+    }
 
     private val use = graph.status.all().map { useOf(it, graph.clock.today()) }
 
-    val state: StateFlow<OppsState> = combine(rows, around, view, undo) { found, (lines, places, searches), v, u ->
-        build(found, lines.groupBy({ it.findingId }, { it.text }), v).copy(places = places(places), searching = searches > 0, undo = u)
+    val state: StateFlow<OppsState> = combine(rows, around, view, undo) { found, a, v, u ->
+        build(found, a.lines.groupBy({ it.findingId }, { it.text }), v).copy(
+            places = places(a.places), searching = a.searches > 0, undo = u, profileEmpty = a.profile.none { it.key == "city" || it.key == "skills" },
+        )
     }.combine(use) { s, u -> s.copy(filterUse = u) }
         .combine(plan) { s, (words, count) -> s.copy(planning = words, plans = count) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), OppsState())
@@ -130,12 +143,10 @@ class OpportunitiesModel(private val graph: AppGraph) : ViewModel() {
             is OppEvent.Chip -> view.value = view.value.copy(chip = event.chip)
             is OppEvent.SetFilter -> setFilter(event.filter)
             is OppEvent.SetSort -> view.value = view.value.copy(sort = event.sort)
-            is OppEvent.Set -> run(Action.SetOpportunity(event.id, event.state), event.why)
-            is OppEvent.AddLine -> run(Action.AddNote(event.text, aboutKind = Kind.FINDING, aboutId = event.id), null, say = "Saved")
-            is OppEvent.OpenPage -> Unit
-            is OppEvent.MakeProject -> run(Action.AddProject(event.title, madeFromKind = Kind.FINDING, madeFromId = event.id), null)
-            is OppEvent.MakeGoal -> run(Action.AddGoal(event.title, madeFromKind = Kind.FINDING, madeFromId = event.id), null)
-            is OppEvent.Follow -> run(Action.FollowSource("https://${Urls.site(event.url)}"), null)
+            is OppEvent.Set -> run(oppAction(event)!!, event.why)
+            is OppEvent.AddLine -> run(oppAction(event)!!, null, say = "Saved")
+            is OppEvent.MakeProject, is OppEvent.MakeGoal, is OppEvent.Follow -> run(oppAction(event)!!, null)
+            is OppEvent.OpenPage, OppEvent.Profile -> Unit
             is OppEvent.LookFor -> plan.value = event.words.trim() to plan.value.second + 1
             is OppEvent.PlanClosed -> {
                 plan.value = null to plan.value.second
@@ -180,12 +191,13 @@ class OpportunitiesModel(private val graph: AppGraph) : ViewModel() {
         return FilterPlaces(of("TOPIC"), of("PROJECT"), of("SOURCE"))
     }
 
-    private fun build(rows: List<OppRow>, lines: Map<String, List<String>>, view: View): OppsState {
+    private suspend fun build(rows: List<OppRow>, lines: Map<String, List<String>>, view: View): OppsState {
         val today = graph.clock.today()
         val shown = order(rows.filter { matches(it, view.chip) }, view.sort, today)
         val (live, over) = shown.partition { it.state != OppState.DONE && it.state != OppState.CLOSED && it.state != OppState.NOT_FOR_ME }
         val (notFit, open) = live.partition { Conditions.cantBeDone(it.conditions) }
-        fun items(list: List<OppRow>) = list.map { item(it, today, lines[it.id].orEmpty()) }
+        val sensitivity = Sensitivity(graph.db)
+        suspend fun items(list: List<OppRow>) = list.map { oppItem(it, today, graph.clock.zone(), lines[it.id].orEmpty(), sensitivity.of(Kind.FINDING, it.id)) }
         return OppsState(
             loading = false, today = today, chip = view.chip, filter = view.filter, sort = view.sort, open = items(open), notForMe = items(notFit),
             done = items(over.filter { it.state != OppState.NOT_FOR_ME }), declined = items(over.filter { it.state == OppState.NOT_FOR_ME }),
@@ -211,80 +223,8 @@ class OpportunitiesModel(private val graph: AppGraph) : ViewModel() {
         OppChip.EVENTS -> r.oppKind == OppKind.EVENT
     }
 
-    /** Days from today to [day]; null when there is no day. */
-    private fun days(day: String?, today: LocalDate): Long? = day?.let { runCatching { ChronoUnit.DAYS.between(today, LocalDate.parse(it)) }.getOrNull() }
-
-    /** Closes within 30 days, so it goes first. */
-    private fun soon(r: OppRow, today: LocalDate): Boolean = days(r.deadline, today)?.let { it in 0..SOON_DAYS } == true
-
-    /** "Friday", "1 February", "tomorrow". */
-    private fun dayText(day: String, today: LocalDate): String = Shorten.dayWords(day, today).removePrefix("on ")
-
-    private fun item(r: OppRow, today: LocalDate, mine: List<String>): OppItem {
-        val left = days(r.deadline, today)?.takeIf { it >= 0 }
-        // The deadline's words, stored when the page was read, also carry its time.
-        val closes = if (left == null) null else r.deadlineWords ?: ("closes " + dayText(r.deadline!!, today))
-        val red = left != null && left <= RED_DAYS
-        val place = r.where ?: if (r.remote == true) "Online" else null
-        // Work that wants money to apply is a warning, whatever else it says.
-        val careful = if (r.oppKind == OppKind.WORK && r.cost != null) "Be careful: it asks for a fee to apply." else null
-        val stateWord = when (r.state) { OppState.INTERESTED -> "Interested"; OppState.IN_PROGRESS -> "On it"; else -> null }
-        val kindWord = if (r.oppKind == OppKind.GAP) "To build for" else null
-        return OppItem(
-            id = r.id, title = r.title, kind = r.oppKind, state = r.state,
-            line = listOfNotNull(r.payInr ?: r.pay ?: place, closes.takeIf { !red }).joinToString(" · ").takeIf { it.isNotEmpty() },
-            muted = listOfNotNull(careful ?: qualify(r.conditions), stateWord, kindWord).joinToString(" · ").takeIf { it.isNotEmpty() },
-            urgent = closes.takeIf { red },
-            what = r.what.takeIf { it.isNotBlank() }, facts = facts(r, today, place) + listOfNotNull(r.whyMe),
-            asked = r.conditions.map { Asked("${verdictWords(it.verdict)}: ${it.text}", it.why) },
-            needed = r.needs.map { need -> need.text + need.by?.let { " · by " + dayText(it, today) }.orEmpty() },
-            missing = missing(r.unknown), url = r.url, mine = mine,
-        )
-    }
-
-    /** The lines of an open card that depend on its kind; only what is known. */
-    private fun facts(r: OppRow, today: LocalDate, place: String?): List<String> = listOfNotNull(
-        if (r.oppKind == OppKind.EVENT) listOfNotNull(r.startsOn?.let { dayText(it, today) }, place).joinToString(", ").takeIf { it.isNotEmpty() } else null,
-        r.deadline?.takeIf { r.oppKind == OppKind.FUNDING && (days(it, today) ?: -1) >= 0 }?.let { "Apply by " + dayText(it, today) },
-        (r.payInr ?: r.pay)?.let { "Pays $it" },
-        (r.costInr ?: r.cost)?.let { "Costs $it" },
-        if (r.oppKind == OppKind.WORK && r.conditions.isNotEmpty()) meets(r.conditions) else null,
-    )
-
-    private fun meets(conditions: List<Condition>): String {
-        val short = conditions.filter { it.verdict == Verdict.SHORT }
-        val met = "You meet ${conditions.count { it.verdict == Verdict.MET }} of ${conditions.size}."
-        return if (short.isEmpty()) met else "$met Short of: ${short.joinToString { it.text }}."
-    }
-
-    private fun verdictWords(verdict: Verdict) = when (verdict) {
-        Verdict.MET -> "You meet this"
-        Verdict.SHORT -> "Short of this"
-        Verdict.UNKNOWN -> "Not sure"
-    }
-
-    /** "Couldn't find out: pay, cost and deadline." */
-    private fun missing(unknown: List<String>): String? {
-        if (unknown.isEmpty()) return null
-        val list = if (unknown.size == 1) unknown[0] else unknown.dropLast(1).joinToString() + " and " + unknown.last()
-        return "Couldn't find out: $list."
-    }
-
-    /** "You qualify", "Check: 2 things", or "Short of: …" from the verdicts. null when no condition is known. */
-    private fun qualify(conditions: List<Condition>): String? {
-        val short = conditions.filter { it.verdict == Verdict.SHORT }
-        val unknown = conditions.count { it.verdict == Verdict.UNKNOWN }
-        return when {
-            conditions.isEmpty() -> null
-            short.isNotEmpty() -> "Short of: " + short.joinToString { it.text }
-            unknown == 0 -> "You qualify"
-            else -> "Check: $unknown ${if (unknown == 1) "thing" else "things"}"
-        }
-    }
-
     private companion object {
         const val SOON_DAYS = 30L
-        const val RED_DAYS = 3L
         const val UNDO_SECONDS = 6L
     }
 }

@@ -16,7 +16,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
+import dev.oneapp.app.ui.parts.CalendarOut
 import dev.oneapp.app.ui.parts.Card
+import dev.oneapp.app.ui.parts.PUT_IN_CALENDAR
+import dev.oneapp.app.ui.parts.calendarThere
 import dev.oneapp.app.ui.parts.Line
 import dev.oneapp.app.ui.parts.MainButton
 import dev.oneapp.app.ui.parts.PlainButton
@@ -31,10 +34,15 @@ val NOT_FOR_ME_REASONS: List<String> = listOf("Wrong subject", "Can't go", "Pays
  * One opportunity. Closed: title, pay or place, close date, what I qualify for. Open: what it is, what's asked, what's needed, the buttons for its
  * state and my own lines. "Not for me" asks why first. The card changes nothing itself: each tap is an OppEvent.
  */
-@Composable fun OppCard(item: OppItem, open: Boolean, onTap: () -> Unit, on: (OppEvent) -> Unit) {
+@Composable fun OppCard(
+    item: OppItem, open: Boolean, onTap: () -> Unit, on: (OppEvent) -> Unit, modifier: Modifier = Modifier,
+    onDontShow: (() -> Unit)? = null,     // where findings are listed: "Don't show this again", which is Not for me without the question why
+) {
     var asking by rememberSaveable(item.id) { mutableStateOf(false) }
     var more by rememberSaveable(item.id) { mutableStateOf(false) }
-    Card(item.title, open, onTap, line = item.line, muted = item.muted, urgent = item.urgent, inside = {
+    var calendar by rememberSaveable(item.id) { mutableStateOf(false) }
+    val canPut = item.calendar != null && calendarThere()
+    Card(item.title, open, onTap, modifier = modifier, line = item.line, muted = item.muted, urgent = item.urgent, inside = {
         item.what?.let { Body(it) }
         item.facts.forEach { Body(it) }
         if (item.asked.isNotEmpty()) {
@@ -61,8 +69,11 @@ val NOT_FOR_ME_REASONS: List<String> = listOf("Wrong subject", "Can't go", "Pays
             Line("Make it a goal", { more = false; on(OppEvent.MakeGoal(item.id, item.title)) }, leads = false)
             // Following is of the site it is from; without an address there is none.
             item.url?.let { url -> Line("Follow this", { more = false; on(OppEvent.Follow(url)) }, leads = false) }
+            if (canPut) Line(PUT_IN_CALENDAR, { more = false; calendar = true }, leads = false)
+            if (onDontShow != null && item.state != OppState.NOT_FOR_ME) Line("Don't show this again", { more = false; onDontShow() }, leads = false)
         }
     }
+    item.calendar?.takeIf { calendar }?.let { CalendarOut(it) { calendar = false } }
     if (asking) {
         Sheet(onDismiss = { asking = false }) {
             Text("Why not?", style = Look.type.title, color = Look.colors.ink)
@@ -90,8 +101,14 @@ val NOT_FOR_ME_REASONS: List<String> = listOf("Wrong subject", "Can't go", "Pays
                 MainButton("I'm on it", { set(OppState.IN_PROGRESS) })
                 PlainButton("Not for me", onNotForMe)
             }
-            OppState.IN_PROGRESS -> MainButton("Done", { set(OppState.DONE) })
-            OppState.DONE, OppState.CLOSED, OppState.NOT_FOR_ME -> PlainButton("Bring it back", { set(OppState.NEW) })
+            OppState.IN_PROGRESS -> {
+                MainButton("Done", { set(OppState.DONE) })
+                PlainButton("Not for me", onNotForMe)
+            }
+            OppState.DONE, OppState.CLOSED, OppState.NOT_FOR_ME -> {
+                if (item.wasOn) MainButton("Done", { set(OppState.DONE) })
+                PlainButton("Bring it back", { set(OppState.NEW) })
+            }
         }
         item.url?.let { url -> PlainButton("Open the page", { on(OppEvent.OpenPage(url)) }) }
         PlainButton("More", onMore)

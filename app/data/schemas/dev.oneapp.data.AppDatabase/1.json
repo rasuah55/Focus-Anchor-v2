@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "5029355612b11ba5ba34c9bbe1259ef0",
+    "identityHash": "b443cc5ca04bc7c4767a7e8f6975566f",
     "entities": [
       {
         "tableName": "note",
@@ -2581,7 +2581,7 @@
       },
       {
         "tableName": "opportunity",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `oppKind` TEXT NOT NULL, `organiser` TEXT, `where` TEXT, `remote` INTEGER, `pay` TEXT, `payInr` TEXT, `cost` TEXT, `costInr` TEXT, `deadline` TEXT, `deadlineWords` TEXT, `startsOn` TEXT, `endsOn` TEXT, `conditions` TEXT NOT NULL, `needs` TEXT NOT NULL, `unknown` TEXT NOT NULL, `fit` REAL NOT NULL, `state` TEXT NOT NULL, `checkedOpenAt` INTEGER, `outsideKey` TEXT, `rev` INTEGER NOT NULL, `deletedAt` INTEGER, PRIMARY KEY(`id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `oppKind` TEXT NOT NULL, `organiser` TEXT, `where` TEXT, `remote` INTEGER, `pay` TEXT, `payInr` TEXT, `cost` TEXT, `costInr` TEXT, `deadline` TEXT, `deadlineWords` TEXT, `startsOn` TEXT, `endsOn` TEXT, `startsAt` TEXT, `conditions` TEXT NOT NULL, `needs` TEXT NOT NULL, `unknown` TEXT NOT NULL, `fit` REAL NOT NULL, `state` TEXT NOT NULL, `checkedOpenAt` INTEGER, `outsideKey` TEXT, `rev` INTEGER NOT NULL, `deletedAt` INTEGER, PRIMARY KEY(`id`))",
         "fields": [
           {
             "fieldPath": "id",
@@ -2648,6 +2648,11 @@
           {
             "fieldPath": "endsOn",
             "columnName": "endsOn",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "startsAt",
+            "columnName": "startsAt",
             "affinity": "TEXT"
           },
           {
@@ -3982,7 +3987,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '5029355612b11ba5ba34c9bbe1259ef0')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'b443cc5ca04bc7c4767a7e8f6975566f')"
     ]
   }
 }
