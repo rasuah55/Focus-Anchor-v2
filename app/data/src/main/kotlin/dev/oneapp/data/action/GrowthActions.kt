@@ -16,6 +16,7 @@ class GrowthActions : ActionHandler {
         is Action.EditGoal -> editGoal(action, ctx)
         is Action.AddMilestone -> addMilestone(action, ctx)
         is Action.TickMilestone -> tickMilestone(action, ctx)
+        is Action.EditMilestone -> editMilestone(action, ctx)
         is Action.PutUnderGoal -> putUnder(action, ctx)
         is Action.AddHabit -> addHabit(action, ctx)
         is Action.EditHabit -> editHabit(action, ctx)
@@ -76,6 +77,17 @@ class GrowthActions : ActionHandler {
             if ((current.doneAt != null) != a.done) put(Tables.milestone, current.copy(doneAt = if (a.done) now else null))
         }
         return Outcome(line, log, listOf(milestone.id))
+    }
+
+    private suspend fun editMilestone(a: Action.EditMilestone, ctx: Ctx): Outcome {
+        val milestone = ctx.store.get(Tables.milestone, a.milestoneId) ?: throw CantDo("That milestone is gone.")
+        if (a.title.isBlank()) throw CantDo("A milestone needs a title.")
+        val log = ctx.store.write(ctx.by, a, ctx.why) {
+            did = "Changed a milestone"; about = Kind.MILESTONE to milestone.id
+            val current = get(Tables.milestone, milestone.id) ?: return@write
+            if (current.title != a.title) put(Tables.milestone, current.copy(title = a.title))
+        }
+        return Outcome("Changed a milestone", log, listOf(milestone.id))
     }
 
     private suspend fun putUnder(a: Action.PutUnderGoal, ctx: Ctx): Outcome {

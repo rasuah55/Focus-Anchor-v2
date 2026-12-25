@@ -119,6 +119,7 @@ import kotlinx.serialization.Serializable
     @Serializable @SerialName("edit_goal") data class EditGoal(val goalId: String, val title: String? = null, val why: String? = null, val targetOn: String? = null, val state: GoalState? = null) : Action
     @Serializable @SerialName("add_milestone") data class AddMilestone(val goalId: String, val title: String) : Action
     @Serializable @SerialName("tick_milestone") data class TickMilestone(val milestoneId: String, val done: Boolean) : Action
+    @Serializable @SerialName("edit_milestone") data class EditMilestone(val milestoneId: String, val title: String) : Action
     @Serializable @SerialName("put_under_goal") data class PutUnderGoal(val goalId: String, val kind: Kind, val id: String, val on: Boolean = true) : Action
     @Serializable @SerialName("add_habit") data class AddHabit(val title: String, val times: Int = 4, val windowDays: Int = 7, val remindAt: String? = null, val goalId: String? = null, val projectId: String? = null) : Action
     @Serializable @SerialName("edit_habit") data class EditHabit(val habitId: String, val title: String? = null, val times: Int? = null, val windowDays: Int? = null, val remindAt: String? = null) : Action

@@ -86,7 +86,9 @@ Must · covers S4-01, S4-02, S4-03, S4-04, S4-05, S1-06
 - Under Next, muted, **All tasks** (opens `Tasks`).
 - `digest`: newest `DAILY`: first `today.top` entries of part `top`, a `Line` per other part (entries plus `groupIds`), "Open the digest".
 - `resume`: the `ACTIVE` or `ASLEEP` project with highest `lastWorkAt`, not the Next one's.
-- After these: habits due and "3 study questions", once used. The box stays below (`areas/assistant.md`).
+- `habits`, "Habits and study": habits due and "3 study questions", once used. A stored order without it has it at the end; hidden, it is kept as `-habits`.
+
+The box stays below (`areas/assistant.md`).
 
 A digest or catch-up is opened when its screen was open, a card or section of it was tapped on Today, or Today showed it for 5 seconds; each calls `DigestOpens.opened(id)`. Away: none opened for `catchUp.afterDays`.
 
@@ -112,7 +114,8 @@ First day: S1.1. Normal or busy: all blocks. Digest older than today: keep it, a
 1. 5 entries in `top`, `today.top` 3: 3 cards;
 2. money `NONE` and offline 20 hours: only the money line;
 3. backup 49 hours old with a folder picked: "No backup since …"; never picked: no line;
-4. `NONE` in December, `NORMAL` on 1 January: "There's money again."
+4. `NONE` in December, `NORMAL` on 1 January: "There's money again.";
+5. **Blocks on Today** has "Habits and study" as a fourth block, to move and hide.
 
 **For the builder.** `Notice.kt`: `fun notice(f: NoticeFacts, now: Long): Notice?`, `class Notice(val text: String, val part: String, val said: String?)`; facts: what the lines above need. `said` goes to status `money:said`: month, level, the day shown (`2026-12:NONE:2026-12-22`).
 

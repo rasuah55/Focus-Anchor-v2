@@ -25,7 +25,7 @@ val AI_ACTIONS: Set<String> = setOf(
     "look_up_once", "dig_deeper", "check_now",
     "dismiss_finding", "save_finding", "link_finding", "unlink_finding", "report_finding", "more_like_this", "less_like_this", "set_taste",
     "set_opportunity", "suggest_posts", "set_post_idea", "set_post_place",
-    "add_goal", "edit_goal", "add_milestone", "tick_milestone", "put_under_goal", "add_habit", "edit_habit", "tick_habit", "break_habit", "add_study", "edit_study",
+    "add_goal", "edit_goal", "add_milestone", "tick_milestone", "edit_milestone", "put_under_goal", "add_habit", "edit_habit", "tick_habit", "break_habit", "add_study", "edit_study",
     "change_setting", "save_answer",
 )
 

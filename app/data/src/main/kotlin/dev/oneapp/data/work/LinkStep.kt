@@ -45,8 +45,9 @@ class LinkStep(private val store: Store, private val places: Places, private val
 
     private suspend fun suggest(findings: List<Finding>, projects: Map<String, Project>, decisions: List<Decision>) {
         val watches = read(Tables.link, "SELECT * FROM link WHERE role = 'FOR' AND fromKind = 'TOPIC' AND toKind = 'PROJECT' AND deletedAt IS NULL")
+        val goals = places.goalSearches()
         val candidates = places.all().map { it.place }.filter { it.kind == Kind.PROJECT && it.id in projects }.map { place ->
-            LinkCandidate(place, decisions.filter { it.projectId == place.id }.flatMap { it.leansOn }, watches.filter { it.toId == place.id }.map { it.fromId }.toSet())
+            LinkCandidate(place, decisions.filter { it.projectId == place.id }.flatMap { it.leansOn }, (watches.filter { it.toId == place.id }.map { it.fromId } + goals[place.id].orEmpty()).toSet())
         }
         // Every link a finding ever had, taken away ones included: that pair is not suggested again.
         val linked = read(Tables.link, "SELECT * FROM link WHERE role = 'HELPS'")

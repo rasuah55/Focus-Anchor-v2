@@ -50,8 +50,8 @@ private fun today(state: TasksState): LocalDate = Instant.ofEpochMilli(state.now
 
 /** A calendar for one day. Save hands the day to the caller; Cancel or swiping away changes nothing. */
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable fun DayPickerDialog(onPick: (LocalDate) -> Unit, onDismiss: () -> Unit) {
-    val picker = rememberDatePickerState()
+@Composable fun DayPickerDialog(onPick: (LocalDate) -> Unit, onDismiss: () -> Unit, start: LocalDate? = null, onNone: (() -> Unit)? = null) {
+    val picker = rememberDatePickerState(initialSelectedDateMillis = start?.atStartOfDay(ZoneOffset.UTC)?.toInstant()?.toEpochMilli())
     DatePickerDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
@@ -60,6 +60,7 @@ private fun today(state: TasksState): LocalDate = Instant.ofEpochMilli(state.now
                 onDismiss()
             })
         },
+        dismissButton = onNone?.let { none -> { PlainButton("No day", { none(); onDismiss() }) } },
     ) { DatePicker(state = picker) }
 }
 

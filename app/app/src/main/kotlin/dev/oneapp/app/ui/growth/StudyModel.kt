@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -85,46 +86,82 @@ class StudyModel(private val graph: AppGraph, private val subjectId: String) : V
     private val shown = MutableStateFlow<Shown?>(null)
     private val undoing = Undoing(viewModelScope) { graph.runner.run(it) }
 
-    /** Today's questions of this subject, in the order they come. Collected for the whole life of the model. */
+    /** The subject on screen: the one opened, then whichever study went on to. */
+    private val at = MutableStateFlow(subjectId)
+    /** Whether a question of [at] has been done with, so that running out of them means going on. */
+    private val through = MutableStateFlow(false)
+
+    /** Today's questions of every subject, in the order they come. Collected for the whole life of the model. */
     private val queue: StateFlow<List<QuestionRow>> = halfMinute()
         .flatMapLatest { graph.db.growthQueries().today(graph.clock.now(), graph.clock.zone()) }
-        .map { rows -> rows.filter { it.subjectId == subjectId } }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    private val subject: Flow<SubjectRow?> = graph.db.growthQueries().subjects().map { rows -> rows.firstOrNull { it.id == subjectId } }
+    private val subjects: StateFlow<List<SubjectRow>?> = graph.db.growthQueries().subjects()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private val settings: Flow<List<SettingItem>> = combine(Settings.all.filter { it.where == Where.STUDY && it.key == RETENTION_KEY }.map { typed(it) }) { it.toList() }
 
-    val state: StateFlow<StudyScreenState> = combine(subject, queue, shown, undoing.line, settings) { s, due, now, u, items ->
+    private val place = combine(at, through, subjects.filterNotNull()) { id, done, all -> Triple(id, done, all) }
+
+    val state: StateFlow<StudyScreenState> = combine(place, queue, shown, undoing.line, settings) { (id, done, all), due, now, u, items ->
+        val here = now?.row?.subjectId ?: here(id, done, all, due)
+        val s = all.firstOrNull { it.id == here }
         if (s == null) StudyScreenState(loading = false, gone = true) else {
-            val cur = now ?: due.firstOrNull()?.let { Shown(it, null, null) }
+            val cur = now ?: due.firstOrNull { it.subjectId == here }?.let { Shown(it, null, null) }
             StudyScreenState(
                 loading = false, title = s.title, on = s.isOn, perDay = s.perDay, remindAt = s.remindAt,
-                question = cur?.let(::question), finished = cur == null && s.cards > 0, noSources = s.cards == 0,
+                question = cur?.let(::question), finished = cur == null && s.cards > 0 && due.isEmpty(), noSources = s.cards == 0,
                 settings = items, undo = u,
             )
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), StudyScreenState())
+
+    /** The subject [id], or once its questions are through, the next one in the list that has some. */
+    private fun here(id: String, done: Boolean, all: List<SubjectRow>, due: List<QuestionRow>): String {
+        val waiting = due.map { it.subjectId }.toSet()
+        if (!done || id in waiting) return id
+        val from = all.indexOfFirst { it.id == id }
+        return (all.drop(from + 1) + all.take(from + 1)).firstOrNull { it.id in waiting }?.id ?: id
+    }
+
+    /** The subject on screen now. */
+    private fun hereNow(): String = shown.value?.row?.subjectId ?: here(at.value, through.value, subjects.value.orEmpty(), queue.value)
+
+    /** A change to the subject on screen: it stays the one on screen. */
+    private fun keep(): String {
+        val id = hereNow()
+        through.value = false
+        at.value = id
+        return id
+    }
 
     fun on(event: StudyEvent) {
         when (event) {
             is StudyEvent.Choose -> choose(event.index)
             StudyEvent.Hard -> regrade(2)
             StudyEvent.Easy -> regrade(4)
-            StudyEvent.Next -> shown.value = null
+            StudyEvent.Next -> next()
             StudyEvent.NotThis -> notThis()
             is StudyEvent.Open -> Unit
-            is StudyEvent.SetOn -> run(Action.EditStudy(subjectId, on = event.on))
-            is StudyEvent.SetPerDay -> run(Action.EditStudy(subjectId, perDay = event.perDay))
+            is StudyEvent.SetOn -> run(Action.EditStudy(keep(), on = event.on))
+            is StudyEvent.SetPerDay -> run(Action.EditStudy(keep(), perDay = event.perDay))
             is StudyEvent.Change -> run(event.change)
-            is StudyEvent.Remind -> run(Action.EditStudy(subjectId, remindAt = event.at))
-            StudyEvent.Delete -> run(Action.Delete(Kind.STUDY_SUBJECT, subjectId))
+            is StudyEvent.Remind -> run(Action.EditStudy(keep(), remindAt = event.at))
+            StudyEvent.Delete -> run(Action.Delete(Kind.STUDY_SUBJECT, keep()))
             StudyEvent.Undo -> undoing.line.value?.logId?.let { run(Action.UndoEntry(it)) }
         }
     }
 
     /** The question on screen: the one being answered, else the next one due. */
-    private fun current(): Shown? = shown.value ?: queue.value.firstOrNull()?.let { Shown(it, null, null) }
+    private fun current(): Shown? = shown.value ?: hereNow().let { here -> queue.value.firstOrNull { it.subjectId == here } }?.let { Shown(it, null, null) }
+
+    /** Done with the question on screen. */
+    private fun next() {
+        val cur = shown.value ?: return
+        at.value = cur.row.subjectId
+        through.value = true
+        shown.value = null
+    }
 
     private fun choose(index: Int) {
         val cur = current() ?: return
@@ -157,6 +194,8 @@ class StudyModel(private val graph: AppGraph, private val subjectId: String) : V
 
     private fun notThis() {
         val cur = current() ?: return
+        at.value = cur.row.subjectId
+        through.value = true
         shown.value = null
         run(Action.Delete(Kind.STUDY_CARD, cur.row.cardId))
     }

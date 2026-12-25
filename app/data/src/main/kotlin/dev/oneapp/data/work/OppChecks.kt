@@ -304,7 +304,13 @@ class OppChecks(
                 "AND (fromId = ? AND role = 'HELPS' OR fromId = ? AND role = 'FOR'))",
             finding.id, finding.topicId.orEmpty(),
         )
-        val subject = listOfNotNull(topic?.title) + topic?.plan?.let { it.must + it.may }.orEmpty() +
+        // A search made for a goal is judged by the goal's words too.
+        val goals = all(
+            Tables.goal,
+            "SELECT * FROM goal WHERE deletedAt IS NULL AND id IN (SELECT toId FROM link WHERE deletedAt IS NULL AND state = 'ACTIVE' AND fromId = ? AND role = 'FOR')",
+            finding.topicId.orEmpty(),
+        )
+        val subject = goals.flatMap { listOfNotNull(it.title, it.why) } + listOfNotNull(topic?.title) + topic?.plan?.let { it.must + it.may }.orEmpty() +
             projects.flatMap { listOfNotNull(it.title, it.purpose) }
         val fee = Rupees.fee(text)?.let { if (it.currency == "INR") it.low else inr[it.currency]?.times(it.low) }
         val declined = all(Tables.log, "SELECT * FROM log WHERE why = 'Wrong subject' AND deletedAt IS NULL")

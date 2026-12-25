@@ -99,6 +99,7 @@ import dev.oneapp.core.model.Form
                     "digest" -> state.digest?.let { d ->
                         DigestBlock(d, state, on, openCard, { id -> openCard = if (openCard == id) null else id }, go, hold)
                     }
+                    "habits" -> HabitsAndStudy(state, go, habits)
                     "resume" -> state.resume?.let { r ->
                         BlockName("Pick up again", hold)
                         Card(r.title, open = null, onTap = { go(Route.ProjectOf(r.id)) }, line = r.leftOff?.let { "Left off: $it" }, muted = r.nextStep?.let { "Next: $it" })
@@ -106,8 +107,7 @@ import dev.oneapp.core.model.Form
                 }
             }
         }
-        habits()
-        state.study?.let { s -> Line(s.title, { go(Route.Study(s.subjectId)) }) }
+        if (state.catchUp && "habits" in state.blocks) HabitsAndStudy(state, go, habits)
     }
     Column(Modifier.align(Alignment.BottomCenter).padding(horizontal = Look.space.side)) {
         state.undo?.let { u -> UndoLine(u.line, u.logId?.let { { on(TodayEvent.Undo) } }) }
@@ -115,6 +115,12 @@ import dev.oneapp.core.model.Form
     }
     }
     if (sheet) BlocksSheet(state, on) { sheet = false }
+}
+
+/** The habits due today and the line for the study questions: one block. */
+@Composable private fun HabitsAndStudy(state: TodayState, go: (Route) -> Unit, habits: @Composable () -> Unit) {
+    habits()
+    state.study?.let { s -> Line(s.title, { go(Route.Study(s.subjectId)) }) }
 }
 
 /** The first day's button is the filled one; under a running timer nothing is. */
@@ -260,9 +266,10 @@ private fun List<String>.toggled(key: String): List<String> = if (key in this) t
 
 private const val CATCH_UP_END = "That's all. Today's digest will be here tomorrow morning."
 
-private val BLOCK_NAMES = mapOf("next" to "Next", "digest" to "Today's digest", "resume" to "Pick up again")
+private val BLOCK_NAMES = mapOf("next" to "Next", "digest" to "Today's digest", "resume" to "Pick up again", "habits" to "Habits and study")
 
 private fun List<String>.swap(a: Int, b: Int): List<String> = toMutableList().also { it[a] = this[b]; it[b] = this[a] }
 
 /** The order to save: the rows in their order, kept to the blocks that are shown. */
-private fun visible(rows: List<String>, shown: List<String>): List<String> = rows.filter { it in shown }
+private fun visible(rows: List<String>, shown: List<String>): List<String> =
+    rows.filter { it in shown } + if ("habits" in shown) emptyList() else listOf(HABITS_HIDDEN)
