@@ -61,7 +61,7 @@ class JudgeStep(private val store: Store) {
         val sources = many(Tables.source, "SELECT * FROM source WHERE deletedAt IS NULL")
         val site = Urls.site(item.url)
         if (sources.any { it.myRule == SourceRule.BLOCK && !oneOfMany(it) && (site == domain(it) || site.endsWith(".${domain(it)}")) }) return null
-        val trust = trustBy(sources)(site, null)
+        val trust = Trust.ofItsOwn(sources.firstOrNull { it.id == item.sourceId }) ?: trustBy(sources)(site, null)
         val now = clock.now()
         val base = Finding(id = id, kind = FindingKind.NEWS, title = item.title, what = "", url = item.url, publishedAt = item.publishedAt, foundAt = now,
             language = item.language, trust = trust.level, relevance = 1.0)

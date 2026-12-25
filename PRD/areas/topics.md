@@ -110,7 +110,7 @@ Should · covers I1-05
 ### I2.1 · Finds new apps tied to what I follow or a project's problem
 Must · covers I2-01, I2-02, I2-03, I2-04
 
-**What happens.** Only plans with place `APPS` look for apps, never every launch. Android apps come from IzzyOnDroid, Show HN, news and web search, as Play has no list.
+**What happens.** Only plans with place `APPS` look for apps, never every launch. Android apps come from IzzyOnDroid, Show HN, news and web search, as Play has no list; iPhone apps from Apple's App Store.
 
 **What I see.** `what`: what it does differently, then "Free · Android", "₹499 · iPhone only, listed for the idea", "Free · Android and iPhone" or "Price not given · Android".
 
@@ -174,11 +174,11 @@ Must · covers I4-01, I4-03, I4-04, I4-05
 ### I4.2 · Follows discussions, and how opinions are shifting
 Must · covers I4-02, I4-06
 
-**What happens.** A discussion card shows views and disagreement. Monthly, a topic with `FORUMS` compares the last 4 weeks with the 4 before on Hacker News. Reddit counts only through web searches.
+**What happens.** A discussion card shows views and disagreement. Monthly, a topic with `FORUMS` compares the last 4 weeks with the 4 before on Hacker News. Reddit counts only through web searches. A card from a Discourse or Lobsters forum I follow gets views and "Discussed in 84 replies" from that forum's own JSON.
 
 **What I see.** "For: “Halved our memory use.” Against: “Worse on long texts.”", linked, and "4 threads, 212 comments". A shift: "On Hacker News, talk on small models turned more doubtful: 4 weeks against the 4 before.", "… turned more positive …" or "… doubled …".
 
-**Limits.** 2 or 3 exact quotes, 25 words each. A shift needs 30 comments in each window and net tone moved by 0.15, or 10 threads and twice as many.
+**Limits.** Up to two exact quotes For and two Against, 25 words each, never a name. A shift needs 30 comments in each window and net tone moved by 0.15, or 10 threads and twice as many.
 
 **Without AI.** For: "works well", "impressed", "better than", "switched to", "solved", "worth it". Against: "broken", "worse", "disappointed", "overhyped", "regression", "useless", "stopped using", "doesn't work".
 **Without internet or money.** Waits.
@@ -188,13 +188,14 @@ Must · covers I4-02, I4-06
 **It passes when**
 1. "Works well for us" and "It's worse on long texts": one For, one Against.
 2. net +0.30 then +0.05, 40 comments each: "more doubtful".
+3. a Discourse topic with six replies gives two quotes, "Discussed in 6 replies" and their links, and no names.
 
-**For the builder.** `Talk.voices(List<Comment>): List<Comment>`, `Talk.shift(topic: String, before: Window, now: Window): String?`; `Comment(text, url)`, `Window(threads: Int, comments: List<Comment>)`. Net = share For minus share Against. HN `search_by_date` and `/items/{id}` (`research/sources-tech.md` 2), 3 top threads a window. `AfterLook` adds voices to new `DISCUSSION` findings; a shift is kind `SHIFT`.
+**For the builder.** `Talk.voices(List<Comment>): List<Comment>`, `Talk.shift(topic: String, before: Window, now: Window): String?`; `Comment(text, url)`, `Window(threads: Int, comments: List<Comment>)`. Net = share For minus share Against. HN `search_by_date` and `/items/{id}` (`research/sources-tech.md` 2), 3 top threads a window. `AfterLook` adds voices to new `DISCUSSION` findings; a shift is kind `SHIFT`. `Talk.voices` gives up to two For and two Against, and no sentence that names somebody with "@".
 
 ### I5.1 · Adds any new area from one sentence, and now and then suggests one
 Must · covers I5-01, I5-02, I5-03, I5-05
 
-**What happens.** A sentence is typed, or is a title I tap **Follow this** on (`forKind`, `forId`). The app suggests a phrase standing in 5 or more notes, opened findings or projects of the last 30 days that fits no topic, and never starts it without my tap.
+**What happens.** A sentence is typed, or is a title I tap **Follow this** on (`forKind`, `forId`). The app suggests a phrase standing in 5 or more notes, opened findings or projects of the last 30 days that fits no topic, and never starts it without my tap. A sentence that says video, channel, podcast or episode searches videos or podcasts too.
 
 **What I see.** "Follow solar pumps? It comes up in 6 things you read or wrote." **Follow this**, **Not now**.
 
@@ -209,6 +210,7 @@ Must · covers I5-01, I5-02, I5-03, I5-05
 1. a phrase in 5 notes: one ask; in 4: none.
 2. matching a `STOPPED` topic: none.
 3. with 100 topics, Following's query answers within 1 s.
+4. "podcasts about gold" looks for "gold" in news and podcasts.
 
 **For the builder.** `Suggest.of(things: List<String>, topics: List<Topic>, asked: List<String>): Found?`, `Found(phrase, count)`: runs of 2 or 3 words with no stop word, once per thing. The ask is `START_TOPIC`, running `StartTopic` on a `PLANNED` topic made with it; `asked` = earlier asks in any state.
 

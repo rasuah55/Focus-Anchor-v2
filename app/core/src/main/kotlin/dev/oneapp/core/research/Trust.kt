@@ -1,5 +1,6 @@
 package dev.oneapp.core.research
 
+import dev.oneapp.core.feeds.SourceSuggest
 import dev.oneapp.core.model.*
 
 /** How much a site is trusted, and whether it is a state-run or paid-for one (R4.1). level 1 = nothing known, 5 = official. */
@@ -21,6 +22,17 @@ data class Trust(val level: Int, val why: String, val stateRun: Boolean = false,
             val base = if (kind == SourceKind.FORUM) Trust(3, "Discussion") else lookUp(domain, known)
             if (known[domain]?.rule != SourceRule.TRUST) return base
             return base.copy(level = maxOf(base.level, 4), why = "You trust it")
+        }
+
+        /**
+         * The grade of one channel or author in a house of many, from its own row: the house's site says nothing about it. Null when the
+         * source isn't one of those or nothing is known about it yet; the site's grade counts then.
+         */
+        fun ofItsOwn(s: Source?): Trust? {
+            if (s == null || s.kind == SourceKind.SITE || s.kind == SourceKind.FORUM) return null
+            if (!SourceSuggest.manyAuthors(bare(s.home ?: s.address))) return null
+            if (s.myRule == SourceRule.TRUST) return Trust(maxOf(s.trust, 4), "You trust it", s.stateRun, s.paidBy)
+            return Trust(s.trust, s.trustWhy, s.stateRun, s.paidBy).takeIf { s.trustWhy != "Not judged yet" }
         }
 
         private fun lookUp(domain: String, known: Map<String, Known>): Trust {

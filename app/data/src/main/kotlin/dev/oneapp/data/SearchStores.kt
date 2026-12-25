@@ -15,6 +15,8 @@ import dev.oneapp.core.research.SearchMemory
 import dev.oneapp.core.research.SearchMeter
 import dev.oneapp.core.research.search.Hit
 import dev.oneapp.core.settings.Settings
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.NonCancellable
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.security.MessageDigest
@@ -82,8 +84,8 @@ class SearchMeterStore(
     /** Counts one call before it is sent. Returns its cost in rupees. */
     override suspend fun used(name: String, usd: Double): Double? {
         // Something else may have taken the money since mayPay: then nothing is sent.
-        val held = money.hold(usd, name, JOB, For.OTHER) ?: return null
-        money.book(held, usd, 1)
+        // Held and booked in one go: a step that runs out of time in between would leave the hold behind.
+        val held = withContext(NonCancellable) { money.hold(usd, name, JOB, For.OTHER)?.also { money.book(it, usd, 1) } } ?: return null
         return store.get(Tables.spend, held.id)?.inr ?: 0.0
     }
 

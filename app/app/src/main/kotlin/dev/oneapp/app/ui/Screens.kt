@@ -153,7 +153,7 @@ import dev.oneapp.core.model.Tables
 
         is Route.FirstStart -> FirstStartHome(graph, route.step, nav)
 
-        Route.Restore -> RestoreHome(graph)
+        Route.Restore -> RestoreHome(graph, nav)
 
         Route.Import -> ImportHome(graph, nav)
     }
@@ -442,10 +442,10 @@ internal suspend fun timerOpens(graph: AppGraph, id: String): Route {
 }
 
 /** Bring back a copy: from the first start's "I have a copy", or from Log and status. */
-@Composable private fun RestoreHome(graph: AppGraph) {
+@Composable private fun RestoreHome(graph: AppGraph, nav: Nav) {
     val model = viewModel<RestoreModel>(key = "restore") { RestoreModel(graph) }
     val state by model.state.collectAsStateWithLifecycle()
-    RestoreScreen(state, model::on)
+    RestoreScreen(state, model::on, onToday = { model.on(RestoreEvent.Cancel); nav.go(Route.Today) })
 }
 
 /** Bring things in. A backup zip goes on to Bring back a copy, which gets the picked file. */

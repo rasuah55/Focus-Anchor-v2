@@ -1,7 +1,6 @@
 package dev.oneapp.data.work
 
 import androidx.room.RoomRawQuery
-import androidx.room.withTransaction
 import dev.oneapp.core.DAY_MS
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.digest.Likes
@@ -36,8 +35,8 @@ class LikesStep(private val store: Store, private val settings: SettingsBook, pr
         val mode = settings.get(Settings.aloneLearn)
         if (mode == "off") return
         // All of it or none of it, together with the mark: a night cut off in the middle moves no weight twice.
-        store.db.withTransaction {
-            if (status.get(MARK)?.detail?.let { it >= day } == true) return@withTransaction
+        store.together {
+            if (status.get(MARK)?.detail?.let { it >= day } == true) return@together
             for (id in tasteIds()) if (mode == "ask") offer(id, day) else move(id)
             status.ok(MARK, day)
         }

@@ -104,8 +104,8 @@ class ResearchActionsTest {
     // R3.2, 1 and 2: the rewrite keeps the old text, and says so; a second report only drops facts.
     @Test fun aRewriteKeepsTheOldTextAndDropsAFactWhoseQuoteIsNotThere() = runTest {
         finding(facts = listOf(
-            Fact("Gold fell 2%", source = 1, quote = "Gold fell 2% on Monday"),
-            Fact("Gold rose 9%", source = 1, quote = "Gold rose 9% on Friday"),
+            Fact("Gold fell 2%", source = 0, quote = "Gold fell 2% on Monday"),
+            Fact("Gold rose 9%", source = 0, quote = "Gold rose 9% on Friday"),
         ))
         report()
         redo().redo("f1")
@@ -115,7 +115,7 @@ class ResearchActionsTest {
     }
 
     @Test fun aSecondReportWritesNoSecondRewriteOnlyQuotes() = runTest {
-        finding(facts = listOf(Fact("Gold fell 2%", source = 1, quote = "Gold fell 2% on Monday")))
+        finding(facts = listOf(Fact("Gold fell 2%", source = 0, quote = "Gold fell 2% on Monday")))
         report()
         redo().redo("f1")
         val once = store.get(Tables.finding, "f1")!!.body
