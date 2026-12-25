@@ -142,12 +142,22 @@ private fun changes(a: Action): Int = when (a) {
     is Action.SplitTask -> 1 + a.steps.size
     is Action.AddGoal -> 1 + a.milestones.size
     is Action.LinkFinding -> a.projectIds.size.coerceAtLeast(1)
+    is Action.MarkNotes -> a.noteIds.distinct().size
+    is Action.FileNotes -> a.noteIds.distinct().size
+    is Action.DeleteNotes -> a.noteIds.distinct().size
     else -> 1
 }
 
-private fun deleteQuestion(deletes: List<Action.Delete>): String? {
+/** The kind of each thing that would be deleted. */
+private fun deleted(a: Action): List<Kind> = when (a) {
+    is Action.Delete -> listOf(a.kind)
+    is Action.DeleteNotes -> List(changes(a)) { Kind.NOTE }
+    else -> emptyList()
+}
+
+private fun deleteQuestion(deletes: List<Kind>): String? {
     if (deletes.isEmpty()) return null
-    val words = deletes.map { it.kind }.distinct().singleOrNull()?.let { PLURALS[it] } ?: ("thing" to "things")
+    val words = deletes.distinct().singleOrNull()?.let { PLURALS[it] } ?: ("thing" to "things")
     return "Delete ${deletes.size} ${if (deletes.size == 1) words.first else words.second}?"
 }
 
@@ -157,8 +167,8 @@ private fun deleteQuestion(deletes: List<Action.Delete>): String? {
  */
 fun needsYes(actions: List<Action>, sensitiveIds: Set<String>, inr: Double, askAbove: Int, checkAbove: Int): String? {
     val count = actions.sumOf(::changes)
-    val deletes = actions.filterIsInstance<Action.Delete>()
-    val sensitive = actions.any { a -> (a is Action.TagSensitive && !a.on) || references(a).any { it.second in sensitiveIds } }
+    val deletes = actions.flatMap(::deleted)
+    val sensitive = actions.any { a -> (a is Action.TagSensitive && !a.on) || (a is Action.MarkNotes && a.sensitive == false) || references(a).any { it.second in sensitiveIds } }
     return listOfNotNull(
         deleteQuestion(deletes),
         "Change $count things at once?".takeIf { count > checkAbove && count > deletes.size },

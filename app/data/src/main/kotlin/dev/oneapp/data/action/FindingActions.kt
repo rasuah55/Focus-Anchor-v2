@@ -50,6 +50,11 @@ class FindingActions(private val book: DigestBook? = null) : ActionHandler {
             if (f.state == FindingState.DISMISSED) return@write
             did = line; about = Kind.FINDING to a.findingId
             put(Tables.finding, f.copy(state = FindingState.DISMISSED))
+            // On an opportunity it is "Not for me", with no question why.
+            get(Tables.opportunity, a.findingId)?.takeIf { it.state != OppState.NOT_FOR_ME && it.state != OppState.DONE }?.let {
+                put(Tables.opportunity, it.copy(state = OppState.NOT_FOR_ME))
+                dropOpenTask(it.id)
+            }
             signal(SignalKind.DISMISSED, Kind.FINDING to a.findingId, topicId = f.topicId, sourceId = sourceOf(a.findingId))
         }
         return Outcome(line, log, listOf(a.findingId))

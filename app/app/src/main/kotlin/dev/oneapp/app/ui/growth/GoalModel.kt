@@ -3,6 +3,8 @@ package dev.oneapp.app.ui.growth
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.oneapp.app.AppGraph
+import dev.oneapp.app.ui.parts.CalendarEvent
+import dev.oneapp.app.ui.parts.calendarEvent
 import dev.oneapp.app.ui.parts.UndoState
 import dev.oneapp.app.ui.parts.Undoing
 import dev.oneapp.core.action.Action
@@ -71,6 +73,7 @@ data class GoalScreenState(
     val projects: List<UnderItem> = emptyList(), val topics: List<UnderItem> = emptyList(), val habits: List<UnderItem> = emptyList(),
     val opportunities: List<UnderItem> = emptyList(), val askReached: Boolean = false, val undo: UndoState? = null,
     val targetOn: String = "", val choices: List<UnderItem> = emptyList(), val planning: Boolean = false, val plans: Int = 0,
+    val calendar: CalendarEvent? = null,     // for "Put it in my calendar"; null without a target day
 )
 
 sealed interface GoalEvent {
@@ -108,6 +111,7 @@ class GoalModel(private val graph: AppGraph, private val goalId: String) : ViewM
             val all = milestones.isNotEmpty() && done == milestones.size
             GoalScreenState(
                 loading = false, title = goal.title, why = goal.why, state = goal.state, targetOn = goal.targetOn.orEmpty(),
+                calendar = calendarEvent(goal.title, goal.targetOn, null, graph.clock.zone()),
                 targetLine = goal.targetOn?.let { "By " + Shorten.dayWords(it, graph.clock.today()) },
                 progress = if (milestones.isEmpty()) null else "$done of ${milestones.size} done",
                 milestones = milestones.map { MilestoneItem(it.id, it.title, it.doneAt != null) },

@@ -139,9 +139,9 @@ private val HEADS = setOf("Added a task", "Done", "Moved", "Started", "Let go", 
 /** The actions whose line is made of fixed words and numbers only. */
 private val WORDLESS = setOf("add_note", "edit_note", "delete", "bring_back", "tag_sensitive", "save_answer", "edit_task", "split_task",
     "edit_decision", "edit_goal", "add_milestone", "answer_card", "set_post_idea", "set_post_place", "set_reminder", "check_back",
-    "pause_timer", "resume_timer", "edit_time", "more_like_this", "less_like_this", "answer_ask", "bring_in", "back_up", "clear_digests", "build_digest")
+    "pause_timer", "resume_timer", "mark_notes", "delete_notes", "edit_time", "more_like_this", "less_like_this", "answer_ask", "bring_in", "back_up", "clear_digests", "build_digest")
 private val PLAIN = mapOf(
-    "file_note" to "Filed a note", "add_project" to "Started a project", "edit_project" to "Changed a project",
+    "file_note" to "Filed a note", "file_notes" to "Filed notes", "add_project" to "Started a project", "edit_project" to "Changed a project",
     "set_project_state" to "Changed a project's state", "set_next_step" to "Set a next step", "split_project" to "Split a project",
     "link_projects" to "Linked projects", "add_decision" to "Added a decision", "add_task" to "Added a task", "set_task_state" to "Changed a task",
     "start_countdown" to "Started a countdown", "start_work" to "Started timing", "stop_timer" to "Stopped a timer", "add_time" to "Added time",
