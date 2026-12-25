@@ -97,4 +97,10 @@ class AppQueriesTest {
         assertEquals(StandingCounts(urgent = 2, links = 2, otherAsks = 1), q.standingCounts(today).first())
         assertEquals(listOf("2026-12-23", "2026-12-24", "2026-12-30"), q.deadlineDays(today).first())
     }
+
+    @Test fun aFindingIReportedAsWrongHasNoDeadlineAnyMore() = runTest {
+        db.finding().add(Finding(id = "f", kind = FindingKind.NEWS, title = "Wrong", what = "Wrong", deadline = "2026-12-24", foundAt = 1, reportedAt = 2))
+        assertEquals(StandingCounts(urgent = 0, links = 0, otherAsks = 0), q.standingCounts("2026-12-23").first())
+        assertEquals(emptyList(), q.deadlineDays("2026-12-23").first())
+    }
 }

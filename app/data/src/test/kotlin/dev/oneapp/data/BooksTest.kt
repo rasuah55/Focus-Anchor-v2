@@ -48,8 +48,18 @@ class BooksTest {
         }
         assertEquals(listOf("feeds", "digest"), ran)
         assertEquals(RunState.PARTIAL, run.state)
-        assertEquals("looks: IllegalStateException: no answer\ncards: ran out of time", run.error)
+        assertEquals("looks: IllegalStateException\ncards: ran out of time", run.error)
         assertEquals(1, status.get("step:looks")!!.fails)
+    }
+
+    @Test fun aFailureKeepsItsKindAndOnlyOurOwnWords() = runTest {
+        val run = runs.run(RunKind.NIGHT) {
+            step("mail", 1) { throw java.io.IOException("Unable to reach imap.example.com for me@example.com") }
+            step("looks", 1) { throw dev.oneapp.data.action.CantDo("That topic is gone.") }
+        }
+        assertEquals("mail: IOException\nlooks: That topic is gone.", run.error)
+        assertEquals("IOException", status.get("step:mail")!!.detail)
+        assertEquals("IOException", runs.run(RunKind.FEEDS) { throw java.io.IOException("https://example.com/secret") }.error)
     }
 
     @Test fun aRunThatWasCutOffGoesOnWhereItStopped() = runTest {

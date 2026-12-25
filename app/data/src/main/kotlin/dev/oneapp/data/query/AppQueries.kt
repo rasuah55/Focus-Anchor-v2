@@ -28,7 +28,7 @@ data class StandingCounts(val urgent: Int, val links: Int, val otherAsks: Int)
  */
 private const val DUE = """WITH due(id, day) AS (
     SELECT id, dueOn FROM task WHERE deletedAt IS NULL AND state IN ('OPEN', 'STARTED') AND dueOn >= :today
-    UNION SELECT id, deadline FROM finding WHERE deletedAt IS NULL AND state IN ('NEW', 'READ') AND deadline >= :today
+    UNION SELECT id, deadline FROM finding WHERE deletedAt IS NULL AND state IN ('NEW', 'READ') AND reportedAt IS NULL AND deadline >= :today
     UNION SELECT id, deadline FROM opportunity WHERE deletedAt IS NULL AND state IN ('NEW', 'INTERESTED', 'IN_PROGRESS')
         AND deadline >= :today)
 """

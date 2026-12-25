@@ -3,6 +3,8 @@ package dev.oneapp.app.ui.today
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -11,11 +13,13 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.Density
 import com.github.takahirom.roborazzi.captureRoboImage
+import dev.oneapp.app.AppGraph
 import dev.oneapp.app.checkRules
 import dev.oneapp.app.endModels
 import dev.oneapp.app.mainInPlace
 import dev.oneapp.app.testGraph
 import dev.oneapp.app.ui.theme.OneTheme
+import dev.oneapp.core.FakeNet
 import dev.oneapp.core.TestClock
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.model.AskKind
@@ -111,9 +115,9 @@ class TodayFullTest {
         }
     }
 
-    private fun app(dark: Boolean = false, textSize: Float = 1f) = compose.setContent {
+    private fun app(dark: Boolean = false, textSize: Float = 1f, on: AppGraph = graph) = compose.setContent {
         val density = LocalDensity.current
-        CompositionLocalProvider(LocalDensity provides Density(density.density, textSize)) { OneTheme(dark) { TodayPlaced(graph) {} } }
+        CompositionLocalProvider(LocalDensity provides Density(density.density, textSize)) { OneTheme(dark) { TodayPlaced(on) {} } }
     }
 
     private fun see(text: String) = compose.waitUntil(30_000) { compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
@@ -362,5 +366,64 @@ class TodayFullTest {
     private fun twoLinks2() = write {
         put(Tables.finding, Finding(id = "a", kind = FindingKind.NEWS, title = "Sorter", what = "A tool that sorts photos by day", foundAt = clock.now()))
         link(Kind.FINDING to "a", Kind.PROJECT to "p1", LinkRole.HELPS, By.APP, LinkState.SUGGESTED, "Mentions photo sorting", 4.0)
+    }
+
+    // --- the digest's cards are the digest's own ---
+
+    private fun foundToday() {
+        morning()
+        write {
+            put(Tables.finding, Finding(id = "f0", kind = FindingKind.NEWS, title = "Print fellowship closes on Friday", what = "A fellowship for photo books is open.",
+                url = "https://thehindu.com/a", deadline = "2026-12-25", publishedAt = clock.now(), foundAt = clock.now()))
+            put(Tables.finding, Finding(id = "f1", kind = FindingKind.NEWS, title = "India's central bank bought more gold", what = "It bought 12 tonnes.",
+                url = "https://rbi.org.in/a", publishedAt = clock.now(), foundAt = clock.now()))
+            put(Tables.finding, Finding(id = "old", kind = FindingKind.NEWS, title = "An older print fellowship", what = "A print fellowship.", foundAt = clock.now()))
+            link(Kind.FINDING to "f1", Kind.PROJECT to "p1", LinkRole.HELPS, By.APP, LinkState.SUGGESTED, "Mentions gold", 4.0)
+        }
+    }
+
+    @Test fun aCardOfTodaySaysItsDeadlineAndOffersTheLink() {
+        foundToday()
+        app()
+        see("Closes on Friday")
+        see("Might help Photo book")
+        compose.onNodeWithText("A fellowship for photo books is open.").assertDoesNotExist()
+        compose.checkRules()
+        picture("today-full-cards")
+        compose.onNodeWithText("Link it").performScrollTo().performClick()
+        until { runBlocking { graph.db.waitingQueries().links().first().isEmpty() } }
+    }
+
+    @Test fun theCardsAtLargeTextAndInTheDark() {
+        foundToday()
+        app(dark = true, textSize = 2f)
+        see("Might help Photo book")
+        compose.onNodeWithText("Link it").performScrollTo()
+        picture("today-full-cards-200-dark")
+    }
+
+    @Test fun beforeADigFromTodayWhatIsAlreadyFoundShows() {
+        foundToday()
+        runBlocking { graph.runner.run(Action.ChangeSetting("money.askAboveInr", "1")) }
+        app(on = object : AppGraph(graph.context, clock, graph.db, FakeNet().client()) { override val connected = { true } })
+        see("Closes on Friday")
+        compose.onNodeWithText("Print fellowship closes on Friday").performScrollTo().performClick()
+        see("Dig deeper")
+        compose.onNodeWithText("Dig deeper").performScrollTo().performClick()
+        see("Already found")
+        see("An older print fellowship")
+        compose.checkRules()
+    }
+
+    @Test fun aHabitHasABoxAndTheDigestHasTheSpaceOfASection() {
+        everything()
+        app()
+        see("Read ten pages")
+        compose.onNode(isToggleable() and hasText("Read ten pages", substring = true)).assertExists()
+        val tasks = compose.onNodeWithText("All tasks").fetchSemanticsNode().boundsInRoot
+        val digest = compose.onNodeWithText("Today's digest").fetchSemanticsNode().boundsInRoot
+        assertTrue(digest.bottom - tasks.bottom > 32 * 3)
+        compose.onNodeWithText("Read ten pages").performScrollTo().performClick()
+        until { compose.onAllNodesWithText("Read ten pages").fetchSemanticsNodes().isEmpty() }
     }
 }

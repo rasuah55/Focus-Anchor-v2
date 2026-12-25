@@ -44,6 +44,10 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import dev.oneapp.app.ui.Route
 import dev.oneapp.app.ui.parts.Card
+import dev.oneapp.app.ui.parts.CardView
+import dev.oneapp.app.ui.parts.DeckCard
+import dev.oneapp.app.ui.parts.FindingEvent
+import java.time.LocalDate
 import dev.oneapp.app.ui.parts.Line
 import dev.oneapp.app.ui.parts.MainButton
 import dev.oneapp.app.ui.parts.PlainButton
@@ -52,6 +56,7 @@ import dev.oneapp.app.ui.parts.UndoLine
 import dev.oneapp.app.ui.parts.Notice
 import dev.oneapp.app.ui.routeTo
 import dev.oneapp.app.ui.theme.Look
+import dev.oneapp.core.model.Form
 
 /**
  * Today (07-screens, "Today: what matters right now?"). Top to bottom: the first line, the one notice, a running timer, a question,
@@ -91,7 +96,7 @@ import dev.oneapp.app.ui.theme.Look
                 when (block) {
                     "next" -> NextBlock(state, go, hold, next)
                     "digest" -> state.digest?.let { d ->
-                        DigestBlock(d, openCard, { id -> openCard = if (openCard == id) null else id }, go, hold) { on(TodayEvent.Opened(d.id)) }
+                        DigestBlock(d, state, on, openCard, { id -> openCard = if (openCard == id) null else id }, go, hold)
                     }
                     "resume" -> state.resume?.let { r ->
                         BlockName("Pick up again", hold)
@@ -112,11 +117,14 @@ import dev.oneapp.app.ui.theme.Look
 }
 
 /** The first day's button is the filled one; under a running timer nothing is. */
-private fun questionFilled(state: TodayState): Boolean = state.timers.isEmpty() && !state.addSomething && state.lookNow?.online != true
+private fun questionFilled(state: TodayState): Boolean = state.timers.isEmpty() && !state.addSomething && state.lookNow?.online != true && !cardOpen(state)
+
+/** An open finding's card has the screen's one filled button. */
+private fun cardOpen(state: TodayState): Boolean = state.open.any { it in state.cards }
 
 /** A block's name. Holding it, like holding the first line, opens the sheet that moves and hides blocks. */
-@Composable private fun BlockName(text: String, onHold: () -> Unit) {
-    Text(text, Modifier.combinedClickable(onClick = { }, onLongClickLabel = "Change what's shown", onLongClick = onHold),
+@Composable private fun BlockName(text: String, onHold: () -> Unit, modifier: Modifier = Modifier) {
+    Text(text, modifier.combinedClickable(onClick = { }, onLongClickLabel = "Change what's shown", onLongClick = onHold),
         style = Look.type.label, color = Look.colors.inkMuted)
 }
 
@@ -154,7 +162,7 @@ private fun questionFilled(state: TodayState): Boolean = state.timers.isEmpty() 
 /** Under Next, muted: All tasks. The Next card's slot sits above it, and is empty while a timer runs. */
 @Composable private fun NextBlock(state: TodayState, go: (Route) -> Unit, onHold: () -> Unit, next: @Composable (startFilled: Boolean) -> Unit) {
     if (state.firstDay) return   // the first day has its one button, and no list yet
-    if (state.timers.isEmpty()) next(state.question == null)
+    if (state.timers.isEmpty()) next(state.question == null && !cardOpen(state))
     Text(
         "All tasks", Modifier.fillMaxWidth().combinedClickable(role = Role.Button, onClick = { go(Route.Tasks) },
             onLongClickLabel = "Change what's shown", onLongClick = onHold).padding(vertical = Look.space.s),
@@ -180,12 +188,20 @@ private fun questionFilled(state: TodayState): Boolean = state.timers.isEmpty() 
 }
 
 /** Today's digest: a heading that holds the block sheet on a long press, then the top cards and one line per section. */
-@Composable private fun DigestBlock(d: DigestView, openCard: String?, onCard: (String) -> Unit, go: (Route) -> Unit, onHold: () -> Unit, tapped: () -> Unit) {
-    BlockName("Today's digest", onHold)
+@Composable private fun DigestBlock(
+    d: DigestView, state: TodayState, on: (TodayEvent) -> Unit, openCard: String?, onCard: (String) -> Unit, go: (Route) -> Unit, onHold: () -> Unit,
+) {
+    val tapped = { on(TodayEvent.Opened(d.id)) }
+    // A block of its own: the space of a section before it.
+    BlockName("Today's digest", onHold, Modifier.padding(top = Look.space.section))
     if (d.stale) Text("Today's will be ready in a few minutes.", style = Look.type.caption, color = Look.colors.inkMuted)
     if (d.quiet) Text("A quiet day. Nothing new worth your time.", style = Look.type.reading, color = Look.colors.ink)
     val open = { tapped(); go(Route.DigestOf(d.day)) }
-    d.top.forEach { e -> EntryCard(e, open = openCard == "${d.day}:${e.id}", onTap = { tapped(); onCard("${d.day}:${e.id}") }, go = go) }
+    d.top.forEach { e ->
+        val view = state.cards[e.id]
+        if (view == null) EntryCard(e, open = openCard == "${d.day}:${e.id}", onTap = { tapped(); onCard("${d.day}:${e.id}") }, go = go)
+        else FoundCard(e, view, e.id in state.open, { tapped(); on(TodayEvent.Card(e.id, it)) }, { on(TodayEvent.Remind(e.id, it)) }, go)
+    }
     d.parts.forEach { p -> Line(p.title, open, end = p.count.toString()) }
     Line("Open the digest", open)
 }
@@ -197,6 +213,17 @@ private fun questionFilled(state: TodayState): Boolean = state.timers.isEmpty() 
             is CatchUpEvent.Shown -> on(TodayEvent.Opened(event.id))
             is CatchUpEvent.Open -> { on(TodayEvent.Opened(state.id)); go(event.to) }
         }
+    }
+}
+
+/** A finding on Today: the digest's own card. Closed it is the title (a shrunk one its line) without what happened; open, the full card. */
+@Composable private fun FoundCard(
+    e: EntryView, view: CardView, open: Boolean, on: (FindingEvent) -> Unit, onRemind: (LocalDate) -> Unit, go: (Route) -> Unit,
+) {
+    val card = if (open) view.card else view.card.copy(title = if (e.form == Form.ONE_LINE) e.line else view.card.title, what = "")
+    Column(verticalArrangement = Arrangement.spacedBy(Look.space.xs)) {
+        e.why?.takeIf { it.startsWith("Back because") }?.let { Text(it, style = Look.type.caption, color = Look.colors.inkMuted) }
+        DeckCard(view.copy(card = card), open, on, onRemind, go)
     }
 }
 
