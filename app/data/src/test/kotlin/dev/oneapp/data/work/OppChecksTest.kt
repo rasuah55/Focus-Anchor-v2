@@ -1,5 +1,9 @@
 package dev.oneapp.data.work
 
+import dev.oneapp.data.action.TaskActions
+import dev.oneapp.data.action.OpportunityActions
+import dev.oneapp.data.action.ActionRunner
+import dev.oneapp.core.Ids
 import androidx.room.RoomRawQuery
 import dev.oneapp.core.FakeNet
 import dev.oneapp.core.TestClock
@@ -255,5 +259,106 @@ class OppChecksTest {
         val bodies = net.asked.filter { "chat/completions" in it.url.toString() }.map { net.bodyOf(it) }
         assertEquals(10, bodies.size)
         assertTrue(bodies.none { "US only" in it })
+    }
+
+    private val runner by lazy { ActionRunner(store, listOf(OpportunityActions(), TaskActions())) }
+    private suspend fun taskOf(id: String) = store.get(Tables.task, Ids.from("opptask|$id"))
+    private suspend fun closedLines() = db.logEntry().many(RoomRawQuery("SELECT * FROM log WHERE did LIKE 'Closed%'"))
+    private fun page(text: String) = "<html><body><article><p>$text</p></article></body></html>"
+
+    @Test fun `what I'm on is still on it ten days after its deadline and 50 days old, and Done works`() = runBlocking<Unit> {
+        finding("f1", "A grant.", row = Opportunity(id = "f1", oppKind = OppKind.FUNDING, deadline = "2027-01-10"))
+        finding("f2", "A grant.", title = "Undated", row = Opportunity(id = "f2", oppKind = OppKind.FUNDING))
+        for (id in listOf("f1", "f2")) {
+            runner.run(Action.SetOpportunity(id, OppState.INTERESTED))
+            runner.run(Action.SetOpportunity(id, OppState.IN_PROGRESS))
+        }
+        clock.forward(days = 50)
+        net.on("example.org", "", code = 404)
+
+        checks.run(online = true)
+
+        assertEquals(OppState.IN_PROGRESS, opp("f1").state)
+        assertEquals(OppState.IN_PROGRESS, opp("f2").state)
+        runner.run(Action.SetOpportunity("f1", OppState.DONE))
+        assertEquals(OppState.DONE, opp("f1").state)
+        assertEquals(TaskState.DONE, taskOf("f1")?.state)
+    }
+
+    @Test fun `closed by the night, its untouched task goes and the log says so`() = runBlocking<Unit> {
+        finding("f1", "A grant.", row = Opportunity(id = "f1", oppKind = OppKind.FUNDING, deadline = "2027-01-10"))
+        runner.run(Action.SetOpportunity("f1", OppState.INTERESTED))
+        clock.forward(days = 8)
+
+        checks.run(online = false)
+
+        assertEquals("Closed: Writing grant. Its task is gone.", closedLines().single().did)
+        assertNull(taskOf("f1"))
+    }
+
+    @Test fun `a deadline moved later moves the task's, unless I set that one myself`() = runBlocking<Unit> {
+        finding("f1", "A grant for people who write about data.", row = Opportunity(id = "f1", oppKind = OppKind.FUNDING, deadline = "2027-02-01"))
+        finding("f2", "A grant for people who write about gold.", row = Opportunity(id = "f2", oppKind = OppKind.FUNDING, deadline = "2027-02-01"))
+        runner.run(Action.SetOpportunity("f1", OppState.INTERESTED))
+        runner.run(Action.SetOpportunity("f2", OppState.INTERESTED))
+        clock.forward(minutes = 1)
+        runner.run(Action.EditTask(taskOf("f2")!!.id, dueOn = "2027-01-25"))
+        net.on("example.org", page("Deadline: 1 March 2027."))
+
+        checks.run(online = true)
+
+        assertEquals("2027-03-01", opp("f1").deadline)
+        assertEquals("2027-03-01", store.get(Tables.finding, "f1")!!.deadline)
+        assertEquals("2027-03-01", taskOf("f1")!!.dueOn)
+        assertEquals("2027-01-25", taskOf("f2")!!.dueOn)
+    }
+
+    @Test fun `euros and pounds become rupees with the original beside them`() = runBlocking<Unit> {
+        net.on("open.er-api.com", """{"rates":{"INR":90.0,"EUR":0.9,"GBP":0.75}}""")
+        finding("f1", "A role.", url = null, row = Opportunity(id = "f1", oppKind = OppKind.WORK, pay = "EUR 500 a month"))
+        finding("f2", "A role.", url = null, row = Opportunity(id = "f2", oppKind = OppKind.WORK, pay = "GBP 300"))
+
+        checks.run(online = true)
+
+        assertEquals("about ₹50,000 a month (EUR 500)", opp("f1").payInr)
+        assertEquals("about ₹36,000 (GBP 300)", opp("f2").payInr)
+    }
+
+    @Test fun `the page of a listing without words fills what it is, who it's for, pay, cost and the time`() = runBlocking<Unit> {
+        finding("f1", "", row = Opportunity(id = "f1", oppKind = OppKind.EVENT, startsOn = "2027-03-12"))
+        net.on(
+            "example.org",
+            """<html><head><script type="application/ld+json">{"@type":"Event","name":"Hack","startDate":"2027-03-12T14:00:00Z"}</script></head><body><article>
+            <p>A weekend of building tools for farmers. It is open to students and new graduates. You will leave with a working prototype.
+            The winner gets a prize of ₹50,000. The entry fee is ₹200.</p><p>Entry Fee: ₹200</p></article></body></html>""",
+        )
+
+        checks.run(online = true)
+
+        val finding = store.get(Tables.finding, "f1")!!
+        assertEquals("A weekend of building tools for farmers. It is open to students and new graduates.", finding.what)
+        assertEquals("For: It is open to students and new graduates.\nLeads to: You will leave with a working prototype.", finding.whyMe)
+        assertEquals("₹50,000", opp("f1").pay)
+        assertEquals("₹200", opp("f1").cost)
+        assertEquals("19:30", opp("f1").startsAt)
+    }
+
+    @Test fun `a listing with words of its own keeps them`() = runBlocking<Unit> {
+        finding("f1", "A small grant for people who write about data.", row = Opportunity(id = "f1", oppKind = OppKind.FUNDING))
+        net.on("example.org", page("Something else entirely is on this page."))
+        checks.run(online = true)
+        assertEquals("A small grant for people who write about data.", store.get(Tables.finding, "f1")!!.body)
+    }
+
+    @Test fun `what AI says it is worth stands with the card`() = runBlocking<Unit> {
+        key = "sk-test"
+        finding("f1", "A small grant for people who write about data.", url = null)
+        net.on(
+            CHAT,
+            answered("""{"conditions":[],"needs":[],"unknown":[],"organiser":null,"where":null,"remote":null,"pay":null,"cost":null,"deadline":null,
+                "deadlineQuote":null,"startsOn":null,"endsOn":null,"fit":0.5,"why":"It pays for the writing you already do."}"""),
+        )
+        checks.run(online = true)
+        assertEquals("Why it's worth it: It pays for the writing you already do.", store.get(Tables.finding, "f1")!!.whyMe)
     }
 }

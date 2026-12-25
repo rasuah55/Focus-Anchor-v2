@@ -50,8 +50,6 @@ private const val FEW = 3
 /** An opportunity topic is due this long before its time, as the night's other looks are. */
 private const val DUE_AHEAD_MS = 12 * 3_600_000L
 
-private val LEADS_TO = Regex("""(?i)\b(?:you will|fellows|selected candidates)\b""")
-private val FOR_WHOM = Regex("""(?i)\b(?:open to|who should attend)\b""")
 private val BUT = Regex("""(?i)\bbut\b""")
 
 /** Something found for a topic. ownSearch = from the topic's own search; fromList = a bare link of a list page, still to be read. */
@@ -322,9 +320,10 @@ class OppHunt(
         val deadline = deadline(item)
         val free = Rupees.free(item.text)
         val sentences = Words.sentences(item.text)
+        val about = OppPages.about(sentences)
         val whyMe = when (item.kind) {
-            OppKind.FUNDING -> sentences.firstOrNull { LEADS_TO.containsMatchIn(it) }?.let { "Leads to: ${it.trim()}" } ?: "Couldn't find out where it leads."
-            OppKind.EVENT -> sentences.firstOrNull { FOR_WHOM.containsMatchIn(it) }?.let { "For: ${it.trim()}" } ?: "Couldn't find out who it's for."
+            OppKind.FUNDING -> about.firstOrNull { it.startsWith("Leads to:") } ?: "Couldn't find out where it leads."
+            OppKind.EVENT -> about.firstOrNull { it.startsWith("For:") } ?: "Couldn't find out who it's for."
             else -> null
         }
         finding(
@@ -334,7 +333,7 @@ class OppHunt(
         val opportunity = Opportunity(
             id = id, oppKind = item.kind, organiser = item.organiser, where = item.where, remote = item.remote, pay = item.pay,
             cost = if (free) null else Rupees.fee(item.text)?.let { Rupees.show(it) { null } },
-            deadline = deadline?.day, deadlineWords = deadline?.words, startsOn = item.startsOn, endsOn = item.endsOn, fit = fit,
+            deadline = deadline?.day, deadlineWords = deadline?.words, startsOn = item.startsOn, endsOn = item.endsOn, startsAt = item.startsAt, fit = fit,
         )
         // A free one has no cost to be unsure of.
         put(Tables.opportunity, opportunity.copy(unknown = StillOpen.unknown(opportunity).filter { !(free && it == "cost") }))

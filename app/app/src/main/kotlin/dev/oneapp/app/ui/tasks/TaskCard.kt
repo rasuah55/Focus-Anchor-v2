@@ -26,7 +26,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import dev.oneapp.app.ui.parts.CalendarOut
 import dev.oneapp.app.ui.parts.Chip
+import dev.oneapp.app.ui.parts.PUT_IN_CALENDAR
+import dev.oneapp.app.ui.parts.calendarThere
 import dev.oneapp.app.ui.parts.MainButton
 import dev.oneapp.app.ui.parts.PlainButton
 import dev.oneapp.app.ui.theme.Look
@@ -72,6 +75,9 @@ import dev.oneapp.app.ui.theme.Look
 @OptIn(ExperimentalLayoutApi::class)
 @Composable fun OpenTask(d: TaskDetail, on: (TasksEvent) -> Unit, startFilled: Boolean) {
     var moreOpen by rememberSaveable(d.taskId) { mutableStateOf(false) }
+    var calendar by rememberSaveable(d.taskId) { mutableStateOf(false) }
+    val canPut = d.calendar != null && calendarThere()
+    d.calendar?.takeIf { calendar }?.let { CalendarOut(it) { calendar = false } }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s)) {
             d.chips.forEach { c -> Chip(c.label, { on(TasksEvent.OpenSheet(TaskSheet.Field(d.taskId, c.field))) }) }
@@ -94,6 +100,7 @@ import dev.oneapp.app.ui.theme.Look
                 PlainButton("Edit", { on(TasksEvent.OpenSheet(TaskSheet.Field(d.taskId, TaskField.TEXT))) })
                 PlainButton("Check back", { on(TasksEvent.OpenSheet(TaskSheet.CheckBack(d.taskId))) })
                 PlainButton("Remind me", { on(TasksEvent.OpenSheet(TaskSheet.Remind(d.taskId))) })
+                if (canPut) PlainButton(PUT_IN_CALENDAR, { calendar = true })
                 PlainButton("Let it go", { on(TasksEvent.LetGo(d.taskId)) })
                 PlainButton("Delete", { on(TasksEvent.Delete(d.taskId)) })
             }

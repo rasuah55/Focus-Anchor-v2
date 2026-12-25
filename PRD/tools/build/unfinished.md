@@ -1,4 +1,16 @@
-# The twelve branches that aren't in main
+# The branches that aren't in main
+
+**Paused on 25 December, 16:05 IST**, until the user's limit resets at 20:30; they asked for it. A cloud session (Linux) goes on from there, on the branch `claude/keen-turing-ikjy9u`. Where each stands now (what is below is from the morning):
+
+- In `main` since: `fix-linux`, `ro-notes-many` (RO-N3, N4), `ro-opps` (RO-O1, O2).
+- `ro-notes-one`: own tests green; clashes with main in FilingSheet.kt, NoteScreen.kt, NotesModel.kt: settle (both sides stay), then `putin.sh`.
+- `ro-posts`, `ro-cards`, `ro-settings`, `ro-sources`: merged with main, being put right; each had red tests in its last build.
+- `ro-digest`, `ro-box`, `pk-q7`, `pk-q9`, `pk-q11`: not touched since the morning.
+- `TodayFullTest` timed out once in a full run: look whether that is only the load.
+
+On a computer whose address Maven Central refuses (429), a file in `~/.gradle/init.d` can put Google's mirror first: `https://maven-central.storage-download.googleapis.com/maven2/`.
+
+## As of the morning
 
 Stopped on 25 December 2026 at 09:30 because the usage limit was near, not because anything was stuck. Each builder had written all of its code and tests before the first build. "Last build" is what that build said; some code was changed after it. None has been looked at on its pictures yet, and where no file in `PRD/areas` changed, the requirement's text is still to do. The last commit of most is called "Work so far".
 

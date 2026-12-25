@@ -14,6 +14,9 @@ class NoteActions : ActionHandler {
         is Action.EditNote -> edit(action, ctx)
         is Action.AddPhotos -> addPhotos(action, ctx)
         is Action.FileNote -> file(action, ctx)
+        is Action.MarkNotes -> markNotes(action, ctx)
+        is Action.FileNotes -> fileNotes(action, ctx)
+        is Action.DeleteNotes -> deleteNotes(action, ctx)
         else -> null
     }
 
@@ -116,10 +119,10 @@ class NoteActions : ActionHandler {
         }
         return Outcome(line, log, listOf(a.noteId))
     }
-
-    /** Old notes that come in through an import are filed too, but they don't wake a project. */
-    private fun Store.Tx.justAdded(note: Note) = note.origin in setOf(NoteOrigin.TYPED, NoteOrigin.SHARED, NoteOrigin.DESKTOP) && now - note.createdAt < 2 * DAY_MS
 }
+
+/** Old notes that come in through an import are filed too, but they don't wake a project. */
+internal fun Store.Tx.justAdded(note: Note) = note.origin in setOf(NoteOrigin.TYPED, NoteOrigin.SHARED, NoteOrigin.DESKTOP) && now - note.createdAt < 2 * DAY_MS
 
 /** Something was really done in this project: it counts as the last work, and a sleeping project wakes up. */
 suspend fun Store.Tx.workedOn(projectId: String) {

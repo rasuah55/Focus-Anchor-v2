@@ -126,6 +126,7 @@ import dev.oneapp.core.text.Urls
                 draft = TextFieldValue(state.text, TextRange(line?.let { lineEnd(state.text, it) } ?: state.text.length))
                 editing = true
             }, onType = type, onDone = { editing = false; on(NoteEvent.Done) }, onToggle = { on(NoteEvent.ToggleBox(it)) })
+            if (state.labels.isNotEmpty()) Text("Labels: " + state.labels.joinToString(", "), style = Look.type.caption, color = Look.colors.inkMuted)
             if (state.photos.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.m), verticalArrangement = Arrangement.spacedBy(Look.space.m)) {
                 state.photos.forEachIndexed { i, photo ->
                     // Turns a camera's picture the right way up and keeps it small; one that can't be read stays an empty frame.
@@ -171,10 +172,10 @@ import dev.oneapp.core.text.Urls
         if (state.more) MoreSheet(state.sensitive, on, {
             on(NoteEvent.More(false))
             sharing = true
-        }.takeIf { plain(state).isNotBlank() }) {   // a note of photos alone has nothing to pass on
+        }.takeIf { plain(state).isNotBlank() }, pinned = state.pinned, archived = state.archived, onAddPhoto = {   // a note of photos alone has nothing to pass on
             on(NoteEvent.More(false))
             picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-        }
+        })
         if (sharing) ShareOut(plain(state), state.askFirst) { sharing = false }
         state.earlier?.let { EarlierSheet(it, on) }
         if (state.plan != null && state.plan.sentence == null) {

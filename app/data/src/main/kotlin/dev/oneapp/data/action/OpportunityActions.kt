@@ -1,6 +1,8 @@
 package dev.oneapp.data.action
 
+import dev.oneapp.core.AppClock
 import dev.oneapp.core.Ids
+import dev.oneapp.core.dayOf
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.model.*
 import dev.oneapp.core.opps.ProfileKeys
@@ -10,6 +12,8 @@ import dev.oneapp.data.Store
 
 /** Interest in an opportunity and what it teaches the app (O2.3), and my profile lines (O2.4). Already listed in AppGraph; NoteActions is the example. */
 class OpportunityActions : ActionHandler {
+    private val taskActions = TaskActions()
+
     override suspend fun run(action: Action, ctx: Ctx): Outcome? = when (action) {
         is Action.SetOpportunity -> setState(action, ctx)
         is Action.SetProfile -> setProfile(action, ctx)
@@ -19,15 +23,21 @@ class OpportunityActions : ActionHandler {
     private suspend fun setState(a: Action.SetOpportunity, ctx: Ctx): Outcome {
         val opp = ctx.store.get(Tables.opportunity, a.findingId) ?: throw CantDo("That opportunity is gone.")
         val finding = ctx.store.get(Tables.finding, a.findingId) ?: throw CantDo("That opportunity is gone.")
-        val line = stateLine(a.state, finding.title)
+        var line = stateLine(a.state, finding.title)
         // Tapped twice: nothing more to count or to ask.
         if (opp.state == a.state) return Outcome(line, ids = listOf(opp.id))
         val log = ctx.store.write(ctx.by, a, ctx.why) {
             did = line; about = Kind.FINDING to opp.id
             put(Tables.opportunity, opp.copy(state = a.state))
+            // Taken up again after "Don't show this again": it may show again.
+            if (finding.state == FindingState.DISMISSED && a.state != OppState.NOT_FOR_ME && a.state != OppState.CLOSED) {
+                put(Tables.finding, finding.copy(state = FindingState.READ))
+            }
             when (a.state) {
                 OppState.INTERESTED -> interest(opp, finding)
                 OppState.NOT_FOR_ME -> notForMe(opp, finding, ctx.why)
+                OppState.DONE -> finishTasks(opp.id, ctx.store.clock)
+                OppState.CLOSED -> if (dropUntouched(opp.id)) { line += ". Its task is gone."; did = line }
                 else -> Unit
             }
         }
@@ -65,13 +75,22 @@ class OpportunityActions : ActionHandler {
         }
     }
 
+    /** Done: its task is ticked, then whatever steps of it are still open. */
+    private suspend fun Store.Tx.finishTasks(oppId: String, clock: AppClock) {
+        val today = clock.dayOf(now)
+        val tasks = many(Tables.task, "SELECT * FROM task WHERE fromId = ? AND parentId IS NULL AND deletedAt IS NULL", oppId)
+        for (task in tasks) {
+            val steps = many(Tables.task, "SELECT * FROM task WHERE parentId = ? AND deletedAt IS NULL", task.id)
+            for (row in listOf(task) + steps) {
+                val current = get(Tables.task, row.id) ?: continue
+                if (current.state != TaskState.DONE && current.state != TaskState.DROPPED) with(taskActions) { tick(current, today, clock) }
+            }
+        }
+    }
+
     /** Drops the task while it is still open, counts the dismissal, and after the same reason twice for one topic asks to change it. */
     private suspend fun Store.Tx.notForMe(opp: Opportunity, finding: Finding, reason: String?) {
-        val id = Ids.from("opptask|${opp.id}")
-        get(Tables.task, id)?.takeIf { it.state == TaskState.OPEN }?.let { task ->
-            bin(Tables.task, task)
-            many(Tables.task, "SELECT * FROM task WHERE parentId = ? AND deletedAt IS NULL", id).forEach { bin(Tables.task, it) }
-        }
+        dropOpenTask(opp.id)
         signal(SignalKind.DISMISSED, Kind.FINDING to opp.id, topicId = finding.topicId)
         if (reason != null) askAboutReason(finding, reason)
     }
@@ -171,4 +190,29 @@ class OpportunityActions : ActionHandler {
         val LINK = Regex("""https?://|www\.""", RegexOption.IGNORE_CASE)
         val LEVEL_WORDS = listOf("senior", "lead", "manager", "intern", "beginner")
     }
+}
+
+/** Not for me: the task the app made goes, with its steps, while it is still open. */
+internal suspend fun Store.Tx.dropOpenTask(oppId: String) {
+    val id = Ids.from("opptask|$oppId")
+    get(Tables.task, id)?.takeIf { it.state == TaskState.OPEN }?.let { task ->
+        bin(Tables.task, task)
+        many(Tables.task, "SELECT * FROM task WHERE parentId = ? AND deletedAt IS NULL", id).forEach { bin(Tables.task, it) }
+    }
+}
+
+/**
+ * A closing takes its task along only if I never touched it: the app made it, nothing on it or its steps changed since,
+ * and no timer or reminder was set on it. True when a task went.
+ */
+internal suspend fun Store.Tx.dropUntouched(oppId: String): Boolean {
+    val tasks = many(Tables.task, "SELECT * FROM task WHERE fromId = ? AND parentId IS NULL AND deletedAt IS NULL", oppId)
+    val rows = tasks + tasks.flatMap { many(Tables.task, "SELECT * FROM task WHERE parentId = ? AND deletedAt IS NULL", it.id) }
+    if (rows.isEmpty()) return false
+    for (row in rows) {
+        if (row.state != TaskState.OPEN || row.by != By.APP || row.updatedAt != row.createdAt) return false
+        if (many(Tables.timer, "SELECT * FROM timer WHERE targetKind = 'TASK' AND targetId = ? AND deletedAt IS NULL", row.id).isNotEmpty()) return false
+    }
+    rows.forEach { bin(Tables.task, it) }
+    return true
 }
