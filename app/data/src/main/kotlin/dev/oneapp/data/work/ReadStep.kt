@@ -49,7 +49,8 @@ class ReadStep(private val store: Store, private val http: Http, private val lon
         // A newsletter's own text is its page, fetched with the mail.
         for ((f, item) in found.filter { fromMail(it.second) }) pages += f.id to Ids.from("page|mail|" + item.transcriptUrl!!.removePrefix("mail:"))
         val paid = First.sources.filter { it.paywall == "full" }.map { Trust.bare(it.home ?: it.address) }.toSet()
-        val best = found.filterNot { fromMail(it.second) || Urls.site(it.second.url) in paid }
+        // The App Store's own answer already holds an app's text and price; its web page would lose the price.
+        val best = found.filterNot { fromMail(it.second) || Urls.site(it.second.url) in paid || Urls.site(it.second.url) == "apps.apple.com" }
             .sortedByDescending { it.first.relevance + it.first.importance }.take(PAGES)
         for ((f, item) in best) {
             if (c.over() || !c.online) break

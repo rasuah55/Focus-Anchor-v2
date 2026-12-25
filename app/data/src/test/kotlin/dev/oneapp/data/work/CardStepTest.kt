@@ -1,5 +1,6 @@
 package dev.oneapp.data.work
 
+import dev.oneapp.core.research.search.appStore
 import androidx.room.RoomRawQuery
 import dev.oneapp.core.DAY_MS
 import dev.oneapp.core.FakeNet
@@ -399,5 +400,19 @@ class CardStepTest {
         sources.run(context(online = false))
         assertTrue(asks().isEmpty())
         assertTrue(net.asked.isEmpty())
+    }
+
+    @Test fun anAppFromApplesStoreBecomesACardThatSaysItsPriceAndThatItIsForIphone(): Unit = runBlocking {
+        topic(title = "Kiln apps", must = listOf("kiln"))
+        net.on("itunes.apple.com/search", """{"results":[{"trackName":"Kiln Log","trackViewUrl":"https://apps.apple.com/in/app/kiln-log/id2",
+            "formattedPrice":"₹499","description":"Kiln Log keeps a record of every firing and draws its curve."}]}""")
+        val hit = appStore(http, PlanQuery("kiln", Place.APPS, "en"), 0).single()
+        item(hit.url, hit.title, summary = hit.summary)
+        night()
+        val f = findings().single()
+        assertEquals(FindingKind.APP, f.kind)
+        assertTrue(f.what.endsWith("₹499 · iPhone only, listed for the idea"), f.what)
+        assertTrue("Price on the App Store" !in f.what + f.body, f.what + f.body)
+        assertTrue(net.asked.none { it.url.host == "apps.apple.com" }, "its web page isn't read")
     }
 }

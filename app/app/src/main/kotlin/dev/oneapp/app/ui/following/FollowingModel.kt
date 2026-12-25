@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import dev.oneapp.app.ui.parts.Line
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.oneapp.app.ui.Route
@@ -281,6 +282,12 @@ class FollowingModel(private val graph: AppGraph) : ViewModel() {
         state.copy(loading = loading),
         sources = { SourcesPart(sources, sourcesState, go) },
         newsletters = { NewsletterBlock(lettersState.block, letters::on, Modifier) },
+        mailbox = {
+            // Once set up, the block itself: the address is needed to sign up, before anything has come in.
+            val block = lettersState.block
+            if (block.address == null && block.refused == null) Line("Set up the mailbox", { letters.on(NewsletterEvent.Setup) })
+            else NewsletterBlock(block, letters::on, Modifier)
+        },
         on = { event ->
             when (event) {
                 is FollowingEvent.Open -> go(Route.TopicOf(event.id))

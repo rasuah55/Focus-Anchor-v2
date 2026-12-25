@@ -36,19 +36,18 @@ object KindLines {
             (listOf(t.title) + t.plan.lookFor + t.plan.must).any { s -> Words.all(s).any { it in TECH_WORDS } }
     }
 
-    /** The last sentence of an app's card, from the store it was found in. What the store doesn't tell is said to be not known. */
+    /** The last sentence of an app's card, from the store it was found in (an App Store card has its own, with the price). What the store doesn't tell is said to be not known. */
     fun appAt(url: String?): String = when (url.orEmpty().substringAfter("://").removePrefix("www.").substringBefore('/')) {
         "apt.izzysoft.de", "f-droid.org" -> app("Free", android = true, ios = false)
         "play.google.com" -> app(null, android = true, ios = false)
-        "apps.apple.com" -> app(null, android = false, ios = true)
         else -> app(null, android = false, ios = false)
     }
 
-    /** The last sentence of an app's card: "Free · Android", "₹499 · iPhone only, listed for the idea". */
+    /** The last sentence of an app's card: "Free · Android", "₹499 · iPhone, listed for the idea". */
     fun app(price: String?, android: Boolean, ios: Boolean): String {
         val where = when {
             android && ios -> "Android and iPhone"
-            ios -> "iPhone only, listed for the idea"
+            ios -> "iPhone, listed for the idea"
             android -> "Android"
             else -> "Platform not given"
         }

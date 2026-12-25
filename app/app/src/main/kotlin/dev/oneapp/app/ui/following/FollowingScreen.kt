@@ -43,7 +43,8 @@ import dev.oneapp.app.ui.theme.Look
  * It gets a state and sends events, and holds no logic; the two blocks with models of their own are handed in.
  */
 @Composable fun FollowingScreen(
-    state: FollowingState, sources: @Composable () -> Unit = {}, newsletters: @Composable () -> Unit = {}, on: (FollowingEvent) -> Unit,
+    state: FollowingState, sources: @Composable () -> Unit = {}, newsletters: @Composable () -> Unit = {}, mailbox: @Composable () -> Unit = {},
+    on: (FollowingEvent) -> Unit,
 ) {
     val list = rememberLazyListState()
     Box(Modifier.fillMaxSize().background(Look.colors.bg).safeDrawingPadding()) {
@@ -60,6 +61,8 @@ import dev.oneapp.app.ui.theme.Look
             topics(state, on)
             if (state.ready.isNotEmpty()) item(key = "ready") { Ready(state, on) }
             radar(state, on)
+            // Without blocks there is still a way to the newsletters' mailbox.
+            if (!state.blocks) item(key = "mailbox") { mailbox() }
             if (state.blocks) {
                 item(key = "sources") { sources() }
                 item(key = "newsletters") { newsletters() }

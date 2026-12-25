@@ -139,10 +139,13 @@ object Judge {
             host == "github.com" && address.substringBefore('?').trimEnd('/').count { it == '/' } == 2 -> FindingKind.REPO
             topic != null && KindLines.aboutPhones(topic.title) && KindLines.isPhone(title) -> FindingKind.PHONE
             // A new version of software or a model: only where the topic is about such things, never for money, never for a decimal alone.
-            topic != null && KindLines.isTech(topic) && (VERSION.containsMatchIn(title) || RELEASE_WORDS.containsMatchIn(title)) -> FindingKind.RELEASE
+            topic != null && KindLines.isTech(topic) && announces(title) -> FindingKind.RELEASE
             else -> FindingKind.NEWS
         }
     }
+
+    /** The title speaks of a release or a marked version. */
+    internal fun announces(title: String): Boolean = VERSION.containsMatchIn(title) || RELEASE_WORDS.containsMatchIn(title)
 
     private fun sourceRow(c: Candidate, findingId: String, position: Int, site: String, tr: Trust, role: SourceRole) = FindingSource(
         id = Ids.from("source|$findingId|${c.item.canonicalUrl}"), findingId = findingId, position = position, sourceId = c.source?.id,

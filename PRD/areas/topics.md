@@ -51,7 +51,7 @@ Must · covers R2-03, R2-06, R2-07
 
 `sitesOnly` and `sitesNot` are applied where items are judged (research).
 
-**What I see.** With **Undo**: "I'll skip “mining companies” from now on.", "I'll look for more on “banks”.", "I'll only look for “bonds”.", "I'll look every 7 days.", "I'll only read reuters.com.", "I'll leave out reuters.com.", "I'll follow this until 1 March.", "I'll read Japanese too.", by AI "I changed what I look for."
+**What I see.** With **Undo**: "I'll skip “mining companies” from now on.", "I'll look for more on “banks”.", "I'll only look for “bonds”.", "I'll look every 7 days.", "I'll only read reuters.com.", "I'll leave out reuters.com.", "I'll follow this until 1 March.", "I'll read Japanese too.", by AI "I changed what I look for." On a topic's page every sentence of the table is a correction, and **Change** has the field "Say what to change", which shows the line it answers. A line of "I'll look for" taken out takes along the queries and words that share its rarer words; a new or rewritten one adds a query and its words; the last line can't be taken out. **For how long** offers "Until you stop it", "For a month", "Until a date".
 
 **Limits.** `everyDays` stays if I set it or `alone.rhythm` isn't "alone".
 
@@ -64,6 +64,9 @@ Must · covers R2-03, R2-06, R2-07
 1. "less about mining companies": it is in `not`, with the first line.
 2. "every 3 days": `plan.everyDays` and `topic.everyDays` are 3.0.
 3. "make it better", AI off: no change.
+4. "weekly" typed on a topic's page changes that topic; on Today it doesn't.
+5. taking out "Central banks buying or selling gold" leaves no query with "central bank"; Undo brings it back.
+6. "For a month" on 25 December: `untilDate` 25 January.
 
 **For the builder.** `Corrections.read(sentence, plan, title, now: LocalDateTime): Corrected?`, null = no row. `DateReader` reads dates. Research calls `Rhythm.next` with `TopicRules.openedShare`.
 
@@ -110,9 +113,9 @@ Should · covers I1-05
 ### I2.1 · Finds new apps tied to what I follow or a project's problem
 Must · covers I2-01, I2-02, I2-03, I2-04
 
-**What happens.** Only plans with place `APPS` look for apps, never every launch. Android apps come from IzzyOnDroid, Show HN, news and web search, as Play has no list.
+**What happens.** Only plans with place `APPS` look for apps, never every launch. Android apps come from IzzyOnDroid, Show HN, news and web search, as Play has no list; iPhone apps from Apple's App Store.
 
-**What I see.** `what`: what it does differently, then "Free · Android", "₹499 · iPhone only, listed for the idea", "Free · Android and iPhone" or "Price not given · Android".
+**What I see.** `what`: what it does differently, then "Free · Android", "₹499 · iPhone, listed for the idea", "Free · Android and iPhone" or "Price not given · Android". The store says price and platform: IzzyOnDroid and F-Droid free and Android, Google Play Android, the App Store iPhone; what isn't known says so.
 
 **Limits.** New = released within 90 days.
 
@@ -122,8 +125,9 @@ Must · covers I2-01, I2-02, I2-03, I2-04
 **Costs.** Just the card.
 
 **It passes when**
-1. iOS only, "₹499": "₹499 · iPhone only, listed for the idea".
+1. iOS only, "₹499": "₹499 · iPhone, listed for the idea".
 2. an app fitting no topic makes no finding.
+3. an app from F-Droid ends "Free · Android".
 
 **For the builder.** `KindLines.app(price: String?, android: Boolean, ios: Boolean): String`, the last sentence of `what`.
 
@@ -156,7 +160,7 @@ Must · covers I4-01, I4-03, I4-04, I4-05
 **What I see.** What's different, then:
 - `RELEASE`: "Could change something in Photo book." or "Nothing in your projects seems to change."
 - `PAPER`: "Tried only by its authors so far." or "3 sources report it working."; then "Could help Photo book." or "No use for your projects that I can see."
-- `PHONE`: "About ₹79,999 in India." or "No price in India yet."
+- `PHONE`: "About ₹79,999 in India." or "No price in India yet." A launch in a topic about phones is a `PHONE` card. `RELEASE` is a new version of software or an AI model, only in topics about tech or a project's tools, never in a money topic or for a decimal number alone; in other topics a release of something a project leans on still says what it could change. A topic with decision days shows "Next decision: 27 January" ("27 and 28 January" when they stand together); when none is left, "The next dates aren't known yet."
 
 **Limits.** No price conversion. Leaks and deals aren't phones.
 
@@ -168,6 +172,8 @@ Must · covers I4-01, I4-03, I4-04, I4-05
 **It passes when**
 1. "launched in India at ₹79,999": "About ₹79,999 in India."
 2. "priced at $799": "No price in India yet."
+3. "RBI announces rate decision" in a money topic is `NEWS`; "Ktor 3.4 released" in a tech topic is a `RELEASE`.
+4. today 25 December, a decision on 27 January: "Next decision: 27 January".
 
 **For the builder.** `KindLines.release(helps: String?)`, `technique(confirms: Int, helps: String?)`, `phonePrice(text)`: the first ₹ or Rs amount of 5,000 or more within 200 letters of price, starts, starting, priced or launched. `isPhone(title)`: launch, launches, unveiled or price, and no deal, leak, rumour or discount; in a phones topic that's `PHONE`. Research calls these.
 
