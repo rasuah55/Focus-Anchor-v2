@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import dev.oneapp.app.checkRules
 import dev.oneapp.app.endModels
 import dev.oneapp.app.mainInPlace
@@ -124,6 +125,20 @@ class FindingsTest {
         await(gone) { true }
         compose.setContent { dev.oneapp.app.ui.theme.OneTheme { val s by gone.state.collectAsState(); FindingOneScreen(s, gone::on) {} } }
         compose.onNodeWithText("The full version isn't there any more.").assertExists()
+    }
+
+    @Test fun linkToAProjectAsksWhichOneAndLinksIt() {
+        three()
+        runBlocking { graph.store.write(By.ME, Action.AddNote("x")) { did = "x"; put(Tables.project,
+            Project(id = "p", title = "Photo book", stateSince = now, lastWorkAt = now, createdAt = now, updatedAt = now)) } }
+        val model = FindingsModel(graph, one = "new")
+        await(model) { it.cards.singleOrNull()?.open == true }
+        compose.setContent { dev.oneapp.app.ui.theme.OneTheme { val s by model.state.collectAsState(); FindingOneScreen(s, model::on) {} } }
+        compose.onNodeWithText("More").performScrollTo().performClick()
+        compose.onNodeWithText("Link to a project").performScrollTo().performClick()
+        compose.onNodeWithText("Photo book").performClick()
+        compose.onNodeWithText("Link it").performClick()
+        await(model) { it.cards.single().view.projects.isEmpty() }
     }
 
     @Test fun picturesFull() {

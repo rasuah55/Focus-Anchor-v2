@@ -24,7 +24,7 @@ sealed interface CardTap {
 
 /**
  * What each tap on a card means, the same on every screen with cards (R2.1). digInr = `Dig.roughInr` of a dig now.
- * Null = the screen's or the card's own: opening and closing, opening a page, the original, the whole issue, and linking to a project.
+ * Null = the screen's or the card's own: opening and closing, opening a page, the original, the whole issue, and choosing the projects to link it to.
  */
 fun cardTap(event: FindingEvent, finding: Finding, digInr: Double, askAboveInr: Int): CardTap? {
     val id = finding.id
@@ -41,6 +41,7 @@ fun cardTap(event: FindingEvent, finding: Finding, digInr: Double, askAboveInr: 
         FindingEvent.DigNotNow -> CardTap.DropDigQuestion
         is FindingEvent.WriteAgain -> run(Action.ReportFinding(id, event.note.ifBlank { null }))
         FindingEvent.ReadForMe -> CardTap.Read(id)
+        is FindingEvent.LinkTo -> run(Action.LinkFinding(id, event.projectIds))
         FindingEvent.Save -> run(Action.SaveFinding(id))
         FindingEvent.MoreLikeThis -> run(Action.MoreLikeThis(Kind.FINDING, id))
         FindingEvent.LessOfThis -> run(Action.LessLikeThis(Kind.FINDING, id))
