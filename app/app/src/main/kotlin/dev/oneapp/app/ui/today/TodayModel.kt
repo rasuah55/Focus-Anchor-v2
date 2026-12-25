@@ -341,7 +341,8 @@ class TodayModel(private val graph: AppGraph, run: suspend (Action) -> Outcome =
             offlineSince = net?.takeIf { !it.ok }?.let { it.lastOkAt ?: it.at },
             aiOn = graph.settings.get(Settings.aiOn),
             aiFailingSince = ai?.takeIf { !it.ok }?.let { it.lastOkAt ?: it.at },
-            brokenSources = graph.db.appQueries().brokenSources(),
+            // Looked at and left as it is: the line waits 30 days and lets the next one through.
+            brokenSources = if (statuses["sources:left"].let { it != null && graph.clock.now() - it.at < 30 * 86_400_000L }) 0 else graph.db.appQueries().brokenSources(),
             lastSearchOkAt = graph.db.appQueries().lastSearchOkAt(),
             backupFolder = graph.settings.get(Settings.backupFolder).isNotBlank(),
             lastBackupAt = backup?.lastOkAt,

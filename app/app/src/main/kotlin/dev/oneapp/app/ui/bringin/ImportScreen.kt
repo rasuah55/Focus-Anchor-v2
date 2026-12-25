@@ -26,7 +26,7 @@ private val ANY_TYPE = arrayOf("*/*")
 private class Pickers(val any: () -> Unit, val anchor: () -> Unit, val zips: () -> Unit)
 
 /** Bring things in (B3.4) and my notes from FocusAnchor and Keep (N4.1). Only the state is drawn here. */
-@Composable fun ImportScreen(state: ImportState, on: (ImportEvent) -> Unit) {
+@Composable fun ImportScreen(state: ImportState, onMany: () -> Unit = {}, on: (ImportEvent) -> Unit) {
     val any = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let { on(ImportEvent.AnyFile(it)) } }
     val anchor = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let { on(ImportEvent.Anchor(it)) } }
     val zips = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
@@ -42,7 +42,7 @@ private class Pickers(val any: () -> Unit, val anchor: () -> Unit, val zips: () 
     ) {
         item { Text(if (notes) "Bring in my notes" else "Bring things in", Modifier.semantics { heading() }, style = Look.type.display, color = Look.colors.ink) }
         when (state) {
-            is ImportState.Start -> start(state, pick)
+            is ImportState.Start -> start(state, pick, onMany)
             is ImportState.Chosen -> chosen(state, pick, on)
             ImportState.Reading -> item { Words("Reading the file.") }
             ImportState.Running -> item { Words(RUNNING) }
@@ -61,11 +61,13 @@ private class Pickers(val any: () -> Unit, val anchor: () -> Unit, val zips: () 
 
 private const val RUNNING = "Bringing them in. You can leave this screen."
 
-private fun LazyListScope.start(state: ImportState.Start, pick: Pickers) {
+private fun LazyListScope.start(state: ImportState.Start, pick: Pickers, onMany: () -> Unit) {
     state.problem?.let { item { Words(it) } }
     item { MainButton("Choose a file", pick.any) }
     item { PlainButton("FocusAnchor's file", pick.anchor) }
     item { PlainButton("Google Takeout zip", pick.zips) }
+    // Feeds and channels to follow, from a list of any kind.
+    item { PlainButton("Add many", onMany) }
 }
 
 private fun LazyListScope.chosen(state: ImportState.Chosen, pick: Pickers, on: (ImportEvent) -> Unit) {

@@ -25,6 +25,7 @@ data class CardView(
     val original: Pair<String, String>? = null,     // the title and words as they were found, when not in English
     val today: LocalDate,                   // for the days of "Remind me"
     val projects: List<Pair<String, String>> = emptyList(),    // id and name, for "Link to a project"
+    val pages: Map<Int, Pair<String, String>> = emptyMap(),    // by number: the id of the source's page, and its site
 )
 
 private const val SOON_DAYS = 3L
@@ -92,6 +93,8 @@ suspend fun findingCard(graph: AppGraph, f: Finding, online: Boolean): CardView 
     return CardView(
         card, sources.mapIndexed { i, s -> i + 1 to s.url }.toMap(), issue, project?.id,
         foreign?.let { (main?.title ?: f.title) to main?.excerpt.orEmpty() }, graph.clock.today(),
+        // A site only a search brought has no source yet: its page makes the row.
+        pages = sources.mapIndexed { i, s -> i + 1 to ((s.sourceId?.takeIf { it in rows } ?: Ids.from("site|${s.site}")) to s.site) }.toMap(),
     )
 }
 

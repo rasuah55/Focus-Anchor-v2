@@ -76,6 +76,8 @@ import kotlinx.serialization.Serializable
     /** address: a link or a name of a channel, podcast, blog or forum. */
     @Serializable @SerialName("follow_source") data class FollowSource(val address: String, val topicId: String? = null) : Action
     @Serializable @SerialName("stop_source") data class StopSource(val sourceId: String) : Action
+    /** on = what the source brings stands under the topic; off = not for this topic, and the source stays followed. */
+    @Serializable @SerialName("source_in_topic") data class SourceInTopic(val sourceId: String, val topicId: String, val on: Boolean) : Action
     @Serializable @SerialName("judge_source") data class JudgeSource(val sourceId: String, val rule: SourceRule) : Action
     @Serializable @SerialName("look_up_once") data class LookUpOnce(val question: String, val dig: Boolean = false) : Action
     @Serializable @SerialName("dig_deeper") data class DigDeeper(val kind: Kind, val id: String) : Action   // FINDING, TOPIC or CHAT_TURN

@@ -115,7 +115,11 @@ private fun LazyListScope.plan(state: TopicState, on: (TopicEvent) -> Unit, go: 
         Column {
             Heading("Where it looks")
             Text(state.places, Modifier.padding(vertical = Look.space.s), style = Look.type.body, color = Look.colors.ink)
-            state.sources.forEach { s -> Line(s.title, { go(Route.SourceOf(s.id)) }) }
+            state.sources.forEach { s ->
+                Line(s.title, { go(Route.SourceOf(s.id, topicId = state.id)) })
+                s.quiet?.let { Age(it) }
+            }
+            if (state.state != Following.STOPPED) PlainButton("Add a source", { on(TopicEvent.AddSource) })
         }
     }
 }

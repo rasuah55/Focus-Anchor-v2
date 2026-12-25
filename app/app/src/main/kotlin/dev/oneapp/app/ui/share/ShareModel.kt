@@ -335,6 +335,7 @@ class ShareModel(
                 ids.forEach { graph.runner.run(Action.Delete(Kind.NOTE, it)) }
                 saved = false
                 _state.update { it.copy(followed = done.line) }
+                graph.readNew()
             } catch (e: CantDo) {
                 _state.update { it.copy(follow = FollowOffer.READY, followWhy = e.message) }
             }
@@ -488,6 +489,14 @@ private val SCHEME = Regex("^https?://(www\\.)?")
 private val FOLLOWABLE = listOf(
     """^youtube\.com/(@[^/?]+|c/[^/?]+|user/[^/?]+|channel/[^/?]+)(/(videos|featured|streams|podcasts))?$""",
     """^youtube\.com/playlist\?(.*&)?list=""",
+    """^youtube\.com/watch\?(.*&)?v=[\w-]{11}""",
+    // A forum, a repository and any site's home page.
+    """^news\.ycombinator\.com(/(news|newest|front|best)?)?$""",
+    """^lobste\.rs(/(newest|t/[^/?]+))?$""",
+    """^(stackoverflow\.com|[^/]+\.stackexchange\.com)/questions/tagged/[^/?]+$""",
+    """^[^/]+/(latest|c/[^?]+)$""",
+    """^github\.com/[^/?]+/[^/?]+$""",
+    """^[^/?]+\.[^/?]+/?$""",
     """^open\.spotify\.com/(intl-[^/]+/)?show/""",
     """^podcasts\.apple\.com/.*/id\d+$""",
     """^medium\.com/@?[^/?]+$""",

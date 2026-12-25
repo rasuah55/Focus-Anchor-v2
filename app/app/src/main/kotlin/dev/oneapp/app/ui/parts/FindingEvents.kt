@@ -1,5 +1,6 @@
 package dev.oneapp.app.ui.parts
 
+import dev.oneapp.core.feeds.SourceSuggest
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.model.Finding
 import dev.oneapp.core.model.Kind
@@ -34,7 +35,11 @@ fun cardTap(event: FindingEvent, finding: Finding, digInr: Double, askAboveInr: 
         FindingEvent.MakeTask -> run(Action.AddTask(finding.title, fromKind = Kind.FINDING, fromId = id))
         FindingEvent.RemindMe -> CardTap.ChooseDay
         // The main site: where the finding itself is from. A card without an address has nothing to follow.
-        FindingEvent.FollowThis -> finding.url?.let { run(Action.FollowSource("https://${Urls.site(it)}")) }
+        // Where many write, the card's own address says which of them.
+        FindingEvent.FollowThis -> finding.url?.let { url ->
+            val site = Urls.site(url)
+            run(Action.FollowSource(if (SourceSuggest.manyAuthors(site)) url else "https://$site"))
+        }
         FindingEvent.DigDeeper ->
             if (digInr > askAboveInr) CardTap.AskDig("Digging deeper will cost about ₹${digInr.roundToInt()}.") else run(Action.DigDeeper(Kind.FINDING, id))
         FindingEvent.DigNow -> run(Action.DigDeeper(Kind.FINDING, id))
@@ -47,7 +52,7 @@ fun cardTap(event: FindingEvent, finding: Finding, digInr: Double, askAboveInr: 
         FindingEvent.LessOfThis -> run(Action.LessLikeThis(Kind.FINDING, id))
         FindingEvent.DontShowAgain, FindingEvent.DontBringBack -> run(Action.DismissFinding(id))
         FindingEvent.Tap, FindingEvent.OpenPage, is FindingEvent.OpenSource, FindingEvent.ShowOriginal, FindingEvent.WholeIssue,
-        FindingEvent.LinkIt, FindingEvent.NotThisOne, FindingEvent.LinkToProject -> null
+        FindingEvent.LinkIt, FindingEvent.NotThisOne, FindingEvent.LinkToProject, is FindingEvent.SourcePage -> null
     }
 }
 

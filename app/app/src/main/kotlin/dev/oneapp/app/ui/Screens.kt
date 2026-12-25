@@ -58,6 +58,8 @@ import dev.oneapp.app.ui.digest.FindingOneScreen
 import dev.oneapp.app.ui.digest.FindingsModel
 import dev.oneapp.app.ui.digest.FindingsScreen
 import dev.oneapp.app.ui.finetuning.FineTuningModel
+import dev.oneapp.app.ui.following.AddManyHome
+import dev.oneapp.app.ui.source.QuietSourcesHome
 import dev.oneapp.app.ui.following.IssueOf
 import dev.oneapp.app.ui.finetuning.FineTuningScreen
 import dev.oneapp.app.ui.following.Following
@@ -124,7 +126,9 @@ import dev.oneapp.core.model.Tables
 
         is Route.TopicOf -> Topic(graph, nav, route.id)
 
-        is Route.SourceOf -> SourcePage(graph, nav, route.id)
+        is Route.SourceOf -> SourcePage(graph, nav, route)
+
+        Route.AddMany -> AddManyHome(graph, nav)
 
         is Route.Findings -> FindingsHome(graph, nav, route)
 
@@ -134,7 +138,8 @@ import dev.oneapp.core.model.Tables
 
         is Route.OneThing -> OneThing(graph, route, nav)
 
-        is Route.LogStatus -> StatusHome(graph, route.part, nav)
+        // The line about quiet sources opens them by name, not the whole log.
+        is Route.LogStatus -> if (route.part == "sources") QuietSourcesHome(graph, nav) else StatusHome(graph, route.part, nav)
 
         Route.Profile -> ProfileHome(graph)
 
@@ -454,7 +459,7 @@ internal suspend fun timerOpens(graph: AppGraph, id: String): Route {
         model.on(ImportEvent.Done)
         nav.go(Route.Restore)
     }
-    ImportScreen(state) {
+    ImportScreen(state, onMany = { nav.go(Route.AddMany) }) {
         model.on(it)
         if (it == ImportEvent.Done) nav.back()
     }

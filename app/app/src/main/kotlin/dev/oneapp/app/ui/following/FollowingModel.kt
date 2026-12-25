@@ -50,6 +50,7 @@ object FollowSection {
     const val ENDED = "Ended"
     const val NOT_STARTED = "Not started yet"
     const val RADAR = "From your radar"
+    const val READY = "Ready to follow"
 }
 
 /** Everything the screen shows, ready to draw: words are made here. radarShown is eight at first, then all when asked. */
@@ -69,6 +70,8 @@ data class FollowingState(
     val ready: List<ReadyChip> = emptyList(),
     val readyShown: List<ReadyChip> = emptyList(),
     val readyMore: Int = 0,
+    /** The ready plans not started, folded, once something is followed. */
+    val readyLeft: List<ReadyChip> = emptyList(),
     val open: Set<String> = setOf(FollowSection.NOT_STARTED, FollowSection.RADAR),
     val undo: UndoState? = null,
     /** The sentence whose plan sheet is open. plans counts the sheets, so each starts fresh. */
@@ -149,7 +152,8 @@ class FollowingModel(private val graph: AppGraph) : ViewModel() {
 
     fun on(event: FollowingEvent) {
         when (event) {
-            is FollowingEvent.Answer -> run(Action.AnswerAsk(listOf(event.askId), event.yes))
+            // A yes may have followed a source.
+            is FollowingEvent.Answer -> viewModelScope.launch { undoing.run(Action.AnswerAsk(listOf(event.askId), event.yes)); if (event.yes) graph.readNew() }
             is FollowingEvent.Open -> Unit
             is FollowingEvent.Fold -> ui.update { it.copy(open = if (event.section in it.open) it.open - event.section else it.open + event.section) }
             FollowingEvent.MoreRadar -> ui.update { it.copy(radarAll = true) }
@@ -171,7 +175,7 @@ class FollowingModel(private val graph: AppGraph) : ViewModel() {
     }
 
     private fun followAllReady() = viewModelScope.launch {
-        for (plan in state.value.ready) {
+        for (plan in state.value.ready.ifEmpty { state.value.readyLeft }) {
             val id = undoing.run(Action.PlanTopic(plan.sentence))?.ids?.singleOrNull() ?: continue
             undoing.run(Action.StartTopic(id))
         }
@@ -236,6 +240,7 @@ class FollowingModel(private val graph: AppGraph) : ViewModel() {
             ready = offered,
             readyShown = offeredShown,
             readyMore = offered.size - offeredShown.size,
+            readyLeft = if (following) ready.map(::chip) else emptyList(),
             planFor = u.planFor,
             plans = u.plans,
         )
@@ -243,11 +248,12 @@ class FollowingModel(private val graph: AppGraph) : ViewModel() {
 
     /** A question about starting a topic, or about keeping one going or pausing it; the words of its buttons follow its action. */
     private fun question(ask: Ask): FollowQuestion {
-        val pauses = ask.kind == AskKind.KEEP_TOPIC && runCatching { RowJson.decodeFromString(Action.serializer(), ask.action) }.getOrNull() is Action.PauseTopic
+        val action = runCatching { RowJson.decodeFromString(Action.serializer(), ask.action) }.getOrNull()
         val (yes, no) = when {
             ask.kind == AskKind.FOLLOW_SOURCE -> "Follow" to "Not now"
             ask.kind == AskKind.START_TOPIC -> "Follow this" to "Not now"
-            pauses -> "Pause it" to "Keep it"
+            ask.kind == AskKind.KEEP_TOPIC && action is Action.PauseTopic -> "Pause it" to "Keep it"
+            action is Action.CorrectTopic -> "Change it" to "Keep it"
             else -> "Keep following" to "Let it end"
         }
         return FollowQuestion(ask.id, ask.title, ask.why, yes, no)
@@ -275,12 +281,12 @@ class FollowingModel(private val graph: AppGraph) : ViewModel() {
     FollowingScreen(
         state.copy(loading = loading),
         sources = { SourcesPart(sources, sourcesState, go) },
-        newsletters = { NewsletterBlock(lettersState.block, letters::on, Modifier) },
+        newsletters = { NewsletterBlock(lettersState.block, { if (it is NewsletterEvent.Open) go(Route.SourceOf(it.id)) else letters.on(it) }, Modifier) },
         mailbox = {
             // Once set up, the block itself: the address is needed to sign up, before anything has come in.
             val block = lettersState.block
             if (block.address == null && block.refused == null) Line("Set up the mailbox", { letters.on(NewsletterEvent.Setup) })
-            else NewsletterBlock(block, letters::on, Modifier)
+            else NewsletterBlock(block, { if (it is NewsletterEvent.Open) go(Route.SourceOf(it.id)) else letters.on(it) }, Modifier)
         },
         on = { event ->
             when (event) {
@@ -293,7 +299,7 @@ class FollowingModel(private val graph: AppGraph) : ViewModel() {
             }
         },
     )
-    SourcesSheets(graph, sources, sourcesState)
+    SourcesSheets(graph, sources, sourcesState, go)
     lettersState.setup?.let { MailSetupSheet(it, letters::on) }
     state.planFor?.let { sentence ->
         val plan = viewModel<PlanModel>(key = "following-plan:${state.plans}") { PlanModel(graph, sentence) }

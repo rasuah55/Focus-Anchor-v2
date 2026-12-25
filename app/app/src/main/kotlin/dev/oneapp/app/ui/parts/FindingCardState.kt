@@ -61,6 +61,8 @@ sealed interface FindingEvent {
     data object NotThisOne : FindingEvent
     data object OpenPage : FindingEvent
     data class OpenSource(val position: Int) : FindingEvent
+    /** A source's name tapped: its own page. */
+    data class SourcePage(val position: Int) : FindingEvent
     data object Save : FindingEvent
     data object DigDeeper : FindingEvent
     data object DigNow : FindingEvent
