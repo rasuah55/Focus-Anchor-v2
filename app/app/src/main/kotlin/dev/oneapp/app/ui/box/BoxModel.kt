@@ -8,6 +8,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.oneapp.app.AppGraph
 import dev.oneapp.app.ui.log.ProjectDelete
+import dev.oneapp.app.ui.routeTo
 import dev.oneapp.app.ui.parts.UndoState
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.assistant.LineKind
@@ -211,7 +212,7 @@ class BoxModel(
             val finds = if (words.isBlank()) null else graph.searchBook.page(words, wanted)
             val things = if (finds == null) emptyList() else foundGroups(graph, words, finds.hits)
             // The name of a screen or a setting: its row is on top.
-            val spot = spotOf(words)?.let { FoundGroup("Go to", listOf(FoundRow(it.title, null, null, routeOf(it, graph.clock.today())))) }
+            val spot = spotOf(words)?.let { FoundGroup(GO_TO, listOf(FoundRow(it.title, null, null, routeOf(it, graph.clock.today())))) }
             val found = listOfNotNull(spot) + things
             if (_state.value.line.trim() != line) return@launch
             searched = line

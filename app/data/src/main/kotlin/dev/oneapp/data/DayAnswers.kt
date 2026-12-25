@@ -3,6 +3,7 @@ package dev.oneapp.data
 import dev.oneapp.core.assistant.DayAsk
 import dev.oneapp.core.model.*
 import dev.oneapp.core.tasks.Next
+import dev.oneapp.core.today
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -36,9 +37,9 @@ suspend fun Store.dayAnswer(ask: DayAsk, short: Int): DayAnswer {
                 if (ask == DayAsk.NEXT) DayAnswer("What to do next", found, "Nothing waiting to be done.")
                 else DayAnswer("Your tasks", found, "No open tasks.")
             }
-            DayAsk.DUE_TODAY -> due("Due today", "Nothing due today.") { !it.isAfter(today) }
-            DayAsk.DUE_TOMORROW -> due("Due tomorrow", "Nothing due tomorrow.") { it == today.plusDays(1) }
-            DayAsk.DUE_WEEK -> due("Due this week", "Nothing due this week.") { !it.isAfter(today.plusDays(WEEK)) }
+            DayAsk.DUE_TODAY -> due(today, "Due today", "Nothing due today.") { !it.isAfter(today) }
+            DayAsk.DUE_TOMORROW -> due(today, "Due tomorrow", "Nothing due tomorrow.") { it == today.plusDays(1) }
+            DayAsk.DUE_WEEK -> due(today, "Due this week", "Nothing due this week.") { !it.isAfter(today.plusDays(WEEK)) }
             DayAsk.REMINDERS -> {
                 val waiting = rows(Tables.timer).filter { it.kind == TimerKind.REMINDER && it.state == TimerState.WAITING }.sortedBy { it.fireAt ?: Long.MAX_VALUE }
                 DayAnswer("Your reminders", waiting.map { t ->
@@ -53,8 +54,7 @@ suspend fun Store.dayAnswer(ask: DayAsk, short: Int): DayAnswer {
 }
 
 /** Open tasks and the opportunities I am after, with a deadline that [wanted] takes, soonest first. What is past is still due. */
-private suspend fun Store.Tx.due(title: String, empty: String, wanted: (LocalDate) -> Boolean): DayAnswer {
-    val today = java.time.Instant.ofEpochMilli(now).atZone(clock.zone()).toLocalDate()
+private suspend fun Store.Tx.due(today: LocalDate, title: String, empty: String, wanted: (LocalDate) -> Boolean): DayAnswer {
     val projects = rows(Tables.project).map { it.id }.toSet()
     val tasks = rows(Tables.task).filter { (it.state == TaskState.OPEN || it.state == TaskState.STARTED) && (it.projectId == null || it.projectId in projects) }
     // One with a dated task made from it is listed as the task.
