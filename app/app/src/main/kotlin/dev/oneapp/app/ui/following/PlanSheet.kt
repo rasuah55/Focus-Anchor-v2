@@ -34,7 +34,7 @@ import dev.oneapp.app.ui.theme.Look
         Text(state.title, Modifier.padding(top = Look.space.s).semantics { heading() }, style = Look.type.display, color = Look.colors.ink)
         state.question?.let { q ->
             Text(q.text, Modifier.padding(top = Look.space.l), style = Look.type.body, color = Look.colors.ink)
-            FlowRow(Modifier.padding(top = Look.space.s), Arrangement.spacedBy(Look.space.s), Arrangement.spacedBy(Look.space.s)) {
+            FlowRow(Modifier.padding(top = Look.space.s), Arrangement.spacedBy(Look.space.s)) {
                 q.answers.forEachIndexed { i, answer -> Chip(answer, { on(PlanEvent.Answer(i)) }, selected = i == 0) }
             }
         }
@@ -60,7 +60,7 @@ import dev.oneapp.app.ui.theme.Look
     var text by rememberSaveable { mutableStateOf("") }
     Column(verticalArrangement = Arrangement.spacedBy(Look.space.xs)) {
         Text("I'll look for", style = Look.type.caption, color = Look.colors.inkMuted)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s), verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s)) {
             lookFor.forEachIndexed { i, sentence -> Chip(sentence, { editing = i; text = sentence }, selected = i == editing) }
         }
         if (editing in lookFor.indices) OutlinedTextField(
@@ -86,7 +86,7 @@ import dev.oneapp.app.ui.theme.Look
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Look.space.xs)) {
         Text(label, style = Look.type.caption, color = Look.colors.inkMuted)
         Chip(choice.now, { open = !open })
-        if (open) FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s), verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
+        if (open) FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s)) {
             choice.options.forEachIndexed { i, option ->
                 Chip(option, { open = false; onChoose(i) }, selected = i == choice.chosen)
             }

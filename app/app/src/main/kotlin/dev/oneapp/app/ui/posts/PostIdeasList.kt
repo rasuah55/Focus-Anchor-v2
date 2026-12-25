@@ -79,7 +79,7 @@ import dev.oneapp.app.ui.theme.Look
 @Composable private fun Choices(title: String, all: List<Pair<String, String>>, chosen: String?, pick: (String?) -> Unit) {
     if (all.isEmpty()) return
     Text(title, style = Look.type.label, color = Look.colors.inkMuted)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s), verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s)) {
         all.forEach { (value, words) -> Chip(words, { pick(value.takeIf { it != chosen }) }, selected = value == chosen) }
     }
 }

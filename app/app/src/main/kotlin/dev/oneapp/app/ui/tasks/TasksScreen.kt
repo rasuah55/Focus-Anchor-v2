@@ -146,7 +146,7 @@ import androidx.compose.foundation.layout.FlowRow
     Sheet(onDone) {
         Text("What needs doing?", Modifier.padding(vertical = Look.space.m).semantics { heading() }, style = Look.type.title, color = Look.colors.ink)
         OutlinedTextField(line, { line = it }, Modifier.fillMaxWidth())
-        FlowRow(Modifier.padding(top = Look.space.s), horizontalArrangement = Arrangement.spacedBy(Look.space.s), verticalArrangement = Arrangement.spacedBy(Look.space.xs)) {
+        FlowRow(Modifier.padding(top = Look.space.s), horizontalArrangement = Arrangement.spacedBy(Look.space.s)) {
             readLine(line).forEach { words -> Chip(words, {}) }
         }
         MainButton("Add", onTap = {

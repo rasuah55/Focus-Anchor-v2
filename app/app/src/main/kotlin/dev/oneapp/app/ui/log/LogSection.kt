@@ -23,7 +23,7 @@ import dev.oneapp.app.ui.theme.Look
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Look.space.m)) {
         OutlinedTextField(value = state.search, onValueChange = { on(LogEvent.Search(it)) }, singleLine = true,
             label = { Text("Search the log") }, modifier = Modifier.fillMaxWidth())
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s), verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s)) {
             LogFilter.values().forEach { f -> Chip(f.label, { on(LogEvent.Filter(f)) }, selected = state.filter == f) }
         }
         if (!state.loading && state.days.isEmpty()) Empty("What the app does will be listed here.")

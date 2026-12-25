@@ -53,7 +53,7 @@ import dev.oneapp.core.digest.Sort
             verticalArrangement = Arrangement.spacedBy(Look.space.m)) {
             item { Text("Opportunities", Modifier.semantics { heading() }, style = Look.type.display, color = Look.colors.ink) }
             item {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s), verticalArrangement = Arrangement.spacedBy(Look.space.xs)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s)) {
                     OppChip.entries.forEach { c -> Chip(c.label, { send(OppEvent.Chip(if (state.chip == c) null else c)) }, selected = state.chip == c) }
                 }
             }
@@ -88,7 +88,7 @@ import dev.oneapp.core.digest.Sort
     if (sorting) {
         Sheet(onDismiss = { sorting = false }) {
             Text("Sort", style = Look.type.title, color = Look.colors.ink)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s), verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s)) {
                 Sort.entries.forEach { s -> Chip(s.label, { sorting = false; on(OppEvent.SetSort(s)) }, selected = state.sort == s) }
             }
         }
