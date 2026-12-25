@@ -102,7 +102,7 @@ class NotesListTest {
         only(NotesChip.SENSITIVE, "tagged", "inTagged")
         only(NotesChip.IDEAS, "kept")
         assertEquals("Kept", model.state.value.months.single().name)
-        assertEquals(listOf("All", "Not sure where", "Ideas for posts", "With photos", "Sensitive"), NotesChip.entries.map { it.label })
+        assertEquals(listOf("All", "Not sure where", "Ideas for posts", "With photos", "Sensitive", "Archived"), NotesChip.entries.map { it.label })
     }
 
     @Test fun theFilterNarrowsAndItsUseIsKept() {

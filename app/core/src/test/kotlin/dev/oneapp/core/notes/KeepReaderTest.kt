@@ -69,7 +69,7 @@ class KeepReaderTest {
     @Test fun checklistNoteGetsBoxesAndItsLabelAsTag() {
         assertEquals(
             Incoming(key = "keep:1797950000000000", title = "Packing list", text = "- [x] Passport\n- [ ] Charger\n- [ ] Umbrella",
-                createdAt = 1797950000000, updatedAt = 1798003200000, tags = listOf("Travel"), summary = null, photos = emptyList(),
+                createdAt = 1797950000000, updatedAt = 1798003200000, tags = listOf("Travel", "keep/pinned"), summary = null, photos = emptyList(),
                 projectId = null, origin = NoteOrigin.KEEP),
             KeepReader.read(checklist, "Packing list.json"))
     }
