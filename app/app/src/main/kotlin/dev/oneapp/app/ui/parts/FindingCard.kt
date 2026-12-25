@@ -88,7 +88,7 @@ import dev.oneapp.app.ui.theme.Look
             if (sorted.isNotEmpty()) {
                 Text("Sources", style = Look.type.label, color = Look.colors.inkMuted)
                 Column(verticalArrangement = spacedBy(Look.space.xs)) {
-                    (if (allSources) sorted else sorted.take(2)).forEach { SourceRow(it, whyShown) { w -> whyShown = w } }
+                    (if (allSources) sorted else sorted.take(2)).forEach { SourceRow(it, whyShown, { w -> whyShown = w }) { on(FindingEvent.SourcePage(it.position)) } }
                     if (!allSources && sorted.size > 2) PlainButton("${sorted.size - 2} more", { allSources = true })
                 }
             }
@@ -223,10 +223,17 @@ import dev.oneapp.app.ui.theme.Look
 
 /** One source: "site · why · age", and its tags. A less trusted one sits on the page's surface colour. */
 @OptIn(ExperimentalLayoutApi::class)
-@Composable private fun SourceRow(s: SourceLine, whyShown: String?, onWhy: (String?) -> Unit) {
+@Composable private fun SourceRow(s: SourceLine, whyShown: String?, onWhy: (String?) -> Unit, onSource: () -> Unit) {
     val back = if (s.lessTrusted) Modifier.background(Look.colors.surfaceAlt, RoundedCornerShape(Look.space.chipCorner)) else Modifier
     Column(back.fillMaxWidth(), verticalArrangement = spacedBy(Look.space.xs)) {
-        Text("${s.site} · ${s.why} · ${s.age}", style = Look.type.caption, color = Look.colors.inkMuted)
+        val accent = Look.colors.accent
+        val line = buildAnnotatedString {
+            withStyle(SpanStyle(color = accent)) { append(s.site) }
+            append(" · ${s.why} · ${s.age}")
+        }
+        Box(Modifier.fillMaxWidth().heightIn(min = Look.space.touch).clickable(role = Role.Button, onClickLabel = "About this source", onClick = onSource), contentAlignment = Alignment.CenterStart) {
+            Text(line, style = Look.type.caption, color = Look.colors.inkMuted)
+        }
         if (s.tags.isNotEmpty()) FlowRow(horizontalArrangement = spacedBy(Look.space.s)) { s.tags.forEach { WhyTag(it, whyShown, onWhy) } }
     }
 }

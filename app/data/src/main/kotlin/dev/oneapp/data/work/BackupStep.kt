@@ -33,7 +33,7 @@ private suspend fun <T : KeptRow> lines(db: AppDatabase, table: Table<T>): List<
 fun bookOf(lines: Map<Table<out KeptRow>, List<String>>): Book {
     fun <T : KeptRow> rows(table: Table<T>): List<T> = lines.getValue(table).map { RowJson.decodeFromString(table.serializer, it) }
     return Book(rows(Tables.note), rows(Tables.photo), rows(Tables.link), rows(Tables.project), rows(Tables.topic), rows(Tables.decision),
-        rows(Tables.finding), rows(Tables.findingSource), rows(Tables.task), rows(Tables.page))
+        rows(Tables.finding), rows(Tables.findingSource), rows(Tables.task), pages = rows(Tables.page), sources = rows(Tables.source))
 }
 
 /** A whole copy in one zip: every row, every photo that is on the phone, and the files for reading. */

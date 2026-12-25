@@ -233,7 +233,8 @@ Must · covers R4-01, R4-02, R4-04, R4-06
 **It passes when**
 1. `rbi.org.in` 5, `asha.wordpress.com` 2, `example.com` 1;
 2. level 2 is highlighted at `confirms` 1, not 2;
-3. 20 findings, 12 confirmed: level 2 becomes 3.
+3. 20 findings, 12 confirmed: level 2 becomes 3;
+4. a video from a YouTube channel I trust says "You trust it", not "Not judged yet": one channel or author in a house of many goes by its own source.
 
 **For the builder.** `Trust.kt`: `of`; `First.kt`'s `Known(trust, why, stateRun, paidBy, name, rule)`; `highlighted(best: Int, confirms: Int, on: Boolean): Boolean`; `learned(s: Source, findings: Int, confirmed: Int, reported: Int): Source`. `known`: starter list, my sources. A site without a `Source` gets kind `SITE`, id from `"site|<site>"`.
 

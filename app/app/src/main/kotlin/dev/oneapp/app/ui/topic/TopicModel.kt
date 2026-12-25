@@ -9,6 +9,10 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.room.RoomRawQuery
 import dev.oneapp.app.AppGraph
+import dev.oneapp.app.ui.following.SourcesEvent
+import dev.oneapp.app.ui.following.SourcesModel
+import dev.oneapp.app.ui.following.SourcesSheets
+import dev.oneapp.app.ui.following.noAnswer
 import dev.oneapp.app.ui.Nav
 import dev.oneapp.app.ui.digest.Shown
 import dev.oneapp.app.ui.following.PlanModel
@@ -61,7 +65,7 @@ sealed interface Planning {
 data class LeftOut(val id: String, val title: String, val why: String)
 
 /** A topic or a source as one line: what a tap opens and what it says. */
-data class Named(val id: String, val title: String)
+data class Named(val id: String, val title: String, val quiet: String? = null)
 
 /** The newest account of a topic. opened = I have read it, so it folds. */
 data class Standing(val card: Shown, val day: String, val opened: Boolean)
@@ -111,6 +115,8 @@ sealed interface TopicEvent {
     data class Ready(val sentence: String) : TopicEvent
     data class Planned(val undo: UndoState?) : TopicEvent
     data object Undo : TopicEvent
+    /** **Add a source**: the host opens the sheet. */
+    data object AddSource : TopicEvent
     /** **Dig into this**, the yes to its price, and the no. */
     data object Dig : TopicEvent
     data object DigNow : TopicEvent
@@ -164,6 +170,7 @@ class TopicModel(private val graph: AppGraph, private val id: String, run: suspe
                 event.undo?.let { undoing.line.value = it }
             }
             TopicEvent.Undo -> undoing.line.value?.logId?.let { send(Action.UndoEntry(it)) }
+            TopicEvent.AddSource -> Unit
             TopicEvent.Dig -> askDig()
             TopicEvent.DigNow -> if (graph.connected()) {
                 ui.update { it.copy(digAsk = null) }
@@ -335,7 +342,7 @@ class TopicModel(private val graph: AppGraph, private val id: String, run: suspe
     private suspend fun sources(): List<Named> = graph.db.daoOf(Tables.source).many(RoomRawQuery(
         "SELECT * FROM source WHERE deletedAt IS NULL AND id IN " +
             "(SELECT toId FROM link WHERE fromId = ? AND role = 'LOOKS_IN' AND state = 'ACTIVE' AND deletedAt IS NULL) ORDER BY title, id",
-    ) { it.bindText(1, id) }).map { Named(it.id, it.title) }
+    ) { it.bindText(1, id) }).map { Named(it.id, it.title, if (it.state == dev.oneapp.core.model.SourceState.BROKEN) noAnswer(it.lastOkAt ?: it.createdAt, graph.clock) else null) }
 }
 
 /** A topic's page as the shell places it, with the plan sheet over it. A topic that was deleted goes back. */
@@ -343,7 +350,12 @@ class TopicModel(private val graph: AppGraph, private val id: String, run: suspe
     val model = viewModel<TopicModel>(key = "topic:$id") { TopicModel(graph, id) }
     val state by model.state.collectAsStateWithLifecycle()
     LaunchedEffect(state.gone) { if (state.gone) nav.back() }
-    TopicScreen(state, model::on, nav.go)
+    val sources = viewModel<SourcesModel>(key = "topic-sources:$id") { SourcesModel(graph, id) }
+    val sourcesState by sources.state.collectAsStateWithLifecycle()
+    TopicScreen(state, { if (it == TopicEvent.AddSource) sources.on(SourcesEvent.Add) else model.on(it) }, nav.go)
+    SourcesSheets(graph, sources, sourcesState, nav.go)
+    // What the sheet did shows on the topic's own line, with its Undo.
+    LaunchedEffect(sourcesState.undo) { sourcesState.undo?.let { model.on(TopicEvent.Planned(UndoState(it.line, it.logId))) } }
     val planning = state.planning ?: return
     val plan = viewModel<PlanModel>(key = "topic-plan:$id:${state.plans}") {
         when (planning) {

@@ -1,5 +1,6 @@
 package dev.oneapp.core.sync
 
+import dev.oneapp.core.feeds.FollowLists
 import dev.oneapp.core.model.Decision
 import dev.oneapp.core.notes.NoteTags
 import dev.oneapp.core.model.Finding
@@ -12,6 +13,7 @@ import dev.oneapp.core.model.Note
 import dev.oneapp.core.model.Page
 import dev.oneapp.core.model.Photo
 import dev.oneapp.core.model.Project
+import dev.oneapp.core.model.Source
 import dev.oneapp.core.model.SourceRole
 import dev.oneapp.core.model.Task
 import dev.oneapp.core.model.TaskState
@@ -33,6 +35,7 @@ class Book(
     val findingSources: List<FindingSource>,
     val tasks: List<Task>,
     val pages: List<Page> = emptyList(),
+    val sources: List<Source> = emptyList(),
 )
 
 /**
@@ -121,6 +124,7 @@ object Readable {
         for (project in book.projects.filter { it.deletedAt == null }.sortedBy { it.createdAt }) {
             out.putAll(projectFiles(project, book, zone, out.keys, notes))
         }
+        FollowLists.opml(book.sources)?.let { out["following.opml"] = it }
         return out
     }
 

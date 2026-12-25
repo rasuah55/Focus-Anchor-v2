@@ -88,7 +88,8 @@ class FindingDeck(private val graph: AppGraph, private val scope: CoroutineScope
         when (val tap = cardTap(event, f, digInr(graph), graph.settings.get(Settings.askAboveInr))) {
             is CardTap.Run -> {
                 if (dig) look(f, ask = null)
-                undoing.run(tap.action)
+                val done = undoing.run(tap.action)
+                if (tap.action is Action.FollowSource && done != null) graph.readNew()
             }
             is CardTap.AskDig -> look(f, tap.line)
             CardTap.DropDigQuestion -> marks.update { it.copy(asks = it.asks - f.id, found = it.found - f.id) }
@@ -151,6 +152,7 @@ internal suspend fun digInr(graph: AppGraph): Double {
             FindingEvent.WholeIssue -> view.issuePage?.let { go(Route.OneThing(Kind.PAGE, it)) }
             FindingEvent.ShowOriginal -> original = true
             FindingEvent.RemindMe -> reminding = true
+            is FindingEvent.SourcePage -> view.pages[event.position]?.let { (id, site) -> go(Route.SourceOf(id, site)) }
             FindingEvent.LinkToProject -> linking = true
             else -> on(event)
         }

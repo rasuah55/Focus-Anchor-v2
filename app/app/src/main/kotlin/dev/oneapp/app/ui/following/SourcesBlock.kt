@@ -21,6 +21,11 @@ import dev.oneapp.app.ui.parts.Section
 import dev.oneapp.app.ui.theme.Look
 import dev.oneapp.core.AppClock
 import dev.oneapp.core.text.ageWords
+import dev.oneapp.core.model.SourceState
+import dev.oneapp.core.dayOf
+import dev.oneapp.core.today
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import dev.oneapp.data.query.PickedSourceRow
 
 /** One source I picked, as the block shows it: its name and its Age line. */
@@ -39,7 +44,14 @@ sealed interface SourcesEvent {
 
 /** The query rows as the block shows them. */
 fun sourceLines(rows: List<PickedSourceRow>, clock: AppClock): List<SourceLine> =
-    rows.map { SourceLine(it.id, it.title, checkedAge(it.checkedAt, clock)) }
+    rows.map { SourceLine(it.id, it.title, if (it.state == SourceState.BROKEN) noAnswer(it.answeredAt, clock) else checkedAge(it.checkedAt, clock)) }
+
+/** "No answer since 3 December.", with the year when it isn't this one. since = when it last answered. */
+fun noAnswer(since: Long, clock: AppClock): String {
+    val day = clock.dayOf(since)
+    val date = DateTimeFormatter.ofPattern(if (day.year == clock.today().year) "d MMMM" else "d MMMM yyyy", Locale.ENGLISH)
+    return "No answer since ${day.format(date)}."
+}
 
 /** "Checked this morning", "Checked yesterday", "Checked on Friday"; "Not checked yet" when it never was. */
 fun checkedAge(checkedAt: Long?, clock: AppClock): String =

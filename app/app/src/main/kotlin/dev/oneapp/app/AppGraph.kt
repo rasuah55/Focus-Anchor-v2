@@ -1,6 +1,7 @@
 package dev.oneapp.app
 
 import android.app.Notification
+import dev.oneapp.core.today
 import dev.oneapp.core.money.allows
 import dev.oneapp.core.money.Doing
 import android.content.Context
@@ -67,6 +68,8 @@ import dev.oneapp.data.work.BackupJob
 import dev.oneapp.data.work.CardStep
 import dev.oneapp.data.work.Dig
 import dev.oneapp.data.work.DigestStep
+import dev.oneapp.data.action.ManySources
+import kotlinx.coroutines.CancellationException
 import dev.oneapp.data.work.FeedStep
 import dev.oneapp.core.sync.GitHubBox
 import dev.oneapp.data.work.DeskInbox
@@ -252,6 +255,21 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
     val sourceActions by lazy { SourceActions(sourceFinder) }
     open val mailBox: (address: String, password: String) -> MailBox = { address, password -> ImapBox(address, password) }
     val mailStep by lazy { MailStep(store, status, keys, aiDesk, { "${keys.changedAt(KeyName.MAIL_ADDRESS)}:${keys.changedAt(KeyName.MAIL_PASSWORD)}" }, mailBox) }
+    val manySources by lazy { ManySources(store, sourceFinder) }
+    /** What I have just followed is read right away. Offline, or with a run at work, the next run reads it. */
+    suspend fun readNew() {
+        if (!connected() || !night.lock.tryLock()) return
+        try {
+            val step = StepContext(clock.today().toString(), clock.now() + 8 * 60_000L, true, clock)
+            if (feedStep.readNew(step) > 0) cardNewItems(step)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Nothing is lost: what wasn't read is still due.
+        } finally {
+            night.lock.unlock()
+        }
+    }
     val channelNight: List<NightStep> by lazy { listOf(NightStep("mail") { mailStep.run(it) }) }
     val channelFeeds: List<FeedsStep> by lazy { listOf(FeedsStep("mail") { mailStep.run(it) }) }
 

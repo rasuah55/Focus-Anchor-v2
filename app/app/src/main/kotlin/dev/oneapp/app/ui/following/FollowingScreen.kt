@@ -63,6 +63,11 @@ import dev.oneapp.app.ui.theme.Look
             topics(state, on)
             if (state.ready.isNotEmpty()) item(key = "ready") { Ready(state, on) }
             radar(state, on)
+            if (state.readyLeft.isNotEmpty()) {
+                val open = FollowSection.READY in state.open
+                item(key = "readyLeft") { Line("${FollowSection.READY} · ${state.readyLeft.size}", { on(FollowingEvent.Fold(FollowSection.READY)) }, open = open) }
+                if (open) item(key = "readyChips") { ReadyLeft(state, on) }
+            }
             // Without blocks there is still a way to the newsletters' mailbox.
             if (!state.blocks) item(key = "mailbox") { mailbox() }
             if (state.blocks) {
@@ -168,6 +173,14 @@ private fun LazyListScope.radar(state: FollowingState, on: (FollowingEvent) -> U
         Chips { state.readyShown.forEach { plan -> Chip(plan.title, { on(FollowingEvent.Plan(plan.sentence)) }) } }
         if (state.readyMore > 0) Line("${state.readyMore} more", { on(FollowingEvent.MoreReady) })
         FollowAllButton(state.question == null && state.radar.isEmpty()) { on(FollowingEvent.FollowAllReady) }
+    }
+}
+
+/** What is still ready to follow, unfolded. */
+@Composable private fun ReadyLeft(state: FollowingState, on: (FollowingEvent) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(Look.space.m)) {
+        Chips { state.readyLeft.forEach { plan -> Chip(plan.title, { on(FollowingEvent.Plan(plan.sentence)) }) } }
+        PlainButton("Follow all of these", { on(FollowingEvent.FollowAllReady) })
     }
 }
 

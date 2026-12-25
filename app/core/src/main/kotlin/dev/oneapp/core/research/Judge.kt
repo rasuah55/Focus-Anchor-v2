@@ -59,7 +59,7 @@ object Judge {
     private fun judgeOne(c: Candidate, known: List<Told>, trust: (String, SourceKind?) -> Trust, now: Long, today: LocalDate): Judged {
         val item = c.item
         val site = Urls.site(item.url)
-        val tr = trust(site, c.source?.kind)
+        val tr = Trust.ofItsOwn(c.source) ?: trust(site, c.source?.kind)
         val forum = c.source?.kind == SourceKind.FORUM
         val (topic, fit, others) = fit(c, site, now)
         fit.drop?.let { return Judged.Drop(item.id, it) }

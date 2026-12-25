@@ -27,6 +27,12 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import dev.oneapp.app.ui.Route
 import dev.oneapp.app.ui.parts.Age
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import dev.oneapp.app.ui.parts.Line
+import dev.oneapp.app.ui.parts.Sheet
 import dev.oneapp.app.ui.parts.Empty
 import dev.oneapp.app.ui.parts.PlainButton
 import dev.oneapp.app.ui.parts.Tag
@@ -42,11 +48,17 @@ import dev.oneapp.core.model.*
             // Nothing until it is loaded: a list drawn empty first loses the place when the app opens again.
             if (state.loading || state.gone) return@LazyColumn
             item { Head(state, on) }
-            if (state.cards == 0) item { Empty("Nothing from here yet.") }
-            if (state.latest.isNotEmpty()) item {
-                Text("Latest", Modifier.padding(top = Look.space.l).semantics { heading() }, style = Look.type.label, color = Look.colors.inkMuted)
+            if (state.cards == 0 && state.issues.isEmpty()) item { Empty("Nothing from here yet.") }
+            if (state.issues.isNotEmpty()) {
+                item { Label("Issues") }
+                items(state.issues, key = { "issue:" + it.id }) { c -> Brought(c) { go(Route.OneThing(Kind.PAGE, c.id)) } }
             }
+            if (state.latest.isNotEmpty()) item { Label("Latest") }
             items(state.latest, key = { it.id }) { c -> Brought(c) { go(Route.OneThing(Kind.FINDING, c.id)) } }
+            if (state.latest.isNotEmpty()) item { Line("All from here", { on(SourceEvent.AllFromHere) }, open = state.allOpen) }
+            items(state.all, key = { "all:" + it.id }) { c -> Brought(c) { go(Route.OneThing(Kind.FINDING, c.id)) } }
+            if (state.more) item { PlainButton("More", { on(SourceEvent.More) }) }
+            state.topics?.let { topics -> if (topics.isNotEmpty() || state.addable.isNotEmpty()) item { Topics(topics, state.addable, on, go) } }
         }
         state.undo?.let { u ->
             Box(Modifier.align(Alignment.BottomCenter).padding(Look.space.side)) { UndoLine(u.line, u.logId?.let { { on(SourceEvent.Undo) } }) }
@@ -58,6 +70,7 @@ import dev.oneapp.core.model.*
 @Composable private fun Head(state: SourceState, on: (SourceEvent) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(Look.space.m)) {
     Text(state.title, Modifier.semantics { heading() }, style = Look.type.display, color = Look.colors.ink)
     state.age?.let { Age(it) }
+    state.quiet?.let { Text(it, style = Look.type.body, color = Look.colors.ink) }
     Tag(state.trust)
     state.why?.let { Text(it, style = Look.type.body, color = Look.colors.ink) }
     if (state.cards > 0) {
@@ -70,6 +83,23 @@ import dev.oneapp.core.model.*
         if (state.rule == SourceRule.BLOCK) PlainButton("Unblock it", { on(SourceEvent.Judge(SourceRule.NONE)) })
         else PlainButton("Block it", { on(SourceEvent.Judge(SourceRule.BLOCK)) })
         if (state.canStop) PlainButton("Stop", { on(SourceEvent.Stop) })
+        if (state.notFor) PlainButton("Not for this topic", { on(SourceEvent.NotForTopic) })
+    }
+}
+
+@Composable private fun Label(text: String) =
+    Text(text, Modifier.padding(top = Look.space.l).semantics { heading() }, style = Look.type.label, color = Look.colors.inkMuted)
+
+/** The topics it is under, and the way to put it under another. */
+@Composable private fun Topics(topics: List<Named>, addable: List<Named>, on: (SourceEvent) -> Unit, go: (Route) -> Unit) {
+    var picking by rememberSaveable { mutableStateOf(false) }
+    Column {
+        Label("Topics")
+        topics.forEach { t -> Line(t.title, { go(Route.TopicOf(t.id)) }) }
+        if (addable.isNotEmpty()) PlainButton("Add to a topic", { picking = true })
+    }
+    if (picking) Sheet({ picking = false }) {
+        addable.forEach { t -> Line(t.title, { picking = false; on(SourceEvent.AddTo(t.id)) }, leads = false) }
     }
 }
 

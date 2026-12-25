@@ -43,6 +43,8 @@ Must · covers I7-01, I7-02, I7-03
 - "I couldn't find a feed there."
 - "You already follow Fireship."
 
+**Also.** **Look** stands beside the field, "Looking…" shows while it looks, and a newly followed source is read at once. **Add many**, there and under **Bring things in**, takes a pasted list (one address or name a line), an OPML file, or the `subscriptions.csv` of a Google Takeout, also in its zip: "34 found", "2 I couldn't read", "5 you follow already", then **Follow all 34**, one log line and one Undo. Nothing is asked of any site before that yes, except for a line that holds only a name. The files are at most 5 MB and 500 entries. The download holds `following.opml`. A topic's page has **Add a source** under "Where it looks"; a source reached from there has **Not for this topic**; a source's page has "Topics" with **Add to a topic**. A source that stays broken says "No answer since 3 December." in its row and on its page; Today's line about quiet sources opens them by name, each with **Stop**, and then waits 30 days. A show that is only on Spotify offers **Follow it as a topic**. Sharing offers **Follow** also for a video, a site's home page, a forum and a repository. A plan that is ready and not followed stays on Following, folded: "Ready to follow · 19". A source's name on a card opens its page, where what is new comes best fit first, then **All from here** by date, 50 at a time; a site known only from a search gets its page then, and can be trusted or blocked.
+
 **Limits.** `https` only. A block is never worked around (`02-architecture.md`, Network). Spotify and Medium are less tested; a failure gets the messages above.
 
 **Without AI.** All of it.
@@ -58,6 +60,11 @@ Must · covers I7-01, I7-02, I7-03
 2. `reddit.com/r/LocalLLaMA` and `open.spotify.com/track/x` give their messages and add nothing.
 3. a new source with 15 entries lists 3; the next check of the same feed lists none.
 4. starting a ready plan that has them follows its channels and podcasts too.
+5. a channel added on the topic "Kotlin" brings its videos under Kotlin; **Not for this topic** leaves it followed.
+6. an OPML file with 40 feeds, 2 of them followed already, gives 38 found and "Followed 38 sources"; one Undo takes them back.
+7. a `subscriptions.csv` with 30 channels gives 30 YouTube sources without a request before the yes; an OPML file with an entity or 10,000 entries gives "That file can't be read."
+8. a source that failed for eight days is listed with its date; after **Stop** the line on Today is gone.
+9. a site from a search, blocked from its page, brings nothing the next night.
 
 **For the builder.** `address` is the feed link, unique; id `Ids.from("source|" + address)`; `picked = true`. One feed is one source, however its address is written (`Urls.feed`), also when it comes in from a ready plan or a file. Following a `STOPPED` one makes it `ACTIVE`. With `topicId`, add `LOOKS_IN` from topic to source. Spotify: accept a feed only if one of its first 50 item titles equals the oEmbed title (letters and digits only, lower case); for a show, oEmbed gives the latest episode's title. `NewOnes`: first check = the 3 newest; later = entries published after `source.createdAt` minus 2 days; undated entries are new if no `item` has the key. Each check rewrites `seenAt` of items still in the feed, so they aren't forgotten and listed again. Forum items carry `points` and `comments`. The research area's feed step calls `NewOnes`, and `ForumReader` for `FORUM`.
 
@@ -94,6 +101,8 @@ Should · covers I7-07
 
 **What I see.** "You read thehindubusinessline.com often. Follow it?" with "You opened 6 of its stories in 30 days." **Follow**, **Not now**.
 
+**Where many write** (YouTube, Medium, GitHub, Substack, Apple Podcasts), the channel or author is counted, not the site, and **Follow this** on a card follows that one.
+
 **Limits.** One in 14 days. Never a followed, stopped, blocked or declined site.
 
 **Without AI.** Exactly the same.
@@ -107,6 +116,7 @@ Should · covers I7-07
 **It passes when**
 1. 5 opens from 2 topics give one ask; 9 from 1 topic give none.
 2. a second site ready 3 days later waits.
+3. 5 opens of one YouTube channel's videos from 2 topics ask for that channel by its name.
 
 **For the builder.** `feeds/SourceSuggest.kt`: `fun pick(opens: List<Pair<String, String?>>, known: Set<String>): String?` (site, topic id). Opens are `signal` rows `OPENED` on findings. The ask is `FOLLOW_SOURCE` with `FollowSource(feed)`. The night's step `sources` asks it (PK-R14).
 
@@ -123,6 +133,8 @@ Must · covers I8-01, I8-02, I8-05, I8-07
 
 Good (`status` `mail` ok): "It works. Use this address when you sign up." Refused: "The mailbox didn't let me in. Check the app password." Then the section shows the address with **Copy**.
 
+A newsletter's row opens its page, with "Issues", newest first, each opening the whole issue, also one that brought nothing.
+
 **Limits.** 20 MB a run; a single mail larger than that is skipped. A refused password isn't tried again until it is changed. Yahoo and Zoho work the same. The first read goes back 7 days.
 
 **Without AI.** All of it.
@@ -137,6 +149,7 @@ Good (`status` `mail` ok): "It works. Use this address when you sign up." Refuse
 1. two mails with one `List-Id` from different senders make one source.
 2. a second run over the same mailbox adds nothing.
 3. an unknown sender's ordinary mail in spam is not taken; its confirm mail is.
+4. an issue that brought no card is still listed on the newsletter's page and opens.
 
 **For the builder.** `mail/MailBox.kt`: `interface MailBox { fun folders(): List<String>; fun validity(folder: String): Long; fun newAfter(folder: String, uid: Long, since: LocalDate, maxBytes: Long): List<Mail> }`, `class Mail(val uid: Long, val raw: ByteArray)`. `ImapBox`: port 993 TLS; host `imap.gmail.com`, `imap.mail.yahoo.com`, `imap.zoho.com` or `imap.zoho.in` by the address; folders opened read-only, `BODY.PEEK`. Keys `MAIL_ADDRESS`, `MAIL_PASSWORD` (PK-M2). Keep `counter` rows `mail.validity.<folder>`, `mail.uid.<folder>`, saved after each mail; a changed validity means read the last 7 days again. Folders: inbox and the one marked Junk or named Spam. `address` = "mail:" + `List-Id`, else the sender's address, lower case; `title` = sender's name. Wrong password: `status` "mail"; the refused line shows under Newsletters, and Log and status says none were checked.
 
