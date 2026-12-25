@@ -402,6 +402,21 @@ class CardStepTest {
         assertTrue(net.asked.isEmpty())
     }
 
+    // RO-R3: not only the best 40
+
+    @Test fun everyVideoGetsItsLineAlsoBeyondTheBestForty(): Unit = runBlocking {
+        topic()
+        val ids = (1..41).map { "v$it" }
+        store.quiet {
+            for (id in ids) put(Tables.finding, Finding(id = id, kind = FindingKind.EPISODE, title = "Gold talk $id", what = "About gold.",
+                url = "https://example.com/$id", topicId = "t1", foundAt = now))
+        }
+        for (id in ids) store.db.item().add(Item(id = "i-$id", topicId = "t1", url = "https://example.com/$id", canonicalUrl = "https://example.com/$id",
+            title = "Gold talk $id", seenAt = clock.now(), findingId = id))
+        read.run(context())
+        assertEquals(List(41) { "Fits What moves gold: gold." }, findings().map { it.worthTime })
+    }
+
     @Test fun anAppFromApplesStoreBecomesACardThatSaysItsPriceAndThatItIsForIphone(): Unit = runBlocking {
         topic(title = "Kiln apps", must = listOf("kiln"))
         net.on("itunes.apple.com/search", """{"results":[{"trackName":"Kiln Log","trackViewUrl":"https://apps.apple.com/in/app/kiln-log/id2",

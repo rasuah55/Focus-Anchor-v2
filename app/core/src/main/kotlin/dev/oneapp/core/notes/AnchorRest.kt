@@ -38,8 +38,10 @@ object AnchorRest {
     private val DAY = Regex("""\d{4}-\d{2}-\d{2}""")
 
     /** A file that is not a version 2 backup, or is broken, gives nothing. */
-    fun rest(json: String, now: Long): Rest {
-        val root = runCatching { Json.parseToJsonElement(json).jsonObject }.getOrNull()
+    fun rest(json: String, now: Long): Rest = rest(runCatching { Json.parseToJsonElement(json).jsonObject }.getOrNull(), now)
+
+    /** The same from a file that is parsed already. */
+    fun rest(root: JsonObject?, now: Long): Rest {
         if (root == null || (root["backup_version"] as? JsonPrimitive)?.intOrNull != 2) return Reading(JsonObject(emptyMap()), now).all()
         return Reading(root, now).all()
     }

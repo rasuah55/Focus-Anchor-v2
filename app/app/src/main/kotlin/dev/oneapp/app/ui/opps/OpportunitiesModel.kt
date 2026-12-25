@@ -21,10 +21,13 @@ import dev.oneapp.core.model.OppKind
 import dev.oneapp.core.model.OppState
 import dev.oneapp.core.model.Verdict
 import dev.oneapp.core.opps.Conditions
+import dev.oneapp.core.research.First
+import dev.oneapp.core.research.Trust
 import dev.oneapp.core.research.Weigh
 import dev.oneapp.core.text.Urls
 import dev.oneapp.core.today
 import dev.oneapp.data.action.CantDo
+import dev.oneapp.data.query.GapQuote
 import dev.oneapp.data.query.OppPlace
 import dev.oneapp.data.query.OppRow
 import dev.oneapp.data.query.opportunitiesQuery
@@ -67,7 +70,12 @@ data class OppItem(
     val id: String, val title: String, val kind: OppKind, val state: OppState, val line: String? = null, val muted: String? = null,
     val urgent: String? = null, val what: String? = null, val facts: List<String> = emptyList(), val asked: List<Asked> = emptyList(),
     val needed: List<String> = emptyList(), val missing: String? = null, val url: String? = null, val mine: List<String> = emptyList(),
+    /** A gap's quotes, each where it was said. */
+    val quotes: List<Said> = emptyList(),
 )
+
+/** One quote of a gap: the words in their marks, the name of the site and the address. */
+data class Said(val words: String, val site: String, val url: String)
 
 /** What the screen shows. The groups are in order: open, not for me as far as I can tell, done and closed, you said no. */
 data class OppsState(
@@ -123,7 +131,18 @@ class OpportunitiesModel(private val graph: AppGraph) : ViewModel() {
         build(found, lines.groupBy({ it.findingId }, { it.text }), v).copy(places = places(places), searching = searches > 0, undo = u)
     }.combine(use) { s, u -> s.copy(filterUse = u) }
         .combine(plan) { s, (words, count) -> s.copy(planning = words, plans = count) }
+        .combine(queries.quotes()) { s, quotes -> withQuotes(s, quotes) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), OppsState())
+
+    /** Under a gap with quotes, they stand one by one, each with its link, and no longer in the text. */
+    private fun withQuotes(state: OppsState, quotes: List<GapQuote>): OppsState {
+        val of = quotes.groupBy { it.findingId }
+        fun put(items: List<OppItem>) = items.map { item ->
+            val said = of[item.id]?.map { Said("“${it.words}”", First.known[Trust.bare(it.site)]?.name ?: it.site, it.url) } ?: return@map item
+            item.copy(what = item.what?.lines()?.filterNot { it.startsWith("“") }?.joinToString("\n")?.takeIf { it.isNotBlank() }, quotes = said)
+        }
+        return state.copy(open = put(state.open), notForMe = put(state.notForMe), done = put(state.done), declined = put(state.declined))
+    }
 
     fun on(event: OppEvent) {
         when (event) {

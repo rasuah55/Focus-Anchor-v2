@@ -13,7 +13,7 @@ The YouTube channels, blogs, podcasts, forums and newsletters I pick. Everything
 ### I7.1 · Follows the channels, blogs, podcasts and forums I pick, from a link or a name
 Must · covers I7-01, I7-02, I7-03
 
-**What happens.** I share a link or type a name. `SourceFinder` turns it into a feed and `FollowSource` adds it, on its own or under a topic. It is checked a few times a day. The first time only the 3 newest are taken, and nothing older ever.
+**What happens.** I share a link or type a name. `SourceFinder` turns it into a feed and `FollowSource` adds it, on its own or under a topic. It is checked a few times a day. The first time only the 3 newest are taken, and nothing older ever. The ready plans on tech, AI, science and money come with up to four free channels and podcasts each, in English, and Hindi where good ones exist, picked for depth, not for reach.
 
 | What I give | Feed | `kind` |
 | --- | --- | --- |
@@ -57,19 +57,20 @@ Must · covers I7-01, I7-02, I7-03
 1. `youtube.com/channel/UCsBjURrPoezykLs9EqgamOA` gives the feed address with that id, with no page fetched.
 2. `reddit.com/r/LocalLLaMA` and `open.spotify.com/track/x` give their messages and add nothing.
 3. a new source with 15 entries lists 3; the next check of the same feed lists none.
+4. starting a ready plan that has them follows its channels and podcasts too.
 
 **For the builder.** `address` is the feed link, unique; id `Ids.from("source|" + address)`; `picked = true`. One feed is one source, however its address is written (`Urls.feed`), also when it comes in from a ready plan or a file. Following a `STOPPED` one makes it `ACTIVE`. With `topicId`, add `LOOKS_IN` from topic to source. Spotify: accept a feed only if one of its first 50 item titles equals the oEmbed title (letters and digits only, lower case); for a show, oEmbed gives the latest episode's title. `NewOnes`: first check = the 3 newest; later = entries published after `source.createdAt` minus 2 days; undated entries are new if no `item` has the key. Each check rewrites `seenAt` of items still in the feed, so they aren't forgotten and listed again. Forum items carry `points` and `comments`. The research area's feed step calls `NewOnes`, and `ForumReader` for `FORUM`.
 
 ### I7.2 · Says what a video or episode covers and whether it's worth my time
 Should · covers I7-04, I7-05, I7-06
 
-**What happens.** Every one gets its length, what it covers and one line on worth, from title and description. The whole transcript is read only when relevance + importance is 0.9 or more, or I tap **Read it for me**. A transcript comes from the feed's `podcast:transcript`, or from YouTube's captions (`research/channels-and-newsletters.md` 2a).
+**What happens.** Every one gets its length, what it covers and one line on worth, from title and description. The whole transcript is read only when relevance + importance is 0.9 or more, or I tap **Read it for me**. A transcript comes from the feed's `podcast:transcript`, or from YouTube's captions (`research/channels-and-newsletters.md` 2a). Every video and episode found gets its length and line, not only the best 40. **Read it for me** is there only where a transcript can be had (a YouTube video, an episode with a transcript file) and hasn't been looked for.
 
-**What I see.** "18 min" on the card. Without a transcript: "Going by its description." With one: the main points, each with its words quoted, and "Main points may be enough." or "Worth the whole 18 minutes if you follow What moves gold." After a try: "No transcript for this one. Going by its description."
+**What I see.** "18 min" on the card. Without a transcript: "Going by its description." With one: the main points, each with its words quoted, and "Main points may be enough." or "Worth the whole 18 minutes if you follow What moves gold." After a try: "No transcript for this one. Going by its description." While it reads: "Reading it…"; offline: "Needs a connection".
 
 **Limits.** 24,000 words. A consent page, a check for people, a sign-in demand or "too many requests" is a block: the host rests 24 hours, and I see the line above.
 
-**Without AI.** Points are `Shorten.keySentences(transcript, 5)`; the worth line is "Fits What moves gold: gold price." or "From Fireship, which you follow."
+**Without AI.** Points are `Shorten.keySentences(transcript, 5)`; the worth line is "Fits What moves gold: gold price." or "From Fireship, which you follow." With no must-word and no source I picked, the line is "From Fireship, which I read for Making AI models efficient." or "Found by looking for Making AI models efficient."
 
 **Without internet or money.** The description's version.
 
@@ -81,6 +82,8 @@ Should · covers I7-04, I7-05, I7-06
 1. relevance 0.5 and importance 0.3 fetches no transcript; 0.6 and 0.4 does.
 2. an SRT file of two cues "Gold rose." and "Banks bought." gives the text "Gold rose. Banks bought."
 3. a player answer `LOGIN_REQUIRED` gives the description's version and a rest for the host.
+4. an episode without a transcript file has no **Read it for me** and says "Going by its description.";
+5. a video whose captions can't be had says "No transcript for this one. Going by its description.", and the button doesn't come back.
 
 **For the builder.** `feeds/Videos.kt`: `fun transcript(bytes: ByteArray, type: String): String` (SRT, VTT, plain); `fun seconds(watchHtml: String): Int?` (`ytInitialPlayerResponse.videoDetails.lengthSeconds`); `suspend fun captions(http: Http, videoId: String): String?` (manual English first, then automatic English, then any). Shorts (`/shorts/` in the link) aren't read. `LongReader.read(findingId, asked: Boolean)` (step `read` calls it for new ones, **Read it for me** on the card for asked ones) sets `seconds`, `worthTime`, `body`, `facts` with `store.quiet`; AI's quotes are checked as in `06-ai.md`.
 

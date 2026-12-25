@@ -37,7 +37,7 @@ internal suspend fun fresh(store: Store): List<Pair<Finding, Item>> {
 internal fun fromMail(item: Item): Boolean = item.transcriptUrl?.startsWith("mail:") == true
 
 /**
- * The night's step "read": the pages of the best 40 findings, what GitHub says about a repository, the transcript of a long video or episode.
+ * The night's step "read": the pages of the best 40 findings, what GitHub says about a repository, and every video and episode.
  * A paywalled site and a newsletter's item are never fetched. A page is read once.
  */
 class ReadStep(private val store: Store, private val http: Http, private val long: LongReader, private val keys: Keys) {
@@ -50,14 +50,12 @@ class ReadStep(private val store: Store, private val http: Http, private val lon
         for ((f, item) in found.filter { fromMail(it.second) }) pages += f.id to Ids.from("page|mail|" + item.transcriptUrl!!.removePrefix("mail:"))
         val paid = First.sources.filter { it.paywall == "full" }.map { Trust.bare(it.home ?: it.address) }.toSet()
         // The App Store's own answer already holds an app's text and price; its web page would lose the price.
-        val best = found.filterNot { fromMail(it.second) || Urls.site(it.second.url) in paid || Urls.site(it.second.url) == "apps.apple.com" }
-            .sortedByDescending { it.first.relevance + it.first.importance }.take(PAGES)
+        val (media, rest) = found.filterNot { fromMail(it.second) || Urls.site(it.second.url) in paid || Urls.site(it.second.url) == "apps.apple.com" }
+            .sortedByDescending { it.first.relevance + it.first.importance }
+            .partition { it.first.kind == FindingKind.VIDEO || it.first.kind == FindingKind.EPISODE }
+        val best = rest.take(PAGES)
         for ((f, item) in best) {
             if (c.over() || !c.online) break
-            if (f.kind == FindingKind.VIDEO || f.kind == FindingKind.EPISODE) {
-                long.read(f.id, asked = false)
-                continue
-            }
             val id = Ids.from("page|" + Urls.canonical(item.url))
             val old = store.any(Tables.page, id)
             if (old?.text == null) {
@@ -65,6 +63,11 @@ class ReadStep(private val store: Store, private val http: Http, private val lon
                 keep(f.id, page)
             }
             pages += f.id to id
+        }
+        // Every video and episode gets its length and its line, not only the best; without a network the line still comes from the description.
+        for ((f, _) in media) {
+            if (c.over()) break
+            long.read(f.id, asked = false)
         }
         linkThem(c.day, pages)
     }

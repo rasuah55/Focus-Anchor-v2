@@ -15,18 +15,23 @@ object Talk {
     private val FOR_WORDS = FOR.map(::phrase)
     private val AGAINST_WORDS = AGAINST.map(::phrase)
     private const val QUOTE_WORDS = 25
+    private const val EACH = 2
+    private val MENTION = Regex("""(?<![\w.])@\w""")
     private const val MOVED = 0.15
     private const val ENOUGH = 30
     private const val MANY_THREADS = 10
 
-    /** Up to 3 exact quotes: a For one and an Against one first when both are there. Each is the sentence that takes the side, 25 words at most. */
+    /**
+     * Up to two exact quotes For and two Against, a For one first and then in turn. Each is the sentence that takes the side, 25 words at most.
+     * A sentence that names somebody with "@" is left.
+     */
     fun voices(comments: List<Comment>): List<Comment> {
         val sided = comments.mapNotNull { c ->
-            val sentence = Words.sentences(c.text).firstOrNull { side(it) != null } ?: return@mapNotNull null
+            val sentence = Words.sentences(c.text).firstOrNull { side(it) != null && !MENTION.containsMatchIn(it) } ?: return@mapNotNull null
             side(sentence)!! to Comment(clip(sentence), c.url)
         }
-        val pair = listOfNotNull(sided.firstOrNull { it.first }, sided.firstOrNull { !it.first })
-        return (pair + sided.filter { it !in pair }).take(3).map { it.second }
+        val (forIt, against) = sided.partition { it.first }
+        return (0 until EACH).flatMap { listOfNotNull(forIt.getOrNull(it), against.getOrNull(it)) }.map { it.second }
     }
 
     /** The line for a shift: the tone moved (30 comments in each window), or the threads doubled to 10 or more. Null when neither. */

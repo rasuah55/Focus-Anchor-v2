@@ -47,8 +47,10 @@ class FirstTest {
             assertEquals(s.opp == null, s.topics.isNotEmpty(), s.address)
         }
         for (key in keys) {
-            val used = First.sources.count { key in it.topics && !it.spare }
-            assertTrue(used in 2..12, "$key: $used sources")
+            val (heard, read) = First.sources.filter { key in it.topics && !it.spare }
+                .partition { it.kind == SourceKind.YOUTUBE || it.kind == SourceKind.PODCAST }
+            assertTrue(read.size in 2..12, "$key: ${read.size} sources")
+            assertTrue(heard.size <= 4, "$key: ${heard.size} channels and podcasts")
         }
     }
 
