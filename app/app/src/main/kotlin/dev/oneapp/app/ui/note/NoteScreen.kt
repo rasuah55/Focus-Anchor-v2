@@ -191,7 +191,7 @@ import dev.oneapp.core.text.Urls
 @Composable private fun SavedPage(page: PageView, online: Boolean, open: Boolean, onFold: () -> Unit, onRetry: () -> Unit) {
     val uris = LocalUriHandler.current
     Column(verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
-        Line(page.title ?: "Saved page", onFold, end = Urls.site(page.url), open = open)
+        Line(page.title ?: "Saved page", onFold, open = open, under = Urls.site(page.url))
         if (!open) return@Column
         // A link nothing on the phone can open does nothing.
         if (online) PlainButton("Open the page", { runCatching { uris.openUri(page.url) } })
