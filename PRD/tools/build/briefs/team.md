@@ -11,4 +11,4 @@
 - If `putin.sh` is red because of a test that isn't yours and that your change can't touch, run that class alone once: green alone means flaky, say so and run putin.sh again.
 - Commit messages: end with `Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>`. Never push.
 - Hand back ONCE: when `putin.sh` has said "in main", or when you are truly stuck. Report under 150 words: in main or not, what you put right, decisions with reasons, what is open.
-- Known and being fixed on the branch `fix-linux`, not yours: FolderTest.aTitleThatOnlyChangesItsCaseKeepsTheFile (Linux), NextModelTest.afterMidnightTheSwappedOnesReturn and RestoreScreenTest (time-outs under load). Red only because of these: run putin.sh again.
+- A time-out of a test your change can't touch (TodayFullTest did it once) is mostly the load: run putin.sh again once. Red a second time: read why.
