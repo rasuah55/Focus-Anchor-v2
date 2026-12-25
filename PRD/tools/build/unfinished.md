@@ -2,8 +2,8 @@
 
 **Paused on 25 December, 16:05 IST**, until the user's limit resets at 20:30; they asked for it. A cloud session (Linux) goes on from there, on the branch `claude/keen-turing-ikjy9u`. Where each stands now (what is below is from the morning):
 
-- `fix-linux`: three tests that failed on Linux. In its full run.
-- `ro-notes-one`, `ro-notes-many`, `ro-opps`: written, own tests green, only the full run (`putin.sh`) was left.
+- In `main` since: `fix-linux`, `ro-notes-many` (RO-N3, N4), `ro-opps` (RO-O1, O2).
+- `ro-notes-one`: own tests green; clashes with main in FilingSheet.kt, NoteScreen.kt, NotesModel.kt: settle (both sides stay), then `putin.sh`.
 - `ro-posts`, `ro-cards`, `ro-settings`, `ro-sources`: merged with main, being put right; each had red tests in its last build.
 - `ro-digest`, `ro-box`, `pk-q7`, `pk-q9`, `pk-q11`: not touched since the morning.
 - `TodayFullTest` timed out once in a full run: look whether that is only the load.
