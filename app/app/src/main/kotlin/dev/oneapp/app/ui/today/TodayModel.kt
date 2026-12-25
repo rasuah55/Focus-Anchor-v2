@@ -68,7 +68,14 @@ import kotlin.math.ceil
 private const val STILL_AFTER_MS = 4 * 3_600_000L
 
 /** The blocks of Today that can be reordered and hidden, in the order they are offered on the sheet. */
-val TODAY_BLOCKS = listOf("next", "digest", "resume")
+val TODAY_BLOCKS = listOf("next", "digest", "resume", "habits")
+
+/** Kept in today.blocks when habits and study are hidden. An order saved before they were a block has neither, and gets them at the end. */
+const val HABITS_HIDDEN = "-habits"
+
+/** The blocks to show, from what today.blocks keeps. */
+fun shownBlocks(stored: List<String>): List<String> =
+    stored.filter { it in TODAY_BLOCKS } + if ("habits" in stored || HABITS_HIDDEN in stored) emptyList() else listOf("habits")
 
 /** The one line under the first line, with the part of Log and status its tap opens. */
 data class NoticeView(val text: String, val part: String)
@@ -251,7 +258,7 @@ class TodayModel(private val graph: AppGraph, run: suspend (Action) -> Outcome =
         val projects = graph.db.taskQueries().projects().first()
         val asks = graph.db.waitingQueries().asks().first()
         val statuses = graph.status.all().first().associateBy { it.id }
-        val blocks = graph.settings.get(Settings.todayBlocks)
+        val blocks = shownBlocks(graph.settings.get(Settings.todayBlocks))
         val topCount = graph.settings.get(Settings.todayTop)
         val catchUpItems = graph.settings.get(Settings.catchUpItems)
         val firstDay = digest == null

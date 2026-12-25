@@ -1,5 +1,7 @@
 package dev.oneapp.app.ui.today
 
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.material3.Text
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -146,7 +148,7 @@ class TodayScreenTest {
         compose.setContent { TodayScreen(morning, { calls += it }, {}) }
         compose.onNodeWithText("Today's digest").performTouchInput { longClick() }
         compose.onAllNodesWithText("Up")[0].performClick()        // the digest row's Up
-        assertEquals(TodayEvent.SetBlocks(listOf("digest", "next", "resume")), calls.last())
+        assertEquals(TodayEvent.SetBlocks(listOf("digest", "next", "resume", "habits")), calls.last())
     }
 
     @Test fun blocksSheetSwitchHidesTheFirstBlock() {
@@ -154,7 +156,7 @@ class TodayScreenTest {
         compose.setContent { TodayScreen(morning, { calls += it }, {}) }
         compose.onNodeWithText("Today's digest").performTouchInput { longClick() }
         compose.onAllNodes(isToggleable())[0].performClick()      // Next's switch
-        assertEquals(TodayEvent.SetBlocks(listOf("digest", "resume")), calls.last())
+        assertEquals(TodayEvent.SetBlocks(listOf("digest", "resume", "habits")), calls.last())
     }
 
     @Test fun aSlippingQuestionHasThreeButtonsAndItsFirstTwoLeadToTheTask() {
@@ -184,6 +186,35 @@ class TodayScreenTest {
         compose.setContent { TodayScreen(morning.copy(blocks = emptyList()), noop, {}) }
         compose.onNodeWithText("Nothing urgent.", substring = true).performTouchInput { longClick() }
         compose.onNodeWithText("Blocks on Today").assertIsDisplayed()
+    }
+
+    @Test fun hidingHabitsAndStudyKeepsThatItWasHidden() {
+        val calls = mutableListOf<TodayEvent>()
+        compose.setContent { TodayScreen(morning, { calls += it }, {}) }
+        compose.onNodeWithText("Today's digest").performTouchInput { longClick() }
+        compose.onNodeWithText("Habits and study").performScrollTo().performClick()
+        assertEquals(TodayEvent.SetBlocks(listOf("next", "digest", "resume", HABITS_HIDDEN)), calls.last())
+    }
+
+    @Test fun hiddenHabitsAndStudyAreNotOnToday() {
+        compose.setContent {
+            TodayScreen(morning.copy(blocks = listOf("next"), study = StudyLine("5 study questions", "s")), noop, {}, habits = { Text("Sketch") })
+        }
+        compose.onAllNodesWithText("Sketch").assertCountEquals(0)
+        compose.onAllNodesWithText("5 study questions").assertCountEquals(0)
+    }
+
+    @Test fun habitsAndStudyStandWhereTheOrderPutsThem() {
+        compose.setContent {
+            TodayScreen(morning.copy(blocks = listOf("habits", "resume"), study = StudyLine("5 study questions", "s")), noop, {}, habits = { Text("Sketch") })
+        }
+        assertTrue(compose.onNodeWithText("Sketch").fetchSemanticsNode().positionInRoot.y < compose.onNodeWithText("Pick up again").fetchSemanticsNode().positionInRoot.y)
+    }
+
+    @Test fun anOrderSavedBeforeHasHabitsAtTheEndUnlessHidden() {
+        assertEquals(listOf("digest", "next", "habits"), shownBlocks(listOf("digest", "next")))
+        assertEquals(listOf("habits", "next"), shownBlocks(listOf("habits", "next")))
+        assertEquals(listOf("next"), shownBlocks(listOf("next", HABITS_HIDDEN)))
     }
 
     @Test fun theBlocksSheetAtLargeText() {

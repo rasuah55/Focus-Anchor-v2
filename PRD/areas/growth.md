@@ -11,7 +11,7 @@ Must · covers H1-01, H1-02
 
 **What happens.** A project, topic, habit or opportunity goes under one goal (link `UNDER`); another goal replaces it.
 
-**What I see.** **New goal** and **New habit** sit under **More** on Projects and on a project, **New study subject** on a project (PK-P18); **Study this** under **More** on a topic (PK-TP12). On Projects, "Goals": title, "3 of 5 done". The goal screen: title, why, "By 12 June" (`Shorten.dayWords`), milestone checkboxes, **Add a milestone**, **Projects**, **Topics**, **Habits**, **Opportunities**, **Put something under it**. **More**: **Look for opportunities**, **Change**, **Mark as reached**, **Let it go**, **Delete**. When the last milestone is ticked: "You got there. Keep it on the list, or put it away?" **Keep it**, **Put it away**. Put-away and dropped goals fold under "Put away · 2". Empty: "Add a first milestone."
+**What I see.** **New goal** and **New habit** sit under **More** on Projects and on a project, **New study subject** on a project (PK-P18); **Study this** under **More** on a topic (PK-TP12). On Projects, "Goals": title, "3 of 5 done". The goal screen: title, why, "By 12 June" (`Shorten.dayWords`), milestone checkboxes, **Add a milestone**, **Projects**, **Topics**, **Habits**, **Opportunities**, **Put something under it** (projects, topics and habits that haven't ended, and open opportunities; a **Search** field from 15 lines on). A tap on a milestone's words opens **Change** and **Delete**; the box ticks. Holding a row under the goal, or **More**, gives **Take it out**. A search made here stands as "Looking for it: <the search>", with its open opportunities under it, best fit first, three and then "4 more", each with "Closes …"; a project says "Next: …", a topic "Something last came …". The target day is picked in the calendar; "No day" empties it. The search counts for the goal when fit is judged, and for the projects under it when links are. **More**: **Look for opportunities**, **Change**, **Mark as reached**, **Let it go**, **Delete**. When the last milestone is ticked: "You got there. Keep it on the list, or put it away?" **Keep it**, **Put it away**. Put-away and dropped goals fold under "Put away · 2". Empty: "Add a first milestone."
 
 **Limits.** No percent, bar or points. Asked once.
 
@@ -26,9 +26,12 @@ Must · covers H1-01, H1-02
 **It passes when**
 1. "Print the photo book" with 5 milestones, 3 ticked: "3 of 5 done";
 2. "Photo book" under goal A, then B: one `ACTIVE` `UNDER` link, to B;
-3. **Keep it** leaves it `ACTIVE`; **Put it away** makes it `REACHED`.
+3. **Keep it** leaves it `ACTIVE`; **Put it away** makes it `REACHED`;
+4. an opportunity put under a goal stands under "Opportunities", and **Take it out** puts it back, with Undo;
+5. a renamed milestone keeps its tick; a deleted one no longer counts in "3 of 5 done";
+6. **Look for opportunities** on a goal, and a find that night: the goal's page shows both.
 
-**For the builder.** `link()`, `unlink()` from `Links.kt`; `id` may be a `PROJECT`, `TOPIC`, `HABIT` or `FINDING`. **Look for opportunities** runs `PlanTopic(title, TopicKind.OPPORTUNITY, forKind = GOAL, forId)`. "Asked" is `status` `asked:goal:<id>`.
+**For the builder.** `link()`, `unlink()` from `Links.kt`; `id` may be a `PROJECT`, `TOPIC`, `HABIT` or `FINDING`. **Look for opportunities** runs `PlanTopic(title, TopicKind.OPPORTUNITY, forKind = GOAL, forId)`. "Asked" is `status` `asked:goal:<id>`. **Change** on a milestone runs `EditMilestone` ("Changed a milestone", undoable; me and the in-app AI).
 
 ### H2.1 · Tracks habits so that one missed day breaks nothing
 Must · covers H2-01, H2-02
@@ -39,7 +42,7 @@ Must · covers H2-01, H2-02
 - `dueToday` = today not paused and not ticked, `need > 0`, ticked days before today in the window `< need`;
 - `strength`: start `(times/windowDays)*0.5`; for each day from `max(today-34, createdOn)` to today, skipping paused unticked ones, `s = 0.15*(ticked ? 1 : 0) + 0.85*s`; result `round(min(1, s/(times/windowDays))*100)`.
 
-**What I see.** "4 of the last 7 days. On track." when `done >= need`; due: "3 of the last 7 days. Today keeps it on track."; else "2 of the last 7 days."; on a break: "On a break until Friday." The habits sheet: each habit, its line, **Done today** (ticked: **Done today ✓**), dots for 21 days (tap one of today or the 7 before), **Take a break** (from today to 3 days on, filled in), **Change**, **Delete**. **New habit**: name, "4 days in 7", **Remind me** (off). Today lists only due habits, weakest `strength` first.
+**What I see.** "4 of the last 7 days. On track." when `done >= need`; due: "3 of the last 7 days. Today keeps it on track."; else "2 of the last 7 days."; on a break: "On a break until Friday." The habits sheet: each habit, its line, **Done today** (ticked: **Done today ✓**), dots for 21 days (tap one of today or the 7 before), **Take a break** (from today to 3 days on, filled in, each day changed in the calendar), **Change**, **Delete**. **New habit**: name, "4 days in 7", **Remind me** (off). Today lists only due habits, weakest `strength` first.
 
 **Limits.** `windowDays` 1 to 30, `times` 1 to `windowDays`. "You can tick today and the 7 days before." Never a streak, a strength number or red.
 
@@ -55,7 +58,8 @@ Must · covers H2-01, H2-02
 1. no ticks: 0 of 4, due, strength 0;
 2. ticks 16, 18, 20, 22: 4 of 4, not due, 69;
 3. ticks 17, 19, 21: 3 of 4, due, 50; with 22 added: not due, 76;
-4. ticks 16, 17, break 18 to 21: `need` 2, not due, 42.
+4. ticks 16, 17, break 18 to 21: `need` 2, not due, 42;
+5. "Habits and study" hidden on Today: the habits aren't on it; their reminders still come.
 
 **For the builder.** `Habits.of(times: Int, windowDays: Int, done: Set<LocalDate>, breaks: List<ClosedRange<LocalDate>>, createdOn: LocalDate, today: LocalDate): HabitNow(done, need, dueToday, onBreakUntil: LocalDate?, strength)`. A day's row id is `"<habitId>:<day>"`: untick bins it, tick takes it out again. `remindAt` notifies only if due (`areas/tasks.md`, T3.1). "" clears `remindAt`.
 
@@ -79,7 +83,7 @@ Must · covers H3-01, H3-02
 
 **When of the day.** `StudyTime` counts answers of the last 28 days: morning 05 to 11, afternoon 12 to 16, evening 17 to 21, night else; most wins, a tie goes to the earlier. Questions show from 08:00, 14:00, 18:00 or 21:00. Under 5 answers for the subject, all subjects count; still under 5: all day.
 
-**What I see.** Today: "3 study questions". The screen, one at a time: question, four choices. Tap: "Right." or "The answer: 1,045 tonnes.", the explanation, "From your note of 4 January" or "From a finding: title" (opens it), **Next**, **Not this one**. After a right answer also chips **Hard**, **Easy**. End: "That's all for today." A subject: **On**, "Questions a day" (3, minus and plus, 1 to 10), **Remind me**, **Delete**. No sources yet: "Questions appear once there's something to ask about."
+**What I see.** Today: "3 study questions". The screen, one at a time: question, four choices. Tap: "Right." or "The answer: 1,045 tonnes.", the explanation, "From your note of 4 January" or "From a finding: title" (opens it), **Next**, **Not this one**. After a right answer also chips **Hard**, **Easy**. When a subject's questions are through, study goes on with the next subject that has some. End, when none is left: "That's all for today." A subject: **On**, "Questions a day" (3, minus and plus, 1 to 10), **Remind me**, **Delete**. No sources yet: "Questions appear once there's something to ask about."
 
 **Limits.** At most `perDay` (1 to 10) a day: due cards first, oldest due first, then new ones. The rest wait; nothing is counted up. A card whose source is gone isn't asked. A notification only with `remindAt` (`areas/tasks.md`, T3.1). A sensitive source only ever goes to `Gaps`.
 
@@ -98,7 +102,8 @@ Must · covers H3-01, H3-02
 4. the same but 4: S 18.522, D 1.0, I 19;
 5. the same but 2: S 7.513, D 4.753, I 8;
 6. S 10.964 with r 0.95: I 4; with 0.80: I 36;
-7. answers at 19:00, 19:30, 20:00, 09:00, 18:00: shown from 18:00.
+7. answers at 19:00, 19:30, 20:00, 09:00, 18:00: shown from 18:00;
+8. two subjects with 2 and 3 due questions: "5 study questions" on Today, five in a row on the screen, then "That's all for today.".
 
 **For the builder.** `Fsrs.next(prev: Memory?, rating: Int, days: Int): Memory(s, d)`, `Fsrs.interval(s: Double, r: Double): Int`. `dueAt` = start of day today + I; a new card's `dueAt` is now. State: rating 1 gives `RELEARNING` from `REVIEW`, else `LEARNING`; others `REVIEW`. `reps` + 1; `lapses` + 1 on 1 from `REVIEW`. Each answer adds a `study_review`. **Next** does nothing more: the tap on a choice already ran `AnswerCard` with 3 or 1. **Hard**/**Easy** run `UndoEntry` on it, then `AnswerCard` with 2 or 4. A second answer within 2 s is ignored. Card id `Ids.from("card|<fromId>|<plain question>")`, so a binned one stays binned. Shuffle choices once, when saved.
 

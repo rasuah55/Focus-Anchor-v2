@@ -33,6 +33,8 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import dev.oneapp.app.ui.parts.Age
 import dev.oneapp.app.ui.parts.Empty
+import dev.oneapp.app.ui.parts.Line
+import dev.oneapp.app.ui.tasks.DayPickerDialog
 import dev.oneapp.app.ui.parts.MainButton
 import dev.oneapp.app.ui.parts.PlainButton
 import dev.oneapp.app.ui.parts.Sheet
@@ -126,9 +128,14 @@ import dev.oneapp.app.ui.theme.Look
     var from by rememberSaveable { mutableStateOf(today.toString()) }
     var until by rememberSaveable { mutableStateOf(today.plusDays(3).toString()) }
     Sheet(onDismiss = onDismiss) {
-        OutlinedTextField(from, { from = it }, label = { Text("From, yyyy-mm-dd") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(until, { until = it }, label = { Text("Until, yyyy-mm-dd") }, modifier = Modifier.fillMaxWidth())
-        MainButton("Take a break", { onSave(from.trim(), until.trim()) }, Modifier.padding(top = Look.space.m))
+        var picking by rememberSaveable { mutableStateOf<String?>(null) }   // "From" or "Until"
+        Line("From", { picking = "From" }, end = DAY.format(LocalDate.parse(from)))
+        Line("Until", { picking = "Until" }, end = DAY.format(LocalDate.parse(until)))
+        MainButton("Take a break", { onSave(from, until) }, Modifier.padding(top = Look.space.m))
+        picking?.let { which ->
+            DayPickerDialog(onPick = { pickedDay -> val day = pickedDay.toString(); when (which) { "From" -> from = day; else -> until = day } },
+                onDismiss = { picking = null }, start = LocalDate.parse(if (which == "From") from else until))
+        }
     }
 }
 

@@ -87,4 +87,45 @@ class StudyScreenTest {
         withTimeout(10_000) { while (ratings() != listOf(4)) delay(20) }
         assertTrue(model.state.first { it.question != null }.question!!.right == true)
     }
+
+    private suspend fun subjectWith(title: String, cards: Int): String {
+        val subject = graph.runner.run(Action.AddStudy(title)).ids.single()
+        graph.store.write(By.ME, Action.AddStudy("Seed")) {
+            did = "Added study questions"
+            repeat(cards) {
+                put(Tables.studyCard, StudyCard(id = "$title-$it", subjectId = subject, question = "$title $it?", answer = choices[0], choices = choices, state = CardState.NEW, dueAt = clock.now()))
+            }
+        }
+        return subject
+    }
+
+    /** Two subjects with 2 and 3 due: "5 study questions" on Today, five in a row, then "That's all for today." */
+    @Test fun studyGoesOnToTheNextSubjectUntilNoneIsLeft() = runBlocking {
+        val first = subjectWith("Exports", 2)
+        subjectWith("Rivers", 3)
+        assertEquals(5, graph.db.growthQueries().today(clock.now(), clock.zone()).first().size)
+        val model = StudyModel(graph, first)
+        val asked = mutableListOf<String>()
+        withTimeout(30_000) {
+            repeat(5) {
+                val q = model.state.first { s -> s.question != null && s.question.chosen == null && s.question.cardId !in asked }.question!!
+                asked += q.cardId
+                model.on(StudyEvent.Choose(0))
+                model.state.first { it.question?.chosen != null }
+                model.on(StudyEvent.Next)
+            }
+            val end = model.state.first { it.finished }
+            assertEquals("Rivers", end.title)
+        }
+        assertEquals(listOf("Exports-0", "Exports-1", "Rivers-0", "Rivers-1", "Rivers-2"), asked)
+    }
+
+    @Test fun aSubjectOpenedWithNothingDueStaysAndDoesNotSayThatsAll() = runBlocking {
+        val empty = subjectWith("Exports", 1)
+        graph.runner.run(Action.AnswerCard("Exports-0", StudyModel.GOOD))
+        subjectWith("Rivers", 1)
+        val s = withTimeout(30_000) { StudyModel(graph, empty).state.first { !it.loading && it.question == null } }
+        assertEquals("Exports", s.title)
+        assertEquals(false, s.finished)
+    }
 }

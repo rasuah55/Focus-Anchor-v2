@@ -1,5 +1,6 @@
 package dev.oneapp.data.work
 
+import dev.oneapp.data.action.link
 import dev.oneapp.data.action.TaskActions
 import dev.oneapp.data.action.OpportunityActions
 import dev.oneapp.data.action.ActionRunner
@@ -360,5 +361,22 @@ class OppChecksTest {
         )
         checks.run(online = true)
         assertEquals("Why it's worth it: It pays for the writing you already do.", store.get(Tables.finding, "f1")!!.whyMe)
+    }
+
+    @Test fun `a search made for a goal is judged by the goal's words`() = runBlocking<Unit> {
+        edit {
+            put(Tables.topic, Topic(id = "t", kind = TopicKind.OPPORTUNITY, title = "Calls", sentence = "s", stateSince = 0, createdAt = 0, updatedAt = 0))
+            put(Tables.goal, Goal(id = "g", title = "Publish a poetry anthology", createdAt = 0, updatedAt = 0))
+        }
+        edit {
+            put(Tables.finding, Finding(id = "plain", kind = FindingKind.OPPORTUNITY, title = "A call", what = "", body = "Send your poetry anthology.", foundAt = clock.now()))
+            put(Tables.finding, Finding(id = "goal", kind = FindingKind.OPPORTUNITY, title = "A call", what = "", body = "Send your poetry anthology.", topicId = "t", foundAt = clock.now()))
+        }
+        checks.run(online = false)
+        val without = opp("goal").fit
+        edit { link(Kind.TOPIC to "t", Kind.GOAL to "g", LinkRole.FOR, By.ME) }
+        edit { put(Tables.finding, Finding(id = "after", kind = FindingKind.OPPORTUNITY, title = "A call", what = "", body = "Send your poetry anthology.", topicId = "t", foundAt = clock.now())) }
+        checks.run(online = false)
+        assertTrue(opp("after").fit > without, "${opp("after").fit} should beat $without")
     }
 }

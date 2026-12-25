@@ -190,9 +190,11 @@ class CardStep(private val store: Store, private val ai: AiDesk, private val mon
         val decisions = all(Tables.decision, "SELECT * FROM decision WHERE deletedAt IS NULL AND state = 'STANDS'").groupBy { it.projectId }
         val watches = all(Tables.topic, "SELECT * FROM topic WHERE deletedAt IS NULL AND parentId IS NOT NULL")
         val started = all(Tables.link, "SELECT * FROM link WHERE role = 'FOR' AND state = 'ACTIVE' AND deletedAt IS NULL")
-        val candidates = Places(store, sensitivity).all().filter { it.place.kind == Kind.PROJECT && it.place.id in projects }.map { row ->
+        val places = Places(store, sensitivity)
+        val goals = places.goalSearches()
+        val candidates = places.all().filter { it.place.kind == Kind.PROJECT && it.place.id in projects }.map { row ->
             val id = row.place.id
-            val topics = watches.filter { it.parentId == id }.map { it.id } + started.filter { it.toId == id }.map { it.fromId }
+            val topics = watches.filter { it.parentId == id }.map { it.id } + started.filter { it.toId == id }.map { it.fromId } + goals[id].orEmpty()
             LinkCandidate(row.place, decisions[id].orEmpty().flatMap { it.leansOn }, topics.toSet())
         }
         val links = all(Tables.link, "SELECT * FROM link WHERE role = 'HELPS'").groupBy { it.fromId }

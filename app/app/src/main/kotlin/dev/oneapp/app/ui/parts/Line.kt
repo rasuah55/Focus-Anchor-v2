@@ -1,6 +1,7 @@
 package dev.oneapp.app.ui.parts
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -25,9 +26,15 @@ import dev.oneapp.app.ui.theme.Look
  * One row with a thin rule under it: a text, a muted end such as "7 more", and an arrow. open = null when it leads somewhere instead of folding;
  * leads = false when a tap does it at once: then there is no arrow. under = a muted second line. onTap = null: a row that only says something.
  */
-@Composable fun Line(text: String, onTap: (() -> Unit)?, modifier: Modifier = Modifier, end: String? = null, open: Boolean? = null, leads: Boolean = true, under: String? = null) {
+@Composable fun Line(text: String, onTap: (() -> Unit)?, modifier: Modifier = Modifier, end: String? = null, open: Boolean? = null, leads: Boolean = true, under: String? = null, onHold: (() -> Unit)? = null, holdLabel: String? = null) {
     Row(
-        modifier.fillMaxWidth().underRule().then(if (onTap == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onTap)).semantics(mergeDescendants = true) { if (open != null) stateDescription = if (open) "Open" else "Closed" }
+        modifier.fillMaxWidth().underRule().then(
+            when {
+                onTap == null -> Modifier
+                onHold == null -> Modifier.clickable(role = Role.Button, onClick = onTap)
+                else -> Modifier.combinedClickable(role = Role.Button, onLongClickLabel = holdLabel, onLongClick = onHold, onClick = onTap)
+            },
+        ).semantics(mergeDescendants = true) { if (open != null) stateDescription = if (open) "Open" else "Closed" }
             .heightIn(min = Look.space.row).padding(vertical = Look.space.s),
         horizontalArrangement = Arrangement.spacedBy(Look.space.m), verticalAlignment = Alignment.CenterVertically,
     ) {
