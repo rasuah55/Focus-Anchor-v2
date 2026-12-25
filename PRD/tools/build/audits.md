@@ -16,9 +16,9 @@ They start when every package of `round-out.md` and the big tests are in `main`.
 | # | Audit | What to do |
 | --- | --- | --- |
 | A1 **W2** | Notes, projects, small comforts | Every sentence under "What happens", "What I see", "Limits" and "It passes when" of `areas/notes.md`, `projects.md`, `comforts.md`, and of the points N, P, K in `reference/intent-points.md`: does the finished app do it, and can I get there on a screen? A check whose test uses other values than the sheet's, or a handler no screen calls, is a fault |
-| A2 **W2** | Tasks, timers, goals, habits, study, digests, learning | The same for `areas/tasks.md`, `growth.md`, `digests.md`, points T, H, D, L, S1 |
-| A3 **W2** | Following, channels, opportunities, ideas for posts | The same for `areas/research.md`, `interests.md`, `channels.md`, `opportunities.md`, `posts.md`, points I, R, O, A |
-| A4 **W2** | The app itself, AI, money, privacy, upkeep, desktop | The same for `areas/app.md`, `money-privacy.md`, `backup.md`/`desktop.md` and the shared documents 02 to 09, points U, S, C, B, F, X, W. Plus: every idea of the intent document is in the app, or its change is in `11-decisions.md` with a reason |
+| A2 **W2** | Tasks, timers, goals, habits, study, digests, learning | The same for `areas/tasks.md`, `growth.md`, `digest.md`, points T, H, D, L, S1 |
+| A3 **W2** | Following, channels, opportunities, ideas for posts | The same for `areas/research.md`, `topics.md`, `channels.md`, `opportunities.md`, `posts.md`, points I, R, O, A |
+| A4 **W2** | The app itself, AI, money, privacy, upkeep, desktop | The same for `areas/app.md`, `assistant.md`, `money-privacy.md`, `desktop.md` and the shared documents 02 to 09, points U, S, C, B, F, X, W. Plus: every idea of the intent document is in the app, or its change is in `11-decisions.md` with a reason |
 | A5 **W2** | A stranger's seven moments (Opus) | Only what a new owner would see: the pictures of every screen (make the missing ones) and the words. Go through the seven moments near the top of the intent document, the first day with an empty app, and the first week. Where would someone stop, guess wrong, not find it, or feel scolded? |
 
 ## B. Nothing lost, nothing that can't be taken back
