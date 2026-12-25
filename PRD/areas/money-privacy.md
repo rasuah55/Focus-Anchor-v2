@@ -238,7 +238,7 @@ Must · covers C3-02, C3-04, C3-05, C3-06, C3-07, C3-08
 4. a finding of a topic under a tagged area is sensitive;
 5. a note in a sensitive project shows the tag and the reason, its own switch still off.
 
-**For the builder.** `class Sensitivity(db: AppDatabase) { suspend fun of(kind: Kind, id: String): Boolean }`. `NOTE`: own tag, an `ACTIVE` `IN` link, or `aboutId`. A binned project or topic still counts. `CHAT_TURN`: if what it was about or used is. `POST_IDEA`, `GOAL`, `SOURCE`, anything else: false. Follow `parentId` with a seen-set. File a note by rules before any AI job looks at it. `TagSensitive` is finished in `CommonActions`.
+**For the builder.** `class Sensitivity(db: AppDatabase) { suspend fun of(kind: Kind, id: String): Boolean }`. `NOTE`: own tag, an `ACTIVE` `IN` link, or `aboutId`. A binned project or topic still counts. `CHAT_TURN`: if what it was about or used is. `GOAL`: what it was `MADE_FROM` is (a `MILESTONE`: its goal). `POST_IDEA`: what it is `BASED_ON` is. `SOURCE`, anything else: false. A project made from something sensitive is tagged in the same write: "Started Tax papers. Sensitive, like the note." Follow `parentId` with a seen-set. File a note by rules before any AI job looks at it. `TagSensitive` is finished in `CommonActions`.
 
 ### C3.3 · Similar queries to one provider
 Bonus · covers C3-03, C3-16

@@ -53,6 +53,9 @@ class Sensitivity(private val db: AppDatabase) {
             } == true
             Kind.TIME_ENTRY -> row(Tables.timeEntry, id)?.let { check(Kind.PROJECT, it.projectId, seen) } == true
             Kind.CHAT_TURN -> answer(id, seen)
+            Kind.GOAL -> madeFrom(id, seen)
+            Kind.MILESTONE -> row(Tables.milestone, id)?.let { check(Kind.GOAL, it.goalId, seen) } == true
+            Kind.POST_IDEA -> idea(id, seen)
             else -> false
         }
     }
@@ -63,8 +66,12 @@ class Sensitivity(private val db: AppDatabase) {
     private suspend fun task(id: String, seen: MutableSet<Pair<Kind, String>>): Boolean {
         val task = row(Tables.task, id) ?: return false
         return task.projectId?.let { check(Kind.PROJECT, it, seen) } == true || other(task.fromKind, task.fromId, seen) ||
-            task.parentId?.let { check(Kind.TASK, it, seen) } == true || task.fromKind == Kind.POST_IDEA && task.fromId?.let { idea(it, seen) } == true
+            task.parentId?.let { check(Kind.TASK, it, seen) } == true
     }
+
+    /** A goal has no tag of its own: it is what it was made from. */
+    private suspend fun madeFrom(id: String, seen: MutableSet<Pair<Kind, String>>): Boolean =
+        links("SELECT * FROM link WHERE fromId = ? AND role = 'MADE_FROM' AND deletedAt IS NULL", id).any { check(it.toKind, it.toId, seen) }
 
     /**
      * What was made from an idea for a post says what its sources said, and a source may be tagged afterwards. The idea itself

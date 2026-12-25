@@ -126,4 +126,17 @@ class ProjectActionsTest {
         assertEquals(DecisionState.WITHDRAWN, store.get(Tables.decision, other)!!.state)
         assertEquals(3, db.decision().many(RoomRawQuery("SELECT * FROM decision")).size)
     }
+
+    @Test fun aProjectFromSomethingSensitiveIsTaggedInTheSameWrite() = runTest {
+        store.write(By.ME, Action.BackUp) {
+            did = "Set up a test"
+            put(Tables.topic, Topic(id = "t1", kind = TopicKind.OPPORTUNITY, title = "Grants", sentence = "grants", stateSince = now, sensitive = true, createdAt = now, updatedAt = now))
+            put(Tables.finding, Finding(id = "f1", kind = FindingKind.OPPORTUNITY, title = "A grant", what = "A grant.", foundAt = now, topicId = "t1"))
+        }
+        val made = runner.run(Action.AddProject("Tax papers", madeFromKind = Kind.FINDING, madeFromId = "f1"))
+        assertEquals("Started Tax papers. Sensitive, like the opportunity.", made.line)
+        assertEquals(true, assertNotNull(store.get(Tables.project, made.ids.single())).sensitive)
+        runner.run(Action.UndoEntry(assertNotNull(made.logId)))
+        assertEquals(emptyList(), projects().filter { it.deletedAt == null })
+    }
 }

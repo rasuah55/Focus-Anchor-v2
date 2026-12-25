@@ -9,7 +9,7 @@ My projects grow, sleep while I'm away, say where I was when I return, and pass 
 ### P1.1 · Holds 25 to 50 projects or more, each with everything in it
 Must · covers P1-01, P1-02, P1-03
 
-**What happens.** `AddProject` needs only a name. Notes are `IN` it; tasks, decisions and time carry `projectId`; findings `HELPS` it.
+**What happens.** `AddProject` needs only a name. Notes are `IN` it; tasks, decisions and time carry `projectId`; findings `HELPS` it. One made from something sensitive (a note, an opportunity of a sensitive topic) is tagged in the same write: "Started Tax papers. Sensitive, like the note."
 
 **What I see.** List: goals if any, "Working on" (newest `lastWorkAt` first), folded "Asleep · 31", "Finished · 4", "Dropped · 2". Row: name; `nextStep`, else last thing done, else "Nothing yet."; "Last worked on 3 weeks ago". From 15 projects on, the filter row (F1.1) above the list. **New project**: field "Name", **Start project**. Empty: "No projects yet." **Start one**, **Bring in my list**.
 

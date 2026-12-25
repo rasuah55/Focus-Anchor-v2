@@ -164,4 +164,15 @@ class SensitivityTest {
         assertFalse(sensitivity.of(Kind.SOURCE, "x"))
         assertEquals(false, sensitivity.of(Kind.TASK, "nothing-here"))
     }
+
+    @Test fun aGoalAndItsMilestonesAreSensitiveWhenWhatItWasMadeFromIs(): Unit = runBlocking {
+        note("n1")
+        save(Tables.goal, Goal(id = "g1", title = "Clear the debt", createdAt = now, updatedAt = now))
+        save(Tables.milestone, Milestone(id = "m1", goalId = "g1", title = "Half paid", position = 0))
+        link(Kind.GOAL to "g1", Kind.NOTE to "n1", LinkRole.MADE_FROM)
+        assertFalse(sensitivity.of(Kind.GOAL, "g1"))
+        note("n1", tagged = true)
+        assertTrue(sensitivity.of(Kind.GOAL, "g1"))
+        assertTrue(sensitivity.of(Kind.MILESTONE, "m1"))
+    }
 }
