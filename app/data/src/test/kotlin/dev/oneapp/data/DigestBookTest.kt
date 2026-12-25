@@ -19,6 +19,12 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.add
@@ -261,6 +267,27 @@ class DigestBookTest {
         clock.forward(days = 1)
         DigestBook(store, ai = desk).build("2027-01-06")
         assertTrue("Five" !in digest("2027-01-06").group())
+    }
+
+    // The night and a second start at once, then what came later: the group lines are paid for once.
+    @Test fun buildingAgainOrTwiceAtOncePaysForTheSameWordsOnce(): Unit = runBlocking {
+        val providers = """{"data":[{"model_id":"deepseek/deepseek-v4.1-flash-1214","provider_name":"p1","tag":"p1/fp8","status":0,"context_length":64000,
+            "supported_parameters":["structured_outputs"],"pricing":{"prompt":"0.00000005","completion":"0.0000002"}}]}"""
+        val chat = """{"choices":[{"message":{"content":"{\"lines\":[\"Two more on gold, mostly about mints\"]}"}}],"usage":{"cost":0.001}}"""
+        val net = FakeNet().on("endpoints/zdr", providers).on("openrouter.ai/api/v1/chat/completions", chat)
+        val http = Http(OkHttpClient.Builder().addInterceptor(net).build(), Pacer(RestStore(StatusBook(store.db, clock)), clock) {})
+        val settings = SettingsBook(store)
+        val keys = object : Keys { override fun get(name: KeyName) = "sk-test".takeIf { name == KeyName.OPENROUTER } }
+        val desk = AiDesk(http, keys, MoneyBook(store, settings, Rates(http)), settings, store, folder.root, { true })
+        finding("a", title = "Mint sells gold", form = Form.ONE_LINE, topic = "t")
+        finding("b", title = "Mint buys gold", form = Form.ONE_LINE, topic = "t")
+        val both = CompletableDeferred<Unit>()
+        val waiting = AtomicInteger()
+        // Both builds are under way before either has written the day's row.
+        val book = DigestBook(store, { if (waiting.incrementAndGet() == 2) both.complete(Unit); both.await(); null }, desk)
+        listOf(async(Dispatchers.Default) { book.build("2027-01-04") }, async(Dispatchers.Default) { book.build("2027-01-04") }).awaitAll()
+        DigestBook(store, ai = desk).build("2027-01-04")
+        assertEquals(1, net.asked.count { "chat/completions" in it.url.toString() })
     }
 
     // The digest's standing line counts what Today's does: a task due tomorrow is urgent, a suggested link waits for a yes.

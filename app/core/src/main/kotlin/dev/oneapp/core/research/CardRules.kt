@@ -45,7 +45,7 @@ object CardRules {
         val what = listOfNotNull(base, last).joinToString(" ")
         val quotes = if (joined.isBlank()) emptyList() else Shorten.keySentences(joined, 5, f.title, topicWords, today)
         val facts = quotes.filter { s -> Facts.numbers(s).isNotEmpty() || Facts.dates(s, today).isNotEmpty() }
-            .map { s -> Fact(text = s, source = texts.indexOfFirst { it.contains(s) }.coerceAtLeast(0) + 1, quote = s) }
+            .map { s -> Fact(text = s, source = texts.indexOfFirst { it.contains(s) }.coerceAtLeast(0), quote = s) }
         val whyMe = when {
             topic?.kind == TopicKind.PROJECT_WATCH && hits.isNotEmpty() -> "Could help ${topic.title.removePrefix("For ")}: mentions ${hits.take(3).joinToString(", ")}."
             topic != null && hits.isNotEmpty() -> "Fits ${topic.title}: ${hits.take(3).joinToString(", ")}."
@@ -63,7 +63,7 @@ object CardRules {
     }
 
     /**
-     * AI's card, when every check passes; otherwise the rules' card. The facts are the ones whose quote is in the source they name (numbered from 1).
+     * AI's card, when every check passes; otherwise the rules' card. The facts are the ones whose quote is in the source they name (the draft numbers from 1, a kept fact from 0).
      * A card left with no fact keeps the rules'. A number or date in what or title that no source has makes that field the rules' one.
      * Length limits cut at a sentence. weight moves the importance by at most 0.15, up or down, and is kept as aiWeight.
      * topic and helps as for [card]: the kind's last sentence ends AI's what too, and a money topic's card loses any advice.
@@ -71,8 +71,8 @@ object CardRules {
     fun checked(draft: CardDraft, rules: Finding, texts: List<String>, today: LocalDate, topic: Topic? = null, helps: String? = null): Finding {
         val money = topic != null && KindLines.isMoney(topic.plan, topic.title)
         fun clean(s: String) = if (money) KindLines.noAdvice(s) else s
-        val facts = draft.facts.filter { valid(it.source, it.quote, texts) && clean(it.text).isNotBlank() }
-            .map { Fact(clean(it.text), it.source, it.quote, it.guess) }
+        val facts = draft.facts.filter { valid(it.source - 1, it.quote, texts) && clean(it.text).isNotBlank() }
+            .map { Fact(clean(it.text), it.source - 1, it.quote, it.guess) }
         if (facts.isEmpty()) return rules
         val all = texts.joinToString(" ")
         val store = rules.url?.let { Urls.site(it) } == "apps.apple.com"
@@ -113,9 +113,9 @@ object CardRules {
     /** The host a finding is from, without "www.". */
     private fun site(f: Finding): String = f.url?.substringAfter("://")?.substringBefore('/')?.removePrefix("www.").orEmpty().ifEmpty { "a source" }
 
-    /** Its quote is in the source it names. Source numbers start at 1. */
+    /** Its quote is in the source it names, by position: from 0. */
     private fun valid(source: Int, quote: String, texts: List<String>): Boolean =
-        source in 1..texts.size && AiRequest.quoted(quote, texts[source - 1])
+        source in texts.indices && AiRequest.quoted(quote, texts[source])
 
     /** The leading sentences of a text that fit in the word limit; null when even the first one doesn't, or the text is blank. */
     private fun within(text: String, words: Int): String? {
