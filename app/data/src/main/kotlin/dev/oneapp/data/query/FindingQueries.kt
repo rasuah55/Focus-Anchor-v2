@@ -64,6 +64,19 @@ import kotlinx.coroutines.flow.Flow
         "ORDER BY COALESCE(publishedAt, foundAt) DESC, id LIMIT :limit")
     fun allFrom(sourceId: String, site: String?, limit: Int): Flow<List<FromSource>>
 
+    /** The topics, projects and sources that have findings, so that a filter offers only what it can find: most first. */
+    @Query("""
+        SELECT type, id, name FROM (
+            SELECT 'TOPIC' AS type, t.id AS id, t.title AS name, COUNT(*) AS n FROM topic t JOIN finding f ON f.topicId = t.id
+                WHERE t.deletedAt IS NULL AND f.deletedAt IS NULL AND f.state != 'DISMISSED' GROUP BY t.id
+            UNION ALL SELECT 'PROJECT', p.id, p.title, COUNT(DISTINCT f.id) FROM project p JOIN link l ON l.toId = p.id JOIN finding f ON f.id = l.fromId
+                WHERE l.role IN ('HELPS', 'IN') AND l.state = 'ACTIVE' AND l.deletedAt IS NULL AND p.deletedAt IS NULL
+                    AND f.deletedAt IS NULL AND f.state != 'DISMISSED' GROUP BY p.id
+            UNION ALL SELECT 'SOURCE', s.id, s.title, COUNT(DISTINCT f.id) FROM source s JOIN finding_source fs ON fs.sourceId = s.id JOIN finding f ON f.id = fs.findingId
+                WHERE s.deletedAt IS NULL AND fs.deletedAt IS NULL AND f.deletedAt IS NULL AND f.state != 'DISMISSED' GROUP BY s.id
+        ) ORDER BY type, n DESC, name, id""")
+    fun places(): Flow<List<FindingPlace>>
+
     /** The findings a filter matches (see findingsQuery). */
     @RawQuery(observedEntities = [Finding::class, FindingSource::class, Link::class])
     fun filteredFindings(query: RoomRawQuery): Flow<List<FindingRow>>
@@ -72,6 +85,9 @@ import kotlinx.coroutines.flow.Flow
     @RawQuery(observedEntities = [Digest::class, Finding::class, FindingSource::class, Link::class])
     fun filteredDigests(query: RoomRawQuery): Flow<List<Digest>>
 }
+
+/** type = "TOPIC", "PROJECT" or "SOURCE". */
+data class FindingPlace(val type: String, val id: String, val name: String)
 
 data class SourceTally(val cards: Int, val confirmed: Int)
 

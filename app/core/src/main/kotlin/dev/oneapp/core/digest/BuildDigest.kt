@@ -50,7 +50,7 @@ fun build(input: DigestInput): Digest {
     }
     return Digest(
         id = today.toString(), kind = DigestKind.DAILY, day = today.toString(), builtAt = input.now,
-        standing = standing(live, input), parts = parts,
+        standing = standing(live, input, worth = top.count { !Carry.dueSoon(it.finding.deadline, today) }, quiet = shown.isEmpty()), parts = parts,
     )
 }
 
@@ -223,7 +223,8 @@ private fun dayPart(items: List<DayItem>): DigestPart? {
     return DigestPart("today", "Your day", lines, folded = false)
 }
 
-private fun dayLine(it: DayItem): String = when (it.label) {
+/** One line of "Your day", as the night writes it and as the screens show it live. */
+fun dayLine(it: DayItem): String = when (it.label) {
     DayLabel.NEXT -> "Next: ${it.text}"
     DayLabel.DUE_TODAY -> "Due today: ${it.text}"
     DayLabel.PLANNED_TODAY -> "Planned today: ${it.text}"
@@ -241,11 +242,11 @@ private fun sectionName(key: String, input: DigestInput): String = when (key) {
 }
 
 /** Every open deadline as it is now, the same ones Today counts: urgent = today or tomorrow. Carry writes the three sentences. */
-private fun standing(live: List<DigestCandidate>, input: DigestInput): String {
+private fun standing(live: List<DigestCandidate>, input: DigestInput, worth: Int, quiet: Boolean): String {
     val dates = input.deadlines ?: live.mapNotNull { it.finding.deadline }
     val days = dates.mapNotNull { daysTo(it, input.day)?.toInt() }
     val urgent = days.count { it in 0..1 }
-    return Carry.standing(urgent, days, input.links, input.asks, input.day)
+    return Carry.standing(urgent, days, input.links, input.asks, input.day, worth, quiet)
 }
 
 private fun daysTo(f: Finding, today: LocalDate): Long? = f.deadline?.let { daysTo(it, today) }

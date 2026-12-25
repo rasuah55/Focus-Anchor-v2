@@ -19,6 +19,7 @@ import dev.oneapp.core.model.*
 import dev.oneapp.core.today
 import dev.oneapp.data.action.Outcome
 import dev.oneapp.data.query.digestsQuery
+import dev.oneapp.data.query.findingsQuery
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -31,8 +32,11 @@ import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** "Monday, 4 January · 14 things · A fellowship closed". */
-data class DayLine(val day: String, val line: String)
+/** A finding of a day that matches the filter. */
+data class FoundLine(val id: String, val title: String)
+
+/** "Monday, 4 January · 14 things · A fellowship closed", or "Catch-up · 27 January". id = the digest. */
+data class DayLine(val day: String, val line: String, val id: String = day, val found: List<FoundLine> = emptyList())
 
 /** days are there only while the month is open. */
 data class MonthView(val month: String, val name: String, val open: Boolean, val days: List<DayLine>)
@@ -63,6 +67,12 @@ private const val FOLDS = "folds"
 
 /** Words an opportunity may call itself by, for "A fellowship closed"; else its kind names it. */
 private val CALLED = listOf("fellowship", "scholarship", "internship", "grant", "hackathon", "competition", "conference", "job")
+
+/** "Catch-up · 27 January", with the year when it isn't this one. */
+internal fun catchUpName(day: String, today: LocalDate): String {
+    val date = LocalDate.parse(day)
+    return "Catch-up · " + date.format(DateTimeFormatter.ofPattern(if (date.year == today.year) "d MMMM" else "d MMMM yyyy", Locale.ENGLISH))
+}
 
 /** Older digests, by month. Only an open month's digests are read, so three years back stay quick. */
 class DigestsModel(
@@ -136,20 +146,34 @@ class DigestsModel(
         val queries = graph.db.findingQueries()
         val all = queries.digestMonths().first().map { it.month }
         val matching = if (now.filter.any) {
-            queries.filteredDigests(digestsQuery(now.filter, today, graph.clock.zone())).first().filter { it.kind == DigestKind.DAILY }.groupBy { it.day.take(7) }
+            queries.filteredDigests(digestsQuery(now.filter, today, graph.clock.zone())).first().groupBy { it.day.take(7) }
         } else null
+        // The date and "Opened" are the digest's own; anything else picks findings, and those are listed under their day.
+        val within = now.filter.copy(from = null, to = null, opened = null)
+        val hits = if (!within.any) emptySet() else
+            queries.filteredFindings(findingsQuery(within, today, graph.clock.zone(), Int.MAX_VALUE)).first().map { it.id }.toSet()
         val closed = closed(today)
         val months = (matching?.keys?.toList() ?: all).map { month ->
             val open = now.folds[month] ?: (matching != null || month == all.firstOrNull())
-            val digests = if (!open) emptyList() else matching?.get(month) ?: queries.digestsIn(month).first().filter { it.kind == DigestKind.DAILY }
-            MonthView(month, monthName(month, today), open, digests.map { DayLine(it.day, dayLine(it, today, closed)) })
+            val digests = if (!open) emptyList() else matching?.get(month) ?: queries.digestsIn(month).first()
+            val days = digests.map {
+                val line = if (it.kind == DigestKind.CATCH_UP) catchUpName(it.day, today) else dayLine(it, today, closed)
+                DayLine(it.day, line, it.id, found(it, hits))
+            }
+            MonthView(month, monthName(month, today), open, days)
         }
-        val places = graph.db.opportunityQueries().places().first()
+        val places = graph.db.findingQueries().places().first()
         fun of(type: String) = places.filter { it.type == type }.map { FilterPlace(it.id, it.name) }
         return DigestsState(
             loading = false, today = today, filter = now.filter, filterUse = useOf(graph.status.all().first(), today),
             places = FilterPlaces(of("TOPIC"), of("PROJECT"), of("SOURCE")), months = months, any = all.isNotEmpty(), ask = now.ask,
         )
+    }
+
+    private suspend fun found(digest: Digest, hits: Set<String>): List<FoundLine> {
+        if (hits.isEmpty()) return emptyList()
+        return digest.parts.flatMap { it.entries }.filter { it.kind == Kind.FINDING }.flatMap { listOf(it.id) + it.groupIds }.distinct()
+            .filter { it in hits }.mapNotNull { id -> graph.store.get(Tables.finding, id)?.let { FoundLine(id, it.title) } }
     }
 
     /** Every finding whose deadline is over, with what to call it. */

@@ -108,6 +108,8 @@ Must · covers A1-03, A1-12
 
 **What I see.** While working: "Looking through what you did." Then the cards: asked in the box or on a project, the best three right there, then **See all**, which opens the list. **Give me ideas** stays under More on the list when there are ideas. None: "Nothing new worth posting about this week." or "Nothing on {about} to build an idea on yet." The section shows `posts.open` cards, then "4 more ideas". No good one: no section.
 
+In today's digest each idea is its point with its best place and how soon under it ("X · thread · Soon"), and one I kept, used or turned down leaves the section.
+
 **Limits.** Good = strength 0.5 or more: `decision`, `solved` 0.8; `finished`, `number`, `ai` 0.7; `join` 0.6; `old` 0.5; `plain` 0.3; plus 0.2 × the subject's weight. Best first, `NOW` before the rest.
 
 **Without AI.** The same.
@@ -121,7 +123,8 @@ Must · covers A1-03, A1-12
 **It passes when**
 1. 7 good new ideas give a section of 7 entries (the screen shows `posts.open`); a day with only `plain` ones gives none;
 2. a `SOON` idea that was in yesterday's digest is not in today's; a `NOW` one is;
-3. "what could I post about photo printing?" shows cards in the box, with no key.
+3. "what could I post about photo printing?" shows cards in the box, with no key;
+4. seven ideas in the digest show three and "4 more ideas".
 
 **For the builder.** `Section.kt`: `fun of(open: List<PostIdea>, lastDigestAt: Long, likes: Likes): DigestPart?` with key "posts", entries `DigestEntry(POST_IDEA, id, FULL, point, whyNow)`. Type is read from the id. `SuggestPosts` calls `PostMaker.make(about, by)`, which asks AI first and writes once. `Outcome.ids` = the new ideas and open ones that match.
 

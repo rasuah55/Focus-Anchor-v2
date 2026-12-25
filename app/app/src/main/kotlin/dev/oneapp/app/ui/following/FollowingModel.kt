@@ -109,6 +109,8 @@ data class ReadyChip(val title: String, val sentence: String)
 data class FollowQuestion(val askId: String, val title: String, val why: String, val yes: String, val no: String)
 
 sealed interface FollowingEvent {
+    /** "All findings" at the end of the list. */
+    data object Findings : FollowingEvent
     /** A tap on one of the question's buttons. */
     data class Answer(val askId: String, val yes: Boolean) : FollowingEvent
     /** A tap on a topic or a chip: the host goes to the topic. */
@@ -172,7 +174,7 @@ class FollowingModel(private val graph: AppGraph) : ViewModel() {
             is FollowingEvent.Plan -> ui.update { it.copy(planFor = event.sentence, plans = it.plans + 1) }
             is FollowingEvent.Planned -> { ui.update { it.copy(planFor = null) }; event.undo?.let { undoing.line.value = it } }
             FollowingEvent.Undo -> undoing.line.value?.logId?.let { run(Action.UndoEntry(it)) }
-            FollowingEvent.New, FollowingEvent.Keys, FollowingEvent.Opportunities, is FollowingEvent.Opportunity -> Unit // the host moves there
+            FollowingEvent.New, FollowingEvent.Keys, FollowingEvent.Findings, FollowingEvent.Opportunities, is FollowingEvent.Opportunity -> Unit // the host moves there
             FollowingEvent.More -> ui.update { it.copy(moreOpen = !it.moreOpen) }
             is FollowingEvent.Change -> run(event.action)
         }
@@ -306,6 +308,7 @@ class FollowingModel(private val graph: AppGraph) : ViewModel() {
                 FollowingEvent.New -> go(Route.BoxScreen("follow "))
                 FollowingEvent.Opportunities -> go(Route.Opportunities)
                 FollowingEvent.Keys -> go(Route.LogStatus("Services and keys"))
+                FollowingEvent.Findings -> go(Route.Findings(""))
                 is FollowingEvent.Opportunity -> go(routeTo(Kind.FINDING, event.id))
                 else -> model.on(event)
             }

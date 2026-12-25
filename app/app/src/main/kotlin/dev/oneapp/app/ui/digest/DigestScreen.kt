@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.lifecycle.compose.LifecycleStartEffect
 import dev.oneapp.app.ui.Route
 import dev.oneapp.app.ui.parts.Chip
@@ -126,6 +127,8 @@ private fun items(state: DigestState): List<Item> = buildList {
     if (more) Sheet({ more = false }) {
         Line("Change this digest", { more = false; changing = true })
         Line("Older digests", { more = false; go(Route.Digests) })
+        Line("All findings", { more = false; go(Route.Findings("")) })
+        Line("What it thinks I like", { more = false; go(Route.Likes) })
         Line("Search in digests", { more = false; go(Route.BoxScreen("")) })
     }
     if (changing) ChangeSheet(state.change, on) { changing = false }
@@ -158,9 +161,26 @@ private fun items(state: DigestState): List<Item> = buildList {
         is DigestRow.Plain -> {
             val tap = row.to?.let { to -> Modifier.clickable(role = Role.Button) { go(to) }.heightIn(min = Look.space.touch) } ?: Modifier
             val line: @Composable (Modifier) -> Unit = { actions ->
-                Text(row.text, Modifier.fillMaxWidth().then(tap).then(actions), style = Look.type.body, color = if (row.muted) Look.colors.inkMuted else Look.colors.ink)
+                val color = if (row.muted) Look.colors.inkMuted else Look.colors.ink
+                if (row.under == null) Text(row.text, Modifier.fillMaxWidth().then(tap).then(actions), style = Look.type.body, color = color)
+                else Column(Modifier.fillMaxWidth().then(tap).then(actions).semantics(mergeDescendants = true) {}) {
+                    Text(row.text, style = Look.type.body, color = color)
+                    Text(row.under, style = Look.type.caption, color = Look.colors.inkMuted)
+                }
             }
             if (row.task) PullRow({ on(DigestEvent.Done(row.id)) }, { on(DigestEvent.Tomorrow(row.id)) }, line) else line(Modifier)
         }
+        is DigestRow.Group -> Column(verticalArrangement = Arrangement.spacedBy(Look.space.xs)) {
+            Text(row.text, Modifier.fillMaxWidth().clickable(role = Role.Button) { on(DigestEvent.Unfold(row.id)) }
+                .semantics { stateDescription = if (row.open) "Open" else "Closed" }.heightIn(min = Look.space.touch),
+                style = Look.type.body, color = Look.colors.inkMuted)
+            row.members.forEach { m ->
+                val to = m.to
+                if (to != null) Line(m.text, { go(to) }, Modifier.padding(start = Look.space.l))
+                else Text(m.text, Modifier.padding(start = Look.space.l), style = Look.type.body, color = Look.colors.inkMuted)
+            }
+            row.all?.let { all -> Line(all.text, { go(all.to!!) }) }
+        }
+        is DigestRow.More -> Line(row.text, { on(DigestEvent.Unfold(row.id)) })
     }
 }

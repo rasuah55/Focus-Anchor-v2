@@ -28,6 +28,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.oneapp.app.ui.digest.CatchUpEvent
 import dev.oneapp.app.ui.digest.CatchUpState
 import dev.oneapp.app.ui.digest.CatchUpView
+import dev.oneapp.app.ui.digest.DAY_LINES
 import dev.oneapp.app.ui.projects.SuggestionsEvent
 import dev.oneapp.app.ui.projects.SuggestionsState
 import kotlinx.coroutines.delay
@@ -209,8 +210,21 @@ private fun cardOpen(state: TodayState): Boolean = state.open.any { it in state.
         if (view == null) EntryCard(e, open = openCard == "${d.day}:${e.id}", onTap = { tapped(); onCard("${d.day}:${e.id}") }, go = go)
         else FoundCard(e, view, e.id in state.open, { tapped(); on(TodayEvent.Card(e.id, it)) }, { on(TodayEvent.Remind(e.id, it)) }, go)
     }
+    MyDay(d, tapped, go)
     d.parts.forEach { p -> Line(p.title, open, end = p.count.toString()) }
     Line("Open the digest", open)
+}
+
+/** "Your day", unfolded: at most five lines, then "3 more" (D5.2). */
+@Composable private fun MyDay(d: DigestView, tapped: () -> Unit, go: (Route) -> Unit) {
+    if (d.mine.isEmpty()) return
+    var all by rememberSaveable { mutableStateOf(false) }
+    Text("Your day", Modifier.semantics { heading() }, style = Look.type.label, color = Look.colors.inkMuted)
+    (if (all) d.mine else d.mine.take(DAY_LINES)).forEach { e ->
+        Text(e.line, Modifier.fillMaxWidth().clickable(role = Role.Button) { tapped(); go(routeTo(e.kind, e.id)) }.heightIn(min = Look.space.touch),
+            style = Look.type.body, color = Look.colors.ink)
+    }
+    if (!all && d.mine.size > DAY_LINES) Line("${d.mine.size - DAY_LINES} more", { tapped(); all = true })
 }
 
 /** After days away: the catch-up in place of blocks 1 to 4. Showing it or tapping in it opens it. */

@@ -6,6 +6,10 @@ import dev.oneapp.app.AppGraph
 import dev.oneapp.core.AppClock
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.digest.Carry
+import dev.oneapp.core.digest.DayLabel
+import dev.oneapp.core.digest.dayLine
+import dev.oneapp.core.model.PostIdeaState
+import dev.oneapp.data.yourDay
 import dev.oneapp.app.notify.Words
 import dev.oneapp.app.ui.parts.SettingItem
 import dev.oneapp.app.ui.parts.UndoState
@@ -91,7 +95,10 @@ data class EntryView(val kind: Kind, val id: String, val line: String, val why: 
 data class PartView(val title: String, val count: Int)
 
 /** The newest digest as Today shows it. stale = yesterday's, still shown. quiet = nothing new in any part. */
-data class DigestView(val day: String, val stale: Boolean, val quiet: Boolean, val top: List<EntryView>, val parts: List<PartView>, val id: String = day)
+data class DigestView(
+    val day: String, val stale: Boolean, val quiet: Boolean, val top: List<EntryView>, val parts: List<PartView>, val id: String = day,
+    val mine: List<EntryView> = emptyList(),        // "Your day" as it is now
+)
 
 /** Pick up again: the project I worked on last, when it isn't the one in Next. */
 data class ResumeView(val id: String, val title: String, val leftOff: String?, val nextStep: String?)
@@ -181,7 +188,7 @@ class TodayModel(private val graph: AppGraph, run: suspend (Action) -> Outcome =
             graph.settings.flow(Settings.desktopOn).map { },
             db.appQueries().activeTopics().map { },
             db.taskQueries().timers().map { },
-            db.invalidationTracker.createFlow("finding", "finding_source", "link", "note", "opportunity").map { },
+            db.invalidationTracker.createFlow("finding", "finding_source", "link", "note", "opportunity", "post_idea").map { },
             deck.marks.map { },
             graph.researchStarter.running().map { },
         )
@@ -256,7 +263,14 @@ class TodayModel(private val graph: AppGraph, run: suspend (Action) -> Outcome =
 
         val counts = appQ.standingCounts(todayText).first()
         val deadlineDays = appQ.deadlineDays(todayText).first().map { ChronoUnit.DAYS.between(today, LocalDate.parse(it)).toInt() }
-        val standing = Carry.standing(counts.urgent, deadlineDays, counts.links, counts.otherAsks, today)
+        // The top things of today's digest that neither of the first two sentences speaks of, as its own screen counts them.
+        val fresh = digest?.takeIf { !catchUp && it.day == todayText }
+        val worth = fresh?.parts.orEmpty().filter { it.key == "top" }.flatMap { it.entries }.filter { it.kind == Kind.FINDING }.count { e ->
+            val f = graph.store.get(Tables.finding, e.id)
+            f != null && f.state != FindingState.DISMISSED && !Carry.dueSoon(f.deadline, today)
+        }
+        val quiet = fresh != null && fresh.parts.all { it.key == "today" || it.entries.isEmpty() }
+        val standing = Carry.standing(counts.urgent, deadlineDays, counts.links, counts.otherAsks, today, worth, quiet)
         val title = when {
             catchUp -> "Welcome back. Here's what mattered."
             firstDay -> "Your first digest will be here tomorrow morning."
@@ -271,7 +285,14 @@ class TodayModel(private val graph: AppGraph, run: suspend (Action) -> Outcome =
         val nextProject = running.firstOrNull()?.let { r -> allTimers.firstOrNull { it.id == r.id }?.projectId } ?: pickNextNow(graph)?.projectId
         val resume = appQ.resumeProject(nextProject.orEmpty()).first()?.let { ResumeView(it.id, it.title, it.leftOff, it.nextStep) }
         val order = graph.settings.get(Settings.sectionOrder)
-        var digestView = digest?.let { digestView(it.copy(parts = inMyOrder(it.parts, order)), today, if (it.kind == DigestKind.CATCH_UP) catchUpItems else topCount) }
+        var digestView = digest?.let { digestView(it.copy(parts = inMyOrder(unanswered(it, today), order)), today, if (it.kind == DigestKind.CATCH_UP) catchUpItems else topCount) }
+        if (!catchUp) {
+            val mine = graph.store.yourDay()
+                // What's next stands in its own block, right above.
+                .filter { it.label != DayLabel.NEXT || "next" !in blocks }
+                .map { EntryView(it.kind, it.id, dayLine(it), null) }
+            digestView = digestView?.copy(mine = mine)
+        }
         val findings = digestView?.top.orEmpty().filter { !catchUp && it.kind == Kind.FINDING }
             .mapNotNull { e -> graph.store.get(Tables.finding, e.id)?.takeIf { it.deletedAt == null } }
         // What I dismissed leaves today's digest, here as on its own screen.
@@ -364,17 +385,23 @@ class TodayModel(private val graph: AppGraph, run: suspend (Action) -> Outcome =
         )
     }
 
+    /** An idea for a post that I kept, used or turned down leaves today's section. */
+    private suspend fun unanswered(d: Digest, today: LocalDate): List<DigestPart> = d.parts.map { p ->
+        if (p.key != "posts" || d.day != today.toString()) p
+        else p.copy(entries = p.entries.filter { graph.store.get(Tables.postIdea, it.id)?.state == PostIdeaState.NEW })
+    }
+
     /** The digest as Today shows it: the top cards, then one line per other section. The top part is the first `count` entries. */
     private fun digestView(d: Digest, today: LocalDate, count: Int): DigestView {
         val top: List<DigestPart> = d.parts.filter { it.key == "top" }
         val entries = top.flatMap { it.entries }.take(count).map { EntryView(it.kind, it.id, it.line, it.why, it.form) }
-        val lines = d.parts.filter { it.key != "top" && it.entries.isNotEmpty() }
+        val lines = d.parts.filter { it.key != "top" && it.key != "today" && it.entries.isNotEmpty() }
             .map { PartView(it.title, it.entries.sumOf { e -> 1 + e.groupIds.size }) }
         return DigestView(
             id = d.id,
             day = d.day,
             stale = d.kind == DigestKind.DAILY && d.day != today.toString(),
-            quiet = d.parts.all { it.entries.isEmpty() },
+            quiet = d.parts.all { it.key == "today" || it.entries.isEmpty() },
             top = entries,
             parts = lines,
         )

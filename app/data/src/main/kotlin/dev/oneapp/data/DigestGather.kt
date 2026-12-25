@@ -2,6 +2,7 @@ package dev.oneapp.data
 
 import dev.oneapp.core.today
 import dev.oneapp.core.DAY_MS
+import dev.oneapp.core.Ids
 import dev.oneapp.core.digest.CatchUpDue
 import dev.oneapp.core.digest.CatchUpInput
 import dev.oneapp.core.digest.DayItem
@@ -43,26 +44,41 @@ internal class Gathered(
     val urgent: Set<String>,
     val surge: Map<String, Double>,
     val unopened: Set<String>,                      // the days whose digest I never opened
+    val dropped: Set<String>,                       // findings of a topic I stopped or deleted that I neither saved nor linked
+    val off: Set<String>,                           // the topics I stopped or deleted
 )
 
 internal suspend fun Store.Tx.gather(today: LocalDate, urgent: Set<String>): Gathered {
     val opportunities = rows(Tables.opportunity)
     val gone = opportunities.filter { it.state == OppState.CLOSED || it.state == OppState.NOT_FOR_ME }.map { it.id }.toSet()
     val all = rows(Tables.finding)
+    // A topic I stopped or deleted brings nothing new, apart from what I kept of it: saved, linked, or an opportunity I took up.
+    val (off, followed) = many(Tables.topic, "SELECT * FROM topic").partition { it.deletedAt != null || it.state == TopicState.STOPPED }
+    val offIds = off.map { it.id }.toSet()
+    val links = rows(Tables.link).filter { (it.role == LinkRole.HELPS || it.role == LinkRole.CHANGES) && (it.state == LinkState.ACTIVE || it.state == LinkState.SUGGESTED) }
+    val kept = links.filter { it.state == LinkState.ACTIVE }.map { it.fromId }.toSet() +
+        opportunities.filter { it.state != OppState.NEW && it.id !in gone }.map { it.id }
+    val saved = rows(Tables.note).filter { it.origin == NoteOrigin.FINDING }.map { it.id }.toSet()
+    val dropped = all.filter { it.topicId in offIds && it.id !in kept && Ids.from("saved|${it.id}") !in saved }.map { it.id }.toSet()
     return Gathered(
         today = today,
-        findings = all.filter { it.reportedAt == null && it.id !in gone },
-        topics = rows(Tables.topic).associateBy { it.id },
+        findings = all.filter { it.reportedAt == null && it.id !in gone && it.id !in dropped },
+        topics = followed.associateBy { it.id },
         sources = rows(Tables.findingSource).sortedBy { it.position }.groupBy { it.findingId },
-        links = rows(Tables.link).filter { (it.role == LinkRole.HELPS || it.role == LinkRole.CHANGES) && (it.state == LinkState.ACTIVE || it.state == LinkState.SUGGESTED) },
+        links = links,
         projects = rows(Tables.project).associateBy { it.id },
         decisions = rows(Tables.decision).associateBy { it.id },
         opportunities = opportunities,
         urgent = urgent,
         surge = surge(all, now),
         unopened = rows(Tables.digest).filter { it.openedAt == null }.map { it.day }.toSet(),
+        dropped = dropped,
+        off = offIds,
     )
 }
+
+/** What is kept of a topic I no longer follow is arranged as if it had none, so that no section is named by an id. Never saved like that. */
+private fun Gathered.placed(f: Finding): Finding = if (f.topicId in off) f.copy(topicId = null) else f
 
 private suspend fun <T : KeptRow> Store.Tx.rows(table: Table<T>): List<T> = many(table, "SELECT * FROM ${table.name} WHERE deletedAt IS NULL")
 
@@ -119,7 +135,7 @@ internal suspend fun Store.Tx.digestInput(g: Gathered, zone: java.time.ZoneId, s
     val taste = rows(Tables.taste).associate { it.id to it.weight }
     val picked = rows(Tables.source).filter { it.picked }.map { it.id }.toSet()
     val shownTopics = g.findings.filter { it.lastShownAt != null && it.id !in todays }.mapNotNull { it.topicId }.toSet()
-    val candidates = g.findings.filter { it.state == FindingState.NEW || it.id in g.urgent }.map { f ->
+    val candidates = g.findings.filter { it.state == FindingState.NEW || it.id in g.urgent }.map { g.placed(it) }.map { f ->
         val source = g.sources[f.id]?.firstOrNull { it.role == SourceRole.MAIN }?.sourceId
         val likes = listOf(f.topicId?.let { taste["topic:$it"] } ?: 0.0, source?.let { taste["source:$it"] } ?: 0.0, taste["kind:${f.kind.name}"] ?: 0.0)
         val blend = Weigh.blend(f.relevance, f.importance, Weigh.engagement(likes), Weigh.freshness(f.publishedAt ?: f.foundAt, now))
@@ -141,7 +157,7 @@ internal suspend fun Store.Tx.digestInput(g: Gathered, zone: java.time.ZoneId, s
 private suspend fun Store.Tx.openDeadlines(g: Gathered): List<String> {
     val tasks = rows(Tables.task).filter { (it.state == TaskState.OPEN || it.state == TaskState.STARTED) && (it.projectId == null || it.projectId in g.projects) }
     val found = g.findings.filter { it.state == FindingState.NEW || it.state == FindingState.READ }
-    val open = g.opportunities.filter { it.state == OppState.NEW || it.state == OppState.INTERESTED || it.state == OppState.IN_PROGRESS }
+    val open = g.opportunities.filter { (it.state == OppState.NEW || it.state == OppState.INTERESTED || it.state == OppState.IN_PROGRESS) && it.id !in g.dropped }
     return (tasks.map { it.id to it.dueOn } + found.map { it.id to it.deadline } + open.map { it.id to it.deadline })
         .filter { it.second != null }.distinctBy { it.first }.map { it.second!! }
 }
@@ -220,7 +236,7 @@ internal suspend fun Store.Tx.catchUpInput(g: Gathered, since: Long, items: Int)
         g.opportunities.filter { (it.state == OppState.NEW || it.state == OppState.INTERESTED || it.state == OppState.IN_PROGRESS) && it.id !in tasked }
             .mapNotNull { o -> o.deadline?.let { d -> titles[o.id]?.let { CatchUpDue(Kind.FINDING, o.id, it, d) } } }
     val log = many(Tables.log, "SELECT * FROM log WHERE at >= ? AND deletedAt IS NULL", since.toString())
-    return CatchUpInput(g.today, now, since, items, due, g.findings, g.topics.values.associate { it.id to it.title }, log = log)
+    return CatchUpInput(g.today, now, since, items, due, g.findings.map { g.placed(it) }, g.topics.values.associate { it.id to it.title }, log = log)
 }
 
 /** The settings of the digest as the phone has them. */
