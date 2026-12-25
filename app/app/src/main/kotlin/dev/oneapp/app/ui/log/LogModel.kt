@@ -101,7 +101,7 @@ class LogModel(private val graph: AppGraph) : ViewModel() {
     }
 
     private val deleted: Flow<List<DeletedLine>> = graph.settings.flow(Settings.binDays).flatMapLatest { days ->
-        graph.db.logQueries().deleted(clock.now() - days * DAY_MS).map { entries -> entries.mapNotNull { deletedLine(it) } }
+        graph.db.logQueries().deleted(clock.now() - days * DAY_MS).map { entries -> entries.distinctBy { it.aboutId }.mapNotNull { deletedLine(it) } }
     }
 
     private val waiting: Flow<WaitingState> = combine(
