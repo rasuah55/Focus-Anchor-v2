@@ -1,5 +1,8 @@
 package dev.oneapp.data.work
 
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+import okio.Buffer
 import dev.oneapp.data.action.ProjectActions
 import kotlin.test.assertFails
 import dev.oneapp.core.FakeNet
@@ -258,5 +261,17 @@ class FileJobTest {
         FileJob(store, full, ai, Places(store, sensitivity), sensitivity, TaskFromNote(full, store, settings), UpdateEffects(store, full, clock), settings).run("n1")
         assertEquals(Filing.SURE, noteRow("n1").filing)
         assertEquals(listOf("matte paper"), read(Tables.decision, "SELECT * FROM decision WHERE deletedAt IS NULL").map { it.choice })
+    }
+
+    @Test fun aProjectMadeFromASensitiveNoteIsNotNamedInTheRequestForAnotherNote() = runTest {
+        project("photo", "Photo book")
+        note("n1", "Tax papers, the notice about last year", sensitive = true)
+        val made = ActionRunner(store, listOf(ProjectActions())).run(Action.AddProject("Tax papers", madeFromKind = Kind.NOTE, madeFromId = "n1"))
+        assertEquals("Started Tax papers. Sensitive, like the note.", made.line)
+        note("n2", "Compared two printers, the cheaper one is fine")
+        job.run("n2")
+        val body = Buffer().also { net.asked.single { "chat/completions" in it.url.toString() }.body!!.writeTo(it) }.readUtf8()
+        assertTrue("Photo book" in body, body)
+        assertFalse("Tax papers" in body, body)
     }
 }

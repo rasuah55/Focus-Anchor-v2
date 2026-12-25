@@ -282,4 +282,15 @@ class TopicActionsTest {
         assertEquals("In a few words, what should I look for?", refused.message)
         assertTrue(rows(Tables.topic).isEmpty())
     }
+
+    @Test fun aGoalMadeFromASensitiveProjectIsNotSearchedByItsWords(): Unit = runBlocking {
+        val project = secretProject()
+        val goal = ActionRunner(store, listOf(GrowthActions()))
+            .run(Action.AddGoal("Manage diabetes", madeFromKind = Kind.PROJECT, madeFromId = project)).ids.single()
+        val refused = assertFailsWith<CantDo> {
+            runner.run(Action.PlanTopic("Manage diabetes", TopicKind.OPPORTUNITY, forKind = Kind.GOAL, forId = goal))
+        }
+        assertEquals("In a few words, what should I look for?", refused.message)
+        assertTrue(rows(Tables.topic).isEmpty())
+    }
 }

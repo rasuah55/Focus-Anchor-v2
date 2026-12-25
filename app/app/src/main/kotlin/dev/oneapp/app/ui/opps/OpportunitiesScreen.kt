@@ -45,7 +45,7 @@ import dev.oneapp.core.digest.Sort
     var doneOpen by rememberSaveable { mutableStateOf(false) }
     var declinedOpen by rememberSaveable { mutableStateOf(false) }
     val uri = LocalUriHandler.current
-    val send: (OppEvent) -> Unit = { e -> if (e is OppEvent.OpenPage) uri.openUri(e.url); on(e) }
+    val send: (OppEvent) -> Unit = { e -> if (e is OppEvent.OpenPage) runCatching { uri.openUri(e.url) }; on(e) }
     var sorting by rememberSaveable { mutableStateOf(false) }
     var asking by rememberSaveable { mutableStateOf(false) }
     fun tap(id: String) { open = if (open == id) null else id }
