@@ -45,8 +45,8 @@ import dev.oneapp.app.ui.theme.Look
                 state.question != null -> item(key = "question") { QuestionBlock(state.question, on) }
                 state.finished -> item(key = "done") { Empty("That's all for today.") }
             }
-            item(key = "on") { Line("On", { on(StudyEvent.SetOn(!state.on)) }, end = if (state.on) "On" else "Off") }
-            item(key = "per-day") { Line("Questions a day", { on(StudyEvent.SetPerDay(state.perDay % 10 + 1)) }, end = "${state.perDay}") }
+            item(key = "on") { Line("On", { on(StudyEvent.SetOn(!state.on)) }, end = if (state.on) "On" else "Off", leads = false) }
+            item(key = "per-day") { Line("Questions a day", { on(StudyEvent.SetPerDay(state.perDay % 10 + 1)) }, end = "${state.perDay}", leads = false) }
             item(key = "remind") { RemindRow(state.remindAt) { on(StudyEvent.Remind(it)) } }
             item(key = "more") { Line("More", { moreOpen = !moreOpen }, open = moreOpen) }
             if (moreOpen) item(key = "settings") { SettingRows(state.settings, { on(StudyEvent.Change(it)) }) }
@@ -66,7 +66,7 @@ import dev.oneapp.app.ui.theme.Look
     ) {
         Text(q.text, style = Look.type.title, color = Look.colors.ink)
         q.choices.forEachIndexed { i, choice ->
-            if (q.chosen == null) Line(choice, { on(StudyEvent.Choose(i)) })
+            if (q.chosen == null) Line(choice, { on(StudyEvent.Choose(i)) }, leads = false)
             else Text(choice, style = Look.type.body, color = if (i == q.chosen) Look.colors.ink else Look.colors.inkMuted)
         }
         if (q.right != null) {

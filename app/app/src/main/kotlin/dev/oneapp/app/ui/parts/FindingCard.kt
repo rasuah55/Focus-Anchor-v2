@@ -162,15 +162,15 @@ import dev.oneapp.app.ui.theme.Look
 
     if (moreOpen) Sheet(onDismiss = { moreOpen = false; wrongOpen = false }) {
         if (state.waiting != null && !digging) MoreLine("Dig deeper") { moreOpen = false; on(FindingEvent.DigDeeper) }
-        MoreLine("Link to a project") { moreOpen = false; on(FindingEvent.LinkToProject) }
-        MoreLine("Add a line") { moreOpen = false; adding = true }
+        MoreLine("Link to a project", leads = true) { moreOpen = false; on(FindingEvent.LinkToProject) }
+        MoreLine("Add a line", leads = true) { moreOpen = false; adding = true }
         MoreLine("Make it a task") { moreOpen = false; on(FindingEvent.MakeTask) }
-        MoreLine("Remind me") { moreOpen = false; on(FindingEvent.RemindMe) }
+        MoreLine("Remind me", leads = true) { moreOpen = false; on(FindingEvent.RemindMe) }
         MoreLine("Follow this") { moreOpen = false; on(FindingEvent.FollowThis) }
-        MoreLine("Share") { moreOpen = false; sharing = true }
+        MoreLine("Share", leads = true) { moreOpen = false; sharing = true }
         MoreLine("More like this") { moreOpen = false; on(FindingEvent.MoreLikeThis) }
         MoreLine("Less of this") { moreOpen = false; on(FindingEvent.LessOfThis) }
-        MoreLine("Something's wrong with this") { wrongOpen = true }
+        MoreLine("Something's wrong with this", leads = true) { wrongOpen = true }
         if (wrongOpen) {
             OutlinedTextField(
                 value = wrongText, onValueChange = { wrongText = it }, modifier = Modifier.fillMaxWidth(),
@@ -196,7 +196,7 @@ import dev.oneapp.app.ui.theme.Look
 }
 
 /** One choice in the More sheet; its tap is its own action, the caller closes the sheet first. */
-@Composable private fun MoreLine(text: String, onTap: () -> Unit) = Line(text, onTap)
+@Composable private fun MoreLine(text: String, leads: Boolean = false, onTap: () -> Unit) = Line(text, onTap, leads = leads)
 
 /** The body as one text. Each fact is a superscript number: its place among the sorted sources. "a guess" follows a guess. */
 @Composable private fun bodyText(body: List<BodyPiece>, sorted: List<SourceLine>, onFact: (BodyPiece) -> Unit): AnnotatedString {
