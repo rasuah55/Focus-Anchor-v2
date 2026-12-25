@@ -1,5 +1,8 @@
 package dev.oneapp.app.ui.growth
 
+import dev.oneapp.app.ui.parts.Reminded
+import dev.oneapp.app.ui.parts.CheckBackAsk
+import dev.oneapp.core.model.Kind
 import dev.oneapp.app.ui.parts.underRule
 import dev.oneapp.app.ui.parts.Tick
 import androidx.compose.ui.semantics.stateDescription
@@ -63,19 +66,24 @@ import java.time.LocalDate
     var heldId by rememberSaveable { mutableStateOf<String?>(null) }        // the row under the goal that was held
     var allFinds by rememberSaveable { mutableStateOf(false) }
     val rows = state.projects + state.topics + state.habits + state.opportunities
+    var checking by rememberSaveable { mutableStateOf(false) }
     val canPut = state.calendar != null && calendarThere()
 
     Box(Modifier.fillMaxSize().background(Look.colors.bg).safeDrawingPadding()) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = Look.space.side, vertical = Look.space.xl), verticalArrangement = Arrangement.spacedBy(Look.space.m)) {
             item(key = "title") {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Look.space.m)) {
-                    Text(state.title, Modifier.weight(1f).semantics { heading() }, style = Look.type.display, color = Look.colors.ink)
-                    PlainButton("More", { moreOpen = !moreOpen }, Modifier.semantics { stateDescription = if (moreOpen) "Open" else "Closed" })
+                Column {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Look.space.m)) {
+                        Text(state.title, Modifier.weight(1f).semantics { heading() }, style = Look.type.display, color = Look.colors.ink)
+                        PlainButton("More", { moreOpen = !moreOpen }, Modifier.semantics { stateDescription = if (moreOpen) "Open" else "Closed" })
+                    }
+                    Reminded(Kind.GOAL, state.id)
                 }
             }
             if (moreOpen) {
                 item(key = "look") { Line("Look for opportunities", { on(GoalEvent.LookForOpportunities) }) }
                 item(key = "change") { Line("Change", { changeOpen = true }) }
+                item(key = "check-back") { Line("Check back", { checking = true }) }
                 if (canPut) item(key = "calendar") { Line(PUT_IN_CALENDAR, { calendar = true }, leads = false) }
                 if (state.state == GoalState.ACTIVE) {
                     item(key = "reached") { Line("Mark as reached", { on(GoalEvent.MarkReached) }, leads = false) }
@@ -106,6 +114,7 @@ import java.time.LocalDate
         }
     }
 
+    if (checking) CheckBackAsk(Kind.GOAL, state.id, state.title) { checking = false }
     state.calendar?.takeIf { calendar }?.let { CalendarOut(it) { calendar = false } }
 
     if (putOpen) Sheet(onDismiss = { putOpen = false }) {

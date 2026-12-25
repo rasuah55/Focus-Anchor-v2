@@ -60,7 +60,14 @@ class CommonActions : ActionHandler {
 
     private suspend fun move(ctx: Ctx, action: Action, kind: Kind, id: String, toBin: Boolean): Outcome {
         val name = NAMES[kind] ?: throw CantDo("That can't be deleted.")
-        val line = if (toBin) "Deleted $name" else "Brought back $name"
+        // A reminder or check back that I take away is called by what it is.
+        val timer = if (toBin && kind == Kind.TIMER) ctx.store.get(Tables.timer, id)?.kind else null
+        val line = when {
+            timer == TimerKind.REMINDER -> "Took away the reminder"
+            timer == TimerKind.CHECK_BACK -> "Took away the check back"
+            toBin -> "Deleted $name"
+            else -> "Brought back $name"
+        }
         return Outcome(line, ctx.store.write(ctx.by, action, ctx.why) { did = line; about = kind to id; moveRow(Tables.of(kind), id, toBin) })
     }
 

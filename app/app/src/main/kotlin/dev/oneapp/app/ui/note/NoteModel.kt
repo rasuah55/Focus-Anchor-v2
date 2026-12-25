@@ -76,7 +76,7 @@ data class NotePlan(val sentence: String?, val opportunities: Boolean, val ownWo
 
 /** Everything the note screen shows, ready to draw. */
 data class NoteState(
-    val loading: Boolean = true, val gone: Boolean = false, val deleted: Boolean = false,
+    val loading: Boolean = true, val gone: Boolean = false, val deleted: Boolean = false, val id: String = "",
     val day: String = "", val text: String = "", val sensitive: Boolean = false, val unsure: Boolean = false,
     /** Not null when the note counts as sensitive, by its own switch or by where it is filed. */
     val marked: Sensitivity.Why? = null,
@@ -378,7 +378,7 @@ class NoteModel(
         val query = u.query.trim()
         val shown = e.places.map { PlaceChip(it.kind, it.id, it.title) }.filter { query.isEmpty() || it.title.contains(query, ignoreCase = true) }
         return NoteState(
-            loading = false, day = day(d.createdAt), text = u.draft ?: d.text, sensitive = d.sensitive, unsure = unsure,
+            loading = false, id = noteId, day = day(d.createdAt), text = u.draft ?: d.text, sensitive = d.sensitive, unsure = unsure,
             filed = filed, nearby = if (unsure) c.guesses.filterNot { it in filed }.take(NEARBY) else emptyList(), photos = e.photos.map { PhotoView(it.id, File(graph.context.filesDir, "photos/${it.sha}.${it.ext}"), it.words?.takeIf(String::isNotBlank)) },
             pages = Urls.inOrder(e.pages, d.text) { it.url }.map { PageView(it.id, it.title?.takeIf(String::isNotBlank), it.url, it.text?.takeIf(String::isNotBlank), it.state) },
             online = graph.connected(), summary = d.summary?.takeIf { it.isNotBlank() },

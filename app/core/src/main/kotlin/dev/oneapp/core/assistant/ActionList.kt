@@ -20,7 +20,7 @@ val AI_ACTIONS: Set<String> = setOf(
     "add_note", "file_note", "tag_sensitive", "delete", "bring_back", "mark_notes", "file_notes", "delete_notes",
     "add_project", "edit_project", "set_project_state", "set_next_step", "split_project", "link_projects", "add_decision", "edit_decision",
     "add_task", "edit_task", "set_task_state", "split_task",
-    "start_countdown", "start_work", "set_reminder", "check_back", "pause_timer", "resume_timer", "stop_timer", "add_time", "edit_time",
+    "start_countdown", "start_work", "set_reminder", "check_back", "move_reminder", "pause_timer", "resume_timer", "stop_timer", "add_time", "edit_time",
     "plan_topic", "start_topic", "edit_topic", "correct_topic", "pause_topic", "resume_topic", "stop_topic", "follow_source", "stop_source", "judge_source", "source_in_topic",
     "look_up_once", "dig_deeper", "check_now",
     "dismiss_finding", "save_finding", "link_finding", "unlink_finding", "report_finding", "more_like_this", "less_like_this", "set_taste",

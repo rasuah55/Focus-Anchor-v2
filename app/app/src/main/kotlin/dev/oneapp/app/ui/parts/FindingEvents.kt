@@ -33,7 +33,7 @@ fun cardTap(event: FindingEvent, finding: Finding, digInr: Double, askAboveInr: 
     return when (event) {
         is FindingEvent.AddLine -> run(Action.AddNote(event.text, aboutKind = Kind.FINDING, aboutId = id, origin = NoteOrigin.FINDING))
         FindingEvent.MakeTask -> run(Action.AddTask(finding.title, fromKind = Kind.FINDING, fromId = id))
-        FindingEvent.RemindMe -> CardTap.ChooseDay
+        FindingEvent.RemindMe, FindingEvent.CheckBack -> CardTap.ChooseDay     // the card asks the time or the day
         // The main site: where the finding itself is from. A card without an address has nothing to follow.
         // Where many write, the card's own address says which of them.
         FindingEvent.FollowThis -> finding.url?.let { url ->

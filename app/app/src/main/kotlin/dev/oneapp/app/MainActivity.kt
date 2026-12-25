@@ -1,5 +1,10 @@
 package dev.oneapp.app
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.oneapp.app.ui.parts.LocalReminders
+import dev.oneapp.app.ui.parts.RemindersModel
+import dev.oneapp.core.model.Kind
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
@@ -122,6 +127,8 @@ class MainActivity : ComponentActivity() {
         val under = up?.here?.thing()
         // Away from the restore screen, what is saved waits: said on whichever screen I'm on.
         val held by graph.store.shut.collectAsState()
+        val reminders: @Composable (Kind, String) -> RemindersModel = { kind, id -> viewModel(key = "reminders:$kind:$id") { RemindersModel(graph, kind, id) } }
+        CompositionLocalProvider(LocalReminders provides reminders) {
         Shell(trail.here, nav.go, box = { BoxBar(graph, trail.here.thing(), nav.go) }, content = {
             Column {
                 if (held && trail.here != Route.Restore) {
@@ -130,5 +137,6 @@ class MainActivity : ComponentActivity() {
                 Box(Modifier.weight(1f)) { where.pages.SaveableStateProvider(trail.here.toText()) { Screen(trail.here, graph, nav, under) } }
             }
         })
+        }
     }
 }

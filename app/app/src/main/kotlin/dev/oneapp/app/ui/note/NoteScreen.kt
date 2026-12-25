@@ -4,6 +4,9 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import dev.oneapp.app.ui.parts.SensitiveTag
+import dev.oneapp.app.ui.parts.Reminded
+import dev.oneapp.app.ui.parts.RemindAsk
+import dev.oneapp.core.model.Kind
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -94,6 +97,7 @@ import dev.oneapp.core.text.Urls
     val type: (String) -> Unit = { on(NoteEvent.Typed(it)) }
     var linesOpen by rememberSaveable { mutableStateOf(false) }
     var sharing by rememberSaveable { mutableStateOf(false) }
+    var reminding by rememberSaveable { mutableStateOf(false) }
     val scroll = rememberScrollState()
     // safeDrawing takes the keyboard in too, so what stands at the bottom is right above it.
     Box(Modifier.fillMaxSize().background(Look.colors.bg).safeDrawingPadding()) {
@@ -123,6 +127,7 @@ import dev.oneapp.core.text.Urls
             }
             if (state.unsure) Tag("Not sure")
             state.marked?.let { SensitiveTag(it.from) }
+            Reminded(Kind.NOTE, state.id)
             state.idea?.let { id -> Line("The idea for a post", { on(NoteEvent.OpenIdea(id)) }) }
             NoteText(state.text, editing, draft = draft, onDraft = { draft = it }, onEdit = { line ->
                 draft = TextFieldValue(state.text, TextRange(line?.let { lineEnd(state.text, it) } ?: state.text.length))
@@ -177,7 +182,8 @@ import dev.oneapp.core.text.Urls
         }.takeIf { plain(state).isNotBlank() }, pinned = state.pinned, archived = state.archived, onAddPhoto = {   // a note of photos alone has nothing to pass on
             on(NoteEvent.More(false))
             picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-        })
+        }, onRemind = { on(NoteEvent.More(false)); reminding = true })
+        if (reminding) RemindAsk(Kind.NOTE, state.id, state.text.lineSequence().firstOrNull { it.isNotBlank() }?.trim().orEmpty()) { reminding = false }
         if (sharing) ShareOut(plain(state), state.askFirst) { sharing = false }
         state.earlier?.let { EarlierSheet(it, on) }
         if (state.plan != null && state.plan.sentence == null) {

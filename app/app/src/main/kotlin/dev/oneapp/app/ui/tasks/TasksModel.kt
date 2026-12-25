@@ -5,6 +5,11 @@ import androidx.lifecycle.viewModelScope
 import dev.oneapp.app.AppGraph
 import dev.oneapp.app.ui.parts.CalendarEvent
 import dev.oneapp.app.ui.parts.SettingItem
+import dev.oneapp.app.ui.parts.ProjectChoice
+import dev.oneapp.app.ui.parts.ReminderView
+import dev.oneapp.app.ui.parts.projectChoices
+import dev.oneapp.app.ui.parts.reminderViews
+import dev.oneapp.core.model.Tables
 import dev.oneapp.app.ui.parts.calendarEvent
 import dev.oneapp.data.query.Sensitivity
 import dev.oneapp.app.ui.today.TimerView
@@ -64,9 +69,6 @@ data class SlippingView(val askId: String, val taskId: String, val title: String
 /** The "Smaller steps" sheet: its steps as the rules or the AI gave them. sensitive = "Use AI for this" is offered. */
 data class SmallerView(val taskId: String, val title: String, val steps: List<String>, val sensitive: Boolean)
 
-/** A project as a choice in the project field. */
-data class NamedProject(val id: String, val title: String)
-
 /** The fields of a task that its chips change: each one is one EditTask. */
 enum class TaskField { TEXT, PROJECT, DAY, DEADLINE, LENGTH, ENERGY, REPEAT }
 
@@ -78,7 +80,12 @@ data class StepView(val id: String, val text: String, val done: Boolean)
 
 /** The opened task: its chips, its sub-steps, and whether it is itself a step (a small step cannot be made smaller). */
 data class TaskDetail(val taskId: String, val text: String, val isStep: Boolean, val chips: List<DetailChip>, val steps: List<StepView>,
-    val calendar: CalendarEvent? = null)     // for "Put it in my calendar"; null without a day
+    val calendar: CalendarEvent? = null,     // for "Put it in my calendar"; null without a day
+    val from: TaskLink? = null,              // "From your note of 2 June"
+    val project: TaskLink? = null)           // the project's name
+
+/** A muted line on an open task that opens what it names. */
+data class TaskLink(val text: String, val kind: Kind, val id: String)
 
 /** The sheet that is open over Tasks. Each one is closed by its own button or by swiping it away, and changes nothing by that. */
 sealed interface TaskSheet {
@@ -105,7 +112,8 @@ data class TasksState(
     val focus: TaskRow? = null,                 // OneThing: the one task, shown alone
     val smaller: SmallerView? = null,
     val sheet: TaskSheet? = null,
-    val projects: List<NamedProject> = emptyList(),
+    val projects: List<ProjectChoice> = emptyList(),
+    val reminders: List<ReminderView> = emptyList(),    // every reminder and check back that waits, soonest first
     val nowMs: Long = 0L,
     val zone: ZoneId = ZoneId.systemDefault(),
     val aiOn: Boolean = true,
@@ -147,6 +155,8 @@ sealed interface TasksEvent {
     data class Resume(val timerId: String) : TasksEvent
     data class Stop(val timerId: String) : TasksEvent
     data class Change(val action: Action.ChangeSetting) : TasksEvent
+    data class MoveReminder(val timerId: String, val at: Long) : TasksEvent
+    data class TakeAway(val timerId: String) : TasksEvent
 }
 
 /** The fixed three steps for a task when the AI is off, or for a sensitive one before "Use AI for this". */
@@ -248,6 +258,7 @@ class TasksModel(
         val running = runningTimers(graph, timers, projects, now)
         val aiOn = graph.settings.get(Settings.aiOn)
         val countdown = graph.settings.get(Settings.countdownMinutes)
+        val reminders = reminderViews(graph, timers)
         val cur = _state.value   // last, with nothing to wait for after it: a sheet I opened or closed meanwhile stays so
         return TasksState(
             loading = false,
@@ -263,7 +274,8 @@ class TasksModel(
             focus = focusRow,
             smaller = cur.smaller,
             sheet = cur.sheet,
-            projects = projects.map { NamedProject(it.id, it.title) },
+            projects = projectChoices(projects),
+            reminders = reminders,
             nowMs = now,
             zone = clock.zone(),
             aiOn = aiOn,
@@ -319,6 +331,8 @@ class TasksModel(
         is TasksEvent.Pause -> Action.PauseTimer(event.timerId)
         is TasksEvent.Resume -> Action.ResumeTimer(event.timerId)
         is TasksEvent.Stop -> Action.StopTimer(event.timerId)
+        is TasksEvent.MoveReminder -> Action.MoveReminder(event.timerId, event.at)
+        is TasksEvent.TakeAway -> Action.Delete(Kind.TIMER, event.timerId)
         else -> error("handled elsewhere: $event")
     }
 
@@ -405,7 +419,22 @@ class TasksModel(
         val day = t.dueOn ?: t.doOn
         val calendar = calendarEvent(t.text, day, t.dueAt.takeIf { t.dueOn != null }, graph.clock.zone(), sensitive = Sensitivity(graph.db).of(Kind.TASK, t.id))
         return TaskDetail(t.id, t.text, isStep = t.parentId != null, chips = chips, steps = steps.map { StepView(it.id, it.text, it.state == TaskState.DONE) },
-            calendar = calendar)
+            calendar = calendar, from = madeFrom(t), project = project?.let { TaskLink(it.title, Kind.PROJECT, it.id) })
+    }
+
+    /** "From your note of 2 June", or the finding or opportunity it was made from, while that is still there. */
+    private suspend fun madeFrom(t: Task): TaskLink? {
+        val kind = t.fromKind ?: return null
+        val id = t.fromId ?: return null
+        val (word, made) = when (kind) {
+            Kind.NOTE -> "your note" to graph.store.get(Tables.note, id)?.takeIf { it.deletedAt == null }?.createdAt
+            Kind.FINDING -> {
+                val opportunity = graph.store.get(Tables.opportunity, id) != null
+                (if (opportunity) "the opportunity" else "the finding") to graph.store.get(Tables.finding, id)?.takeIf { it.deletedAt == null }?.foundAt
+            }
+            else -> return null
+        }
+        return made?.let { TaskLink("From $word of ${graph.clock.dayOf(it).format(FROM_DAY)}", kind, id) }
     }
 
     private enum class Group { SOON, STARTED, NEXT }
@@ -428,6 +457,7 @@ class TasksModel(
     }
 }
 
+private val FROM_DAY: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMMM", Locale.ENGLISH)
 private val DAY_WORDS: DateTimeFormatter = DateTimeFormatter.ofPattern("EEE d MMM", Locale.ENGLISH)
 
 /** A day as the chips say it: Today, Tomorrow, or "Fri 26 Dec". */

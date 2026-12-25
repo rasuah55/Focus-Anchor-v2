@@ -122,7 +122,7 @@ import dev.oneapp.core.model.Tables
         Route.Notes -> NotesHome(graph, nav)
         Route.PostIdeas -> NotesPage(graph, nav, viewModel<NotesModel>(key = "notes-places") { NotesModel(graph, NotesChip.IDEAS) })
 
-        Route.Tasks -> TasksHome(graph)
+        Route.Tasks -> TasksHome(graph, nav)
 
         is Route.DigestOf -> DigestHome(graph, nav, route.day)
 
@@ -213,17 +213,17 @@ import dev.oneapp.core.model.Tables
 @Composable private fun TodayHome(graph: AppGraph, nav: Nav) = TodayPlaced(graph, nav.go)
 
 /** Tasks: what needs doing, one short list across all projects. */
-@Composable private fun TasksHome(graph: AppGraph) {
+@Composable private fun TasksHome(graph: AppGraph, nav: Nav) {
     val model = viewModel<TasksModel>(key = "tasks") { TasksModel(graph) }
     val state by model.state.collectAsStateWithLifecycle()
-    TasksScreen(state, model::on, model::chipsFor)
+    TasksScreen(state, model::on, model::chipsFor, nav.go)
 }
 
 /** One task on its own, opened from a card or a notice: its card, open, and its sheets. */
-@Composable private fun OneTaskHome(graph: AppGraph, id: String) {
+@Composable private fun OneTaskHome(graph: AppGraph, id: String, nav: Nav) {
     val model = viewModel<TasksModel>(key = "task:$id") { TasksModel(graph, focus = id) }
     val state by model.state.collectAsStateWithLifecycle()
-    OneTaskScreen(state, model::on)
+    OneTaskScreen(state, model::on, nav.go)
 }
 
 /** The Projects list. Opening a project goes to its page; everything else goes to the model. */
@@ -428,6 +428,8 @@ internal suspend fun timerOpens(graph: AppGraph, id: String): Route {
         target == null -> Route.Today
         timer.targetKind == Kind.NOTE && graph.store.get(Tables.note, target)?.let { it.deletedAt == null } == true -> Route.NoteOf(target)
         timer.targetKind == Kind.TOPIC && graph.store.get(Tables.topic, target)?.let { it.deletedAt == null } == true -> Route.TopicOf(target)
+        timer.targetKind == Kind.DECISION && graph.store.get(Tables.decision, target)?.let { it.deletedAt == null } == true -> Route.OneThing(Kind.DECISION, target)
+        timer.targetKind == Kind.GOAL && graph.store.get(Tables.goal, target)?.let { it.deletedAt == null } == true -> Route.GoalOf(target)
         timer.targetKind == Kind.FINDING && graph.store.get(Tables.finding, target)?.let { it.deletedAt == null } == true -> Route.OneThing(Kind.FINDING, target)
         else -> Route.Today
     }
@@ -456,7 +458,7 @@ internal suspend fun timerOpens(graph: AppGraph, id: String): Route {
 @Composable private fun OwnCard(graph: AppGraph, route: Route.OneThing, nav: Nav) {
     when (route.kind) {
         Kind.DECISION -> DecisionHome(graph, route.id)
-        Kind.TASK -> OneTaskHome(graph, route.id)
+        Kind.TASK -> OneTaskHome(graph, route.id, nav)
         Kind.FINDING -> FindingOne(graph, route.id, nav)
         Kind.POST_IDEA -> PostIdeaHome(graph, nav, route.id)
         Kind.CHAT_TURN -> AnswerHome(graph, nav, route.id)

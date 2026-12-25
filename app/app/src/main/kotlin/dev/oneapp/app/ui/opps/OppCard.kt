@@ -1,5 +1,9 @@
 package dev.oneapp.app.ui.opps
 
+import dev.oneapp.app.ui.parts.Reminded
+import dev.oneapp.app.ui.parts.RemindAsk
+import dev.oneapp.app.ui.parts.CheckBackAsk
+import dev.oneapp.core.model.Kind
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -41,8 +45,11 @@ val NOT_FOR_ME_REASONS: List<String> = listOf("Wrong subject", "Can't go", "Pays
     var asking by rememberSaveable(item.id) { mutableStateOf(false) }
     var more by rememberSaveable(item.id) { mutableStateOf(false) }
     var calendar by rememberSaveable(item.id) { mutableStateOf(false) }
+    var reminding by rememberSaveable(item.id) { mutableStateOf(false) }
+    var checking by rememberSaveable(item.id) { mutableStateOf(false) }
     val canPut = item.calendar != null && calendarThere()
     Card(item.title, open, onTap, modifier = modifier, line = item.line, muted = item.muted, urgent = item.urgent, inside = {
+        Reminded(Kind.FINDING, item.id)
         item.what?.let { Body(it) }
         item.facts.forEach { Body(it) }
         if (item.quotes.isNotEmpty()) Column { item.quotes.forEach { q -> Line("${q.words}\n${q.site}", { on(OppEvent.OpenPage(q.url)) }) } }
@@ -66,6 +73,8 @@ val NOT_FOR_ME_REASONS: List<String> = listOf("Wrong subject", "Can't go", "Pays
     })
     if (more) {
         Sheet(onDismiss = { more = false }) {
+            Line("Remind me", { more = false; reminding = true })
+            Line("Check back", { more = false; checking = true })
             Line("Make it a project", { more = false; on(OppEvent.MakeProject(item.id, item.title)) }, leads = false)
             Line("Make it a goal", { more = false; on(OppEvent.MakeGoal(item.id, item.title)) }, leads = false)
             // Following is of the site it is from; without an address there is none.
@@ -74,6 +83,8 @@ val NOT_FOR_ME_REASONS: List<String> = listOf("Wrong subject", "Can't go", "Pays
             if (onDontShow != null && item.state != OppState.NOT_FOR_ME) Line("Don't show this again", { more = false; onDontShow() }, leads = false)
         }
     }
+    if (reminding) RemindAsk(Kind.FINDING, item.id, item.title) { reminding = false }
+    if (checking) CheckBackAsk(Kind.FINDING, item.id, item.title) { checking = false }
     item.calendar?.takeIf { calendar }?.let { CalendarOut(it) { calendar = false } }
     if (asking) {
         Sheet(onDismiss = { asking = false }) {

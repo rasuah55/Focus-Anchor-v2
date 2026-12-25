@@ -1,6 +1,7 @@
 package dev.oneapp.app.ui.projects
 
 import dev.oneapp.app.ui.parts.SensitiveTag
+import dev.oneapp.app.ui.parts.Reminded
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -78,7 +79,7 @@ import dev.oneapp.core.model.ProjectState
                 }
             }
             state.marked?.let { m -> item(key = "sensitive") { SensitiveTag(m.from) } }
-            item { Column(verticalArrangement = Arrangement.spacedBy(Look.space.m)) { Top(state, go, running(more, onMore), on, open) } }
+            item { Column(verticalArrangement = Arrangement.spacedBy(Look.space.m)) { Top(state, go, running(more, onMore), on, open); Reminded(Kind.PROJECT, state.id) } }
             item(key = "offered") { Column(verticalArrangement = Arrangement.spacedBy(Look.space.m)) { offered() } }
             item(key = "sections") { Sections(state, go, on, time) { which, id -> target = id; sheet = which } }
             item(key = "growth") { Growth(more, go, onMore) }

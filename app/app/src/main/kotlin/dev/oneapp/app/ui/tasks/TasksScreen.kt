@@ -34,6 +34,8 @@ import dev.oneapp.app.ui.parts.Chip
 import dev.oneapp.app.ui.parts.Empty
 import dev.oneapp.app.ui.parts.Line
 import dev.oneapp.app.ui.parts.SettingRows
+import dev.oneapp.app.ui.parts.ReminderRow
+import dev.oneapp.app.ui.Route
 import dev.oneapp.app.ui.parts.MainButton
 import dev.oneapp.app.ui.parts.PlainButton
 import dev.oneapp.app.ui.parts.Question
@@ -48,9 +50,10 @@ import androidx.compose.foundation.layout.FlowRow
  * Tasks (07-screens: "Tasks: what needs doing?"). Running timer first, then the question about a task that keeps slipping,
  * then Soon, Started and Next steps. "N more" opens the rest. "Add a task" at the bottom opens a sheet that shows what the line will set.
  */
-@Composable fun TasksScreen(state: TasksState, on: (TasksEvent) -> Unit, readLine: (String) -> List<String> = { emptyList() }) {
+@Composable fun TasksScreen(state: TasksState, on: (TasksEvent) -> Unit, readLine: (String) -> List<String> = { emptyList() }, go: (Route) -> Unit = {}) {
     var adding by rememberSaveable { mutableStateOf(false) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
+    var reminders by rememberSaveable { mutableStateOf(false) }
     val scroll = rememberScrollState()
     Box(Modifier.fillMaxSize()) {
     Column(
@@ -71,9 +74,9 @@ import androidx.compose.foundation.layout.FlowRow
         }
         if (state.empty) Empty("Nothing to do right now.")
         val startFilled = state.slipping == null && state.timers.isEmpty()
-        Group("Soon", state.soon, state, on, startFilled)
-        Group("Started", state.started, state, on, startFilled)
-        Group("Next steps", state.next, state, on, startFilled)
+        Group("Soon", state.soon, state, on, startFilled, go)
+        Group("Started", state.started, state, on, startFilled, go)
+        Group("Next steps", state.next, state, on, startFilled, go)
         if (state.more > 0) {
             Text(
                 if (state.showMore) "Show fewer" else "${state.more} more",
@@ -81,11 +84,17 @@ import androidx.compose.foundation.layout.FlowRow
                 style = Look.type.body, color = Look.colors.inkMuted,
             )
         }
-        if (state.showMore) Group("More", state.moreRows, state, on, startFilled = false)
+        if (state.showMore) Group("More", state.moreRows, state, on, startFilled = false, go = go)
         Text("Add a task", Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = { adding = true }).padding(vertical = Look.space.s), style = Look.type.body, color = Look.colors.accent)
         if (state.settings.isNotEmpty()) {
             Line("Settings", { settingsOpen = !settingsOpen }, open = settingsOpen)
             if (settingsOpen) SettingRows(state.settings, { on(TasksEvent.Change(it)) })
+        }
+        if (state.reminders.isNotEmpty()) {
+            Line("Reminders · ${state.reminders.size}", { reminders = !reminders }, open = reminders)
+            if (reminders) state.reminders.forEach { r ->
+                ReminderRow(r, state.nowMs, state.zone, { on(TasksEvent.MoveReminder(r.timerId, it)) }, { on(TasksEvent.TakeAway(r.timerId)) }, about = r.label)
+            }
         }
     }
     UndoAbove(state, on)
@@ -95,7 +104,7 @@ import androidx.compose.foundation.layout.FlowRow
 }
 
 /** One task on its own (OneThing): its card, open, with the same sheets as the list. */
-@Composable fun OneTaskScreen(state: TasksState, on: (TasksEvent) -> Unit) {
+@Composable fun OneTaskScreen(state: TasksState, on: (TasksEvent) -> Unit, go: (Route) -> Unit = {}) {
     val scroll = rememberScrollState()
     Box(Modifier.fillMaxSize()) {
     Column(
@@ -105,7 +114,7 @@ import androidx.compose.foundation.layout.FlowRow
         if (state.loading) return@Column
         val row = state.focus
         if (row == null) Empty("That task is gone.")
-        else TaskCard(row, open = true, detail = state.detail, on = on, onTap = null, startFilled = true)
+        else TaskCard(row, open = true, detail = state.detail, on = on, onTap = null, startFilled = true, go = go)
     }
     UndoAbove(state, on)
     }
@@ -118,7 +127,7 @@ import androidx.compose.foundation.layout.FlowRow
     }
 }
 
-@Composable private fun Group(title: String, rows: List<TaskRow>, state: TasksState, on: (TasksEvent) -> Unit, startFilled: Boolean) {
+@Composable private fun Group(title: String, rows: List<TaskRow>, state: TasksState, on: (TasksEvent) -> Unit, startFilled: Boolean, go: (Route) -> Unit) {
     if (rows.isEmpty()) return
     Text(title, Modifier.padding(top = Look.space.s), style = Look.type.label, color = Look.colors.inkMuted)
     rows.forEach { row ->
@@ -127,7 +136,7 @@ import androidx.compose.foundation.layout.FlowRow
             val open = id != null && state.open == id
             val card: @Composable (Modifier) -> Unit = { actions ->
                 TaskCard(row, open = open, detail = state.detail, on = on,
-                    onTap = { if (id != null) on(if (open) TasksEvent.CloseRow else TasksEvent.OpenRow(id)) }, startFilled = startFilled, actions = actions)
+                    onTap = { if (id != null) on(if (open) TasksEvent.CloseRow else TasksEvent.OpenRow(id)) }, startFilled = startFilled, actions = actions, go = go)
             }
             // A written next step is no task yet: there is nothing to tick or move.
             if (id == null) card(Modifier) else PullRow({ on(TasksEvent.Tick(id)) }, { on(TasksEvent.MoveTask(id, MoveTo.TOMORROW)) }, card)

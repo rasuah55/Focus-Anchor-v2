@@ -444,7 +444,7 @@ S · after PK-R3, PK-R22, PK-M1 · covers R1.3
 S · after PK-D1, PK-R16, PK-CH6, PK-T8 · covers R2.1
 - **Read:** `ui/parts/FindingCard.kt`; `model/.../action/Action.kt`
 - **Write:** `app/.../ui/parts/FindingEvents.kt`, `FindingEventsTest.kt`
-- **Do:** one function every screen with cards uses. **Add a line** = `AddNote` about it; **Make it a task** = `AddTask` (title, from it); **Remind me** ("Tomorrow", "In a week", "Pick a day") = `CheckBack`; **Follow this** = `FollowSource` (main site); **Dig deeper** = `DigDeeper` (price by `Dig.roughInr`); report = `ReportFinding`; **Read it for me** = `LongReader.read`. **Link to a project** is in the card itself (PK-P13).
+- **Do:** one function every screen with cards uses. **Add a line** = `AddNote` about it; **Make it a task** = `AddTask` (title, from it); **Remind me** (day and time, it rings) = `SetReminder`; **Check back** ("Tomorrow", "In a week", "Pick a day") = `CheckBack`; **Follow this** = `FollowSource` (main site); **Dig deeper** = `DigDeeper` (price by `Dig.roughInr`); report = `ReportFinding`; **Read it for me** = `LongReader.read`. **Link to a project** is in the card itself (PK-P13).
 - **Passes when:** each tap sends its action.
 - **Check:** app `ui.parts.FindingEventsTest`
 

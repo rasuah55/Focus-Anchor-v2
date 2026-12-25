@@ -1,5 +1,8 @@
 package dev.oneapp.app.ui.projects
 
+import dev.oneapp.app.ui.parts.Reminded
+import dev.oneapp.app.ui.parts.CheckBackAsk
+import dev.oneapp.core.model.Kind
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -26,12 +29,14 @@ import dev.oneapp.app.ui.theme.Look
 ) {
     var more by rememberSaveable { mutableStateOf(false) }
     var sharing by rememberSaveable { mutableStateOf(false) }
+    var checking by rememberSaveable { mutableStateOf(false) }
     Card(
         title = item.choice, open = open, onTap = onTap,
         line = listOfNotNull(item.rejected, item.reason).takeIf { !open && it.isNotEmpty() }?.joinToString("\n"),
         muted = item.date,
         inside = {
             listOfNotNull(item.rejected, item.reason).forEach { Text(it, style = Look.type.body, color = Look.colors.ink) }
+            Reminded(Kind.DECISION, item.id)
             item.since.forEach { Text(it, style = Look.type.body, color = Look.colors.ink) }
             item.note?.let { Text(it, style = Look.type.body, color = Look.colors.inkMuted) }
             if (sensitive) Text("Not checked outside, because this is sensitive.", style = Look.type.caption, color = Look.colors.inkMuted)
@@ -44,9 +49,11 @@ import dev.oneapp.app.ui.theme.Look
                     if (item.standing) PlainButton("Withdraw", { on(ProjectEvent.WithdrawDecision(item.id)) })
                     PlainButton("Delete", { on(ProjectEvent.DeleteDecision(item.id)) })
                     PlainButton("Share", { sharing = true })
+                    PlainButton("Check back", { checking = true })
                 }
             }
         },
     )
+    if (checking) CheckBackAsk(Kind.DECISION, item.id, item.choice) { checking = false }
     if (sharing) ShareOut(plain(item), sensitive) { sharing = false }
 }

@@ -70,7 +70,7 @@ data class UnderItem(val id: String, val kind: Kind, val title: String, val unde
 
 /** Everything the goal screen shows. gone = the goal was deleted: the screen goes back. */
 data class GoalScreenState(
-    val loading: Boolean = true, val gone: Boolean = false, val title: String = "", val why: String? = null, val targetLine: String? = null,
+    val loading: Boolean = true, val gone: Boolean = false, val id: String = "", val title: String = "", val why: String? = null, val targetLine: String? = null,
     val state: GoalState = GoalState.ACTIVE, val progress: String? = null, val milestones: List<MilestoneItem> = emptyList(),
     val projects: List<UnderItem> = emptyList(), val topics: List<UnderItem> = emptyList(), val habits: List<UnderItem> = emptyList(),
     val opportunities: List<UnderItem> = emptyList(), val askReached: Boolean = false, val undo: UndoState? = null,
@@ -118,7 +118,7 @@ class GoalModel(private val graph: AppGraph, private val goalId: String) : ViewM
             val done = milestones.count { it.doneAt != null }
             val all = milestones.isNotEmpty() && done == milestones.size
             GoalScreenState(
-                loading = false, title = goal.title, why = goal.why, state = goal.state, targetOn = goal.targetOn.orEmpty(),
+                loading = false, id = goalId, title = goal.title, why = goal.why, state = goal.state, targetOn = goal.targetOn.orEmpty(),
                 calendar = calendarEvent(goal.title, goal.targetOn, null, graph.clock.zone()),
                 targetLine = goal.targetOn?.let { "By " + Shorten.dayWords(it, graph.clock.today()) },
                 progress = if (milestones.isEmpty()) null else "$done of ${milestones.size} done",

@@ -27,6 +27,7 @@ data class CardView(
     val today: LocalDate,                   // for the days of "Remind me"
     val projects: List<Pair<String, String>> = emptyList(),    // id and name, for "Link to a project"
     val pages: Map<Int, Pair<String, String>> = emptyMap(),    // by number: the id of the source's page, and its site
+    val asleep: List<Pair<String, String>> = emptyList(),      // the sleeping ones, folded there
     val opp: OppItem? = null,               // an opportunity is drawn as its own card instead
 )
 

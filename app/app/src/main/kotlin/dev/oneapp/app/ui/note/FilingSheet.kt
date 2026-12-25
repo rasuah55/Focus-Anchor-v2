@@ -69,11 +69,12 @@ import dev.oneapp.app.ui.theme.Look
 }
 
 /** More on a note: Sensitive, make it a task or a project, check back, delete. The rest comes later. */
-@Composable fun MoreSheet(sensitive: Boolean, on: (NoteEvent) -> Unit, onShare: (() -> Unit)?, onAddPhoto: () -> Unit, pinned: Boolean = false, archived: Boolean = false) {
-    Sheet(onDismiss = { on(NoteEvent.More(false)) }) { MoreContent(sensitive, onShare, onAddPhoto, pinned, archived, on) }
+@Composable fun MoreSheet(sensitive: Boolean, on: (NoteEvent) -> Unit, onShare: (() -> Unit)?, onAddPhoto: () -> Unit, pinned: Boolean = false, archived: Boolean = false, onRemind: () -> Unit = {}) {
+    Sheet(onDismiss = { on(NoteEvent.More(false)) }) { MoreContent(sensitive, onShare, onAddPhoto, pinned, archived, onRemind, on) }
 }
 
-@Composable fun MoreContent(sensitive: Boolean, onShare: (() -> Unit)? = {}, onAddPhoto: () -> Unit = {}, pinned: Boolean = false, archived: Boolean = false, on: (NoteEvent) -> Unit) {
+@Composable fun MoreContent(sensitive: Boolean, onShare: (() -> Unit)? = {}, onAddPhoto: () -> Unit = {}, pinned: Boolean = false, archived: Boolean = false,
+    onRemind: () -> Unit = {}, on: (NoteEvent) -> Unit) {
     Column {
         Row(Modifier.fillMaxWidth().toggleable(value = sensitive, role = Role.Switch) { on(NoteEvent.Sensitive(it)) }.heightIn(min = Look.space.row), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text("Sensitive", style = Look.type.body, color = Look.colors.ink)
@@ -89,6 +90,7 @@ import dev.oneapp.app.ui.theme.Look
         MoreRow("Make it a topic") { on(NoteEvent.Plan(opportunities = false)) }
         MoreRow("Make it a goal") { on(NoteEvent.MakeGoal) }
         MoreRow("Look for opportunities") { on(NoteEvent.Plan(opportunities = true)) }
+        MoreRow("Remind me", onRemind)
         MoreRow("Check back") { on(NoteEvent.CheckBack) }
         if (onShare != null) MoreRow("Share", onShare)
         MoreRow("Delete") { on(NoteEvent.Delete) }

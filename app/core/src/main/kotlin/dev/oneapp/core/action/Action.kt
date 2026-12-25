@@ -68,6 +68,8 @@ import kotlinx.serialization.Serializable
     @Serializable @SerialName("start_work") data class StartWork(val projectId: String) : Action
     @Serializable @SerialName("set_reminder") data class SetReminder(val at: Long, val label: String, val targetKind: Kind? = null, val targetId: String? = null) : Action
     @Serializable @SerialName("check_back") data class CheckBack(val day: String, val targetKind: Kind, val targetId: String, val label: String? = null) : Action
+    /** A reminder or check back to another time. A rung one waits again: that is **Later**. */
+    @Serializable @SerialName("move_reminder") data class MoveReminder(val timerId: String, val at: Long) : Action
     @Serializable @SerialName("pause_timer") data class PauseTimer(val timerId: String) : Action
     @Serializable @SerialName("resume_timer") data class ResumeTimer(val timerId: String) : Action
     /** Ends a timer. For COUNTDOWN and WORK the time so far is added to the project. */

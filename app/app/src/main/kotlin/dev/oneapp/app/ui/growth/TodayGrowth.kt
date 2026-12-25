@@ -1,5 +1,6 @@
 package dev.oneapp.app.ui.growth
 
+import dev.oneapp.app.ui.parts.Few
 import dev.oneapp.app.ui.parts.Tick
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -20,7 +21,7 @@ import dev.oneapp.app.ui.theme.Look
 @Composable fun TodayHabits(due: List<HabitLine>, on: (HabitsEvent) -> Unit) {
     if (due.isEmpty()) return
     Column {
-        due.forEach { h ->
+        Few(due) { h ->
             Row(
                 Modifier.fillMaxWidth().toggleable(value = h.doneToday, role = Role.Checkbox) { on(HabitsEvent.Tick(h.id, h.dots.last().day, it)) }
                     .heightIn(min = Look.space.row).padding(vertical = Look.space.s),
