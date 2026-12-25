@@ -194,6 +194,14 @@ class NotesListTest {
         assertEquals("diet courses", model.await { it.plan?.sentence != null }.plan!!.sentence)
     }
 
+    @Test fun aNoteWithoutWordsIsAskedForThem() {
+        runBlocking { graph.store.write(By.ME, Action.AddNote("seed")) { did = "Seeded"; put(Tables.note, Note(id = "empty", text = "", createdAt = now, updatedAt = now)) } }
+        val model = NoteModel(graph, "empty")
+        model.await { !it.gone }
+        model.on(NoteEvent.Plan(opportunities = false))
+        assertNull(model.await { it.plan != null }.plan!!.sentence)
+    }
+
     private val went = mutableListOf<Route>()
     private fun show(route: Route) = compose.setContent { OneTheme { Screen(route, graph, Nav(go = { went += it }, back = {})) } }
     private fun waitFor(text: String) = compose.waitUntil(30_000) { compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty() }

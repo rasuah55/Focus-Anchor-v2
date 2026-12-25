@@ -177,8 +177,8 @@ class NoteModel(private val graph: AppGraph, private val noteId: String) : ViewM
             NoteEvent.MakeProject -> run(Action.AddProject(firstLine(state.value.text), madeFromKind = Kind.NOTE, madeFromId = noteId))
             NoteEvent.MakeGoal -> run(Action.AddGoal(firstLine(state.value.text), madeFromKind = Kind.NOTE, madeFromId = noteId))
             is NoteEvent.Plan -> ui.update {
-                // Nothing of a sensitive note goes into a plan or a search.
-                val sentence = if (state.value.askFirst) null else firstLine(state.value.text)
+                // Nothing of a sensitive note goes into a plan or a search; a note of photos alone has no words to give.
+                val sentence = if (state.value.askFirst || state.value.text.isBlank()) null else firstLine(state.value.text)
                 it.copy(plan = NotePlan(sentence, event.opportunities), plans = it.plans + 1, more = false)
             }
             is NoteEvent.LookFor -> ui.update { it.copy(plan = it.plan?.copy(sentence = event.words.trim(), ownWords = true), plans = it.plans + 1) }
