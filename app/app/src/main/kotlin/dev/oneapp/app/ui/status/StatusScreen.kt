@@ -124,7 +124,7 @@ class Blocks(
                 item { Text("Settings", Modifier.padding(top = Look.space.l).semantics { heading() }, style = Look.type.label, color = Look.colors.inkMuted) }
                 state.groups.forEach { group ->
                     item(key = group.name) {
-                        Line(group.name, { openGroup = if (openGroup == group.name) null else group.name })
+                        Line(group.name, { openGroup = if (openGroup == group.name) null else group.name }, open = openGroup == group.name)
                     }
                     if (openGroup == group.name) groupRows(group, state, on, go, blocks)
                 }

@@ -17,7 +17,7 @@ import dev.oneapp.data.query.Sensitivity
 
 /**
  * The night's step "study" (H3.1): a subject that is on and has fewer than 5 new questions gets some from its newest source that has none.
- * AI makes them when it may, else fill-the-gap rules. A sensitive source is left out altogether. Cards are added quietly.
+ * AI makes them when it may, else fill-the-gap rules. A sensitive source only ever goes to the rules, on the phone. Cards are added quietly.
  *
  * `status` keeps "study:<source id>": the text AI was asked about, so it is never paid for twice, or [MADE] once questions were saved,
  * so a question that was binned and later erased doesn't come back.
@@ -26,7 +26,7 @@ class StudyStep(private val store: Store, private val ai: AiDesk, private val mo
     private val db = store.db
     private val status = StatusBook(store.db, store.clock)
 
-    private class Source(val kind: Kind, val id: String, val title: String, val text: String, val at: Long) {
+    private class Source(val kind: Kind, val id: String, val title: String, val text: String, val at: Long, val sensitive: Boolean) {
         val mark get() = "study:$id"
         val version get() = text.hashCode().toString()
     }
@@ -52,7 +52,7 @@ class StudyStep(private val store: Store, private val ai: AiDesk, private val mo
             if (mark == MADE) continue
             var drafts = emptyList<Draft>()
             var asked = false
-            if (askAi && mark != source.version) {
+            if (askAi && !source.sensitive && mark != source.version) {
                 val answer = ask(source)
                 if (answer == null) askAi = false else { drafts = answer; asked = true }
             }
@@ -115,7 +115,8 @@ class StudyStep(private val store: Store, private val ai: AiDesk, private val mo
 
     /** A sentence at a time, so a long text is left as soon as there are enough. */
     private fun gaps(source: Source, all: List<Source>): List<Draft> {
-        val others = (listOf(source) + all).distinctBy { it.id }.take(OTHERS).map { it.text }
+        // What is sensitive never stands among the choices of a question that isn't.
+        val others = (listOf(source) + all.filter { source.sensitive || !it.sensitive }).distinctBy { it.id }.take(OTHERS).map { it.text }
         return Words.sentences(source.text).asSequence().flatMap { Gaps.make(it, others) }.take(MOST)
             .map { Draft(it.question, it.answer, it.wrong, null, it.quote, WroteBy.RULES) }.toList()
     }
@@ -169,14 +170,14 @@ class StudyStep(private val store: Store, private val ai: AiDesk, private val mo
         "SELECT * FROM link WHERE toId = ? AND role = ? AND fromKind = ? AND +state = 'ACTIVE' AND deletedAt IS NULL", to, role.name, from.name)
         .map { it.fromId }
 
-    /** Null = binned, dismissed, reported as wrong, sensitive or without words. */
+    /** Null = binned, dismissed, reported as wrong or without words. */
     private suspend fun load(kind: Kind, id: String): Source? {
-        if (sensitivity.of(kind, id)) return null
+        val sensitive = sensitivity.of(kind, id)
         val source = if (kind == Kind.NOTE) {
-            store.get(Tables.note, id)?.let { Source(kind, id, "Note", cut(it.text), it.createdAt) }
+            store.get(Tables.note, id)?.let { Source(kind, id, "Note", cut(it.text), it.createdAt, sensitive) }
         } else {
             store.get(Tables.finding, id)?.takeIf { it.state != FindingState.DISMISSED && it.reportedAt == null }?.let { f ->
-                Source(kind, id, f.title, cut(listOf(f.what, f.body).filter { it.isNotBlank() }.distinct().joinToString("\n")), f.foundAt)
+                Source(kind, id, f.title, cut(listOf(f.what, f.body).filter { it.isNotBlank() }.distinct().joinToString("\n")), f.foundAt, sensitive)
             }
         }
         return source?.takeIf { it.text.isNotBlank() }

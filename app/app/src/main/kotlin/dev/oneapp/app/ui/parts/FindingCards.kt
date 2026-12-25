@@ -24,6 +24,7 @@ data class CardView(
     val projectId: String? = null,          // the project the waiting link suggests
     val original: Pair<String, String>? = null,     // the title and words as they were found, when not in English
     val today: LocalDate,                   // for the days of "Remind me"
+    val projects: List<Pair<String, String>> = emptyList(),    // id and name, for "Link to a project"
 )
 
 private const val SOON_DAYS = 3L

@@ -71,10 +71,10 @@ import java.time.LocalDate
                 item(key = "look") { Line("Look for opportunities", { on(GoalEvent.LookForOpportunities) }) }
                 item(key = "change") { Line("Change", { changeOpen = true }) }
                 if (state.state == GoalState.ACTIVE) {
-                    item(key = "reached") { Line("Mark as reached", { on(GoalEvent.MarkReached) }) }
-                    item(key = "let-go") { Line("Let it go", { on(GoalEvent.LetGo) }) }
+                    item(key = "reached") { Line("Mark as reached", { on(GoalEvent.MarkReached) }, leads = false) }
+                    item(key = "let-go") { Line("Let it go", { on(GoalEvent.LetGo) }, leads = false) }
                 }
-                item(key = "delete") { Line("Delete", { on(GoalEvent.Delete) }) }
+                item(key = "delete") { Line("Delete", { on(GoalEvent.Delete) }, leads = false) }
             }
         }
         Column(Modifier.align(Alignment.BottomCenter).padding(Look.space.side)) {
@@ -84,7 +84,7 @@ import java.time.LocalDate
 
     if (putOpen) Sheet(onDismiss = { putOpen = false }) {
         if (state.choices.isEmpty()) Empty("Nothing to put under it yet.")
-        state.choices.forEach { c -> Line(c.title, { on(GoalEvent.PutUnder(c.kind, c.id)); putOpen = false }, end = c.kind.name.lowercase().replaceFirstChar { it.uppercase() }) }
+        state.choices.forEach { c -> Line(c.title, { on(GoalEvent.PutUnder(c.kind, c.id)); putOpen = false }, end = c.kind.name.lowercase().replaceFirstChar { it.uppercase() }, leads = false) }
     }
     if (milestoneOpen) Sheet(onDismiss = { milestoneOpen = false }) {
         var title by rememberSaveable { mutableStateOf("") }

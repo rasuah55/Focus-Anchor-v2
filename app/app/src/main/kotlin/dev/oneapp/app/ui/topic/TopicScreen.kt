@@ -152,9 +152,9 @@ private fun LazyListScope.area(state: TopicState, on: (TopicEvent) -> Unit, go: 
             MainButton("Stop", { on(TopicEvent.Stop); close() })
         }
         Over.MOVE -> Sheet(close) {
-            state.areas.forEach { a -> Line(a.title, { on(TopicEvent.Move(a.id)); close() }) }
+            state.areas.forEach { a -> Line(a.title, { on(TopicEvent.Move(a.id)); close() }, leads = false) }
             Line("New area", { show(Over.NEW_AREA) })
-            Line("No area", { on(TopicEvent.Move("")); close() })
+            Line("No area", { on(TopicEvent.Move("")); close() }, leads = false)
         }
         Over.NEW_AREA -> FieldSheet("New area", "Name", "Move it there", onDismiss = close) { on(TopicEvent.NewArea(it)) }
     }
@@ -171,9 +171,9 @@ private fun LazyListScope.area(state: TopicState, on: (TopicEvent) -> Unit, go: 
     if (topic && !stopped) Line("Look for opportunities", { act(TopicEvent.Opportunities) })
     Line("Check back", { show(Over.CHECK_BACK) })
     if (topic && state.state == Following.ACTIVE) Line("Pause", { show(Over.PAUSE) })
-    if (topic && (state.state == Following.PAUSED || state.state == Following.ENDED)) Line("Follow again", { act(TopicEvent.Resume) })
-    if (topic && !stopped) Line("Stop", { show(Over.STOP) })
-    Line("Sensitive", { act(TopicEvent.Sensitive(!state.sensitive)) }, end = if (state.sensitive) "On" else "Off")
+    if (topic && (state.state == Following.PAUSED || state.state == Following.ENDED)) Line("Follow again", { act(TopicEvent.Resume) }, leads = false)
+    if (topic && !stopped) Line("Stop", { show(Over.STOP) }, leads = false)
+    Line("Sensitive", { act(TopicEvent.Sensitive(!state.sensitive)) }, end = if (state.sensitive) "On" else "Off", leads = false)
     // A project's watch hangs under its project, and an area goes under nothing.
     if (topic && state.kind != TopicKind.PROJECT_WATCH) Line("Move under an area", { show(Over.MOVE) })
     if (topic) Line("Study this", { act(TopicEvent.Study) })
