@@ -92,15 +92,26 @@ class Store(val db: AppDatabase, val clock: AppClock) {
     /** The row, also when it is in the bin. */
     suspend fun <T : KeptRow> any(table: Table<T>, id: String): T? = db.daoOf(table).one(byId(table, id))
 
-    /** Runs block in one transaction and logs it. Returns the log entry's id, or null when nothing changed. */
-    suspend fun write(by: By, action: Action, why: String? = null, block: suspend Tx.() -> Unit): String? = transact { rev, now ->
+    /**
+     * Runs block in one transaction and logs it. Returns the log entry's id, or null when nothing changed.
+     * [into] is for work done in portions: the changes join that entry, under its one Undo, and its line becomes the new one.
+     */
+    suspend fun write(by: By, action: Action, why: String? = null, into: String? = null, block: suspend Tx.() -> Unit): String? = transact { rev, now ->
         val tx = Tx(rev, now, quiet = false).apply { block() }
         if (tx.changes.isEmpty() && tx.undo == Undo.CAN) return@transact tx to null
         check(tx.did.isNotBlank()) { "Say what was done: set did" }
-        val logId = Ids.new()
-        db.logEntry().add(LogEntry(id = logId, at = now, by = by, did = tx.did, why = why, action = RowJson.encodeToString(Action.serializer(), action),
-            undo = tx.undo, aboutKind = tx.about?.first, aboutId = tx.about?.second, rev = rev))
-        tx.changes.forEachIndexed { i, c -> db.logChange().add(LogChange(Ids.new(), logId, i, c.table, c.rowId, c.before?.toString(), c.after.toString(), rev)) }
+        val begun = into?.let { db.logEntry().one(byId(Tables.log, it)) }
+        val logId = begun?.id ?: Ids.new()
+        var first = 0
+        if (begun == null) {
+            db.logEntry().add(LogEntry(id = logId, at = now, by = by, did = tx.did, why = why, action = RowJson.encodeToString(Action.serializer(), action),
+                undo = tx.undo, aboutKind = tx.about?.first, aboutId = tx.about?.second, rev = rev))
+        } else {
+            db.logEntry().change(begun.copy(did = tx.did, rev = rev))
+            val last = db.logChange().many(RoomRawQuery("SELECT * FROM log_change WHERE logId = ? ORDER BY position DESC LIMIT 1") { it.bindText(1, logId) })
+            first = last.firstOrNull()?.let { it.position + 1 } ?: 0
+        }
+        tx.changes.forEachIndexed { i, c -> db.logChange().add(LogChange(Ids.new(), logId, first + i, c.table, c.rowId, c.before?.toString(), c.after.toString(), rev)) }
         tx to logId
     }
 
@@ -116,8 +127,14 @@ class Store(val db: AppDatabase, val clock: AppClock) {
             val tx = Tx(rev, now, quiet = false)
             val entry = db.logEntry().one(byId(Tables.log, logId))
             if (entry == null || entry.undo != Undo.CAN) return@transact tx to null
-            val changes = db.logChange().many(RoomRawQuery("SELECT * FROM log_change WHERE logId = ? ORDER BY position DESC") { it.bindText(1, logId) })
-            for (c in changes) tx.takeBack(Tables.named(c.table)!!, c).let { if (it != Back.NONE) restored++; if (it != Back.ALL) kept++ }
+            // A few hundred at a time: one entry can hold thousands of changes.
+            var from = 0
+            do {
+                val changes = db.logChange().many(RoomRawQuery("SELECT * FROM log_change WHERE logId = ? ORDER BY position DESC LIMIT $UNDO_PAGE OFFSET $from") { it.bindText(1, logId) })
+                for (c in changes) tx.takeBack(Tables.named(c.table)!!, c).let { if (it != Back.NONE) restored++; if (it != Back.ALL) kept++ }
+                tx.changes.clear()
+                from += UNDO_PAGE
+            } while (changes.size == UNDO_PAGE)
             db.logEntry().change(entry.copy(undo = Undo.DONE, undoneAt = now, rev = rev))
             tx to null
         }
@@ -217,6 +234,8 @@ class Store(val db: AppDatabase, val clock: AppClock) {
 
     private fun JsonElement?.asLong(): Long? = (this ?: JsonNull).takeIf { it !is JsonNull }?.jsonPrimitive?.longOrNull
     private fun byId(table: Table<*>, id: String) = RoomRawQuery("SELECT * FROM ${table.name} WHERE id = ?") { it.bindText(1, id) }
+
+    private companion object { const val UNDO_PAGE = 500 }
 }
 
 private const val RETRY_MS = 200L

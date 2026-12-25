@@ -1,5 +1,7 @@
 package dev.oneapp.app.ui.parts
 
+import dev.oneapp.app.ui.opps.OppEvent
+
 /**
  * Everything a finding card shows, ready to draw. The screen's model makes the words (ages, "why", tags);
  * the card only lays them out and sorts its sources. position = the source's own number, which facts point at.
@@ -59,6 +61,8 @@ data class Rewritten(val on: String, val before: String)
 /** Everything a tap on a finding card can ask for. The card changes nothing itself. */
 sealed interface FindingEvent {
     data object Tap : FindingEvent
+    /** A tap inside an opportunity's card. */
+    data class Opp(val event: OppEvent) : FindingEvent
     data object LinkIt : FindingEvent
     data object NotThisOne : FindingEvent
     data object OpenPage : FindingEvent

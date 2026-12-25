@@ -196,4 +196,69 @@ class OpportunityActionsTest {
             assertFailsWith<CantDo> { runner.run(Action.SetProfile("skills", "Skills", "+" + "b".repeat(60))) }.message)
         assertEquals("a".repeat(150), store.get(Tables.profileFact, Ids.from("profile|skills"))?.value)
     }
+
+    private suspend fun task(id: String) = store.get(Tables.task, Ids.from("opptask|$id"))
+    private suspend fun allTasks(id: String) = store.db.task().many(androidx.room.RoomRawQuery("SELECT * FROM task WHERE fromId = ? AND deletedAt IS NULL") { it.bindText(1, id) })
+    private val whole = ActionRunner(store, listOf(OpportunityActions(), TaskActions(), FindingActions()))
+
+    @Test fun doneTicksItsTaskWithItsStepsAndUndoOpensThemAgain() = runTest {
+        offer("f1", "Small Grants Fund", needs = listOf(Need("Writing sample"), Need("Budget note")))
+        whole.run(Action.SetOpportunity("f1", OppState.INTERESTED))
+        clock.forward(minutes = 1)
+        val done = whole.run(Action.SetOpportunity("f1", OppState.DONE))
+        assertEquals(3, allTasks("f1").size)
+        assertTrue(allTasks("f1").all { it.state == TaskState.DONE })
+        assertEquals(OppState.DONE, store.get(Tables.opportunity, "f1")?.state)
+        assertTrue(store.undo(done.logId!!).full)
+        assertTrue(allTasks("f1").all { it.state == TaskState.OPEN })
+        assertEquals(OppState.INTERESTED, store.get(Tables.opportunity, "f1")?.state)
+    }
+
+    @Test fun closingDropsAnUntouchedTaskAndSaysSo() = runTest {
+        offer("f1", "Small Grants Fund", needs = listOf(Need("Writing sample")))
+        whole.run(Action.SetOpportunity("f1", OppState.INTERESTED))
+        val out = whole.run(Action.SetOpportunity("f1", OppState.CLOSED))
+        assertEquals("Closed: Small Grants Fund. Its task is gone.", out.line)
+        assertTrue(allTasks("f1").isEmpty())
+        assertTrue(store.undo(out.logId!!).full)
+        assertEquals(2, allTasks("f1").size)
+    }
+
+    @Test fun closingKeepsATaskITouched() = runTest {
+        offer("f1", "Small Grants Fund")
+        whole.run(Action.SetOpportunity("f1", OppState.INTERESTED))
+        clock.forward(minutes = 1)
+        whole.run(Action.EditTask(task("f1")!!.id, doOn = "2027-01-20"))
+        assertEquals("Closed: Small Grants Fund", whole.run(Action.SetOpportunity("f1", OppState.CLOSED)).line)
+        assertNotNull(task("f1"))
+    }
+
+    @Test fun tickingTheLastOfItsTasksSaysImOnIt() = runTest {
+        offer("f1", "Small Grants Fund", needs = listOf(Need("Writing sample"), Need("Budget note")))
+        whole.run(Action.SetOpportunity("f1", OppState.INTERESTED))
+        val steps = allTasks("f1").filter { it.parentId != null }
+        whole.run(Action.SetTaskState(steps[0].id, TaskState.DONE))
+        assertEquals(OppState.INTERESTED, store.get(Tables.opportunity, "f1")?.state)
+        val last = whole.run(Action.SetTaskState(steps[1].id, TaskState.DONE))
+        assertEquals(TaskState.DONE, task("f1")?.state)
+        assertEquals(OppState.IN_PROGRESS, store.get(Tables.opportunity, "f1")?.state)
+        assertTrue(store.db.ask().many(androidx.room.RoomRawQuery("SELECT * FROM ask")).isEmpty())
+        store.undo(last.logId!!)
+        assertEquals(OppState.INTERESTED, store.get(Tables.opportunity, "f1")?.state)
+    }
+
+    @Test fun dontShowThisAgainIsNotForMeWithNoQuestionAndBringingItBackShowsItAgain() = runTest {
+        offer("f1", "Small Grants Fund")
+        whole.run(Action.SetOpportunity("f1", OppState.INTERESTED))
+        val out = whole.run(Action.DismissFinding("f1"))
+        assertEquals(OppState.NOT_FOR_ME, store.get(Tables.opportunity, "f1")?.state)
+        assertNull(task("f1"))
+        assertTrue(store.db.ask().many(androidx.room.RoomRawQuery("SELECT * FROM ask")).isEmpty())
+        store.undo(out.logId!!)
+        assertEquals(OppState.INTERESTED, store.get(Tables.opportunity, "f1")?.state)
+        assertNotNull(task("f1"))
+        whole.run(Action.DismissFinding("f1"))
+        whole.run(Action.SetOpportunity("f1", OppState.NEW))
+        assertEquals(FindingState.READ, store.get(Tables.finding, "f1")?.state)
+    }
 }

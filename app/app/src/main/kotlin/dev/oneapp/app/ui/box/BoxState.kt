@@ -27,6 +27,8 @@ data class BoxState(
     val photos: List<BoxPhoto> = emptyList(),
     val busy: Boolean = false,
     val found: List<FoundGroup> = emptyList(),
+    /** How many things match in all, of which [found] holds the first. */
+    val total: Int = 0,
     val nothing: Boolean = false,
     val card: BoxCard? = null,
     val earlier: List<Earlier>? = null,
@@ -99,6 +101,8 @@ sealed interface BoxEvent {
     data class Pick(val choice: Named) : BoxEvent
     data class UndoResult(val logId: String) : BoxEvent
     data object Undo : BoxEvent
+    /** Show more, under what was found. */
+    data object MoreFound : BoxEvent
     data object SaveAsNote : BoxEvent
     data class Open(val route: Route) : BoxEvent
     data class ShowAnswer(val turnId: String) : BoxEvent

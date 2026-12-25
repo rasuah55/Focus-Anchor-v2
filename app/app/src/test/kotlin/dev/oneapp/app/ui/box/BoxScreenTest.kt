@@ -151,6 +151,23 @@ class BoxModelTest {
         assertTrue(all(Tables.note).isEmpty())
     }
 
+    // RO-N3, 4
+    @Test fun whatIsFoundSaysHowManyAndShowsFiftyMore() = runBlocking {
+        graph.store.write(By.ME, Action.AddNote("seed")) {
+            did = "Seeded"
+            for (i in 1..212) put(Tables.note, Note(id = "n$i", text = "Paper sample $i", createdAt = now - i, updatedAt = now))
+        }
+        val model = BoxModel(graph, null)
+        fun BoxState.rows() = found.sumOf { it.rows.size }
+        model.type("paper")
+        assertEquals(212, model.shows { it.rows() == 50 }.total)
+        model.on(BoxEvent.MoreFound)
+        assertEquals(212, model.shows { it.rows() == 100 }.total)
+        model.type("paper sample")
+        model.shows { it.rows() == 50 }
+        Unit
+    }
+
     @Test fun aTaskShowsItsDayAndAKindIChangedIsRemembered() = runBlocking {
         val model = BoxModel(graph, null)
         model.type("Order paper tomorrow")

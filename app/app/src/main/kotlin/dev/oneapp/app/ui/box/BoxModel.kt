@@ -112,6 +112,7 @@ class BoxModel(
             is BoxEvent.Yes -> (_state.value.card as? BoxCard.Check)?.let { c -> busy { show(graph.assistant.confirm(c.id, event.yes), c.said) } }
             is BoxEvent.Pick -> (_state.value.card as? BoxCard.Which)?.let { c -> busy { show(graph.assistant.pick(c.asked, event.choice), c.asked.line) } }
             is BoxEvent.UndoResult -> busy { undoResult(event.logId) }
+            BoxEvent.MoreFound -> { wanted += FOUND_PAGE; find(0) }
             BoxEvent.Undo -> _state.value.undo?.logId?.let { id -> busy { say(graph.runner.run(Action.UndoEntry(id)).line, null) } }
             // A second tap while the first is being saved would make a second note.
             BoxEvent.SaveAsNote -> if (!_state.value.busy) busy { saveAsNote() }
@@ -205,15 +206,21 @@ class BoxModel(
             delay(pause)
             val line = _state.value.line.trim()
             val words = line.replace(SEARCH_START, "")
-            val things = if (words.isBlank()) emptyList() else foundGroups(graph, words, graph.searchBook.find(words))
+            // A new line starts at the first page again.
+            if (line != searched) wanted = FOUND_PAGE
+            val finds = if (words.isBlank()) null else graph.searchBook.page(words, wanted)
+            val things = if (finds == null) emptyList() else foundGroups(graph, words, finds.hits)
             // The name of a screen or a setting: its row is on top.
             val spot = spotOf(words)?.let { FoundGroup("Go to", listOf(FoundRow(it.title, null, null, routeOf(it, graph.clock.today())))) }
             val found = listOfNotNull(spot) + things
             if (_state.value.line.trim() != line) return@launch
             searched = line
-            _state.update { it.copy(found = found, nothing = nothing(it.kind, it.line, found)) }
+            _state.update { it.copy(found = found, total = finds?.total ?: 0, nothing = nothing(it.kind, it.line, found)) }
         }
     }
+
+    /** How many finds the list shows at most; Show more raises it. */
+    private var wanted = FOUND_PAGE
 
     /** A search that has been run for this very line and found none. */
     private fun nothing(kind: LineKind?, line: String, found: List<FoundGroup>) =
@@ -276,7 +283,7 @@ class BoxModel(
                 // Without AI: what was found, and a way to keep the line after all.
                 val keep = reply.found.isNotEmpty() || reply.message.startsWith(NO_THOUGHT)
                 val found = foundGroups(graph, said, reply.found)
-                _state.update { it.copy(card = BoxCard.Cant(reply.message, said.takeIf { keep }), found = found) }
+                _state.update { it.copy(card = BoxCard.Cant(reply.message, said.takeIf { keep }), found = found, total = 0) }
             }
         }
     }
@@ -466,6 +473,7 @@ class BoxModel(
         const val MOST_PHOTOS = 10
         const val THUMB_PIXELS = 300
         const val PAUSE_MS = 150L
+        const val FOUND_PAGE = 50
         const val UNDO_MS = 6_000L
         const val NO_THOUGHT = "I can't think that through right now"
         val MORE = Regex("""^(?:more|tell me more|why|go on)[\s.!?]*$""", RegexOption.IGNORE_CASE)
