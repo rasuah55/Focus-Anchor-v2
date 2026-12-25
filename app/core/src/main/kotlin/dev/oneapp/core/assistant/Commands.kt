@@ -2,6 +2,7 @@ package dev.oneapp.core.assistant
 
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.model.*
+import dev.oneapp.core.research.Corrections
 import dev.oneapp.core.text.DateReader
 import dev.oneapp.core.text.Words
 import java.time.LocalDate
@@ -188,7 +189,12 @@ private val THINGS = listOf(
 
 private val UNDO = Pattern(rx("""undo(?: that)?""")) { ctx.lastLogId?.let { does(Action.UndoEntry(it)) } ?: asks("There's nothing to undo.") }
 
-private val PATTERNS: List<Pattern> = listOf(UNDO) + TIMERS + TOPICS + THINGS
+/** On a topic's page every sentence the corrections read is one (R2.2). After all the others, which keep their words. */
+private val CORRECTIONS = Pattern(rx(""".+""")) {
+    hereIs(Kind.TOPIC)?.takeIf { Corrections.read(line, TopicPlan(), "", ctx.now) != null }?.let { does(Action.CorrectTopic(it, line)) }
+}
+
+private val PATTERNS: List<Pattern> = listOf(UNDO) + TIMERS + TOPICS + THINGS + CORRECTIONS
 
 /** The first pattern that matches the line and names something there is, or null. */
 internal fun command(line: String, ctx: RouteContext): Routed? {
