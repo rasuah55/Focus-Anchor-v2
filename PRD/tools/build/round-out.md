@@ -1,6 +1,6 @@
 # Rounding out
 
-On 25 December 2026 eight readers went through the app the way I would, and listed what is broken, missing, weak or hard to find: `work/tmp/gaps/<list>.md`. This file decides what becomes of each entry. "notes 5" means entry 5 of `notes.md`; read the entry itself first, it names files and lines. A ninth reader then went through the whole app as its owner: `whole.md`, the packages RO-N5, F1, O3, D3, C1 and C2.
+On 25 December 2026 eight readers went through the app the way I would, and listed what is broken, missing, weak or hard to find: `gaps/<list>.md` beside this file. This file decides what becomes of each entry. "notes 5" means entry 5 of `notes.md`; read the entry itself first, it names files and lines. A ninth reader then went through the whole app as its owner: `whole.md`, the packages RO-N5, F1, O3, D3, C1 and C2.
 
 ## For every package here
 
