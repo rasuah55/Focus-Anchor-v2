@@ -2,6 +2,7 @@ package dev.oneapp.core.opps
 
 import dev.oneapp.core.feeds.PageRead
 import dev.oneapp.core.model.OppKind
+import dev.oneapp.core.model.OppState
 import dev.oneapp.core.model.Opportunity
 import dev.oneapp.core.net.Got
 import kotlinx.serialization.json.JsonObject
@@ -30,6 +31,8 @@ object StillOpen {
 
     /** Why it is closed, or null while it stays open. [zone] is the organiser's zone: the deadline day is over from midnight after it. */
     fun check(o: Opportunity, page: Got?, read: PageRead?, now: Long, zone: ZoneId): String? {
+        // What I'm on is mine to end: no date and no page closes it.
+        if (o.state == OppState.IN_PROGRESS) return null
         val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
         // The deadline, else the source's end date; an event with no end is over once its start has passed.
         val last = day(o.deadline)?.takeIf { today.isAfter(it) }

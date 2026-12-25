@@ -172,6 +172,7 @@ class ProjectsModel(private val graph: AppGraph) : ViewModel() {
             if (f.from != null || f.to != null) add(FilterKey.DATE)
             if (f.deadline != null) add(FilterKey.DEADLINE)
             if (f.opened != null) add(FilterKey.OPENED)
+            if (f.label != null) add(FilterKey.LABEL)
         }
 
         /** The days of the last 30 a filter was used on, as its status keeps them: ISO dates with commas between. */

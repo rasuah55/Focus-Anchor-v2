@@ -33,7 +33,9 @@ import java.time.ZoneOffset
 data class FilterPlace(val id: String, val name: String)
 
 /** The topics, projects and sources a filter can pick from. */
-data class FilterPlaces(val topics: List<FilterPlace> = emptyList(), val projects: List<FilterPlace> = emptyList(), val sources: List<FilterPlace> = emptyList())
+data class FilterPlaces(val topics: List<FilterPlace> = emptyList(), val projects: List<FilterPlace> = emptyList(), val sources: List<FilterPlace> = emptyList(),
+    /** The labels there are on notes, most used first. */
+    val labels: List<String> = emptyList())
 
 /**
  * The filter chips of a list: the three most used (use = days used in 30 days), then Filter for the rest; Clear filters when anything is set.
@@ -46,12 +48,14 @@ data class FilterPlaces(val topics: List<FilterPlace> = emptyList(), val project
 ) {
     var sheetKeys by rememberSaveable { mutableStateOf<List<FilterKey>?>(null) }
     var picking by rememberSaveable { mutableStateOf(false) }
+    // A filter with nothing to choose from isn't there.
+    val none = if (places.labels.isEmpty()) setOf(FilterKey.LABEL) else emptySet()
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s)) {
-            Filters.inView(use, listing).forEach { key ->
+            Filters.inView(use, listing, none).forEach { key ->
                 Chip(chipText(filter, key, listing, places, today), { sheetKeys = listOf(key) }, selected = isSet(filter, key))
             }
-            Chip("Filter", { sheetKeys = Filters.offered(listing) }, selected = false)
+            Chip("Filter", { sheetKeys = Filters.offered(listing) - none }, selected = false)
             if (filter.any) PlainButton("Clear filters", { on(Filter()) })
         }
     }
@@ -97,6 +101,7 @@ private fun choices(key: FilterKey, listing: Listing, places: FilterPlaces, toda
     FilterKey.PROJECT -> places.projects.map { p -> Choice(p.name, { it.projectId == p.id }, { it.copy(projectId = p.id) }, { it.copy(projectId = null) }) }
     FilterKey.SOURCE -> places.sources.map { p -> Choice(p.name, { it.sourceId == p.id }, { it.copy(sourceId = p.id) }, { it.copy(sourceId = null) }) }
     FilterKey.KIND -> kindNames(listing).map { (name, label) -> Choice(label, { name in it.kinds }, { it.copy(kinds = setOf(name)) }, { it.copy(kinds = it.kinds - name) }) }
+    FilterKey.LABEL -> places.labels.map { l -> Choice(l, { it.label == l }, { it.copy(label = l) }, { it.copy(label = null) }) }
     FilterKey.DATE -> listOf(
         dateChoice("Today", today), dateChoice("Last 7 days", today.minusDays(6)),
         dateChoice("Last 30 days", today.minusDays(29)), dateChoice("This year", LocalDate.of(today.year, 1, 1)),
@@ -134,6 +139,7 @@ private fun chipText(f: Filter, key: FilterKey, listing: Listing, places: Filter
         ?: listOfNotNull(f.from, f.to).map { dayWords(it, today) }.distinct().joinToString(" to ").ifEmpty { "Date" }
     FilterKey.DEADLINE -> choices(key, listing, places, today).firstOrNull { it.selected(f) }?.label ?: "Deadline"
     FilterKey.OPENED -> choices(key, listing, places, today).firstOrNull { it.selected(f) }?.label ?: "Opened"
+    FilterKey.LABEL -> f.label ?: "Label"
 }
 
 private fun dayWords(d: LocalDate, today: LocalDate) = "${d.dayOfMonth} ${d.month.name.lowercase().replaceFirstChar { it.uppercase() }}" + if (d.year == today.year) "" else " ${d.year}"
@@ -146,9 +152,10 @@ private fun isSet(f: Filter, key: FilterKey): Boolean = when (key) {
     FilterKey.DATE -> f.from != null || f.to != null
     FilterKey.DEADLINE -> f.deadline != null
     FilterKey.OPENED -> f.opened != null
+    FilterKey.LABEL -> f.label != null
 }
 
 private fun keyName(key: FilterKey) = when (key) {
     FilterKey.TOPIC -> "Topic"; FilterKey.PROJECT -> "Project"; FilterKey.KIND -> "Kind"; FilterKey.SOURCE -> "Source"
-    FilterKey.DATE -> "Date"; FilterKey.DEADLINE -> "Deadline"; FilterKey.OPENED -> "Opened"
+    FilterKey.DATE -> "Date"; FilterKey.DEADLINE -> "Deadline"; FilterKey.OPENED -> "Opened"; FilterKey.LABEL -> "Label"
 }

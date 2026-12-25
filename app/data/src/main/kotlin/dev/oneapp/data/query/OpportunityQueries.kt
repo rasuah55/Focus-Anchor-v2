@@ -11,6 +11,7 @@ import dev.oneapp.core.model.Condition
 import dev.oneapp.core.model.Finding
 import dev.oneapp.core.model.FindingSource
 import dev.oneapp.core.model.Link
+import dev.oneapp.core.model.LogEntry
 import dev.oneapp.core.model.Need
 import dev.oneapp.core.model.OppKind
 import dev.oneapp.core.model.OppState
@@ -28,7 +29,9 @@ data class OppRow(val id: String, val title: String, val what: String, val whyMe
     val deadline: String?, val startsOn: String?, val where: String?, val remote: Boolean?, val pay: String?, val cost: String?, val fit: Double,
     val conditions: List<Condition>, val needs: List<Need>, val unknown: List<String>, val importance: Double, val foundAt: Long,
     val topicTaste: Double, val sourceTaste: Double, val kindTaste: Double,
-    val payInr: String? = null, val costInr: String? = null, val deadlineWords: String? = null)
+    val payInr: String? = null, val costInr: String? = null, val deadlineWords: String? = null, val startsAt: String? = null,
+    /** I once said Interested or that I'm on it (and didn't take that back): a closed one can still be Done. */
+    val wasMine: Boolean = false)
 
 /** One line of my profile: key, its label, and the value I gave it. */
 data class ProfileLine(val key: String, val label: String, val value: String)
@@ -39,20 +42,23 @@ data class OppLine(val findingId: String, val text: String)
 /** A topic, project or source some opportunity belongs to: what the filter can pick. type = "TOPIC", "PROJECT" or "SOURCE". */
 data class OppPlace(val type: String, val id: String, val name: String)
 
-/** The opportunities that match [filter], best fit first. */
-fun opportunitiesQuery(filter: Filter, today: LocalDate, zone: ZoneId): RoomRawQuery {
+/** The opportunities that match [filter], best fit first; [id] = only that one. */
+fun opportunitiesQuery(filter: Filter, today: LocalDate, zone: ZoneId, id: String? = null): RoomRawQuery {
     val part = Filters.where(filter, Listing.OPPORTUNITIES, today, zone)
     val sql = """
         SELECT o.id, f.title, f.what, f.whyMe, f.url, o.oppKind, o.state, o.deadline, o.startsOn, o."where" AS "where", o.remote, o.pay,
-            o.cost, o.payInr, o.costInr, o.deadlineWords, o.fit, o.conditions, o.needs, o.unknown, f.importance, f.foundAt,
+            o.cost, o.payInr, o.costInr, o.deadlineWords, o.startsAt,
+            EXISTS(SELECT 1 FROM log l WHERE l.aboutId = o.id AND l.undoneAt IS NULL AND l.deletedAt IS NULL
+                AND (l.did LIKE 'Interested in %' OR l.did LIKE 'You''re on %')) AS wasMine, o.fit, o.conditions, o.needs, o.unknown, f.importance, f.foundAt,
             COALESCE((SELECT weight FROM taste WHERE id = 'topic:' || f.topicId AND deletedAt IS NULL), 0) AS topicTaste,
             COALESCE((SELECT t.weight FROM finding_source s JOIN taste t ON t.id = 'source:' || s.sourceId AND t.deletedAt IS NULL
                 WHERE s.findingId = o.id AND s.role = 'MAIN' AND s.deletedAt IS NULL LIMIT 1), 0) AS sourceTaste,
             COALESCE((SELECT weight FROM taste WHERE id = 'kind:OPPORTUNITY' AND deletedAt IS NULL), 0) AS kindTaste
         FROM opportunity o JOIN finding f ON f.id = o.id AND f.deletedAt IS NULL
-        WHERE ${part.sql}
+        WHERE (${part.sql}) ${if (id == null) "" else "AND o.id = ?"}
         ORDER BY o.fit DESC, o.id"""
-    return RoomRawQuery(sql) { statement -> part.args.forEachIndexed { i, arg -> statement.bindText(i + 1, arg) } }
+    val args = part.args + listOfNotNull(id)
+    return RoomRawQuery(sql) { statement -> args.forEachIndexed { i, arg -> statement.bindText(i + 1, arg) } }
 }
 
 /** What the screens of this area watch. NoteQueries is the example. */
@@ -68,7 +74,7 @@ data class GapQuote(val findingId: String, val words: String, val site: String, 
     fun urgent(today: String, until: String): Flow<List<String>>
 
     /** See [opportunitiesQuery]. */
-    @RawQuery(observedEntities = [Opportunity::class, Finding::class, FindingSource::class, Link::class, Taste::class])
+    @RawQuery(observedEntities = [Opportunity::class, Finding::class, FindingSource::class, Link::class, Taste::class, LogEntry::class])
     fun matching(query: RoomRawQuery): Flow<List<OppRow>>
 
     /** What was said, for every gap, in the order of its card. */

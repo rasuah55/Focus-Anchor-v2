@@ -4,6 +4,13 @@ import androidx.room.RoomRawQuery
 import dev.oneapp.core.Ids
 import dev.oneapp.core.MadeUp
 import dev.oneapp.core.TestClock
+import dev.oneapp.core.action.Action
+import dev.oneapp.core.sync.Book
+import dev.oneapp.core.sync.Readable
+import dev.oneapp.data.action.ActionRunner
+import dev.oneapp.data.action.CommonActions
+import dev.oneapp.data.action.NoteActions
+import dev.oneapp.data.query.SearchBook
 import dev.oneapp.core.file
 import dev.oneapp.core.keepZip
 import dev.oneapp.core.model.*
@@ -140,7 +147,9 @@ class ImporterTest {
     // N4.1, 4
     @Test fun aTrashedNoteArrivesTaggedAsSuch() = runTest {
         importer.run(null, listOf(zip("Takeout/Keep/a.json" to keep(1_700_000_000_000_000, "Old", "x", ""","isTrashed": true"""))), false)
-        assertEquals(listOf("keep/trashed"), note("Old").tags)
+        // RO-N3: it arrives in Deleted, not among the notes.
+        assertTrue(all(Tables.note).isEmpty())
+        assertEquals(listOf("keep/trashed"), store.any(Tables.note, Ids.from("keep:1700000000000000"))!!.tags)
     }
 
     @Test fun whatDidNotArriveIsListedWithItsReason() = runTest {
@@ -310,5 +319,62 @@ class ImporterTest {
         assertTrue(all(Tables.note).isEmpty() && all(Tables.photo).isEmpty())
         importer.run(null, listOf(takeout), false)
         assertEquals(before, counts())
+    }
+
+    private fun five() = zip(
+        "Takeout/Keep/live.json" to keep(1_700_000_005_000_000, "Live", "x", ""","labels": [{"name": "Recipes"}, {"name": "Garden"}]"""),
+        "Takeout/Keep/old.json" to keep(1_700_000_004_000_000, "Old", "x", ""","isArchived": true"""),
+        "Takeout/Keep/pin.json" to keep(1_700_000_003_000_000, "Pin", "x", ""","isPinned": true"""),
+        "Takeout/Keep/bin1.json" to keep(1_700_000_002_000_000, "Bin one", "see https://example.org/a", photoRef("b.jpg") + ""","isTrashed": true"""),
+        "Takeout/Keep/b.jpg" to JPEG,
+        "Takeout/Keep/bin2.json" to keep(1_700_000_001_000_000, "Bin two", "quokka", ""","isTrashed": true"""))
+
+    // RO-N3, 1 and 2
+    @Test fun thrownAwayNotesArriveInDeletedAndNothingOfMineComesBack() = runTest {
+        val takeout = five()
+        val report = importer.run(null, listOf(takeout), false)
+        assertEquals(listOf("Live", "Old", "Pin"), all(Tables.note).map { it.title!! }.sorted())
+        assertEquals(3, report.notes)
+        assertEquals(2, report.thrown)
+        assertEquals(true, report.keep)
+        assertEquals(0, report.photos)
+        assertTrue(all(Tables.photo).isEmpty() && all(Tables.page).isEmpty())
+        assertTrue(SearchBook(store.db, clock).find("quokka").isEmpty())
+        // Brought back, a thrown-away note has its photo again.
+        val runner = ActionRunner(store, listOf(CommonActions()))
+        val bin = Ids.from("keep:1700000002000000")
+        runner.run(Action.BringBack(Kind.NOTE, bin))
+        assertEquals(1, photosOf(note("Bin one")).size)
+        clock.forward(minutes = 1)
+        runner.run(Action.Delete(Kind.NOTE, bin))
+        runner.run(Action.Delete(Kind.NOTE, note("Live").id))
+        val before = counts()
+        val lines = logs().size
+        val again = importer.run(null, listOf(takeout), false)
+        assertEquals(before, counts())
+        assertEquals(lines, logs().size)
+        assertEquals(listOf("Old", "Pin"), all(Tables.note).map { it.title!! }.sorted())
+        assertEquals(2, again.thrown)
+    }
+
+    @Test fun whatIPinnedOrArchivedMyselfStaysAfterTheSameFileAgain() = runTest {
+        val takeout = five()
+        importer.run(null, listOf(takeout), false)
+        val runner = ActionRunner(store, listOf(NoteActions()))
+        runner.run(Action.MarkNotes(listOf(note("Pin").id), pinned = false))
+        runner.run(Action.MarkNotes(listOf(note("Old").id), archived = false))
+        importer.run(null, listOf(takeout), false)
+        assertEquals(emptyList(), note("Pin").tags)
+        assertEquals(emptyList(), note("Old").tags)
+    }
+
+    // RO-N3, 3: the downloaded text
+    @Test fun noKeepMarkShowsInTheDownloadedText() = runTest {
+        importer.run(null, listOf(five()), false)
+        val notes = all(Tables.note)
+        val book = Book(notes, emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList())
+        val texts = notes.map { Readable.noteFile(it, book, clock.zone()) }
+        assertTrue(texts.any { "tags: Recipes, Garden" in it })
+        assertTrue(texts.none { "keep/" in it })
     }
 }

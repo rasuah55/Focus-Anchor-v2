@@ -75,7 +75,7 @@ class FindingsModel(
 
     init {
         val changes: List<Flow<Any>> = listOf(
-            graph.db.invalidationTracker.createFlow("finding", "finding_source", "link", "note", "source", "topic", "project", "status"),
+            graph.db.invalidationTracker.createFlow("finding", "finding_source", "link", "note", "opportunity", "source", "topic", "project", "status"),
             graph.researchStarter.running(), deck.marks, view,
         )
         viewModelScope.launch { merge(*changes.toTypedArray()).conflate().collect { _state.value = build().copy(undo = undoing.line.value) } }
