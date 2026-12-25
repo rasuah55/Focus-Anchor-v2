@@ -2,6 +2,7 @@ package dev.oneapp.app.ui.parts
 
 import androidx.room.RoomRawQuery
 import dev.oneapp.app.AppGraph
+import dev.oneapp.app.ui.opps.OppItem
 import dev.oneapp.core.Ids
 import dev.oneapp.core.digest.Shorten
 import dev.oneapp.core.model.*
@@ -26,6 +27,7 @@ data class CardView(
     val today: LocalDate,                   // for the days of "Remind me"
     val projects: List<Pair<String, String>> = emptyList(),    // id and name, for "Link to a project"
     val pages: Map<Int, Pair<String, String>> = emptyMap(),    // by number: the id of the source's page, and its site
+    val opp: OppItem? = null,               // an opportunity is drawn as its own card instead
 )
 
 private const val SOON_DAYS = 3L

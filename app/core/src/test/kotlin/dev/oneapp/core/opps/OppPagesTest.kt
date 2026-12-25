@@ -1,5 +1,7 @@
 package dev.oneapp.core.opps
 
+import dev.oneapp.core.money.Rates
+import java.time.ZoneId
 import dev.oneapp.core.TestClock
 import dev.oneapp.core.model.OppKind
 import dev.oneapp.core.today
@@ -100,5 +102,25 @@ class OppPagesTest {
         val items = events(html)
         assertEquals(listOf("Blue Room, Mumbai", "Online"), items.map { it.where })
         assertTrue(items.all { OppPages.eventFits(it, "Mumbai") })
+    }
+
+    @Test fun aStartHasItsTimeInMyZoneWhereThePageGivesOne() {
+        val india = ZoneId.of("Asia/Kolkata")
+        assertEquals("2027-03-12" to "19:30", OppPages.start("2027-03-12T14:00:00Z", india))
+        assertEquals("2027-03-13" to "01:30", OppPages.start("2027-03-12T20:00:00+00:00", india))
+        assertEquals("2027-03-12" to "18:30", OppPages.start("2027-03-12T18:30:00+05:30", india))
+        assertEquals("2027-03-12" to "18:30", OppPages.start("2027-03-12 18:30:00", india))
+        assertEquals("2027-03-12" to null, OppPages.start("2027-03-12", india))
+        assertEquals("2027-03-12" to null, OppPages.start("2027-03-12T00:00:00.000Z", india))
+        assertEquals(null to null, OppPages.start(null, india))
+    }
+
+    @Test fun theRupeeRatesOfEuroAndPoundComeWithTheDollars() {
+        val rates = Rates.parseAll("""{"rates":{"INR":90.0,"EUR":0.9,"GBP":0.75}}""")!!
+        assertEquals(90.0, rates["USD"])
+        assertEquals(100.0, rates["EUR"])
+        assertEquals(120.0, rates["GBP"])
+        assertEquals(setOf("USD"), Rates.parseAll("""{"rates":{"INR":90.0}}""")!!.keys)
+        assertEquals(null, Rates.parseAll("""{"rates":{"INR":9.0,"EUR":0.9}}"""))
     }
 }

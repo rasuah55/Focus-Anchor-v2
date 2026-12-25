@@ -67,17 +67,19 @@ import dev.oneapp.app.ui.theme.Look
 }
 
 /** More on a note: Sensitive, make it a task or a project, check back, delete. The rest comes later. */
-@Composable fun MoreSheet(sensitive: Boolean, on: (NoteEvent) -> Unit, onShare: (() -> Unit)?) {
-    Sheet(onDismiss = { on(NoteEvent.More(false)) }) { MoreContent(sensitive, onShare, on) }
+@Composable fun MoreSheet(sensitive: Boolean, on: (NoteEvent) -> Unit, onShare: (() -> Unit)?, pinned: Boolean = false, archived: Boolean = false) {
+    Sheet(onDismiss = { on(NoteEvent.More(false)) }) { MoreContent(sensitive, onShare, pinned, archived, on) }
 }
 
-@Composable fun MoreContent(sensitive: Boolean, onShare: (() -> Unit)? = {}, on: (NoteEvent) -> Unit) {
+@Composable fun MoreContent(sensitive: Boolean, onShare: (() -> Unit)? = {}, pinned: Boolean = false, archived: Boolean = false, on: (NoteEvent) -> Unit) {
     Column {
         Row(Modifier.fillMaxWidth().toggleable(value = sensitive, role = Role.Switch) { on(NoteEvent.Sensitive(it)) }.heightIn(min = Look.space.row), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text("Sensitive", style = Look.type.body, color = Look.colors.ink)
             Switch(sensitive, null)
         }
         Divider()
+        MoreRow(if (pinned) "Unpin" else "Pin") { on(NoteEvent.Pin(!pinned)) }
+        MoreRow(if (archived) "Take out of the archive" else "Archive") { on(NoteEvent.Archive(!archived)) }
         MoreRow("Earlier wording") { on(NoteEvent.ShowEarlier(true)) }
         MoreRow("Make it a task") { on(NoteEvent.MakeTask) }
         MoreRow("Make it a project") { on(NoteEvent.MakeProject) }

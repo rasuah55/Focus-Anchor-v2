@@ -175,7 +175,7 @@ class TodayModel(private val graph: AppGraph, run: suspend (Action) -> Outcome =
             graph.settings.flow(Settings.desktopOn).map { },
             db.appQueries().activeTopics().map { },
             db.taskQueries().timers().map { },
-            db.invalidationTracker.createFlow("finding", "finding_source", "link").map { },
+            db.invalidationTracker.createFlow("finding", "finding_source", "link", "note", "opportunity").map { },
             deck.marks.map { },
             graph.researchStarter.running().map { },
         )

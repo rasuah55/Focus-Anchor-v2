@@ -36,7 +36,8 @@ sealed interface ImportState {
     data object Reading : ImportState
     data object Running : ImportState
     data class Ask(val projects: Int, val tasks: Int) : ImportState
-    data class Report(val notes: Int, val photos: Int, val missed: List<String>, val wrong: List<String>) : ImportState
+    data class Report(val notes: Int, val photos: Int, val missed: List<String>, val wrong: List<String>, val thrown: Int = 0,
+        val keep: Boolean = false) : ImportState
     data object Stopped : ImportState
     /** What a list file brought (B3.4). [newTopics] wait for Follow all of these. */
     data class Listed(val lines: List<String>, val logId: String? = null, val newTopics: List<String> = emptyList()) : ImportState
@@ -106,7 +107,7 @@ class ImportModel(private val graph: AppGraph, private val biggest: kotlin.Long 
     }
 
     private fun shownReport(report: Report) =
-        ImportState.Report(report.notes, report.photos, report.missed.map { "${it.name}: ${it.reason}" }, report.wrong)
+        ImportState.Report(report.notes, report.photos, report.missed.map { "${it.name}: ${it.reason}" }, report.wrong, report.thrown, report.keep)
 
     fun on(event: ImportEvent) {
         // One thing at a time: a second tap while a file is read or brought in does nothing.

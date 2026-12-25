@@ -17,7 +17,7 @@ import kotlinx.serialization.descriptors.elementNames
  * rewritten); set_profile (what is said about me leaves the phone); answer_card (only I know how well I knew it).
  */
 val AI_ACTIONS: Set<String> = setOf(
-    "add_note", "file_note", "tag_sensitive", "delete", "bring_back",
+    "add_note", "file_note", "tag_sensitive", "delete", "bring_back", "mark_notes", "file_notes", "delete_notes",
     "add_project", "edit_project", "set_project_state", "set_next_step", "split_project", "link_projects", "add_decision", "edit_decision",
     "add_task", "edit_task", "set_task_state", "split_task",
     "start_countdown", "start_work", "set_reminder", "check_back", "pause_timer", "resume_timer", "stop_timer", "add_time", "edit_time",

@@ -22,6 +22,16 @@ import kotlinx.serialization.Serializable
     /** Puts a note under these projects and topics, and takes it out of all others. */
     @Serializable @SerialName("file_note") data class FileNote(val noteId: String, val projectIds: List<String> = emptyList(), val topicIds: List<String> = emptyList(),
         val filing: Filing = Filing.BY_ME, val updateKind: UpdateKind? = null) : Action
+    /** Pins, archives or marks several notes, or one. Null = leave it as it is. */
+    @Serializable @SerialName("mark_notes") data class MarkNotes(val noteIds: List<String>, val pinned: Boolean? = null, val archived: Boolean? = null,
+        val sensitive: Boolean? = null) : Action
+    /**
+     * What FileNote does, for several notes, filed BY_ME: each is put under these projects and topics and taken out of all
+     * others, as the filing sheet does it. Both lists empty = under nothing. One line in the log, one Undo.
+     */
+    @Serializable @SerialName("file_notes") data class FileNotes(val noteIds: List<String>, val projectIds: List<String> = emptyList(),
+        val topicIds: List<String> = emptyList()) : Action
+    @Serializable @SerialName("delete_notes") data class DeleteNotes(val noteIds: List<String>) : Action
     @Serializable @SerialName("tag_sensitive") data class TagSensitive(val kind: Kind, val id: String, val on: Boolean) : Action   // NOTE, TOPIC or PROJECT
     /** Works for NOTE, PROJECT, TOPIC, TASK, DECISION, GOAL, MILESTONE, HABIT, STUDY_SUBJECT, STUDY_CARD, TIMER, TIME_ENTRY, POST_PLACE, PROFILE_FACT, CHAT_TURN. */
     @Serializable @SerialName("delete") data class Delete(val kind: Kind, val id: String) : Action

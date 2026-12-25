@@ -113,7 +113,7 @@ class TopicModel(private val graph: AppGraph, private val id: String, run: suspe
 
     init {
         val changes: List<Flow<Any>> = listOf(
-            graph.db.invalidationTracker.createFlow("topic", "finding", "finding_source", "item", "link", "source", "log", "note", "project", "status"),
+            graph.db.invalidationTracker.createFlow("topic", "finding", "finding_source", "item", "link", "source", "log", "note", "opportunity", "project", "status"),
             graph.researchStarter.running(), deck.marks, ui,
         )
         viewModelScope.launch {

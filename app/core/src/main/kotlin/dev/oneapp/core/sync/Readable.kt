@@ -2,6 +2,7 @@ package dev.oneapp.core.sync
 
 import dev.oneapp.core.feeds.FollowLists
 import dev.oneapp.core.model.Decision
+import dev.oneapp.core.notes.NoteTags
 import dev.oneapp.core.model.Finding
 import dev.oneapp.core.model.FindingSource
 import dev.oneapp.core.model.Kind
@@ -69,7 +70,7 @@ object Readable {
             append("date: ").append(dayOfMillis(note.createdAt, zone)).append('\n')
             if (projects.isNotEmpty()) append("projects: ").append(projects.joinToString(", ")).append('\n')
             if (topics.isNotEmpty()) append("topics: ").append(topics.joinToString(", ")).append('\n')
-            if (note.tags.isNotEmpty()) append("tags: ").append(note.tags.joinToString(", ")).append('\n')
+            NoteTags.labels(note.tags).takeIf { it.isNotEmpty() }?.let { append("tags: ").append(it.joinToString(", ")).append('\n') }
             if (note.sensitive) append("sensitive: yes\n")
             append("---\n\n")
             append(note.text)

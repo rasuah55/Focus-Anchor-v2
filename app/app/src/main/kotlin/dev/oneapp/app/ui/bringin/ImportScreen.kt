@@ -98,6 +98,9 @@ private fun LazyListScope.report(state: ImportState.Report, on: (ImportEvent) ->
     }
     if (!onlyWrong) item { Words(summary(state)) }
     items(state.missed) { Words(it) }
+    if (state.thrown == 1) item { Words("One you had thrown away in Keep is in Deleted.") }
+    if (state.thrown > 1) item { Words("${state.thrown} you had thrown away in Keep are in Deleted.") }
+    if (state.keep) item { Words("Reminders don't come along from Keep. Set the ones you still need with Remind me on the note.") }
     item { MainButton("Done", { on(ImportEvent.Done) }) }
 }
 
