@@ -72,6 +72,7 @@ import dev.oneapp.app.ui.theme.Look
                 item(key = "more") { Line("More", { on(FollowingEvent.More) }, open = state.moreOpen) }
                 if (state.moreOpen) item(key = "settings") { SettingRows(state.settings, { on(FollowingEvent.Change(it)) }) }
             }
+            item(key = "findings") { Line("All findings", { on(FollowingEvent.Findings) }) }
         }
         state.undo?.let { u ->
             UndoLine(u.line, u.logId?.let { { on(FollowingEvent.Undo) } }, Modifier.align(Alignment.BottomCenter).padding(horizontal = Look.space.side, vertical = Look.space.m))

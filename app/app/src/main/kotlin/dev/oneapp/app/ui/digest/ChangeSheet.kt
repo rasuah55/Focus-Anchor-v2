@@ -48,6 +48,7 @@ import dev.oneapp.core.settings.Settings
             Text("${state.top}", style = Look.type.label, color = Look.colors.ink)
             PlainButton("+", { if (state.top < range.endInclusive) on(DigestEvent.Top(state.top + 1)) }, Modifier.semantics { contentDescription = "More on top" })
         }
+        Text("From tomorrow's digest.", style = Look.type.caption, color = Look.colors.inkMuted)
         PlainButton("Let the app decide the order", { on(DigestEvent.AppOrder) })
     }
 }

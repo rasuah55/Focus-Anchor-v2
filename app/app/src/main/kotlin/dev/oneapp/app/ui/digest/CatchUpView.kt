@@ -1,5 +1,11 @@
 package dev.oneapp.app.ui.digest
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -62,6 +68,15 @@ suspend fun catchUpState(graph: AppGraph, digest: Digest): CatchUpState {
         id = digest.id, closing = things("closing"), mattered = things("mattered"), topics = lines.map { CatchUpTopic(it.id, it.line) },
         quieterLine = more.firstOrNull()?.line, quieter = quieter, away = entries("away").map { it.line }, end = part("end")?.title.orEmpty(),
     )
+}
+
+/** An older catch-up on its own, opened from Older digests. state = null while it is read. */
+@Composable fun CatchUpPage(title: String, state: CatchUpState?, onShown: () -> Unit, go: (Route) -> Unit) {
+    Column(Modifier.fillMaxSize().background(Look.colors.bg).safeDrawingPadding().verticalScroll(rememberScrollState())
+        .padding(horizontal = Look.space.side, vertical = Look.space.xl), verticalArrangement = Arrangement.spacedBy(Look.space.m)) {
+        Text(title, Modifier.semantics { heading() }, style = Look.type.display, color = Look.colors.ink)
+        state?.let { s -> CatchUpView(s) { if (it is CatchUpEvent.Open) go(it.to) else onShown() } }
+    }
 }
 
 /**

@@ -78,11 +78,15 @@ Must · covers D3-01, D3-02, D3-04, D3-05, D3-07, D3-08, D3-10
 
 **What happens.** `05-rules.md`, 10. Every `NEW`, unrested finding is in the digest (entry or `groupIds`) or held for its weekly day. Off topic, old and repeats aren't findings; the topic lists them 31 days.
 
+What belongs to a topic I stopped or deleted isn't in new digests, unless I saved it, linked it to a project or took it up as an opportunity. A digest already built keeps its sections and their names.
+
 **What I see.** Date, standing line, "Most important", "Your day", sections with counts, end line. Closed card: what happened, "site · age · why". An open section ends with **See all**. Four made-up digests:
 - Ordinary, "Tuesday, 5 January": "Nothing urgent. One deadline on Friday." 5 cards. Your day: "Next: Order paper · Photo book". "Markets · 9", "Small language models · 6", "Picked by you · 2". "That's everything for today."
 - Busy (140), "Wednesday, 6 January": "One thing is urgent. Three deadlines this week. Two links are waiting for a yes." 5 cards. "Reminder 17:00: Call the printer". "Markets · 70", "Small language models · 41", "Picked by you · 15", "Opportunities · 6", "Everything else · 3". Same end.
 - Quiet, "Sunday, 10 January": "Nothing urgent.", Your day, "A quiet day. Nothing new worth your time."
 - First ever, "Monday, 4 January": "Nothing urgent.", cards "What moves gold: where things stand", "Japanese policy: where things stand", "Small language models: where things stand". "That's everything for today."
+
+A group line such as "Three more on gold" opens in place: one line per finding, each opening its card, then **All on gold**. **All findings** is under **More** and at the end of Following. The standing line also says how many of the top things are neither urgent nor due within 7 days ("Three things are worth a look."), as long as it stays at three sentences; with nothing new at all: "Nothing urgent. A quiet day."
 
 **Limits.** `digest.top` on top; those due within 3 days are among them, even past that number. No third from one source. Per section at most `max(1, floor(digest.topicShareMax × digest.top))`.
 
@@ -98,7 +102,10 @@ Must · covers D3-01, D3-02, D3-04, D3-05, D3-07, D3-08, D3-10
 1. 140 findings: entry ids plus `groupIds` are those 140, each once;
 2. the busy case gives 5, then 70, 41, 15, 6, 3;
 3. no findings: quiet line, no empty section;
-4. three top candidates from one source: the third goes to its section.
+4. three top candidates from one source: the third goes to its section;
+5. "Three more on gold" opens to exactly these three;
+6. a topic deleted at noon is not in the next morning's digest, its saved finding is, and no id is shown as a name;
+7. five on top, one due today and one in two days: "One thing is urgent. One deadline on Wednesday. Three things are worth a look.".
 
 **For the builder.** `fun build(input: DigestInput): Digest`. Section key: area id, else topic id; `picked` (no topic, picked source), `opportunities` (ids from `OpportunityQueries.urgent` move up, read or not; never `CLOSED` or `NOT_FOR_ME`), `posts` (the part posts' `Section.of` gives, as it is), `other` (the rest). Inside: full, two-line, then singles and groups, by `Weigh.blend` (age from `publishedAt`, else `foundAt`), ties by id. Top takes full and two-line (any form if due), not repeated below. Group line per rule 10, step 8: numbers in words to ten; "gold" = first `must`, else title. Also "Two things are urgent." and "One thing is waiting for a yes." (asks not links). Deadline sentence counts 2 to 7 days ahead.
 
@@ -132,6 +139,8 @@ Must · covers D3-03, D3-09
 
 **What I see.** Sheet: each section with **Up**, **Down**, switch "Starts open"; "Ready at"; "How many on top"; **Let the app decide the order**.
 
+Under "How many on top": "From tomorrow's digest."
+
 **Limits.** "Most important" and "Your day" stay first and open.
 
 **Without AI.** No AI.
@@ -155,6 +164,8 @@ Must · covers D4-01, D4-02, D4-03
 
 **What I see.** **Older digests** by month: "Monday, 4 January · 14 things · A fellowship closed" (end only if a deadline in it passed). **Clear digests older than …**: "6 months", "1 year", "2 years"; "Clear 212 digests? What they showed stays in search." **Clear them**, **Keep them**. "The full version isn't there any more." Empty: "Your first digest will be here tomorrow morning."
 
+A catch-up I opened is kept and listed with its day: "Catch-up · 27 January". With a filter on topic, project, kind, source or deadline, each day lists its matching findings under its line, each opening its card.
+
 **Limits.** Kept for good unless cleared.
 
 **Without AI.** No AI.
@@ -167,7 +178,8 @@ Must · covers D4-01, D4-02, D4-03
 
 **It passes when**
 1. a finding shortened later shows Monday's `line` in Monday's;
-2. clearing before 4 January 2027 bins only earlier rows; undo restores.
+2. clearing before 4 January 2027 bins only earlier rows; undo restores;
+3. a catch-up I opened is still there after the next one is made.
 
 **For the builder.** `ClearDigests(before)` does it (`Delete` refuses digests). Dismissed ones are hidden only in today's.
 
@@ -203,6 +215,8 @@ Must · covers D5-02, D5-06
 
 **What I see.** "Next: …", "Due today: …", "Planned today: …", "Reminder 17:00: …", "Check back: …", "Running: …". Left out when empty.
 
+On today's digest and on Today the lines are read when the screen is shown, unfolded, at most five and then "3 more". A finished task leaves them.
+
 **Limits.** No mail or calendar. As built; Today is live.
 
 **Without AI.** Same.
@@ -215,7 +229,8 @@ Must · covers D5-02, D5-06
 
 **It passes when**
 1. a task due today and a 17:00 reminder give those two lines;
-2. nothing today: no part.
+2. nothing today: no part;
+3. a reminder set at noon is on that morning's digest; a ticked task is gone from it.
 
 **For the builder.** Entries `TASK` or `TIMER`; next by `tasks/Next`.
 
@@ -336,6 +351,8 @@ Should · covers L2-05
 
 **What I see.** "What it thinks I like": "Topics", "Sources", "Kinds". Lines: name and "You care a lot about this", "You like this", "Nothing special yet" or "You usually skip this", plus "set by you". A tap: **Much less**, **Less**, **As usual**, **More**, **Much more**, **Let the app decide** (`SetTaste` with a null weight). Empty: "Nothing to show yet. It learns from what you open." Kinds: News, New releases, Papers, Code projects, Apps, Phones, Discussions, Videos, Podcast episodes, Newsletter items, Opportunities, Big changes, Write-ups, Answers.
 
+**What it thinks I like** is also under **More** on the digest.
+
 **Limits.** No numbers. On a card, **More**/**Less** move my weight one step.
 
 **Without AI.** No AI.
@@ -389,6 +406,8 @@ Must · covers F1-01, F1-02, F1-03
 | Notes | Topic, Project, Kind (update kind), Date |
 | Projects | Topic, Kind (state), Date (last work), Deadline (open task) |
 
+Topic, project and source offer those that have findings, most first.
+
 **Limits.** Not kept after leaving.
 
 **Without AI.** No AI.
@@ -401,7 +420,8 @@ Must · covers F1-01, F1-02, F1-03
 
 **It passes when**
 1. topic X and "Not opened": only X's with no `openedAt`;
-2. Source used on 4 days, more than others: its chip shows.
+2. Source used on 4 days, more than others: its chip shows;
+3. with no opportunity in the app, the topic filter lists the topics that have findings.
 
 **For the builder.** Use is kept by `StatusBook.ok("filter:<key>", days)`. The route is `Findings(topicId, section)`.
 

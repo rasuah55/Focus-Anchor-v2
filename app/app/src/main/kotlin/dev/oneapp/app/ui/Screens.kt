@@ -1,5 +1,12 @@
 package dev.oneapp.app.ui
 
+import kotlinx.coroutines.launch
+import dev.oneapp.core.today
+import dev.oneapp.app.ui.digest.catchUpName
+import dev.oneapp.app.ui.digest.catchUpState
+import dev.oneapp.app.ui.digest.CatchUpState
+import dev.oneapp.app.ui.digest.CatchUpPage
+import androidx.compose.runtime.rememberCoroutineScope
 import android.os.Build
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
@@ -156,9 +163,17 @@ import dev.oneapp.core.model.Tables
 
 /** One day's digest. */
 @Composable private fun DigestHome(graph: AppGraph, nav: Nav, day: String) {
+    if (day.startsWith("back-")) return CatchUpHome(graph, nav, day)
     val model = viewModel<DigestModel>(key = "digest:$day") { DigestModel(graph, day) }
     val state by model.state.collectAsStateWithLifecycle()
     DigestScreen(state, model::on, nav.go)
+}
+
+/** An older catch-up, by its digest's id. */
+@Composable private fun CatchUpHome(graph: AppGraph, nav: Nav, id: String) {
+    val state by produceState<CatchUpState?>(null, id) { value = graph.store.get(Tables.digest, id)?.let { catchUpState(graph, it) } }
+    val scope = rememberCoroutineScope()
+    CatchUpPage(catchUpName(id.removePrefix("back-"), graph.clock.today()), state, { scope.launch { graph.digestOpens.opened(id) } }, nav.go)
 }
 
 /** Older digests; what I unfolded is kept with the screen. */

@@ -51,11 +51,28 @@ object Carry {
     /**
      * The standing line of a digest, at most three short sentences: urgent things (deadlines today or tomorrow), the deadlines 2 to 7 days ahead,
      * and what waits for a yes. deadlineDays = days from today to each deadline. Nothing to say is "Nothing urgent.".
+     * worth = the top things that are neither urgent nor a deadline; said only while there is room for a third sentence.
+     * quiet = nothing new was found: said when there is nothing else to say.
      */
-    fun standing(urgent: Int, deadlineDays: List<Int>, links: Int, otherAsks: Int, today: LocalDate): String {
-        val lines = listOfNotNull(urgentLine(urgent.coerceAtLeast(0)), deadlineLine(deadlineDays, today), waitingLine(links.coerceAtLeast(0), otherAsks.coerceAtLeast(0)))
-        return lines.joinToString(" ")
+    fun standing(urgent: Int, deadlineDays: List<Int>, links: Int, otherAsks: Int, today: LocalDate, worth: Int = 0, quiet: Boolean = false): String {
+        val first = listOfNotNull(urgentLine(urgent.coerceAtLeast(0)), deadlineLine(deadlineDays, today))
+        val waiting = waitingLine(links.coerceAtLeast(0), otherAsks.coerceAtLeast(0))
+        val lines = first + listOfNotNull(waiting)
+        val more = when {
+            worth > 0 && lines.size < SENTENCES -> "${capital(word(worth))} ${if (worth == 1) "thing is" else "things are"} worth a look."
+            quiet && urgent <= 0 && lines.size == 1 -> "A quiet day."
+            else -> null
+        }
+        return (first + listOfNotNull(more, waiting)).joinToString(" ")
     }
+
+    /** A deadline that the urgent or the deadline sentence already speaks of: today and up to 7 days ahead. */
+    fun dueSoon(deadline: String?, today: LocalDate): Boolean {
+        val date = deadline?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: return false
+        return !date.isBefore(today) && !date.isAfter(today.plusDays(7))
+    }
+
+    private const val SENTENCES = 3
 
     private fun urgentLine(n: Int): String = when (n) {
         0 -> "Nothing urgent."

@@ -127,7 +127,7 @@ class FindingsModel(
             section == "other" -> "Everything else"
             else -> "All findings"
         }
-        val places = graph.db.opportunityQueries().places().first()
+        val places = graph.db.findingQueries().places().first()
         fun of(type: String) = places.filter { it.type == type }.map { FilterPlace(it.id, it.name) }
         return FindingsState(
             loading = false, title = title, today = today, filter = now.filter, sort = now.sort,
