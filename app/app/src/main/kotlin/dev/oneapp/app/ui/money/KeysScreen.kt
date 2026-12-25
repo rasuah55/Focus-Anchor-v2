@@ -1,5 +1,9 @@
 package dev.oneapp.app.ui.money
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -56,7 +60,14 @@ fun LazyListScope.keysItems(state: KeysState, on: (KeysEvent) -> Unit) {
         Text(row.title, Modifier.semantics { heading() }, style = Look.type.label, color = Look.colors.ink)
         row.forAndCost?.let { Text(it, style = Look.type.body, color = Look.colors.ink) }
         // A phone without a browser keeps the address to read.
-        row.getAt?.let { at -> PlainButton("Get a key at $at", { runCatching { browser.openUri("https://$at") } }) }
+        // Not a PlainButton: its round ends cut the letters of an address that takes two lines.
+        row.getAt?.let { at ->
+            Text(
+                "Get a key at $at",
+                Modifier.fillMaxWidth().clickable(role = Role.Button) { runCatching { browser.openUri("https://$at") } }.heightIn(min = Look.space.touch).wrapContentHeight(),
+                style = Look.type.label, color = Look.colors.accent,
+            )
+        }
         if (row.steps.isNotEmpty()) {
             Line("How to get one", { how = !how }, open = how)
             if (how) row.steps.forEachIndexed { i, step -> Text("${i + 1}. $step", style = Look.type.body, color = Look.colors.ink) }
