@@ -84,6 +84,7 @@ import dev.oneapp.app.ui.theme.Look
             if (state.body.isNotEmpty()) Text(bodyText(state.body, sorted) { factShown = it }, style = Look.type.reading, color = Look.colors.ink)
             state.worthTime?.let { Text("Worth your time: $it", style = Look.type.body, color = Look.colors.ink) }
             state.minutes?.let { Text(it, style = Look.type.caption, color = Look.colors.inkMuted) }
+            state.going?.let { Text(it, style = Look.type.body, color = Look.colors.inkMuted) }
             if (sorted.isNotEmpty()) {
                 Text("Sources", style = Look.type.label, color = Look.colors.inkMuted)
                 Column(verticalArrangement = spacedBy(Look.space.xs)) {
@@ -131,7 +132,10 @@ import dev.oneapp.app.ui.theme.Look
             }
             FlowRow(horizontalArrangement = spacedBy(Look.space.l)) {
                 state.original?.let { PlainButton(it, { on(FindingEvent.ShowOriginal) }) }
-                if (state.readForMe) PlainButton("Read it for me", { on(FindingEvent.ReadForMe) })
+                if (state.reading) Text("Reading it…", style = Look.type.label, color = Look.colors.inkMuted)
+                else if (state.readForMe && state.online) PlainButton("Read it for me", { on(FindingEvent.ReadForMe) })
+                // With an address, "Needs a connection" already stands where "Open the page" was.
+                else if (state.readForMe && state.url == null) Text("Needs a connection", style = Look.type.label, color = Look.colors.inkMuted)
                 if (state.channel) PlainButton("Whole issue", { on(FindingEvent.WholeIssue) })
             }
             if (state.lines.isNotEmpty()) {

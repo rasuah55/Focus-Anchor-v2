@@ -145,8 +145,10 @@ object PlanByRules {
             } else run += token
         }
         if (run.isNotEmpty()) runs += run
-        val longest = runs.indices.maxByOrNull { runs[it].size } ?: return null to emptyList()
-        return runs[longest].joinToString(" ") to runs.filterIndexed { i, _ -> i != longest }.map { it.joinToString(" ") }
+        // "podcasts about gold": where to look is not what about, unless nothing else was said.
+        val about = runs.filterNot { words -> words.all { Words.stem(it) in MEDIA } }.ifEmpty { runs }
+        val longest = about.indices.maxByOrNull { about[it].size } ?: return null to emptyList()
+        return about[longest].joinToString(" ") to about.filterIndexed { i, _ -> i != longest }.map { it.joinToString(" ") }
     }
 
     private fun rulesPlan(subject: Subject, kind: TopicKind, opp: OppKind?, country: String): TopicPlan {
@@ -189,13 +191,18 @@ object PlanByRules {
             if (has("paper", "study", "research")) add(Place.PAPERS)
             if (has("repo", "github", "library", "open source", "tool")) add(Place.REPOS)
             if (has("app")) add(Place.APPS)
+            if (has("video", "channel")) add(Place.VIDEOS)
+            if (has("podcast", "episode")) add(Place.PODCASTS)
             if (has("opinion", "discussion", "people think")) add(Place.FORUMS)
             if (kind == TopicKind.OPPORTUNITY) add(Place.WEB)
         }
     }
 
+    private val MEDIA = setOf("video", "channel", "podcast", "episode")
+
     private val EXTRA_LINES = mapOf(
         Place.PAPERS to "Papers and studies.", Place.REPOS to "Code and projects on GitHub.", Place.APPS to "Apps and releases.",
+        Place.VIDEOS to "Videos.", Place.PODCASTS to "Podcast episodes.",
         Place.FORUMS to "Discussions on forums.", Place.WEB to "Pages on the web.",
     )
 
