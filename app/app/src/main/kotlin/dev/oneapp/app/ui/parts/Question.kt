@@ -44,10 +44,13 @@ import dev.oneapp.core.model.AskKind
 /** The buttons of a question (S1.5): yes, no, and a third one only for a task that keeps slipping. */
 data class Answers(val yes: String, val no: String, val third: String? = null)
 
+/** The two answers to a suggested link, also where several are listed. */
+val LINK_ANSWERS = Answers("Link", "Not this")
+
 fun answersFor(ask: Ask): Answers = when (ask.kind) {
     AskKind.AI_CHECK -> Answers(if ("\"type\":\"delete\"" in ask.action) "Delete" else "Do it", "Leave it")
     AskKind.REPEATED_UNDO -> Answers("No, go on by yourself", "Fine")
-    AskKind.LINK -> Answers("Link", "Not this")
+    AskKind.LINK -> LINK_ANSWERS
     AskKind.SLIPPING_TASK -> Answers("Make it smaller", "Pick a day", "Let it go")
     AskKind.ADD_TASK -> Answers("Add it", "No")
     AskKind.START_TOPIC -> Answers("Start", "Not now")

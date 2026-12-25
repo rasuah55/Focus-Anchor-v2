@@ -171,4 +171,22 @@ class DigestStepTest {
         assertEquals(listOf("Show more about gold?" to "You opened 8 of 10."), asks.map { it.title to it.why })
         assertEquals(0.0, weight("gold"), 1e-9)
     }
+
+    @Test fun aMoveUpWithNothingOpenedIsMadeWithoutALine() = runTest {
+        topic("gold", "gold")
+        shown("gold", 5, opened = 0)
+        signals("gold", SignalKind.LINKED, 6)
+        repeat(3) { night() }
+        assertTrue(weight("gold") > 0.15)
+        assertEquals(emptyList(), lines())
+    }
+
+    @Test fun askFirstDoesNotAskForMoreWithNothingOpened() = runTest {
+        topic("gold", "gold")
+        mine { put(Tables.setting, SettingRow(Settings.aloneLearn.key, Settings.aloneLearn.write("ask"))) }
+        shown("gold", 5, opened = 0)
+        signals("gold", SignalKind.LINKED, 6)
+        night()
+        assertEquals(0, store.db.ask().many(RoomRawQuery("SELECT * FROM ask")).size)
+    }
 }

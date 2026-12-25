@@ -42,6 +42,7 @@ internal class Gathered(
     val opportunities: List<Opportunity>,
     val urgent: Set<String>,
     val surge: Map<String, Double>,
+    val unopened: Set<String>,                      // the days whose digest I never opened
 )
 
 internal suspend fun Store.Tx.gather(today: LocalDate, urgent: Set<String>): Gathered {
@@ -59,6 +60,7 @@ internal suspend fun Store.Tx.gather(today: LocalDate, urgent: Set<String>): Gat
         opportunities = opportunities,
         urgent = urgent,
         surge = surge(all, now),
+        unopened = rows(Tables.digest).filter { it.openedAt == null }.map { it.day }.toSet(),
     )
 }
 
@@ -102,7 +104,8 @@ internal fun Gathered.returnFacts(skipped: List<Finding>, zone: java.time.ZoneId
         // Talk about a thing is not another source for it.
         // Nor is a second page of a site that already reported it (positions are in the order they came).
         val published = sources[f.id].orEmpty().filter { it.role != SourceRole.DISCUSSION }.distinctBy { it.site.ifEmpty { it.id } }.mapNotNull { s -> s.publishedAt?.let { Published(s.title, it) } }
-        f.id to FindingFacts(decision, project, published)
+        val shownDay = f.lastShownAt?.let { java.time.Instant.ofEpochMilli(it).atZone(zone).toLocalDate().toString() }
+        f.id to FindingFacts(decision, project, published, skipped = shownDay !in unopened)
     }
     val perTopic = topics.values.associate { it.id to TopicFacts(it.title, surge[it.id] ?: 1.0) }
     return ReturnFacts(zone, perFinding, perTopic, lookback, soon, most)

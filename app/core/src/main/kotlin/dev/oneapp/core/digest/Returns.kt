@@ -20,7 +20,10 @@ data class Touch(val title: String, val at: Long)
 data class Published(val title: String, val at: Long)
 
 /** What the reasons to come back are made of: per finding its decision, its project and its sources; per topic its title and how busy it is (last 24 hours ÷ daily mean of 14 days before). */
-data class FindingFacts(val decision: Touch? = null, val project: Touch? = null, val sources: List<Published> = emptyList())
+data class FindingFacts(
+    val decision: Touch? = null, val project: Touch? = null, val sources: List<Published> = emptyList(),
+    val skipped: Boolean = true,        // false = the digest it was last in was never opened, so I skipped nothing
+)
 data class TopicFacts(val title: String, val surge: Double)
 
 /** zone = the phone's zone, for the days. The three numbers default to the settings' own defaults. */
@@ -67,7 +70,8 @@ private fun reason(f: Finding, facts: ReturnFacts, today: LocalDate): Pair<Strin
     val toDeadline = deadlineDays(f, today)
     val deadline = f.deadline
     if (toDeadline != null && toDeadline <= facts.deadlineSoonDays && deadline != null) {
-        return "Back because it closes ${Shorten.dayWords(deadline, today)}. You skipped it ${Shorten.dayWords(shownIso, today)}." to null
+        val skipped = if (mine.skipped) " You skipped it ${Shorten.dayWords(shownIso, today)}." else ""
+        return "Back because it closes ${Shorten.dayWords(deadline, today)}.$skipped" to null
     }
     mine.decision?.takeIf { it.at >= shownAt }?.let { return "Back because it touches a decision in ${it.title}." to null }
     mine.project?.takeIf { it.at >= shownAt }?.let { return "Back because it could help ${it.title}." to null }
