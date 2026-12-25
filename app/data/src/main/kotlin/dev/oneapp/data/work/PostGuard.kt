@@ -37,7 +37,7 @@ class PostGuard(private val store: Store) {
             }
         }
 
-    suspend fun check() {
+    suspend fun check() = store.saving {
         // A used idea stays, so it never comes again; it is looked at only for the note that holds its words.
         val ideas = db.daoOf(Tables.postIdea).many(
             RoomRawQuery("SELECT * FROM post_idea WHERE deletedAt IS NULL AND (state IN ('NEW', 'KEPT') OR noteId IS NOT NULL)"),

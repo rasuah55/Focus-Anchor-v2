@@ -24,8 +24,10 @@ object AnchorReader {
     private class Front(val scalars: Map<String, String>, val lists: Map<String, List<String>>)
 
     /** The notes of a backup. A file that is not a version 2 backup, or is broken, gives an empty list. */
-    fun notes(json: String): List<Incoming> {
-        val root = runCatching { Json.parseToJsonElement(json).jsonObject }.getOrNull() ?: return emptyList()
+    fun notes(json: String): List<Incoming> = runCatching { Json.parseToJsonElement(json).jsonObject }.getOrNull()?.let(::notes).orEmpty()
+
+    /** The same from a file that is parsed already: a big backup is parsed once. */
+    fun notes(root: JsonObject): List<Incoming> {
         if ((root["backup_version"] as? JsonPrimitive)?.intOrNull != 2) return emptyList()
         val areas = names(root, "domains", "name")
         val tasks = names(root, "tasks", "title")
