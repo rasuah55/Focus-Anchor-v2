@@ -42,7 +42,7 @@ class Where(private val saved: MutableState<String>, val pages: SaveableStateHol
         day.value = today
         where.show(Trail())
     }
-    remember { startAfreshOnANewDay() }   // before the first frame: yesterday's screen is never opened
+    remember { startAfreshOnANewDay(); true }   // before the first frame: yesterday's screen is never opened
     var returns by remember { mutableIntStateOf(0) }
     LifecycleStartEffect(Unit) {
         startAfreshOnANewDay()
