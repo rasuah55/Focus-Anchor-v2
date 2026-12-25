@@ -1,6 +1,5 @@
 package dev.oneapp.data
 
-import androidx.room.withTransaction
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.ai.Jobs
 import dev.oneapp.core.digest.Carry
@@ -41,7 +40,7 @@ class DigestBook(
         store.quiet { lastAt = lastBefore(day)?.builtAt ?: 0 }
         val ideas = ideasPart(lastAt)           // asked outside the transaction: it may take its time
         val first = store.any(Tables.digest, day) == null
-        val built = store.db.withTransaction { make(today, notice, ideas) }
+        val built = store.together { make(today, notice, ideas) }
         if (built != null && first) reword(day)
         return built ?: Built(null, 0)
     }

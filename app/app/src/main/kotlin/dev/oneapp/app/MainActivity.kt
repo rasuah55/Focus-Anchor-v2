@@ -36,6 +36,14 @@ import dev.oneapp.core.SystemClock
 import dev.oneapp.app.ui.theme.OneTheme
 import dev.oneapp.app.ui.toText
 import dev.oneapp.app.ui.whereIWas
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.Modifier
+import dev.oneapp.app.notify.Words
+import dev.oneapp.app.ui.theme.Look
 
 /** "Find" on the app's icon (K1.3). */
 private const val FIND = "dev.oneapp.app.FIND"
@@ -112,7 +120,15 @@ class MainActivity : ComponentActivity() {
         }
         // What the box screen is over is where I am, as much as the screen the box is shown on.
         val under = up?.here?.thing()
-        Shell(trail.here, nav.go, box = { BoxBar(graph, trail.here.thing(), nav.go) },
-            content = { where.pages.SaveableStateProvider(trail.here.toText()) { Screen(trail.here, graph, nav, under) } })
+        // Away from the restore screen, what is saved waits: said on whichever screen I'm on.
+        val held by graph.store.shut.collectAsState()
+        Shell(trail.here, nav.go, box = { BoxBar(graph, trail.here.thing(), nav.go) }, content = {
+            Column {
+                if (held && trail.here != Route.Restore) {
+                    Text(Words.WAITS, Modifier.padding(horizontal = Look.space.side, vertical = Look.space.s), color = Look.colors.ink, style = Look.type.body)
+                }
+                Box(Modifier.weight(1f)) { where.pages.SaveableStateProvider(trail.here.toText()) { Screen(trail.here, graph, nav, under) } }
+            }
+        })
     }
 }
