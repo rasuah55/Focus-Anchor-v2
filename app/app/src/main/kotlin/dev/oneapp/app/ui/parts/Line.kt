@@ -23,19 +23,27 @@ import dev.oneapp.app.ui.theme.Look
 
 /**
  * One row with a thin rule under it: a text, a muted end such as "7 more", and an arrow. open = null when it leads somewhere instead of folding;
- * leads = false when a tap does it at once: then there is no arrow.
+ * leads = false when a tap does it at once: then there is no arrow. under = a muted second line. onTap = null: a row that only says something.
  */
-@Composable fun Line(text: String, onTap: () -> Unit, modifier: Modifier = Modifier, end: String? = null, open: Boolean? = null, leads: Boolean = true) {
-    val rule = Look.colors.divider
+@Composable fun Line(text: String, onTap: (() -> Unit)?, modifier: Modifier = Modifier, end: String? = null, open: Boolean? = null, leads: Boolean = true, under: String? = null) {
     Row(
-        modifier.fillMaxWidth().drawBehind { drawLine(rule, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) }.clickable(role = Role.Button, onClick = onTap).semantics(mergeDescendants = true) { if (open != null) stateDescription = if (open) "Open" else "Closed" }
+        modifier.fillMaxWidth().underRule().then(if (onTap == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onTap)).semantics(mergeDescendants = true) { if (open != null) stateDescription = if (open) "Open" else "Closed" }
             .heightIn(min = Look.space.row).padding(vertical = Look.space.s),
         horizontalArrangement = Arrangement.spacedBy(Look.space.m), verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text, Modifier.weight(1f), style = Look.type.body, color = Look.colors.ink)
+        Column(Modifier.weight(1f)) {
+            Text(text, style = Look.type.body, color = Look.colors.ink)
+            if (under != null) Text(under, style = Look.type.caption, color = Look.colors.inkMuted)
+        }
         if (end != null) Text(end, Modifier.widthIn(max = Look.space.xxl * 3), style = Look.type.caption, color = Look.colors.inkMuted)
-        if (open != null || leads) Text(if (open == true) "⌃" else if (open == false) "⌄" else "›", Modifier.clearAndSetSemantics {}, style = Look.type.label, color = Look.colors.accent)
+        if (open != null || leads && onTap != null) Text(if (open == true) "⌃" else if (open == false) "⌄" else "›", Modifier.clearAndSetSemantics {}, style = Look.type.label, color = Look.colors.accent)
     }
+}
+
+/** The thin rule under a row. */
+@Composable fun Modifier.underRule(): Modifier {
+    val rule = Look.colors.divider
+    return drawBehind { drawLine(rule, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) }
 }
 
 /** A line with its cards folded under it. count = everything inside, also what isn't loaded yet. */

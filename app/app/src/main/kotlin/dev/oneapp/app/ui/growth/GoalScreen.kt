@@ -1,7 +1,10 @@
 package dev.oneapp.app.ui.growth
 
+import dev.oneapp.app.ui.parts.underRule
+import dev.oneapp.app.ui.parts.Tick
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -48,10 +50,23 @@ import java.time.LocalDate
 
     Box(Modifier.fillMaxSize().background(Look.colors.bg).safeDrawingPadding()) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = Look.space.side, vertical = Look.space.xl), verticalArrangement = Arrangement.spacedBy(Look.space.m)) {
-            item { Text(state.title, Modifier.semantics { heading() }, style = Look.type.display, color = Look.colors.ink) }
-            state.why?.let { why -> item { Text(why, style = Look.type.reading, color = Look.colors.inkMuted) } }
-            state.targetLine?.let { target -> item { Age(target) } }
-            state.progress?.let { progress -> item { Text(progress, style = Look.type.label, color = Look.colors.ink) } }
+            item(key = "title") {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Look.space.m)) {
+                    Text(state.title, Modifier.weight(1f).semantics { heading() }, style = Look.type.display, color = Look.colors.ink)
+                    PlainButton("More", { moreOpen = !moreOpen }, Modifier.semantics { stateDescription = if (moreOpen) "Open" else "Closed" })
+                }
+            }
+            if (moreOpen) {
+                item(key = "look") { Line("Look for opportunities", { on(GoalEvent.LookForOpportunities) }) }
+                item(key = "change") { Line("Change", { changeOpen = true }) }
+                if (state.state == GoalState.ACTIVE) {
+                    item(key = "reached") { Line("Mark as reached", { on(GoalEvent.MarkReached) }, leads = false) }
+                    item(key = "let-go") { Line("Let it go", { on(GoalEvent.LetGo) }, leads = false) }
+                }
+                item(key = "delete") { Line("Delete", { on(GoalEvent.Delete) }, leads = false) }
+            }
+            state.why?.let { why -> item { Text(why, style = Look.type.body, color = Look.colors.ink) } }
+            listOfNotNull(state.targetLine, state.progress).joinToString(" · ").takeIf { it.isNotEmpty() }?.let { facts -> item { Age(facts) } }
             if (state.askReached) item {
                 Question(
                     text = "You got there. Keep it on the list, or put it away?", why = "", yes = "Keep it", no = "Put it away",
@@ -66,16 +81,6 @@ import java.time.LocalDate
             underGroup("Habits", state.habits, on)
             underGroup("Opportunities", state.opportunities, on)
             item(key = "put") { PlainButton("Put something under it", { putOpen = true }) }
-            item(key = "more") { Line("More", { moreOpen = !moreOpen }, open = moreOpen) }
-            if (moreOpen) {
-                item(key = "look") { Line("Look for opportunities", { on(GoalEvent.LookForOpportunities) }) }
-                item(key = "change") { Line("Change", { changeOpen = true }) }
-                if (state.state == GoalState.ACTIVE) {
-                    item(key = "reached") { Line("Mark as reached", { on(GoalEvent.MarkReached) }, leads = false) }
-                    item(key = "let-go") { Line("Let it go", { on(GoalEvent.LetGo) }, leads = false) }
-                }
-                item(key = "delete") { Line("Delete", { on(GoalEvent.Delete) }, leads = false) }
-            }
         }
         Column(Modifier.align(Alignment.BottomCenter).padding(Look.space.side)) {
             state.undo?.let { u -> UndoLine(u.line, u.logId?.let { { on(GoalEvent.Undo) } }) }
@@ -107,11 +112,11 @@ import java.time.LocalDate
 
 @Composable private fun MilestoneRow(m: MilestoneItem, onTap: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clickable(role = Role.Checkbox, onClick = onTap).heightIn(min = Look.space.row).padding(vertical = Look.space.s),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Look.space.s),
+        Modifier.fillMaxWidth().underRule().toggleable(value = m.done, role = Role.Checkbox, onValueChange = { onTap() }).heightIn(min = Look.space.row).padding(vertical = Look.space.s),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Look.space.m),
     ) {
-        Checkbox(checked = m.done, onCheckedChange = null)
-        Text(m.title, style = Look.type.body, color = if (m.done) Look.colors.inkMuted else Look.colors.ink)
+        Tick(m.done)
+        Text(m.title, Modifier.weight(1f), style = Look.type.body, color = Look.colors.ink)
     }
 }
 

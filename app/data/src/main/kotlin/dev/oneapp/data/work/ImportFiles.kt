@@ -1,5 +1,9 @@
 package dev.oneapp.data.work
 
+import java.io.BufferedInputStream
+import kotlinx.serialization.json.decodeFromStream
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.ExperimentalSerializationApi
 import dev.oneapp.core.model.NoteOrigin
 import dev.oneapp.core.notes.AnchorReader
 import dev.oneapp.core.notes.AnchorRest
@@ -96,6 +100,9 @@ internal class Zips(files: List<File>) : Closeable {
 /** What a link_previews entry of the backup knows of a page: a dead link keeps it. */
 internal class Preview(val title: String?, val text: String?, val site: String?, val author: String?)
 
+/** The largest FocusAnchor backup that is opened: what is read of it is held whole, and the phone gives an app only so much. */
+fun anchorLimit(): kotlin.Long = Runtime.getRuntime().maxMemory() / 4
+
 /** A FocusAnchor backup, read. */
 internal class Anchor(val notes: List<Incoming>, val rest: Rest, val previews: Map<String, Preview>, val unread: List<String>) {
     /** The backup's own files, by their names (photos the app's notes hold). */
@@ -104,10 +111,18 @@ internal class Anchor(val notes: List<Incoming>, val rest: Rest, val previews: M
     companion object {
         /** null when the file is no version 2 backup. */
         fun read(file: File, now: Long): Anchor? {
-            val text = file.readText().removePrefix("\uFEFF")
-            val root = runCatching { Json.parseToJsonElement(text) }.getOrNull() as? JsonObject ?: return null
+            val root = runCatching { file.inputStream().buffered().use(::parse) }.getOrNull() as? JsonObject ?: return null
             if ((root["backup_version"] as? JsonPrimitive)?.intOrNull != 2) return null
-            return Anchor(AnchorReader.notes(text), AnchorRest.rest(text, now), previews(root), unread(root))
+            return Anchor(AnchorReader.notes(root), AnchorRest.rest(root, now), previews(root), unread(root))
+        }
+
+        /** Read as a stream: the text of the whole file is never held beside what is made of it. */
+        @OptIn(ExperimentalSerializationApi::class)
+        private fun parse(input: BufferedInputStream): JsonElement {
+            input.mark(3)
+            val mark = byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte())
+            if (!input.readNBytes(3).contentEquals(mark)) input.reset()
+            return Json.decodeFromStream(JsonElement.serializer(), input)
         }
 
         /** Vault notes the reader can't take, so that none goes missing without a word. */

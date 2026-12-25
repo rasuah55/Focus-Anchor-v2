@@ -14,6 +14,7 @@ import dev.oneapp.core.settings.Settings
 import dev.oneapp.data.AppDatabase
 import dev.oneapp.data.SettingsBook
 import dev.oneapp.data.Store
+import dev.oneapp.data.forget
 import dev.oneapp.data.action.NOTE_LIMIT
 import dev.oneapp.data.action.actionOrNull
 import dev.oneapp.data.action.splitForNotes
@@ -55,7 +56,7 @@ class TidyStep(private val store: Store, private val settings: SettingsBook, pri
     private suspend fun <T : KeptRow> erase(table: Table<T>, row: T) {
         letGoInLog(table, row)
         db.daoOf(table).erase(row)
-        searchForgets(row)
+        db.search().forget(row)
         if (table == Tables.link || table == Tables.ask) return
         // Questions hold the words of what they are about: answered or open, they go with it.
         eraseAll(Tables.ask, "aboutId = ? OR heldBy = ? OR instr(action, ?) > 0", row.id, row.id, "\"${row.id}\"")
@@ -113,8 +114,6 @@ class TidyStep(private val store: Store, private val settings: SettingsBook, pri
         if (words.length < LONG_TEXT) return parts
         return parts + db.tidyQueries().saying(JsonPrimitive(words).toString().removeSurrounding("\""))
     }
-
-    private suspend fun searchForgets(row: KeptRow) { dev.oneapp.core.search.searchEntryOf(row)?.let { db.search().remove(it.kind, it.refId) } }
 
     /** A note's earlier wording stays 30 days, everything else 400. The line in the log stays for good; it just can't be undone any more. */
     private suspend fun letGoOfOldChanges() {

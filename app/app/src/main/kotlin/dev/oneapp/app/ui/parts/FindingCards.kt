@@ -49,7 +49,7 @@ suspend fun findingCard(graph: AppGraph, f: Finding, online: Boolean): CardView 
     val foreign = f.language.substringBefore('-').takeIf { it != "en" && it.isNotBlank() }
     val (body, rewritten) = split(f.body)
     val days = f.deadline?.let { runCatching { graph.clock.today().until(LocalDate.parse(it), ChronoUnit.DAYS) }.getOrNull() }
-    val lines = sources.mapIndexed { i, s ->
+    val lines = sources.map { s ->
         val row = s.sourceId?.let { rows[it] }
         val known = First.known[Trust.bare(s.site)]
         val tags = buildList {
@@ -59,12 +59,15 @@ suspend fun findingCard(graph: AppGraph, f: Finding, online: Boolean): CardView 
             if (row?.stateRun == true || known?.stateRun == true) add(CardTag("State-run", "Run or paid for by a government."))
             (row?.paidBy ?: known?.paidBy)?.let { add(CardTag("Paid for by $it")) }
         }
-        SourceLine(i + 1, s.site, s.trustWhy.ifBlank { "Not judged yet" }, age(s.publishedAt), s.trust, s.publishedAt, tags, lessTrusted)
+        SourceLine(s.position, s.site, s.trustWhy.ifBlank { "Not judged yet" }, age(s.publishedAt), s.trust, s.publishedAt, tags, lessTrusted)
     }
     val site = main?.site ?: f.url?.let { Urls.site(it) }
     val linked = graph.db.link().many(RoomRawQuery("SELECT * FROM link WHERE fromId = ? AND toKind = 'PROJECT' AND state != 'DECLINED' AND deletedAt IS NULL") { it.bindText(1, f.id) })
     val sensitive = f.topicId?.let { graph.store.get(Tables.topic, it) }?.sensitive == true ||
         linked.any { graph.store.get(Tables.project, it.toId)?.sensitive == true }
+    val media = f.kind == FindingKind.VIDEO || f.kind == FindingKind.EPISODE
+    // "read" or "none" once a transcript was looked for.
+    val transcript = if (media) graph.status.get("long:${f.id}")?.detail else null
     val card = FindingCardState(
         id = f.id, title = f.title, what = f.what, sensitive = sensitive,
         muted = listOfNotNull(site?.takeIf { it.isNotBlank() }, age(f.publishedAt), f.whyMe?.trimEnd('.')).joinToString(" · "),
@@ -87,10 +90,15 @@ suspend fun findingCard(graph: AppGraph, f: Finding, online: Boolean): CardView 
         channel = issue != null,
         cameBack = f.cameBack > 0,
         lines = graph.db.findingQueries().linesOn(f.id).first(),
-        readForMe = f.kind == FindingKind.VIDEO || f.kind == FindingKind.EPISODE,
+        readForMe = media && transcript == null && graph.longReader.canBeHad(f),
+        going = when {
+            !media || transcript == "read" -> null
+            transcript == "none" -> "No transcript for this one. Going by its description."
+            else -> "Going by its description."
+        },
     )
     return CardView(
-        card, sources.mapIndexed { i, s -> i + 1 to s.url }.toMap(), issue, project?.id,
+        card, sources.associate { it.position to it.url }, issue, project?.id,
         foreign?.let { (main?.title ?: f.title) to main?.excerpt.orEmpty() }, graph.clock.today(),
     )
 }
@@ -111,7 +119,7 @@ private fun pieces(body: String, facts: List<Fact>): List<BodyPiece> {
             val fact = left.firstOrNull { sentence.contains(it.text.trimEnd('.')) || sentence.contains(it.quote.trimEnd('.')) }
             fact?.let { left.remove(it) }
             val text = if (n > 0 && i == 0) "\n$sentence" else sentence
-            BodyPiece(text, fact?.source?.coerceAtLeast(1), fact?.guess == true, fact?.quote)
+            BodyPiece(text, fact?.source, fact?.guess == true, fact?.quote)
         }
     }
 }

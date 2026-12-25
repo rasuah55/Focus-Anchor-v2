@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import dev.oneapp.app.AppGraph
 import dev.oneapp.app.ui.parts.Answers
 import dev.oneapp.app.ui.parts.answersFor
+import dev.oneapp.core.model.Tables
+import dev.oneapp.core.search.searchEntryOf
 import dev.oneapp.core.AppClock
 import dev.oneapp.core.DAY_MS
 import dev.oneapp.core.action.Action
@@ -180,10 +182,11 @@ class LogModel(private val graph: AppGraph) : ViewModel() {
         By.AI -> "in-app AI"
     }
 
-    private fun deletedLine(e: LogEntry): DeletedLine? {
+    private suspend fun deletedLine(e: LogEntry): DeletedLine? {
         val kind = e.aboutKind ?: return null
         val id = e.aboutId ?: return null
-        return DeletedLine(e.id, kind, id, e.did, "Deleted ${ageWords(e.at, clock.now(), clock.zone())}")
+        val name = graph.store.any(Tables.of(kind), id)?.let { searchEntryOf(it)?.title }?.takeIf { it.isNotBlank() } ?: e.did
+        return DeletedLine(e.id, kind, id, name, "Deleted ${ageWords(e.at, clock.now(), clock.zone())}")
     }
 
     private fun waitingOf(asks: List<Ask>, links: List<Link>, shown: Int): WaitingState {
