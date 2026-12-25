@@ -105,7 +105,7 @@ class OppChecks(
         suggest()
     }
 
-    private suspend fun judgeAgain() {
+    private suspend fun judgeAgain() = store.saving {
         val profile = profile()
         for ((opp, finding) in open()) judge(Case(opp, finding, null), profile, emptyMap())
     }

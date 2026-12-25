@@ -1,5 +1,6 @@
 package dev.oneapp.data.work
 
+import dev.oneapp.core.research.search.appStore
 import androidx.room.RoomRawQuery
 import dev.oneapp.core.DAY_MS
 import dev.oneapp.core.FakeNet
@@ -399,5 +400,34 @@ class CardStepTest {
         sources.run(context(online = false))
         assertTrue(asks().isEmpty())
         assertTrue(net.asked.isEmpty())
+    }
+
+    // RO-R3: not only the best 40
+
+    @Test fun everyVideoGetsItsLineAlsoBeyondTheBestForty(): Unit = runBlocking {
+        topic()
+        val ids = (1..41).map { "v$it" }
+        store.quiet {
+            for (id in ids) put(Tables.finding, Finding(id = id, kind = FindingKind.EPISODE, title = "Gold talk $id", what = "About gold.",
+                url = "https://example.com/$id", topicId = "t1", foundAt = now))
+        }
+        for (id in ids) store.db.item().add(Item(id = "i-$id", topicId = "t1", url = "https://example.com/$id", canonicalUrl = "https://example.com/$id",
+            title = "Gold talk $id", seenAt = clock.now(), findingId = id))
+        read.run(context())
+        assertEquals(List(41) { "Fits What moves gold: gold." }, findings().map { it.worthTime })
+    }
+
+    @Test fun anAppFromApplesStoreBecomesACardThatSaysItsPriceAndThatItIsForIphone(): Unit = runBlocking {
+        topic(title = "Kiln apps", must = listOf("kiln"))
+        net.on("itunes.apple.com/search", """{"results":[{"trackName":"Kiln Log","trackViewUrl":"https://apps.apple.com/in/app/kiln-log/id2",
+            "formattedPrice":"₹499","description":"Kiln Log keeps a record of every firing and draws its curve."}]}""")
+        val hit = appStore(http, PlanQuery("kiln", Place.APPS, "en"), 0).single()
+        item(hit.url, hit.title, summary = hit.summary)
+        night()
+        val f = findings().single()
+        assertEquals(FindingKind.APP, f.kind)
+        assertTrue(f.what.endsWith("₹499 · iPhone only, listed for the idea"), f.what)
+        assertTrue("Price on the App Store" !in f.what + f.body, f.what + f.body)
+        assertTrue(net.asked.none { it.url.host == "apps.apple.com" }, "its web page isn't read")
     }
 }

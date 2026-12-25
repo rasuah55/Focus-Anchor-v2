@@ -34,7 +34,9 @@ data class FindingCardState(
     val channel: Boolean = false,                   // "Whole issue" shows
     val cameBack: Boolean = false,                  // "Don't bring this back" instead of "Don't show this again"
     val lines: List<String> = emptyList(),          // my own lines about it, newest first
-    val readForMe: Boolean = false,                 // "Read it for me" shows: a video or episode
+    val readForMe: Boolean = false,                 // "Read it for me" shows: a video or episode whose transcript can be had and wasn't tried
+    val reading: Boolean = false,                   // "Reading it…" in its place
+    val going: String? = null,                      // "Going by its description.", of a video or episode without a transcript
     val sensitive: Boolean,                         // Share asks first
 )
 

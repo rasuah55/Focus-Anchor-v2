@@ -1,6 +1,5 @@
 package dev.oneapp.data.action
 
-import androidx.room.withTransaction
 import dev.oneapp.core.DAY_MS
 import dev.oneapp.core.Ids
 import dev.oneapp.core.action.Action
@@ -54,11 +53,11 @@ class AppActions(private val run: suspend (Action, By, String?) -> Outcome) : Ac
         var logId: String? = null
         for (id in a.askIds) {
             try {
-                val out = ctx.store.db.withTransaction { yesTo(id, ctx) }
+                val out = ctx.store.together { yesTo(id, ctx) }
                 lines += out.line
                 logId = out.logId ?: logId
             } catch (e: CantDo) {
-                ctx.store.db.withTransaction { fade(id, a, ctx, e.message.orEmpty()) }
+                ctx.store.together { fade(id, a, ctx, e.message.orEmpty()) }
                 lines += e.message.orEmpty()
             }
         }
@@ -90,12 +89,12 @@ class AppActions(private val run: suspend (Action, By, String?) -> Outcome) : Ac
 
     private suspend fun suggestion(store: Store, id: String): Link? = store.get(Tables.link, id)?.takeIf { it.role == LinkRole.HELPS }
 
-    private suspend fun no(a: Action.AnswerAsk, ctx: Ctx): Outcome = ctx.store.db.withTransaction {
+    private suspend fun no(a: Action.AnswerAsk, ctx: Ctx): Outcome = ctx.store.together {
         val store = ctx.store
         val asks = a.askIds.mapNotNull { store.get(Tables.ask, it) }.filter { it.state == AskState.WAITING || it.state == AskState.HELD }
         val links = a.askIds.mapNotNull { suggestion(store, it) }.filter { it.state == LinkState.SUGGESTED }
         val count = asks.size + links.size
-        if (count == 0) return@withTransaction Outcome("Already answered")
+        if (count == 0) return@together Outcome("Already answered")
         // A link has no title of its own: it goes by the finding it is about.
         val title = asks.singleOrNull()?.title ?: links.singleOrNull()?.let { store.get(Tables.finding, it.fromId)?.title ?: "a link" }
         val line = if (count == 1) "Said no: $title" else "Said no to $count questions"
@@ -114,7 +113,7 @@ class AppActions(private val run: suspend (Action, By, String?) -> Outcome) : Ac
  * Undo takes back. A question held by a sleeping project never fades; when that project is awake again it returns to waiting, with a new
  * time. Only ask rows change; links are the projects area's.
  */
-suspend fun fadeQuestions(store: Store, settings: SettingsBook) = store.db.withTransaction {
+suspend fun fadeQuestions(store: Store, settings: SettingsBook) = store.together {
     val days = settings.get(Settings.askFadeDays)
     val due = mutableListOf<String>()
     store.quiet {

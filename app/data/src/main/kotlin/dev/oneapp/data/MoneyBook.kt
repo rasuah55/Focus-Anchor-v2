@@ -9,8 +9,10 @@ import dev.oneapp.core.dayOf
 import dev.oneapp.core.model.*
 import dev.oneapp.core.money.*
 import dev.oneapp.core.settings.Settings
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import java.time.YearMonth
 
 /** A call that is allowed and set aside, until it is booked at its real cost or released. */
@@ -40,15 +42,18 @@ class MoneyBook(private val store: Store, private val settings: SettingsBook, pr
         val limit = settings.get(Settings.monthLimitInr).toDouble()
         val reserve = settings.get(Settings.digestReserve)
         return lock.withLock {
-            var granted: Held? = null
-            store.quiet {
-                val now = clock.now()
-                val rows = candidatesAt(now)
-                if (usd == 0.0 || budgetOf(rows, now, clock, limit, reserve).may(inr, what)) {
-                    granted = writeHold(monthOf(rows, now, clock), now, service, job, usd, inr, what)
+            // A caller stopped while the row is being written would never hear of its hold.
+            withContext(NonCancellable) {
+                var granted: Held? = null
+                store.quiet {
+                    val now = clock.now()
+                    val rows = candidatesAt(now)
+                    if (usd == 0.0 || budgetOf(rows, now, clock, limit, reserve).may(inr, what)) {
+                        granted = writeHold(monthOf(rows, now, clock), now, service, job, usd, inr, what)
+                    }
                 }
+                granted
             }
-            granted
         }
     }
 

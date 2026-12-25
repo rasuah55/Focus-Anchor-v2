@@ -90,6 +90,7 @@ Closed card: title; pay or place, "closes …", then "You qualify", "Check: 2 th
 1. a `jobicy` job titled "Writing tutor" and a writing topic make one `WORK` opportunity; run twice, still one;
 2. watering complaints by people a, b, c make one gap with 3 quotes; three by a alone, none;
 3. with my city Mumbai, an offline event in Pune is left out.
+4. on a gap's card each quote stands on its own line with the site's name, and opens where it was said.
 
 **For the builder.** `look(topicId)` also serves **Look now** (`CheckNow`); other looks skip these topics. `{word}` is the first `must`, URL-encoded. A failing list is noted in `status` as `opps:<name>`; the others go on. Pages: JSON-LD from `PageText`, else same-site links with a longer path than the list's. "Leads to" = first sentence with "you will", "fellows" or "selected candidates"; "For" = with "open to" or "who should attend"; "Falls short" = a complaint with "but". `finding.importance = fit`; one `finding_source`; id `Ids.from("opp|" + Urls.canonical(url))`.
 

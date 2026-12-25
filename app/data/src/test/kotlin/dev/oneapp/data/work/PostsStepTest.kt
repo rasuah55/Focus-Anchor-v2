@@ -1,5 +1,7 @@
 package dev.oneapp.data.work
 
+import kotlin.test.assertFalse
+import dev.oneapp.data.query.Sensitivity
 import androidx.room.RoomRawQuery
 import dev.oneapp.core.FakeNet
 import dev.oneapp.core.TestClock
@@ -156,6 +158,28 @@ class PostsStepTest {
         guard.check()
 
         assertEquals(false, store.get(Tables.note, "kept")!!.sensitive)
+    }
+
+    @Test fun aTaskAndAProjectMadeFromAnIdeaAreSensitiveOnceItsSourceIs() = runBlocking<Unit> {
+        note("n1", "Compared two printers")
+        idea("a", Kind.NOTE to "n1", PostIdeaState.USED)
+        project("made")
+        edit {
+            link(Kind.PROJECT to "made", Kind.POST_IDEA to "a", LinkRole.MADE_FROM, By.ME)
+            put(Tables.task, Task(id = "t", text = "Write: A point", fromKind = Kind.POST_IDEA, fromId = "a", createdAt = now, updatedAt = now))
+        }
+        val sensitivity = Sensitivity(db)
+        guard.check()
+        assertFalse(sensitivity.of(Kind.TASK, "t"))
+        assertFalse(sensitivity.of(Kind.PROJECT, "made"))
+
+        tagNote("n1")
+        guard.check()
+        guard.check()
+
+        assertTrue(sensitivity.of(Kind.TASK, "t"))
+        assertTrue(sensitivity.of(Kind.PROJECT, "made"))
+        assertEquals(1, logs().count { it.did == "Marked as sensitive" })
     }
 
     @Test fun aDeletedSourceBinsANewIdeaAndLeavesAKeptOne() = runBlocking<Unit> {

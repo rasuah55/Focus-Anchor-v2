@@ -48,6 +48,7 @@ import dev.oneapp.data.Answers
 import dev.oneapp.data.Assistant
 import dev.oneapp.data.AppDatabase
 import dev.oneapp.data.DigestBook
+import dev.oneapp.data.FACTS_FROM_ZERO
 import dev.oneapp.data.DigestOpens
 import dev.oneapp.data.LongReader
 import dev.oneapp.data.MoneyBook
@@ -322,7 +323,7 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
     val appNight: List<NightStep> by lazy { listOf(NightStep("tidy") { TidyStep(store, settings, File(context.filesDir, "photos")).run(); fileJob.lookAgain() }) }
 
 
-    companion object { fun open(context: Context): AppDatabase = Room.databaseBuilder(context, AppDatabase::class.java, "one.db").build() }
+    companion object { fun open(context: Context): AppDatabase = Room.databaseBuilder(context, AppDatabase::class.java, "one.db").addCallback(FACTS_FROM_ZERO).build() }
 }
 
 val Context.graph: AppGraph get() = (applicationContext as OneApp).graph

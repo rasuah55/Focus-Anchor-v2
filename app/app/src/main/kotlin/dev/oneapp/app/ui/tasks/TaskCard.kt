@@ -1,5 +1,7 @@
 package dev.oneapp.app.ui.tasks
 
+import dev.oneapp.app.ui.parts.underRule
+import dev.oneapp.app.ui.parts.Tick
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -12,7 +14,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -45,10 +46,11 @@ import dev.oneapp.app.ui.theme.Look
     BackHandler(enabled = open && onTap != null) { onTap?.invoke() }
     // Opened, the row is a card like every other one (07-screens, Card; drawings/task-open.png).
     val card = if (open) Modifier.clip(RoundedCornerShape(Look.space.cardCorner)).background(Look.colors.surface).padding(Look.space.l) else Modifier
-    Column(Modifier.fillMaxWidth().padding(vertical = Look.space.s).then(card), verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
+    val rule = if (open) Modifier else Modifier.underRule()
+    Column(Modifier.fillMaxWidth().then(rule).padding(vertical = Look.space.s).then(card), verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Look.space.m)) {
             if (!row.step) {
-                Checkbox(checked = false, onCheckedChange = { row.taskId?.let { on(TasksEvent.Tick(it)) } }, modifier = Modifier.semantics { contentDescription = "Done: ${row.text}" })
+                Tick(false, Modifier.semantics { contentDescription = "Done: ${row.text}" }) { row.taskId?.let { on(TasksEvent.Tick(it)) } }
             }
             Column(
                 Modifier.weight(1f).clickable(role = Role.Button, onClickLabel = if (open) "Close" else "Open", enabled = onTap != null, onClick = { onTap?.invoke() })
@@ -81,9 +83,9 @@ import dev.oneapp.app.ui.theme.Look
             d.chips.forEach { c -> Chip(c.label, { on(TasksEvent.OpenSheet(TaskSheet.Field(d.taskId, c.field))) }) }
         }
         d.steps.forEach { step ->
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Look.space.m)) {
-                Checkbox(checked = step.done, onCheckedChange = { if (!step.done) on(TasksEvent.Tick(step.id)) }, modifier = Modifier.semantics { contentDescription = "Done: ${step.text}" })
-                Text(step.text, style = Look.type.body, color = if (step.done) Look.colors.inkMuted else Look.colors.ink)
+            Row(Modifier.fillMaxWidth().underRule().padding(vertical = Look.space.xs), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Look.space.m)) {
+                Tick(step.done, Modifier.semantics { contentDescription = "Done: ${step.text}" }) { if (!step.done) on(TasksEvent.Tick(step.id)) }
+                Text(step.text, Modifier.weight(1f), style = Look.type.body, color = Look.colors.ink)
             }
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.m), verticalArrangement = Arrangement.spacedBy(Look.space.xs)) {

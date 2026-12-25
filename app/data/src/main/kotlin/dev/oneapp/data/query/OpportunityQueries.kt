@@ -62,6 +62,9 @@ fun opportunitiesQuery(filter: Filter, today: LocalDate, zone: ZoneId, id: Strin
 }
 
 /** What the screens of this area watch. NoteQueries is the example. */
+/** One quote of a gap and where it was said. */
+data class GapQuote(val findingId: String, val words: String, val site: String, val url: String)
+
 @Dao interface OpportunityQueries {
     /** The open ones I might still do whose deadline is near (O2.3): what moves up the digest, read or not. Days are YYYY-MM-DD. */
     @Query("""
@@ -73,6 +76,14 @@ fun opportunitiesQuery(filter: Filter, today: LocalDate, zone: ZoneId, id: Strin
     /** See [opportunitiesQuery]. */
     @RawQuery(observedEntities = [Opportunity::class, Finding::class, FindingSource::class, Link::class, Taste::class, LogEntry::class])
     fun matching(query: RoomRawQuery): Flow<List<OppRow>>
+
+    /** What was said, for every gap, in the order of its card. */
+    @Query("""
+        SELECT s.findingId AS findingId, s.excerpt AS words, s.site AS site, s.url AS url FROM finding_source s
+        JOIN opportunity o ON o.id = s.findingId
+        WHERE o.oppKind = 'GAP' AND s.deletedAt IS NULL AND s.excerpt != '' ORDER BY s.findingId, s.position
+    """)
+    fun quotes(): Flow<List<GapQuote>>
 
     /** My profile lines that have a value, by key. Binned lines are left out. */
     @Query("SELECT key, label, value FROM profile_fact WHERE deletedAt IS NULL AND state = 'ACTIVE' ORDER BY key")
