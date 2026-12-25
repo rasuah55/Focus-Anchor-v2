@@ -91,7 +91,8 @@ class LikesStep(private val store: Store, private val settings: SettingsBook, pr
         if (undone != null) return putBack(id, case, undone)
         val weight = Likes.nightly(case.old, case.target, case.asked)
         if (abs(weight - case.old) < 1e-9) return
-        if (abs(weight - case.past) >= WORTH_SAYING && case.shown > 0 && !saidThisWeek(id)) {
+        // "Showing more: you opened 0 of 5" explains nothing, so that move is made without a line.
+        if (abs(weight - case.past) >= WORTH_SAYING && case.shown > 0 && !(weight > case.past && case.opened == 0) && !saidThisWeek(id)) {
             store.write(By.APP, Action.SetTaste(id, weight)) {
                 did = "Showing ${if (weight > case.past) "more" else "less"} about ${case.label}: you opened ${case.opened} of ${case.shown}"
                 writeTaste(id, case.label, weight, By.APP)
@@ -105,6 +106,7 @@ class LikesStep(private val store: Store, private val settings: SettingsBook, pr
         val case = look(id) ?: return
         if (abs(case.target - case.old) < WORTH_SAYING || case.shown == 0 || undoneMove(id) != null) return
         val up = case.target > case.old
+        if (up && case.opened == 0) return
         val step = nextStep(case.old, up)
         if (step == case.old) return
         val topicId = id.removePrefix("topic:")

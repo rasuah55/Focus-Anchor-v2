@@ -21,11 +21,13 @@ import dev.oneapp.data.query.ProjectQueries
 import dev.oneapp.data.query.SplitRow
 import dev.oneapp.data.query.returnFacts
 import dev.oneapp.data.work.InShort
+import dev.oneapp.data.work.ReposStep
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
@@ -87,6 +89,8 @@ data class ProjectPage(
     /** "Outside changes not checked since 3 October." */
     val unchecked: String? = null,
     val ended: String? = null,
+    /** What changed last in the project's repository. */
+    val repo: List<String> = emptyList(),
     val undo: UndoState? = null,
 ) {
     val state: ProjectState get() = project?.state ?: ProjectState.ACTIVE
@@ -137,6 +141,7 @@ class ProjectModel(private val graph: AppGraph, private val id: String, wake: Bo
     private val changed: Flow<Unit> = merge(
         dao.page(id).map { }, dao.counts(id).map { }, dao.taskList(id, PAGE).map { }, dao.decisionList(id, PAGE).map { },
         dao.noteList(id, PAGE).map { }, dao.findingList(id, PAGE).map { }, dao.splitAsk(id).map { }, asked.map { },
+        graph.status.all().map { rows -> rows.filter { it.id == "repo:$id" || it.id == "release:$id" } }.distinctUntilChanged().map { },
     )
 
     val state: StateFlow<ProjectPage> = combine(changed, skipped, shown, acts.line, graph.outsideRun.checking) { _, skip, more, u, busy ->
@@ -244,6 +249,7 @@ class ProjectModel(private val graph: AppGraph, private val id: String, wake: Bo
             },
             findings = dao.findingList(id, limit(Part.FINDINGS)).first().map { FindingItem(it.id, it.title, day(it.foundAt)) },
             sensitive = p.sensitive,
+            repo = ReposStep.lines(graph.status, p, now, zone),
             unchecked = graph.outsideRun.missedSince(id)?.let { "Outside changes not checked since ${day(it)}." },
             ended = when (p.state) {
                 ProjectState.FINISHED -> "Finished on ${day(p.stateSince)}."

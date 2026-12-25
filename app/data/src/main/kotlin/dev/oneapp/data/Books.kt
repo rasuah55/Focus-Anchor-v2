@@ -6,6 +6,7 @@ import dev.oneapp.core.Ids
 import dev.oneapp.core.model.*
 import dev.oneapp.core.settings.Setting
 import dev.oneapp.core.today
+import dev.oneapp.data.action.CantDo
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.Flow
@@ -74,5 +75,6 @@ class RunBook(private val db: AppDatabase, private val clock: AppClock, private 
         private suspend fun mark() { row = row.copy(step = (finished + begun.map { "${it.key}*${it.value}" }).joinToString(",")); db.run().change(row) }
     }
 
-    private fun Exception.inShort() = "${this::class.simpleName}: ${message.orEmpty().take(200)}"
+    /** Run and status go into the backup, and a library's message could name an address: only our own words are kept. */
+    private fun Exception.inShort() = if (this is CantDo) message.orEmpty() else this::class.simpleName.orEmpty()
 }

@@ -28,6 +28,7 @@ import dev.oneapp.app.ui.growth.HabitsSheet
 import dev.oneapp.app.ui.log.LogEvent
 import dev.oneapp.app.ui.log.ProjectDelete
 import dev.oneapp.app.ui.log.ProjectDeleteSheet
+import dev.oneapp.app.ui.parts.Age
 import dev.oneapp.app.ui.parts.Line
 import dev.oneapp.app.ui.parts.Sheet
 import dev.oneapp.app.ui.parts.UndoState
@@ -225,8 +226,8 @@ class MoreModel(private val graph: AppGraph, private val id: String) : ViewModel
             timers = runningTimers(graph, mine, tasks.projects().first(), graph.clock.now()),
             goal = under?.let { GrowthLine(it.id, it.title, GoalsModel.goalLine(it.done, it.total)) },
             goals = goals.filter { it.state == GoalState.ACTIVE || it.id == under?.id }.map { it.id to it.title },
-            // The sums of a habit need 34 days; here only its name shows.
-            habits = growth.habits(today.minusDays(34).toString()).first().filter { it.projectId == id }.map { GrowthLine(it.id, it.title) },
+            habits = growth.habits(HabitsModel.since(today)).first().filter { it.projectId == id }
+                .map { GrowthLine(it.id, it.title, HabitsModel.habitWords(it.now(today), it.windowDays)) },
             subjects = subjects.map { GrowthLine(it.id, it.title) },
         )
     }
@@ -252,7 +253,12 @@ fun running(more: MoreState, on: (MoreEvent) -> Unit): (@Composable () -> Unit)?
 @Composable fun Growth(more: MoreState, go: (Route) -> Unit, on: (MoreEvent) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(Look.space.xs)) {
         more.goal?.let { g -> Line("Goal: ${g.title}", { go(Route.GoalOf(g.id)) }, end = g.end) }
-        more.habits.forEach { h -> Line("Habit: ${h.title}", { on(MoreEvent.Habits(true)) }) }
+        more.habits.forEach { h ->
+            Column {
+                Line("Habit: ${h.title}", { on(MoreEvent.Habits(true)) })
+                h.end?.let { Age(it) }
+            }
+        }
         more.subjects.forEach { s -> Line("Study: ${s.title}", { go(Route.Study(s.id)) }) }
     }
 }

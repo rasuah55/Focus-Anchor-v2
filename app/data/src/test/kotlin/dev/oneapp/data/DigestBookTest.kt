@@ -298,5 +298,15 @@ class DigestBookTest {
         book.build("2027-01-04")
         assertEquals(0, get("a").cameBack)
     }
+
+    @Test fun aDigestINeverOpenedIsNotCalledSkipped() = runTest {
+        finding("a", deadline = "2027-01-08", form = Form.RESTED, foundAt = at("2026-12-09T09:00"), lastShownAt = at("2026-12-10T08:00"))
+        // Never opened on the day it was shown; one opened yesterday, so I was not away.
+        listOf("2026-12-10" to null, "2027-01-03" to at("2027-01-03T09:00")).forEach { (day, opened) ->
+            store.quiet { put(Tables.digest, Digest(id = day, kind = DigestKind.DAILY, day = day, builtAt = at("${day}T08:00"), standing = "Nothing urgent.", parts = emptyList(), openedAt = opened)) }
+        }
+        runner.run(Action.BuildDigest("2027-01-04"))
+        assertEquals("Back because it closes on Friday.", digest("2027-01-04").parts.flatMap { it.entries }.single { it.id == "a" }.why)
+    }
 }
 

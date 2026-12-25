@@ -1,6 +1,7 @@
 package dev.oneapp.app.ui.projects
 
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import dev.oneapp.app.checkRules
@@ -32,6 +33,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** X1.1, X2.1 and the offers of P1.1, through their models on a real graph, and as pictures. */
 @RunWith(RobolectricTestRunner::class)
@@ -155,16 +157,20 @@ class SuggestionsTest {
 
     private val grouped = SuggestionsState(rows(2) + SuggestionRow("g", "q", "Balcony garden", "Touches your choice of GreenDrop", "The kit is discontinued."))
 
-    @Test fun theGroupsHaveYesToAllOnTop() {
+    @Test fun theGroupsAreOneCardWithYesToAllLast() {
         val events = mutableListOf<SuggestionsEvent>()
-        compose.shot("suggestions-grouped") { SuggestionGroups(grouped, {}) { events += it } }
+        compose.shot("suggestions-grouped") { SuggestionGroups("Three links are waiting for a yes", grouped, {}) { events += it } }
         compose.onNodeWithText("Balcony garden").assertExists()
+        assertEquals(2, compose.onAllNodesWithText("Might help Photo book: mentions photo sorting.").fetchSemanticsNodes().size)
+        compose.onNodeWithText("Touches your choice of GreenDrop").assertExists()
+        val top = { text: String -> compose.onAllNodesWithText(text).fetchSemanticsNodes().last().positionInRoot.y }
+        assertTrue(top("Not this") < top("Yes to all"))
         compose.onNodeWithText("Yes to all").performClick()
         assertEquals(listOf<SuggestionsEvent>(SuggestionsEvent.YesToAll), events)
         compose.checkRules()
     }
 
-    @Test fun theGroupsAtLargeText() = compose.shot("suggestions-grouped-200", textSize = 2f) { SuggestionGroups(grouped, {}) {} }
+    @Test fun theGroupsAtLargeText() = compose.shot("suggestions-grouped-200", textSize = 2f) { SuggestionGroups("Three links are waiting for a yes", grouped, {}) {} }
 
     @Test fun theSheetLinksWhatIsTicked() {
         var linked = emptyList<String>()
