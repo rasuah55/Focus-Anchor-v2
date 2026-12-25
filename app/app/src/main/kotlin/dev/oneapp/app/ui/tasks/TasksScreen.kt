@@ -1,5 +1,6 @@
 package dev.oneapp.app.ui.tasks
 
+import dev.oneapp.app.ui.Route
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -97,7 +98,7 @@ import androidx.compose.foundation.layout.FlowRow
             }
         }
     }
-    UndoAbove(state, on)
+    UndoAbove(state, on, go)
     }
     if (adding) AddSheet(on, readLine) { adding = false }
     TaskSheets(state, on)
@@ -116,14 +117,14 @@ import androidx.compose.foundation.layout.FlowRow
         if (row == null) Empty("That task is gone.")
         else TaskCard(row, open = true, detail = state.detail, on = on, onTap = null, startFilled = true, go = go)
     }
-    UndoAbove(state, on)
+    UndoAbove(state, on, go)
     }
     TaskSheets(state, on)
 }
 
-@Composable private fun BoxScope.UndoAbove(state: TasksState, on: (TasksEvent) -> Unit) {
+@Composable private fun BoxScope.UndoAbove(state: TasksState, on: (TasksEvent) -> Unit, go: (Route) -> Unit) {
     state.undo?.let { u ->
-        Box(Modifier.align(Alignment.BottomCenter).padding(Look.space.side)) { UndoLine(u.line, u.logId?.let { { on(TasksEvent.Undo) } }) }
+        Box(Modifier.align(Alignment.BottomCenter).padding(Look.space.side)) { UndoLine(u.line, u.logId?.let { { on(TasksEvent.Undo) } }, onAddLine = u.project?.let { id -> { go(Route.ProjectOf(id, line = true)) } }) }
     }
 }
 

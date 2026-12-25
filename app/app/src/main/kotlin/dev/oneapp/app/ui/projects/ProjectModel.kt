@@ -3,6 +3,14 @@ package dev.oneapp.app.ui.projects
 import dev.oneapp.data.query.named
 import dev.oneapp.core.text.Urls
 import dev.oneapp.data.query.Sensitivity
+import java.time.LocalDateTime
+import dev.oneapp.data.action.linkId
+import dev.oneapp.core.tasks.ProjectName
+import dev.oneapp.core.tasks.QuickLine
+import dev.oneapp.core.notes.decisionTyped
+import dev.oneapp.app.ui.tasks.minutesWords
+import dev.oneapp.app.ui.tasks.quickChips
+import dev.oneapp.app.ui.tasks.addTyped
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.oneapp.app.AppGraph
@@ -52,10 +60,15 @@ data class ProblemLine(val noteId: String, val part: String)
 data class DecisionItem(
     val id: String, val choice: String, val rejected: String? = null, val reason: String? = null, val date: String = "",
     val standing: Boolean = true, val since: List<String> = emptyList(), val note: String? = null,
+    /** "instead of" and "because" without those words, for **Change**. */
+    val instead: String = "", val why: String = "",
+    /** "From your note of 2 June", and the note it opens. */
+    val from: String? = null, val noteId: String? = null,
 )
-data class TaskItem(val id: String, val text: String, val muted: String)
+data class TaskItem(val id: String, val text: String, val muted: String, val minutes: String? = null)
 data class NoteItem(val id: String, val text: String, val muted: String)
-data class FindingItem(val id: String, val title: String, val muted: String)
+/** why = what its link to this project says. */
+data class FindingItem(val id: String, val title: String, val muted: String, val why: String = "")
 
 /** The night's question about a side branch, with what the sheet ticks: ids and the words of each. */
 data class SplitOffer(val askId: String, val question: String, val why: String, val name: String, val notes: List<Pair<String, String>>, val tasks: List<Pair<String, String>>)
@@ -75,6 +88,9 @@ data class ProjectPage(
     val inShort: InShort = InShort(),
     val next: NextLine? = null,
     val problems: List<ProblemLine> = emptyList(),
+    /** What stands behind "N more". */
+    val moreProblems: List<ProblemLine> = emptyList(),
+    val moreChanges: List<String> = emptyList(),
     val newestNote: String? = null,
     val looksFinished: List<TaskItem> = emptyList(),
     val split: SplitOffer? = null,
@@ -110,10 +126,15 @@ sealed interface ProjectEvent {
     data class TickOff(val taskId: String) : ProjectEvent
     data class AddLine(val text: String) : ProjectEvent
     data class AddTask(val text: String) : ProjectEvent
+    /** The box of a finished task. */
+    data class Untick(val taskId: String) : ProjectEvent
+    /** **Not for this project**. */
+    data class NotFor(val findingId: String) : ProjectEvent
     data class ShowMore(val part: Part) : ProjectEvent
     data object Undo : ProjectEvent
     data class AddDecision(val choice: String) : ProjectEvent
-    data class ChangeDecision(val decisionId: String, val choice: String) : ProjectEvent
+    /** rejected and reason: null leaves what is there, empty takes it away. */
+    data class ChangeDecision(val decisionId: String, val choice: String, val rejected: List<String>? = null, val reason: String? = null) : ProjectEvent
     data class ReplaceDecision(val decisionId: String, val choice: String) : ProjectEvent
     data class WithdrawDecision(val decisionId: String) : ProjectEvent
     data class DeleteDecision(val decisionId: String) : ProjectEvent
@@ -171,12 +192,16 @@ class ProjectModel(private val graph: AppGraph, private val id: String, wake: Bo
             is ProjectEvent.Solved -> run(Action.AddNote(text = "Solved: ${event.problem.part}", aboutKind = Kind.NOTE, aboutId = event.problem.noteId))
             is ProjectEvent.TickOff -> run(Action.SetTaskState(event.taskId, TaskState.DONE))
             is ProjectEvent.AddLine -> addLine(event.text)
-            is ProjectEvent.AddTask -> if (event.text.isNotBlank()) run(Action.AddTask(event.text.trim(), projectId = id))
+            is ProjectEvent.AddTask -> if (event.text.isNotBlank()) viewModelScope.launch { addTask(event.text.trim()) }
+            is ProjectEvent.Untick -> run(Action.SetTaskState(event.taskId, TaskState.OPEN))
+            is ProjectEvent.NotFor -> run(Action.UnlinkFinding(event.findingId, id))
             is ProjectEvent.ShowMore -> shown.update { it + (event.part to (it[event.part] ?: PAGE) + PAGE) }
             ProjectEvent.Undo -> acts.line.value?.logId?.let { run(Action.UndoEntry(it)) }
-            is ProjectEvent.AddDecision -> run(Action.AddDecision(id, event.choice.trim()))
-            is ProjectEvent.ChangeDecision -> run(Action.EditDecision(event.decisionId, choice = event.choice.trim()))
-            is ProjectEvent.ReplaceDecision -> run(Action.EditDecision(event.decisionId, choice = event.choice.trim(), state = DecisionState.REPLACED))
+            is ProjectEvent.AddDecision -> decisionTyped(event.choice.trim()).let { run(Action.AddDecision(id, it.choice, it.rejected, it.reason)) }
+            is ProjectEvent.ChangeDecision -> run(Action.EditDecision(event.decisionId, choice = event.choice.trim(), rejected = event.rejected, reason = event.reason?.trim()))
+            is ProjectEvent.ReplaceDecision -> decisionTyped(event.choice.trim()).let {
+                run(Action.EditDecision(event.decisionId, choice = it.choice, rejected = it.rejected, reason = it.reason, state = DecisionState.REPLACED))
+            }
             is ProjectEvent.WithdrawDecision -> run(Action.EditDecision(event.decisionId, state = DecisionState.WITHDRAWN))
             is ProjectEvent.DeleteDecision -> run(Action.Delete(Kind.DECISION, event.decisionId))
             is ProjectEvent.End -> run(Action.SetProjectState(id, event.state, event.reason?.trim()?.takeIf { it.isNotEmpty() }))
@@ -188,6 +213,22 @@ class ProjectModel(private val graph: AppGraph, private val id: String, wake: Bo
             is ProjectEvent.Split -> run(Action.SplitProject(id, event.name, event.noteIds, event.taskIds))
             is ProjectEvent.KeepBranch -> run(Action.AnswerAsk(listOf(event.askId), false))
         }
+    }
+
+    /** The projects a typed task can name. */
+    private var names = emptyList<ProjectName>()
+
+    /** The words a line of **Add a task** will set, as Tasks shows them. */
+    fun chipsFor(line: String): List<String> {
+        val now = LocalDateTime.ofInstant(Instant.ofEpochMilli(graph.clock.now()), graph.clock.zone())
+        return quickChips(line, now, graph.clock.today(), names)
+    }
+
+    /** As Tasks reads it, into this project unless the line names another. */
+    private suspend fun addTask(line: String) {
+        val now = LocalDateTime.ofInstant(Instant.ofEpochMilli(graph.clock.now()), graph.clock.zone())
+        val named = QuickLine.parse(line, now, names).projectId
+        addTyped(graph, line, names, { acts.run(it) }, projectId = named ?: id)
     }
 
     private fun settings(e: ProjectEvent.Settings) {
@@ -230,6 +271,7 @@ class ProjectModel(private val graph: AppGraph, private val id: String, wake: Bo
         fun day(at: Long) = dayText(at, zone, today)
         val s = summary(facts, today, zone, skip)
         val counts = dao.counts(id).first()
+        names = dao.list(Int.MAX_VALUE).first().map { ProjectName(it.id, it.title) }
         val tasks = dao.taskList(id, limit(Part.TASKS)).first()
         val (done, open) = tasks.filter { it.state != TaskState.DROPPED }.partition { it.state == TaskState.DONE }
         return ProjectPage(
@@ -237,6 +279,7 @@ class ProjectModel(private val graph: AppGraph, private val id: String, wake: Bo
             whole = s.lines.zip(s.whole).filter { it.first != it.second }.toMap(), inShort = graph.backSummary.show(id),
             next = s.next?.let { NextLine(it.text, it.line, it.guess) },
             problems = s.problems.map { ProblemLine(it.noteId, it.part) },
+            moreProblems = s.moreProblems.map { ProblemLine(it.noteId, it.part) }, moreChanges = s.moreChanges,
             newestNote = facts.notes.firstOrNull { it.aboutId == null }?.id,
             looksFinished = finished(facts, now),
             split = splitOffer(facts),
@@ -246,14 +289,18 @@ class ProjectModel(private val graph: AppGraph, private val id: String, wake: Bo
             },
             counts = counts,
             decisions = dao.decisionList(id, limit(Part.DECISIONS)).first().map { d -> item(d, facts, ::day) },
-            tasks = open.map { t -> TaskItem(t.id, t.text, t.dueOn?.let { "Due ${day(LocalDate.parse(it).atStartOfDay(zone).toInstant().toEpochMilli())}" }.orEmpty()) },
+            tasks = open.map { t ->
+                TaskItem(t.id, t.text, t.dueOn?.let { "Due ${day(LocalDate.parse(it).atStartOfDay(zone).toInstant().toEpochMilli())}" }.orEmpty(), t.minutes?.let(::minutesWords))
+            },
             doneTasks = done.map { TaskItem(it.id, it.text, "") },
             notes = dao.noteList(id, limit(Part.NOTES)).first().map { n ->
                 val page = if (n.title == null) graph.db.noteQueries().pageTitlesOf(n.id).named(n.text) else null
                 NoteItem(n.id, page?.title ?: n.text.lines().firstOrNull { it.isNotBlank() }?.trim().orEmpty(),
                     listOfNotNull(page?.let { Urls.site(it.url) }, day(n.createdAt)).joinToString(" · "))
             },
-            findings = dao.findingList(id, limit(Part.FINDINGS)).first().map { FindingItem(it.id, it.title, day(it.foundAt)) },
+            findings = dao.findingList(id, limit(Part.FINDINGS)).first().map {
+                FindingItem(it.id, it.title, day(it.foundAt), graph.store.get(Tables.link, linkId(it.id, id, LinkRole.HELPS))?.why.orEmpty())
+            },
             sensitive = p.sensitive,
             marked = Sensitivity(graph.db).why(Kind.PROJECT, id),
             repo = ReposStep.lines(graph.status, p, now, zone),
@@ -279,10 +326,13 @@ class ProjectModel(private val graph: AppGraph, private val id: String, wake: Bo
             DecisionState.WITHDRAWN -> dao.linesAbout(d.id)
                 .firstOrNull { (it.actionOrNull() as? Action.EditDecision)?.state == DecisionState.WITHDRAWN }?.let { "Withdrawn on ${day(it.at)}." }
         }
+        val source = d.noteId?.let { graph.store.get(Tables.note, it) }?.takeIf { it.deletedAt == null }
         return DecisionItem(
             d.id, d.choice, d.rejected.takeIf { it.isNotEmpty() }?.let { "instead of ${it.joinToString(" and ")}" }, d.reason?.let { "because $it" },
             day(d.decidedAt), d.state == DecisionState.STANDS,
             facts.changes.filter { it.decisionId == d.id }.map { "Since then: ${it.title} (${day(it.at)}, ${it.site})" }, note,
+            instead = d.rejected.joinToString(" and "), why = d.reason.orEmpty(),
+            from = source?.let { "From your note of ${day(it.createdAt)}" }, noteId = source?.id,
         )
     }
 

@@ -117,7 +117,7 @@ import dev.oneapp.core.model.Form
         if (state.catchUp && "habits" in state.blocks) HabitsAndStudy(state, go, habits)
     }
     Column(Modifier.align(Alignment.BottomCenter).padding(horizontal = Look.space.side)) {
-        state.undo?.let { u -> UndoLine(u.line, u.logId?.let { { on(TodayEvent.Undo) } }) }
+        state.undo?.let { u -> UndoLine(u.line, u.logId?.let { { on(TodayEvent.Undo) } }, onAddLine = u.project?.let { id -> { go(Route.ProjectOf(id, line = true)) } }) }
         said()
     }
     }

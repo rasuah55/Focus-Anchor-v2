@@ -154,6 +154,7 @@ class TimerActions : ActionHandler {
         val byApp = ctx.by == By.APP
         val ends = if (byApp) TimerState.RANG else TimerState.DONE
         var line = "Stopped"
+        var project: String? = null
         val log = ctx.store.write(ctx.by, a, ctx.why) {
             val t = get(Tables.timer, a.timerId) ?: throw CantDo("That timer is gone.")
             if (t.state in ENDED && (byApp || t.state != TimerState.RANG)) return@write
@@ -161,6 +162,7 @@ class TimerActions : ActionHandler {
             val entry = if (t.state in LIVE && (t.kind == TimerKind.COUNTDOWN || t.kind == TimerKind.WORK)) endTimer(t, ctx.store.clock, ends)
                 else { put(Tables.timer, t.copy(state = ends)); null }
             val title = entry?.projectId?.let { get(Tables.project, it)?.title }
+            project = entry?.projectId?.takeIf { title != null && !byApp }
             line = when {
                 entry != null && title != null -> "Stopped. ${minutesWords(entry.minutes)} on $title"
                 else -> "Stopped"
@@ -168,7 +170,7 @@ class TimerActions : ActionHandler {
             did = line
             about = t.targetKind?.let { k -> t.targetId?.let { k to it } }
         }
-        return Outcome(line, log, listOf(a.timerId))
+        return Outcome(line, log, listOf(a.timerId), project)
     }
 
     private suspend fun addTime(a: Action.AddTime, ctx: Ctx): Outcome {

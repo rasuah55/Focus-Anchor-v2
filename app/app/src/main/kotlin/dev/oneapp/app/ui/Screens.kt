@@ -128,7 +128,7 @@ import dev.oneapp.core.model.Tables
 
         Route.Digests -> DigestsHome(graph, nav)
 
-        is Route.ProjectOf -> ProjectHome(graph, nav, route.id)
+        is Route.ProjectOf -> ProjectHome(graph, nav, route.id, route.line)
 
         is Route.GoalOf -> GoalOf(graph, nav, route.id)
 
@@ -220,7 +220,7 @@ import dev.oneapp.core.model.Tables
 }
 
 /** One task on its own, opened from a card or a notice: its card, open, and its sheets. */
-@Composable private fun OneTaskHome(graph: AppGraph, id: String, nav: Nav) {
+@Composable private fun OneTaskHome(graph: AppGraph, nav: Nav, id: String) {
     val model = viewModel<TasksModel>(key = "task:$id") { TasksModel(graph, focus = id) }
     val state by model.state.collectAsStateWithLifecycle()
     OneTaskScreen(state, model::on, nav.go)
@@ -240,7 +240,7 @@ import dev.oneapp.core.model.Tables
 }
 
 /** One project's page: where I was, the next step, and its sections. Opening a sleeping one wakes it. */
-@Composable private fun ProjectHome(graph: AppGraph, nav: Nav, id: String) {
+@Composable private fun ProjectHome(graph: AppGraph, nav: Nav, id: String, line: Boolean) {
     val model = viewModel<ProjectModel>(key = "project:$id") { ProjectModel(graph, id) }
     val state by model.state.collectAsStateWithLifecycle()
     val links = viewModel<SuggestionsModel>(key = "links:$id") { SuggestionsModel(graph, id) }
@@ -255,15 +255,16 @@ import dev.oneapp.core.model.Tables
         state, nav.go,
         offered = {
             SuggestionsPart(linkState, nav.go, links::on)
-            OffersPart(state.title, offerState, offers::on)
+            OffersPart(state.title, offerState, nav.go, offers::on)
         },
-        said = {
+        said = { addLine ->
             linkState.undo?.let { u -> UndoLine(u.line, u.logId?.let { { links.on(SuggestionsEvent.Undo) } }) }
             offerState.undo?.let { u -> UndoLine(u.line, u.logId?.let { { offers.on(OffersEvent.Undo) } }) }
-            moreState.undo?.let { u -> UndoLine(u.line, u.logId?.let { { more.on(MoreEvent.Undo) } }) }
+            moreState.undo?.let { u -> UndoLine(u.line, u.logId?.let { { more.on(MoreEvent.Undo) } }, onAddLine = u.project?.let { addLine }) }
         },
         more = moreState, onMore = more::on,
         time = { TimeSection(timeState, time::on, titled = false) },
+        readLine = model::chipsFor, addLine = line,
         on = model::on,
     )
     MoreExtras(graph, id, state.title, moreState, nav.go, more::on)
@@ -276,12 +277,12 @@ import dev.oneapp.core.model.Tables
 }
 
 /** One decision on its own. Its project is not woken by this: I opened the decision, not the project. */
-@Composable private fun DecisionHome(graph: AppGraph, id: String) {
+@Composable private fun DecisionHome(graph: AppGraph, nav: Nav, id: String) {
     val projectId by produceState<String?>(null, id) { value = graph.store.get(Tables.decision, id)?.projectId.orEmpty() }
     val pid = projectId ?: return
     val model = viewModel<ProjectModel>(key = "decision:$id") { ProjectModel(graph, pid, wake = false) }
     val state by model.state.collectAsStateWithLifecycle()
-    DecisionAlone(state, id, model::on)
+    DecisionAlone(state, id, model::on, nav.go)
 }
 
 /** A note: its text, where it's filed, and the sheets over it. After a delete it stays, with Undo. */
@@ -457,8 +458,8 @@ internal suspend fun timerOpens(graph: AppGraph, id: String): Route {
 
 @Composable private fun OwnCard(graph: AppGraph, route: Route.OneThing, nav: Nav) {
     when (route.kind) {
-        Kind.DECISION -> DecisionHome(graph, route.id)
-        Kind.TASK -> OneTaskHome(graph, route.id, nav)
+        Kind.DECISION -> DecisionHome(graph, nav, route.id)
+        Kind.TASK -> OneTaskHome(graph, nav, route.id)
         Kind.FINDING -> FindingOne(graph, route.id, nav)
         Kind.POST_IDEA -> PostIdeaHome(graph, nav, route.id)
         Kind.CHAT_TURN -> AnswerHome(graph, nav, route.id)

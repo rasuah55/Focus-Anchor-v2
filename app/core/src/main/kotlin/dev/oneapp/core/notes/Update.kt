@@ -109,6 +109,26 @@ fun decisionFrom(line: String): FoundDecision? {
     return FoundDecision(choice, listOfNotNull(rejected), reason)
 }
 
+private val SAID_BY_ME = Regex("^\\s*(?:(?:I|we)(?:'ve)?\\s+(?:have\\s+)?)?", RegexOption.IGNORE_CASE)
+
+/**
+ * A line typed as a decision: it is one whether or not it says so. "because" and "instead of" fill the other two; a leading "chose" or
+ * "going with" is dropped. When that leaves no choice, the whole line is the choice.
+ */
+fun decisionTyped(line: String): FoundDecision {
+    val verb = STRIP_DECISION.find(line)?.takeIf { v -> SAID_BY_ME.matchEntire(line.substring(0, v.range.first)) != null }
+    val rest = verb?.let { line.substring(it.range.last + 1) } ?: line
+    val because = BECAUSE.find(rest)
+    val body = if (because != null) rest.substring(0, because.range.first) else rest
+    val insteadOf = INSTEAD_OF.find(body)
+    val choice = (if (insteadOf != null) body.substring(0, insteadOf.range.first) else body).trim().trimEnd(',', ';', ':', '.').trim()
+    if (choice.isEmpty()) return FoundDecision(line.trim(), emptyList(), null)
+    return FoundDecision(
+        choice, listOfNotNull(insteadOf?.let { body.substring(it.range.last + 1).clean().ifEmpty { null } }),
+        because?.let { rest.substring(it.range.last + 1).clean().ifEmpty { null } },
+    )
+}
+
 /** The open task (open or started) that this progress part says is finished, or null. The best match of at least 0.6 wins; ties keep the first. */
 fun looksFinished(part: String, tasks: List<Task>): Task? {
     val words = Words.of(part).filterNot { it in DROP }

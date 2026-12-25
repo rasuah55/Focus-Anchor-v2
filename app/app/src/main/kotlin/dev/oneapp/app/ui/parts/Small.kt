@@ -55,10 +55,11 @@ import dev.oneapp.app.ui.theme.Look
 @Composable fun Age(text: String, modifier: Modifier = Modifier) = Text(text, modifier, style = Look.type.caption, color = Look.colors.inkMuted)
 
 /** What was just done, with the way back. Sits above the box; the model takes it away after 6 seconds or with the next one. */
-@Composable fun UndoLine(line: String, onUndo: (() -> Unit)?, modifier: Modifier = Modifier) {
+@Composable fun UndoLine(line: String, onUndo: (() -> Unit)?, modifier: Modifier = Modifier, onAddLine: (() -> Unit)? = null) {
     Row(modifier.fillMaxWidth().background(Look.colors.surfaceAlt, RoundedCornerShape(Look.space.cardCorner)).padding(horizontal = Look.space.l, vertical = Look.space.xs).semantics { liveRegion = LiveRegionMode.Polite },
         horizontalArrangement = Arrangement.spacedBy(Look.space.m), verticalAlignment = Alignment.CenterVertically) {
         Text(line, Modifier.weight(1f).padding(vertical = Look.space.m), style = Look.type.body, color = Look.colors.ink)
+        if (onAddLine != null) PlainButton("Add a line", onAddLine)
         if (onUndo != null) PlainButton("Undo", onUndo)
     }
 }

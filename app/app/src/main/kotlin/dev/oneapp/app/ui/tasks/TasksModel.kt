@@ -184,6 +184,22 @@ internal suspend fun addTyped(
     return id
 }
 
+/** The words a typed line will set, shown as chips while it is typed: project, day, deadline, time, length, repeat. */
+internal fun quickChips(line: String, now: LocalDateTime, today: LocalDate, projects: List<ProjectName>): List<String> {
+    if (line.isBlank()) return emptyList()
+    val q: Quick = QuickLine.parse(line.trim(), now, projects)
+    return listOfNotNull(
+        q.projectId?.let { id -> projects.firstOrNull { it.id == id }?.title },
+        q.doOn?.let { dayWords(it, today) },
+        q.dueOn?.let { "Due ${dayWords(it, today)}" },
+        q.dueAt?.let { "at $it" },
+        q.minutes?.let(::minutesWords),
+        q.repeat.takeIf { it != Repeat.NONE }?.let(::repeatWords),
+        q.steps.size.takeIf { it in 2..5 }?.let { "$it steps" },
+        q.remindAt?.let { "Reminder" },
+    )
+}
+
 /** How much of a line the reader of typed tasks looks at. */
 private const val READ = 500
 
@@ -357,20 +373,7 @@ class TasksModel(
     }
 
     /** The words a typed line will set, shown as chips while it is typed: project, day, deadline, time, length, repeat. */
-    fun chipsFor(line: String): List<String> {
-        if (line.isBlank()) return emptyList()
-        val q: Quick = QuickLine.parse(line.trim(), nowLocal(), projectList.map { ProjectName(it.id, it.title) })
-        return listOfNotNull(
-            q.projectId?.let { id -> projectList.firstOrNull { it.id == id }?.title },
-            q.doOn?.let { dayWords(it, graph.clock.today()) },
-            q.dueOn?.let { "Due ${dayWords(it, graph.clock.today())}" },
-            q.dueAt?.let { "at $it" },
-            q.minutes?.let(::minutesWords),
-            q.repeat.takeIf { it != Repeat.NONE }?.let(::repeatWords),
-            q.steps.size.takeIf { it in 2..5 }?.let { "$it steps" },
-            q.remindAt?.let { "Reminder" },
-        )
-    }
+    fun chipsFor(line: String): List<String> = quickChips(line, nowLocal(), graph.clock.today(), projectList.map { ProjectName(it.id, it.title) })
 
     private fun nowLocal(): LocalDateTime = LocalDateTime.ofInstant(Instant.ofEpochMilli(graph.clock.now()), graph.clock.zone())
 

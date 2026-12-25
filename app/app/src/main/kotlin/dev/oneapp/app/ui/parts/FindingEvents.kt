@@ -51,7 +51,7 @@ fun cardTap(event: FindingEvent, finding: Finding, digInr: Double, askAboveInr: 
         FindingEvent.MoreLikeThis -> run(Action.MoreLikeThis(Kind.FINDING, id))
         FindingEvent.LessOfThis -> run(Action.LessLikeThis(Kind.FINDING, id))
         FindingEvent.DontShowAgain, FindingEvent.DontBringBack -> run(Action.DismissFinding(id))
-        FindingEvent.Tap, FindingEvent.OpenPage, is FindingEvent.OpenSource, FindingEvent.ShowOriginal, FindingEvent.WholeIssue,
+        FindingEvent.Tap, FindingEvent.OpenPage, is FindingEvent.OpenSource, FindingEvent.ShowOriginal, FindingEvent.WholeIssue, is FindingEvent.OpenFound, is FindingEvent.NotFor,
         FindingEvent.LinkIt, FindingEvent.NotThisOne, FindingEvent.LinkToProject, is FindingEvent.SourcePage, is FindingEvent.Opp -> null
     }
 }

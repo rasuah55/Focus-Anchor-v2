@@ -36,18 +36,44 @@ enum class OpenSheet {
 }
 
 /** One field and one button. An empty answer is not kept; [missing] says so. */
-@Composable fun FieldSheet(title: String, label: String, button: String, initial: String = "", missing: String? = null, onDismiss: () -> Unit, onSave: (String) -> Unit) = Sheet(onDismiss) {
+@Composable fun FieldSheet(
+    title: String, label: String, button: String, initial: String = "", missing: String? = null, onDismiss: () -> Unit,
+    /** What stands under the field, from what is typed. */
+    below: @Composable (String) -> Unit = {}, onSave: (String) -> Unit,
+) = Sheet(onDismiss) {
     var text by rememberSaveable { mutableStateOf(initial) }
     var tried by rememberSaveable { mutableStateOf(false) }
     Text(title, style = Look.type.title, color = Look.colors.ink)
     Field(text, label) { text = it }
+    below(text)
     if (tried && text.isBlank() && missing != null) Text(missing, style = Look.type.caption, color = Look.colors.inkMuted)
     MainButton(button, { tried = true; if (text.isNotBlank()) { onSave(text); onDismiss() } }, Modifier.padding(top = Look.space.l))
 }
 
 /** "What did you choose?" and nothing else. */
 @Composable fun DecisionSheet(title: String, button: String, initial: String = "", onDismiss: () -> Unit, onSave: (String) -> Unit) =
-    FieldSheet(title, "What did you choose?", button, initial, "Write what you chose.", onDismiss, onSave)
+    FieldSheet(title, "What did you choose?", button, initial, "Write what you chose.", onDismiss, onSave = onSave)
+
+/** **Change**: the choice, what it was picked over and why. The last two may stay empty. */
+@Composable fun ChangeDecisionSheet(item: DecisionItem, onDismiss: () -> Unit, onSave: (String, List<String>?, String) -> Unit) = Sheet(onDismiss) {
+    var choice by rememberSaveable { mutableStateOf(item.choice) }
+    var instead by rememberSaveable { mutableStateOf(item.instead) }
+    var why by rememberSaveable { mutableStateOf(item.why) }
+    var tried by rememberSaveable { mutableStateOf(false) }
+    Text("Change the decision", style = Look.type.title, color = Look.colors.ink)
+    Field(choice, "What you chose") { choice = it }
+    Field(instead, "Instead of") { instead = it }
+    Field(why, "Because") { why = it }
+    if (tried && choice.isBlank()) Text("Write what you chose.", style = Look.type.caption, color = Look.colors.inkMuted)
+    MainButton("Change it", {
+        tried = true
+        if (choice.isNotBlank()) {
+            // Left as it was, a list of several stays a list.
+            onSave(choice, if (instead == item.instead) null else listOfNotNull(instead.trim().ifEmpty { null }), why)
+            onDismiss()
+        }
+    }, Modifier.padding(top = Look.space.l))
+}
 
 @Composable private fun Field(value: String, label: String, onChange: (String) -> Unit) =
     OutlinedTextField(value = value, onValueChange = onChange, modifier = Modifier.fillMaxWidth(), label = { Text(label) })

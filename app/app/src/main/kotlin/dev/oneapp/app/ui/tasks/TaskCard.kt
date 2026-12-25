@@ -48,6 +48,7 @@ import dev.oneapp.app.ui.theme.Look
     row: TaskRow, open: Boolean, detail: TaskDetail?, on: (TasksEvent) -> Unit, onTap: (() -> Unit)?, startFilled: Boolean,
     actions: Modifier = Modifier,   // what a screen reader offers on the row, besides opening it
     go: (Route) -> Unit = {},
+    done: Boolean = false,   // a finished one on a project's page: the box is ticked, and a tap on it opens it anew
 ) {
     // Back closes the open row first. A task opened on its own has nothing to close (onTap = null).
     BackHandler(enabled = open && onTap != null) { onTap?.invoke() }
@@ -57,7 +58,7 @@ import dev.oneapp.app.ui.theme.Look
     Column(Modifier.fillMaxWidth().then(rule).padding(vertical = Look.space.s).then(card), verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Look.space.m)) {
             if (!row.step) {
-                Tick(false, Modifier.semantics { contentDescription = "Done: ${row.text}" }) { row.taskId?.let { on(TasksEvent.Tick(it)) } }
+                Tick(done, Modifier.semantics { contentDescription = "Done: ${row.text}" }) { row.taskId?.let { on(TasksEvent.Tick(it)) } }
             }
             Column(
                 Modifier.weight(1f).clickable(role = Role.Button, onClickLabel = if (open) "Close" else "Open", enabled = onTap != null, onClick = { onTap?.invoke() })

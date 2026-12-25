@@ -53,6 +53,9 @@ data class Summary(
     val tier: Tier, val lines: List<String>, val next: NextStep?, val problems: List<OpenProblem> = emptyList(),
     /** The same lines before any was cut: a tap on a cut one opens it. */
     val whole: List<String> = lines,
+    /** What stands behind "N more": the problems without a line, and the changes. */
+    val moreProblems: List<OpenProblem> = emptyList(),
+    val moreChanges: List<String> = emptyList(),
 )
 
 private const val LINE_LIMIT = 110
@@ -94,7 +97,8 @@ fun summary(f: ReturnFacts, today: LocalDate, zone: ZoneId, skipped: Int = 0): S
     val problemLines = problems.map { "Open problem: ${it.part}" } +
         listOfNotNull(if (open.size > problems.size) "${open.size - problems.size} more" else null)
     val sparse = if (steps.isEmpty()) sparseLines(f, zone, today) else null
-    if (sparse != null) return (sparse + problemLines).let { Summary(tier, it.map(::clip), null, problems, it) }
+    val hidden = open.drop(SHOWN_PROBLEMS)
+    if (sparse != null) return (sparse + problemLines).let { Summary(tier, it.map(::clip), null, problems, it, hidden) }
     val nextBlock = if (next == null) listOf("No next step written.") else listOfNotNull(next.line, next.guess)
     val changed = recentChanges(f)
     val lastHereWithDate = "Last here ${dateText(lastDay, today)}, ${ago(gap)}"
@@ -111,7 +115,17 @@ fun summary(f: ReturnFacts, today: LocalDate, zone: ZoneId, skipped: Int = 0): S
             longChanges(f, changed, today, zone) + decidedLines(f, changed, today, zone) +
             listOfNotNull(dueLine(f, today, LONG_DUE_DAYS, next?.taskId)) + counts(f)
     }
-    return Summary(tier, lines.map(::clip), next, problems, lines)
+    // A line I wrote after the last timed work says where it stands: it comes first. Further back, "You wrote" says it already.
+    val top = if (tier == Tier.NOW || tier == Tier.SHORT) listOfNotNull(afterWork(f)) + lines else lines
+    val moreChanges = changed.drop(1).map { changedLine(it, today, zone) }
+    return Summary(tier, top.map(::clip), next, problems, top, hidden, moreChanges)
+}
+
+/** The newest line of mine, when it was written after the last work a timer counted here. */
+private fun afterWork(f: ReturnFacts): String? {
+    val stopped = f.times.filter { it.deletedAt == null && !it.byHand }.maxOfOrNull { it.createdAt } ?: return null
+    val line = mine(f.notes).filter { it.aboutId == null && it.createdAt >= stopped }.maxByOrNull { it.createdAt } ?: return null
+    return line.text.lines().firstOrNull { it.isNotBlank() }?.let { "You wrote: \"${it.trim()}\"" }
 }
 
 private fun mine(notes: List<Note>) = notes.filter { it.deletedAt == null && it.origin !in NOT_MINE }
@@ -229,9 +243,10 @@ private fun recentChanges(f: ReturnFacts): List<ChangedThing> {
 
 private fun changedLines(changes: List<ChangedThing>, today: LocalDate, zone: ZoneId): List<String> {
     val first = changes.firstOrNull() ?: return emptyList()
-    val line = "Changed since: ${first.title} (${dateText(dayOf(first.at, zone), today)}, ${first.site})"
-    return listOf(line) + listOfNotNull(if (changes.size > 1) "${changes.size - 1} more" else null)
+    return listOf(changedLine(first, today, zone)) + listOfNotNull(if (changes.size > 1) "${changes.size - 1} more" else null)
 }
+
+private fun changedLine(c: ChangedThing, today: LocalDate, zone: ZoneId) = "Changed since: ${c.title} (${dateText(dayOf(c.at, zone), today)}, ${c.site})"
 
 /** LONG shows the changes, or says nothing changed and when it was checked. Never checked: nothing is claimed. */
 private fun longChanges(f: ReturnFacts, changed: List<ChangedThing>, today: LocalDate, zone: ZoneId): List<String> {

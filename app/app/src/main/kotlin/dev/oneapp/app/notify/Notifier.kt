@@ -149,6 +149,15 @@ class Notifier(private val context: Context, private val settings: SettingsBook,
         post(channel, tag, title, null, route, silent = true, buttons = listOfNotNull(undo?.let { Words.UNDO to it }), goneAfter = ANSWER_MS)
     }
 
+    /** A project's timer stopped from its notice: what was counted, **Add a line** and Undo. */
+    fun stopped(tag: String, title: String, projectId: String, undo: PendingIntent?) {
+        val route = Route.ProjectOf(projectId)
+        val line = PendingIntent.getActivity(context, "line:$tag".hashCode(), openIntent(context, route.copy(line = true)),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        post(Channel.TIMERS, tag, title, null, route, silent = true,
+            buttons = listOfNotNull(Words.ADD_LINE to line, undo?.let { Words.UNDO to it }), goneAfter = ANSWER_MS)
+    }
+
     private fun taskButtons(taskId: String, tag: String) = listOf(
         Words.DONE to noticeButton(context, Tap(Press.DONE, taskId, tag)),
         Words.TOMORROW to noticeButton(context, Tap(Press.TOMORROW, taskId, tag)),

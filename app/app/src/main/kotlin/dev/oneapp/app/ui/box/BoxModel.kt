@@ -193,7 +193,13 @@ class BoxModel(
             val day = routed?.actions?.filterIsInstance<Action.AddTask>()?.firstOrNull()?.let { t ->
                 t.dueOn?.let { "by ${dayWords(it)}" } ?: t.doOn?.let(::dayWords)
             }
-            val place = placeTitle.takeIf { kind == LineKind.NOTE || kind == LineKind.LINK || kind == LineKind.TASK }
+            val task = routed?.actions?.filterIsInstance<Action.AddTask>()?.firstOrNull()
+            // A task goes to a project: the one it names, else the one on screen. A topic holds no tasks.
+            val place = when (kind) {
+                LineKind.NOTE, LineKind.LINK -> placeTitle
+                LineKind.TASK -> task?.projectId?.let { id -> if (id == here?.second) placeTitle else placeTitle?.let { graph.store.get(Tables.project, id)?.title } }
+                else -> null
+            }
             _state.update {
                 it.copy(kind = kind, place = place, day = day?.replaceFirstChar(Char::uppercase), nothing = nothing(kind, it.line, it.found))
             }
