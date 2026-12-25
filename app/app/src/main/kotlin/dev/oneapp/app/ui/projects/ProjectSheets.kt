@@ -1,5 +1,6 @@
 package dev.oneapp.app.ui.projects
 
+import dev.oneapp.app.ui.parts.Tick
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -8,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -52,11 +52,11 @@ enum class OpenSheet {
 @Composable private fun Field(value: String, label: String, onChange: (String) -> Unit) =
     OutlinedTextField(value = value, onValueChange = onChange, modifier = Modifier.fillMaxWidth(), label = { Text(label) })
 
-@Composable private fun Tick(text: String, ticked: Boolean, onChange: (Boolean) -> Unit) = Row(
+@Composable private fun TickRow(text: String, ticked: Boolean, onChange: (Boolean) -> Unit) = Row(
     Modifier.fillMaxWidth().heightIn(min = Look.space.row).toggleable(ticked, role = Role.Checkbox, onValueChange = onChange),
-    verticalAlignment = Alignment.CenterVertically,
+    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Look.space.m),
 ) {
-    Checkbox(ticked, null, Modifier.padding(end = Look.space.m))
+    Tick(ticked)
     Text(text, style = Look.type.body, color = Look.colors.ink)
 }
 
@@ -83,7 +83,7 @@ enum class OpenSheet {
     var name by rememberSaveable { mutableStateOf(offer.name) }
     val left = remember { mutableStateListOf<String>() }
     Field(name, "Name") { name = it }
-    (offer.notes + offer.tasks).forEach { (id, text) -> Tick(text, id !in left) { on -> if (on) left.remove(id) else left.add(id) } }
+    (offer.notes + offer.tasks).forEach { (id, text) -> TickRow(text, id !in left) { on -> if (on) left.remove(id) else left.add(id) } }
     MainButton("Make it a project", {
         onSplit(ProjectEvent.Split(name, offer.notes.map { it.first } - left.toSet(), offer.tasks.map { it.first } - left.toSet()))
         onDismiss()
@@ -113,7 +113,7 @@ enum class OpenSheet {
             goals.forEach { (id, title) -> Chip(title, { chosen = id }, selected = chosen == id) }
         }
     }
-    Tick("Add tasks by itself", autoTasks) { autoTasks = it }
-    Tick("Sensitive", sensitive) { sensitive = it }
+    TickRow("Add tasks by itself", autoTasks) { autoTasks = it }
+    TickRow("Sensitive", sensitive) { sensitive = it }
     MainButton("Save", { onSave(ProjectEvent.Settings(names, field, repo, autoTasks, sensitive)); if (chosen != goal) onGoal(chosen); onDismiss() }, Modifier.padding(top = Look.space.l))
 }

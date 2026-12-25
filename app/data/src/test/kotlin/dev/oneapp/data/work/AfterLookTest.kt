@@ -270,4 +270,51 @@ class AfterLookTest {
         assertTrue(net.asked.none { "chat/completions" in it.url.toString() || "endpoints/zdr" in it.url.toString() }, net.asked.toString())
         assertEquals(1, made(FindingKind.ACCOUNT).size)
     }
+
+    // RO-R3: what people say on the forums I follow
+
+    private suspend fun forum(address: String, url: String) {
+        store.quiet {
+            put(Tables.source, Source(id = "forum", kind = SourceKind.FORUM, title = "A forum", address = address, createdAt = now))
+            put(Tables.finding, Finding(id = "d", kind = FindingKind.DISCUSSION, title = "d", what = "A thread.", topicId = "t1", url = url, foundAt = now))
+            put(Tables.findingSource, FindingSource(id = "s-d", findingId = "d", position = 0, sourceId = "forum", url = url, canonicalUrl = url, title = "d", site = "x"))
+        }
+    }
+
+    @Test fun aDiscourseTopicWithSixRepliesGivesTwoQuotesACountAndLinksAndNoNames(): Unit = runBlocking {
+        fun post(n: Int, html: String) = """{"post_number":$n,"post_type":1,"username":"priya$n","name":"Priya $n","cooked":"$html"}"""
+        val posts = listOf(
+            post(1, "<p>It works well, says the opening post.</p>"),
+            post(2, "<aside class='quote'><blockquote><p>It is broken.</p></blockquote></aside><p>Works well for us</p>"),
+            post(3, "<p>Hm</p>"), post(4, "<p>It is worse on long texts</p>"), post(5, "<p>Hm</p>"), post(6, "<p>Hm</p>"), post(7, "<p>Hm</p>"),
+        )
+        net.on("/t/12.json", """{"posts_count":7,"post_stream":{"posts":[${posts.joinToString(",")}]}}""")
+        topic(TopicPlan(startAccount = false))
+        forum("https://talk.example.org/latest.rss", "https://talk.example.org/t/small-models/12")
+        after.run("t1")
+        after.run("t1")
+        val body = made(FindingKind.DISCUSSION).single().body
+        assertEquals(
+            "For: [“Works well for us”](https://talk.example.org/t/small-models/12/2)\n" +
+                "Against: [“It is worse on long texts”](https://talk.example.org/t/small-models/12/4)\n\nDiscussed in 6 replies", body)
+        assertTrue("priya" !in body.lowercase())
+        assertEquals(1, net.asked.size)
+    }
+
+    @Test fun aLobstersLinkPostIsFoundInTheForumsListAndItsCommentsAreRead(): Unit = runBlocking {
+        net.on("/t/ai.json", """[{"short_id":"abc123","url":"https://blog.example.com/post","comment_count":1}]""")
+        net.on("/s/abc123.json", """{"comment_count":1,"comments":[{"short_id_url":"https://lobste.rs/c/xyz","comment":"<p>Impressed by it</p>","commenting_user":"asha"}]}""")
+        topic(TopicPlan(startAccount = false))
+        forum("https://lobste.rs/t/ai.rss", "https://blog.example.com/post")
+        after.run("t1")
+        assertEquals("For: [“Impressed by it”](https://lobste.rs/c/xyz)\n\nDiscussed in 1 reply", made(FindingKind.DISCUSSION).single().body)
+    }
+
+    @Test fun aForumThatCannotBeReadLeavesTheCardForTheNextLook(): Unit = runBlocking {
+        net.offline = true
+        topic(TopicPlan(startAccount = false))
+        forum("https://talk.example.org/latest.rss", "https://talk.example.org/t/small-models/12")
+        after.run("t1")
+        assertEquals("", made(FindingKind.DISCUSSION).single().body)
+    }
 }

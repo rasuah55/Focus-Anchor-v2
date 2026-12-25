@@ -37,6 +37,7 @@ val NOT_FOR_ME_REASONS: List<String> = listOf("Wrong subject", "Can't go", "Pays
     Card(item.title, open, onTap, line = item.line, muted = item.muted, urgent = item.urgent, inside = {
         item.what?.let { Body(it) }
         item.facts.forEach { Body(it) }
+        if (item.quotes.isNotEmpty()) Column { item.quotes.forEach { q -> Line("${q.words}\n${q.site}", { on(OppEvent.OpenPage(q.url)) }) } }
         if (item.asked.isNotEmpty()) {
             Heading("What's asked")
             item.asked.forEach { asked ->

@@ -66,6 +66,28 @@ class TopicActionsTest {
         return store.get(Tables.topic, id)!!
     }
 
+    @Test fun thePlanCallIsStoppedAfterEightSecondsAndBooked() = runBlocking {
+        var cancelled = false
+        val list = """{"data":[{"model_id":"deepseek/deepseek-v4.1-flash-1214","provider_name":"p1","tag":"p1/fp8","status":0,"context_length":64000,
+            "supported_parameters":["structured_outputs"],"pricing":{"prompt":"0.00000005","completion":"0.0000002"}}]}"""
+        val client = OkHttpClient.Builder().addInterceptor(Interceptor { chain ->
+            if ("chat/completions" in chain.request().url.toString()) {
+                repeat(2_000) { if (!chain.call().isCanceled()) Thread.sleep(10) }
+                cancelled = chain.call().isCanceled()
+                throw java.io.IOException("No answer")
+            }
+            chain.proceed(chain.request())
+        }).addInterceptor(FakeNet().on("endpoints/zdr", list)).build()
+        val http = Http(client, Pacer(RestStore(status), clock) {})
+        val key = object : Keys { override fun get(name: KeyName) = "sk-test".takeIf { name == KeyName.OPENROUTER } }
+        val desk = AiDesk(http, key, MoneyBook(store, settings, Rates(http)), settings, store, java.io.File("build/tmp/ai-slow"), { true })
+        ActionRunner(store, listOf(TopicActions(desk))).run(Action.PlanTopic("gold prices", TopicKind.INTEREST))
+        assertTrue(cancelled)
+        val spend = rows(Tables.spend).single()
+        assertFalse(spend.refId!!.startsWith("hold:"))
+        assertTrue(spend.inr > 0.0)
+    }
+
     @Test fun aSentenceBecomesOnePlannedTopicWithItsTitleAndEnd() = runTest {
         val out = planned("I want to follow what moves gold until March")
         val t = assertNotNull(store.get(Tables.topic, out.ids.single()))

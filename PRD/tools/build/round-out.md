@@ -1,6 +1,6 @@
 # Rounding out
 
-On 25 December 2026 eight readers went through the app the way I would, and listed what is broken, missing, weak or hard to find: `work/tmp/gaps/<list>.md`. This file decides what becomes of each entry. "notes 5" means entry 5 of `notes.md`; read the entry itself first, it names files and lines.
+On 25 December 2026 eight readers went through the app the way I would, and listed what is broken, missing, weak or hard to find: `gaps/<list>.md` beside this file. This file decides what becomes of each entry. "notes 5" means entry 5 of `notes.md`; read the entry itself first, it names files and lines. A ninth reader then went through the whole app as its owner: `whole.md`, the packages RO-N5, F1, O3, D3, C1 and C2.
 
 ## For every package here
 
@@ -87,6 +87,20 @@ Entries: notes 8. After RO-N3 (same files).
 2. 3,000 notes with the filter "Not sure where", **All**, **Sensitive**: 3,000 marked, one line, one Undo, under 20 s on the test computer;
 3. turning the phone keeps what is chosen; Back lets go without leaving the screen.
 
+### RO-N5 · Dates in my notes
+Entries: whole 4, and the fourth of its extensions ("dates still ahead in my old notes"). After RO-N3, RO-A1 and RO-T1.
+
+**Decided**
+- 4: as written. The words that make a line with a day a task line: "deadline", "due", "by", "until", "till", "expires", "expiry", "closes", "last day", "last date", "valid till", "valid until", "renew", "exam". A day alone does nothing. "By" counts only right before the day ("by 15 January"), so "a book by Orwell, 4 March" isn't one. A line in a list and one with a checkbox count like any other.
+- Dates in old notes: when an import is through, its report has one question, and Today has it until it is answered: "9 of your old notes have a date still ahead." The fold **See them** has the first line and the day of each, opening its note; **Remind me** / **No**. The yes sets a quiet check back a week before each day (on the day itself if that is nearer), in one line of the log with one Undo. A day without a year is read from the note's own day, so "12 June" in a note of 2021 is past. Birthdays and other yearly days aren't meant. By rules, no AI. Sensitive notes are in it, since nothing leaves the phone; the question on Today only says the number.
+- Never makes tasks of old notes, never asks about one note alone, never again after **No**.
+
+**Passes when**
+1. typed: "Scholarship form, deadline 15 January" is a task for that day; shared: "Your note has a date: 15 January." with the offer; "Met Anna on 15 January" does neither;
+2. "Passport expires 4 March 2027" in a Keep note of 2021 is in the question, "call the printer by 12 June" in the same note isn't;
+3. the yes to 9 gives 9 check backs, a week before each, one Undo takes back all;
+4. a second import asks only about notes that are new.
+
 ## Projects, tasks, timers
 
 ### RO-P1 · A project's page does what it shows
@@ -101,6 +115,8 @@ Entries: projects 1, 2, 7, 8, 10, 16, 17; assistant 4.
 - 16: "2 more" opens the rest, each with what the shown ones have (**Solved** for a problem).
 - 17: an opened decision that came from a note has the line "From your note of 2 June", which opens it.
 - assistant 4: a task typed in the box on a project's page goes into that project unless the line names another. On a topic's page a task has no place chip.
+- whole 16, the project's part: the titles under "Already found" open their cards, and the name of the project a lesson comes from opens that project.
+- The fifth of whole's extensions: when a project's timer stops, "Stopped. 45 min on Photo book." has **Add a line** beside **Undo**, on the screen and on the notice. It opens the project's own sheet for where it stands. No question, no reminder, no word about a session without a line.
 
 **Passes when**
 1. a tick on the project's page makes the task done and the box can be tapped again to open it anew; the task's card opens from the row;
@@ -108,7 +124,8 @@ Entries: projects 1, 2, 7, 8, 10, 16, 17; assistant 4.
 3. the decision above has choice "matte", rejected "gloss", reason "it hides marks", and brings itself up in a similar project;
 4. **Not for this project** takes the finding off the page, keeps it in the digest, and isn't suggested again; Undo puts it back;
 5. 20 days after linking, the lines from the other project are still there, and gone after **Unlink**;
-6. "call the printer tomorrow" typed on Photo book is a task in Photo book for tomorrow.
+6. "call the printer tomorrow" typed on Photo book is a task in Photo book for tomorrow;
+7. a stopped timer on Photo book offers **Add a line**, and what I write there is the first thing on its page; a timer without a project doesn't offer it.
 
 ### RO-P2 · What I already have, for a new project
 Entries: projects 9, notes 3. After RO-N4 (uses `FileNotes`) and RO-P1.
@@ -134,7 +151,10 @@ Entries: projects 3, 5, 6, 15, 18; assistant 17; digest 11.
 - 5: two different things everywhere, both offered under More: **Remind me** asks for day and time, and rings; **Check back** is quiet and shows on Today. Both on: note, project, topic, finding, opportunity (that is projects 4 too); a task has both already; a decision has **Check back**. What rang opens its thing.
 - 6: a reminder that rang stands on Today with **Done**, **Later** and, if it is about something, **Open**. Later: "In an hour", "This evening" (18:00, not after 17:00), "Tomorrow morning" (09:00), "Pick a time". While it rings nothing changes.
 - 15: changing time I logged has the day too, as adding has.
-- 18: choosing a project for a task lists the active ones first, newest worked on; "Asleep" is a fold; finished and dropped ones aren't there.
+- 18: choosing a project for a task lists the active ones first, newest worked on; "Asleep" is a fold; finished and dropped ones aren't there. From 15 on it has a field to search in.
+- whole 12: "Link to a project" on a finding uses the same list. Linking doesn't wake a project.
+- whole 16, the task's part: an open task's card has the muted line "From your note of 2 June" (or the finding, or the opportunity), which opens it, and its project's name opens the project; the chip still changes it.
+- whole 24: a goal has **Check back** too. A check back on a finding I dismissed since, or on something that is gone, doesn't stand on Today.
 - assistant 17 and digest 11: on Today at most three rung reminders, three check-backs and three habits; the rest behind "2 more". While a catch-up is shown, reminders that rang more than a day ago are one folded line: "Five reminders rang while you were away". An opened group of questions shows five, then "35 more".
 
 **Passes when**
@@ -142,7 +162,7 @@ Entries: projects 3, 5, 6, 15, 18; assistant 17; digest 11.
 2. **Remind me** on a note rings at that minute, and the tap opens the note; deleting the note takes its reminder along, Undo brings both back;
 3. "In an hour" at 14:20 gives 15:20; at 17:30 there is no "This evening";
 4. ten rung reminders on Today show three and "7 more";
-5. with 40 projects, the task's list starts with the ones worked on this week and has no dropped one.
+5. with 40 projects, the task's list starts with the ones worked on this week and has no dropped one; on the first day, all projects asleep, a finding can be linked to one of them.
 
 ### RO-T2 · Looking back on a week
 Entries: projects 11, digest 16. After RO-T1 (Tasks screen).
@@ -169,12 +189,14 @@ Entries: projects 12, 13, 14, 19; assistant 19.
 - 14: a goal's target day and a habit's break are picked in the calendar that every other day is picked in; "No day" empties it.
 - 19: when a subject's questions are through, study goes on with the next subject that has some. "That's all for today." comes only when none is left. The line on Today counts all and opens the first.
 - assistant 19: "Habits and study" is a fourth block in "Blocks on Today" and can be moved and hidden. A stored order without it has it at the end.
+- whole 10: the page of a goal says "Looking for it: <the search>", which opens its topic, and under it the open finds with their deadline, best fit first, three and then "4 more". The search counts for the goal wherever fit and links are judged, as `FOR` does for projects. A project under a goal says its next step, a topic when something last came. "Put something under it" leaves out what has ended and has a field from 15 lines on.
 
 **Passes when**
 1. an opportunity put under a goal stands under "Opportunities", and **Take it out** puts it back, with Undo;
 2. a renamed milestone keeps its tick; a deleted one no longer counts in "3 of 5 done";
 3. two subjects with 2 and 3 due questions: "5 questions" on Today, five in a row on the screen, then "That's all for today.";
-4. hidden, the habits aren't on Today; their reminders still come.
+4. hidden, the habits aren't on Today; their reminders still come;
+5. "Look for opportunities" on a goal, and a find that night: the goal's page shows both.
 
 ## Following and finding
 
@@ -261,6 +283,22 @@ Entries: channels 1, 11, 17, 21; research 10. After the branch `fix-follow`, bes
 3. an OPML file with an entity bomb or 10,000 entries is refused with "That file can't be read." and nothing is followed;
 4. `following.opml` brought into an empty app follows the same sources.
 
+### RO-F1 · The first evening
+Entries: whole 5, 8, 18, and the second of its extensions ("topics from my own labels"). After RO-S2.
+
+**Decided**
+- 5: on the empty Following page **Follow something new** is the filled button and opens the box with "follow ". **Add a source** stands beside it. "Follow all of these" is plain, one line in the log, one Undo for all. A line of at most five words typed in the box on Following, with no other sign (no day, no doing word, no question), is taken for Follow; its chip says "Follow" and Note is one tap away.
+- 8: "Opportunities", with the ones I'm interested in, stands right under the question. From 15 rows on, each area is one line with its count that folds open, and "Sources you picked" starts folded.
+- 18: under the buttons of "Bring in your notes and projects?" stands "Also: your projects, your profile, your interests." The report of an import has **Another file** beside **Done**. Coming back without having picked a file leaves the page open.
+- From my own labels: above the ready plans, and later in the fold "Ready to follow", stands "From your notes": up to eight labels with five notes or more, most first, "Photography · 48". A tap opens the plan with the label filled in, **Follow** starts it. Not shown: labels that start with `keep/` or `source/`, that are only on sensitive notes, that name a project or topic I have, or that name no subject ("work", "personal", "ideas", "inspiration", "to do", "todo", "misc", "archive", "important", "later", "notes", "read", "watch", "links"). Nothing starts by itself, and Today never asks.
+
+**Passes when**
+1. on an empty app, "solar pumps" typed on Following follows "Solar pumps", with **Note** beside it; the same on Notes is a note;
+2. "Follow all of these", then Undo, leaves nothing followed;
+3. after an import with "Photography" on 48 notes and "keep/archived" on 900, "From your notes" has the first and not the second; a sensitive label isn't there;
+4. with 30 things followed, Opportunities is on the first screen;
+5. Back from the file picker without a file: the page is still there and unanswered.
+
 ## Opportunities
 
 ### RO-O1 · An opportunity to its end
@@ -290,6 +328,22 @@ Entries: channels 3, 13. After RO-O1.
 **Passes when**
 1. the same opportunity in the digest, on its topic and on Today shows "You qualify" and **Interested**, and a tap there changes it everywhere;
 2. the calendar gets "Apply for X", all day on the deadline, with the link; an event its start and place.
+
+### RO-O3 · An opportunity keeps its days
+Entries: whole 3, 6, 23, and 16 for opportunities. After RO-O2.
+
+**Decided**
+- 3: Interested gives each step the day of its need. A need found later, while its task is open, becomes a step once, and not again if I deleted it. The nightly reading of the page compares the deadline by the same rules that found it: a different day behind the same kind of words ("apply by", "deadline", "closes") takes the old one's place, unless I set it myself. A page on which the date is only gone changes nothing. Log: "X now closes on 31 March, not on 12 March.", with Undo; its task follows as RO-O1 has it. If the new day is nearer than the old one, it is among the digest's deadlines the next morning.
+- 6: opening its card anywhere runs `OpenFinding`, and every mark counts as read. **Done** and **Not for me** leave new digests and the first line the same day. "You skipped it" is never said of one I marked.
+- 23: the list ends with **Look for something else**, and under it "Looking for" with the running searches, each opening its topic.
+- 16: the opened card has "Found for Photo book", which opens it, and "Your task: Apply for X", which opens the task.
+
+**Passes when**
+1. "Letter of reference · by 3 March" becomes a step for 3 March and stands in Next before the final day does;
+2. a page that now says 31 March moves deadline and task, with the line above; Undo brings back both; a page without any date changes nothing;
+3. one I opened isn't NEW any more; one I marked Interested never comes back with "You skipped it";
+4. after **Not for me** the first line of Today doesn't count its deadline any more;
+5. with two opportunities listed, a third search can be started from the page.
 
 ## The digest and ideas
 
@@ -324,6 +378,24 @@ Entries: digest 7, 8, 9. After RO-D1.
 2. five on top, one urgent, one with a deadline tomorrow: "One thing is urgent. One deadline is tomorrow. Three things are worth a look." in the wording `Carry.standing` has for the first two;
 3. seven ideas show three and "4 more ideas".
 
+### RO-D3 · Today asks and counts rightly
+Entries: whole 2, 9, 11, 17, 20, and the catch-up's part of 24. After RO-D2, RO-U1, RO-T1 and RO-P2.
+
+**Decided**
+- 2: links suggested to a sleeping project wait on its own page ("4 things might help"); Today neither asks nor counts them, unless the finding closes within 7 days. Today's question about links shows the best three, then "9 more"; a single one has no "Yes to all". On Today slipping tasks and new tasks are asked about before links. No question stands above the catch-up.
+- 9: an opportunity or a finding whose open task has a day counts once, by its task: in both first lines, in "Your day" and on top of the digest.
+- 11: the sheets for Finish and Drop say what stops: "2 open tasks and a habit stop with it." (nothing if there is none). From then on they neither count, ring nor ask, and its study and its searches rest. Undo, or opening it again, brings all of it back. The same for a goal I reached or let go and its habits. A sleeping project's dates stay as they are.
+- 17: a section's line on Today has its name once and its count once, and opens the digest at that section, unfolded.
+- 20: under the catch-up's last line stand **All tasks** and **The digests you missed**.
+- 24: in the catch-up a task is "Due on 11 January", an opportunity "closes on Friday".
+
+**Passes when**
+1. 30 sleeping projects with 3 links each and one new task: Today asks about the task and says nothing of links; each project's page has its three;
+2. Interested in one thing that closes on Friday: "One deadline this week.", not two;
+3. after **Finish** its habit doesn't ring and its task isn't in Next; Undo, and both are back;
+4. "Markets · 9" on Today opens the digest with Markets on screen and open;
+5. on the day after two weeks away, the list of tasks is one tap from Today.
+
 ### RO-W1 · Ideas for posts from what I really did
 Entries: digest 3, 4, 10.
 
@@ -336,6 +408,38 @@ Entries: digest 3, 4, 10.
 1. "what could I post about photo printing?" shows cards in the box, no key needed;
 2. "Shipped the invoice tool" gives an idea that night; "I never shipped it" doesn't make it progress;
 3. a finished project gives an idea with its name.
+
+## One thing becomes another
+
+### RO-C1 · What something becomes, and where it came from
+Entries: whole 1, 7, 21, 22. After RO-N2, RO-P1 and RO-O3.
+
+**Decided**
+- 1: a project made from something sensitive (a note, an opportunity of a sensitive topic) gets the tag in the same write: "Started Tax papers. Sensitive, like the note." A goal is sensitive when what it was made from is (`Sensitivity` follows `MADE_FROM`). A topic asks for my own words first, as now.
+- 7: the note goes into the new project in the same write, as filed by me. An opportunity is linked to the new project, or put under the new goal, and its deadline shows there. "Started Photo book." has **Open** beside **Undo**, for everything that becomes something. What it came from keeps one muted line, "Became Photo book", which opens it.
+- 21: one function in `:core` makes a title of any text: cut at the last whole word that fits, no "…", used wherever something is named after something else. The name can be changed on the page that **Open** leads to.
+- 22: under More, title filled in and both linked: a topic and a goal have **Make it a project**, a topic and a project **Make it a goal**, a finding **Follow this subject** and **Ideas for posts** (about it, as RO-W1 does for a project).
+
+**Passes when**
+1. a project from a sensitive note: the AI request made for another note that night doesn't hold its name, nor does a goal's search; tested on the request itself;
+2. "Make it a project" on a note: the note is in the project at once, **Open** leads there, the note says "Became Photo book", and Undo takes all of it back;
+3. a first line of 140 letters becomes a project whose name ends with a whole word;
+4. a topic becomes a project and both stay, each naming the other.
+
+### RO-C2 · What I do with a card counts
+Entries: whole 13, 14, 15, 19. After RO-W1 and RO-C1.
+
+**Decided**
+- 13: a task made from a finding takes its deadline and the project it is linked to (the newest link). One made from a note goes the way of the share window: the note's project, and the day in my words.
+- 14: a task made from a finding, **Interested** and **On it** each write `MADE_TASK`, with topic and source, in the same write, so Undo takes it back.
+- 15: making a task or a project of an idea for a post keeps the idea. Ticking that task marks it as used, without asking; unticking takes that back.
+- 19: a card says "Saved" once its note exists, and a tap on it opens the note; until then it offers **Save**. Saving, linking and making a task all count as used.
+
+**Passes when**
+1. **Make it a task** on a finding that closes on 12 March and is linked to Photo book gives a task with both;
+2. what I marked Interested raises its topic in "What it thinks I like"; Undo takes that away again;
+3. an idea made a task isn't faded ten nights later, and is under Used once the task is done;
+4. after **Save** the card says "Saved" and opens the note; after only a link it still offers **Save**.
 
 ## The box and the in-app AI
 
@@ -377,6 +481,7 @@ Entries: assistant 8, 10. After RO-A2.
 - 8: the list of things the AI may name is made for the line: what is on screen, then what matches the line's words, then what is due or running, at most 40, of every kind that has an action (habits, study subjects, milestones, sources, decisions, reminders, timers, ideas for posts, places, opportunities, sleeping projects included). Titles of sensitive things go only under the rules there are.
 - By rules, without AI: "tick X", "I did X today" for a habit; "tick the first milestone"; "stop following X" and "trust X less" for a source; "move my reminder to 6"; "pause X study"; "keep that idea"; "I applied for X".
 - 10: the card that is open on a screen is "this". A note's More has **Ask about this**, which opens the box with the note as "this".
+- whole 24: "merge" and "tidy" are no commands (`Router`), since nothing answers to them: such a line is a note or a question like any other.
 
 **Passes when**
 1. each line of entry 8 does the right thing with a pretended AI answer, and the listed ones by rules alone;
@@ -430,3 +535,7 @@ Entries: upkeep 6, 9, 10. After RO-U1.
 1. each service on the page has its steps, and every link opens the address shown;
 2. with the switch on and only the passphrase missing, exactly that is said;
 3. a note in a sensitive project shows the tag and the reason, its own switch still off.
+
+## Weighed, and no
+
+Looked at on 25 December 2026 and left out, so nobody has to think it through again: "Goes with this" under a note (old notes come back in a search, inside their project and in answers; RO-P2 does the second); one old note in the morning's digest (one wrong one each day costs trust; look again once RO-P2 has shown how well the rules match); listening to the digest; "Look again next year" on a closed opportunity (Check back does it by hand); merging two projects; "I'm away until 12 January" (the app notices by itself after three days).

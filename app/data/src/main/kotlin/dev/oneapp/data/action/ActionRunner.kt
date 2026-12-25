@@ -17,8 +17,9 @@ fun interface ActionHandler { suspend fun run(action: Action, ctx: Ctx): Outcome
 
 /** The one door for buttons, rules and the in-app AI. */
 class ActionRunner(private val store: Store, private val handlers: List<ActionHandler>) {
-    suspend fun run(action: Action, by: By = By.ME, why: String? = null): Outcome {
+    suspend fun run(action: Action, by: By = By.ME, why: String? = null): Outcome = store.saving {
+        // A handler reads before it writes: both happen before a restore, or both after it.
         val ctx = Ctx(store, by, why)
-        return handlers.firstNotNullOfOrNull { it.run(action, ctx) } ?: error("No handler for ${action::class.simpleName}")
+        handlers.firstNotNullOfOrNull { it.run(action, ctx) } ?: error("No handler for ${action::class.simpleName}")
     }
 }

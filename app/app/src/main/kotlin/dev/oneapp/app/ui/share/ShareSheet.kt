@@ -43,6 +43,7 @@ import dev.oneapp.app.ui.parts.Chip
 import dev.oneapp.app.ui.parts.MainButton
 import dev.oneapp.app.ui.parts.PlainButton
 import dev.oneapp.app.ui.parts.Sheet
+import dev.oneapp.app.notify.Words
 import dev.oneapp.app.ui.theme.Look
 
 /** OFFLINE: the link could be followed, but not now. */
@@ -66,6 +67,8 @@ data class ShareState(
     val mode: ShareMode = ShareMode.SHARED,
     /** The empty window of "New note" or "New task", with nothing saved yet. */
     val fresh: Boolean = false,
+    /** A copy is being brought back: what I send is saved once it's in. */
+    val waiting: Boolean = false,
 )
 
 sealed interface ShareEvent {
@@ -93,7 +96,7 @@ sealed interface ShareEvent {
 
 /** The sheet after sharing. Swiping it away keeps the note and the line. */
 @Composable fun ShareSheet(state: ShareState, on: (ShareEvent) -> Unit) {
-    if (state.loading || state.closed) return
+    if (state.closed || state.loading && !state.waiting) return
     Sheet(onDismiss = { on(ShareEvent.Close) }) { ShareContent(state, on) }
     state.filing?.let { filing -> FilingSheet(filing) { on(ShareEvent.Filing(it)) } }
 }
@@ -107,6 +110,8 @@ sealed interface ShareEvent {
         }
     }
     Column(touches.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Look.space.m)) {
+        if (state.waiting) Text(Words.WAITS, style = Look.type.body, color = Look.colors.ink)
+        if (state.loading) return@Column
         if (state.fresh) {
             NewForm(state, on)
             return@Column

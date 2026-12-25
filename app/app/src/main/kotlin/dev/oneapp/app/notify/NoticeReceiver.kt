@@ -22,6 +22,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** What a notification's button does. */
 enum class Press { DONE, TOMORROW, HABIT_DONE, UNDO, STOP, PAUSE, RESUME, FIVE_MORE }
@@ -49,19 +50,26 @@ class NoticeReceiver : BroadcastReceiver() {
         val app = context.applicationContext as OneApp
         if (app.updateFailed) return
         val pending: PendingResult? = goAsync()
-        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val work = scope.launch {
             try {
                 tapped(app.graph, intent)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Log.w("Notices", "A button failed: ${e.javaClass.simpleName}")
-            } finally {
-                pending?.finish()
             }
+        }
+        // A tap that waits for a restore goes on by itself: Android gives a receiver only a few seconds.
+        scope.launch {
+            withTimeoutOrNull(RECEIVER_MS) { work.join() }
+            pending?.finish()
         }
     }
 }
+
+private const val RECEIVER_MS = 8_000L
+private val ANSWERED = setOf(Press.DONE, Press.TOMORROW, Press.HABIT_DONE, Press.UNDO)
 
 // One tap after the other, so a second one finds what the first one did.
 private val oneAtATime = Mutex()
@@ -69,6 +77,15 @@ private val oneAtATime = Mutex()
 /** Does what the same tap in the app does, by me, and says so in the notification. */
 suspend fun tapped(graph: AppGraph, intent: Intent): Unit = oneAtATime.withLock {
     val tap = tapOf(intent) ?: return@withLock
+    if (graph.store.shut.value) {
+        // A ringing timer is silenced at once; the rest says that it waits.
+        if (tap.press == Press.STOP) graph.notifier.silence(tap.id)
+        else if (tap.press in ANSWERED) graph.notifier.answer(tap.tag, Words.WAITS, Route.Today)
+    }
+    graph.store.saving { act(graph, tap) }
+}
+
+private suspend fun act(graph: AppGraph, tap: Tap) {
     try {
         when (tap.press) {
             Press.DONE, Press.TOMORROW -> onTask(graph, tap)

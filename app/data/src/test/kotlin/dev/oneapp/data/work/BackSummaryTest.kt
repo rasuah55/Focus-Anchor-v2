@@ -17,6 +17,11 @@ import dev.oneapp.data.SettingsBook
 import dev.oneapp.data.StatusBook
 import dev.oneapp.data.memoryStore
 import dev.oneapp.data.query.Sensitivity
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import okhttp3.Interceptor
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.addJsonObject
@@ -88,6 +93,30 @@ class BackSummaryTest {
         back.ask("p")
         assertEquals(InShort(), back.show("p"))
         assertTrue(sent().isEmpty())
+    }
+
+    @Test fun leavingThePageWhileItIsAskedKeepsTheAnswer() = runBlocking {
+        val asked = CountDownLatch(1)
+        val answered = CountDownLatch(1)
+        val slow = net.client().newBuilder().apply {
+            interceptors().add(0, Interceptor { chain ->
+                if ("chat/completions" in chain.request().url.toString()) {
+                    asked.countDown()
+                    answered.await(5, TimeUnit.SECONDS)
+                }
+                chain.proceed(chain.request())
+            })
+        }.build()
+        val http = Http(slow, Pacer(RestStore(status), clock) { })
+        val ai = AiDesk(http, keys, MoneyBook(store, settings, Rates(http)), settings, store, File("build/tmp/ai-left"), { true })
+        project()
+        answer()
+        val page = launch(Dispatchers.Default) { BackSummary(store, ai, status, Sensitivity(store.db)).ask("p") }
+        assertTrue(asked.await(5, TimeUnit.SECONDS))
+        page.cancel()
+        answered.countDown()
+        page.join()
+        assertEquals("You lined the planters.", back.show("p").block?.leftOff)
     }
 
     @Test fun anInventedNumberIsDropped() = runBlocking {

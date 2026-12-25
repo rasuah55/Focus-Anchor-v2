@@ -21,4 +21,12 @@ class UrlsTest {
         )
         for ((url, expected) in same) assertEquals(expected, Urls.canonical(url), url)
     }
+
+    @Test fun oneSpellingPerFeed() {
+        val burner = "https://feeds.feedburner.com/kilnblog"
+        for (spelling in listOf("http://feeds.feedburner.com/KilnBlog", "https://feeds2.feedburner.com/KilnBlog/", "feedburner.com/kilnblog?format=xml")) {
+            assertEquals(burner, Urls.feed(if ("://" in spelling) spelling else "https://$spelling"))
+        }
+        assertEquals(Urls.feed("https://example.org/feed"), Urls.feed("http://www.example.org/feed/"))
+    }
 }

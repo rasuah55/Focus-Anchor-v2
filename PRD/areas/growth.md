@@ -79,7 +79,7 @@ Must · covers H3-01, H3-02
 
 **When of the day.** `StudyTime` counts answers of the last 28 days: morning 05 to 11, afternoon 12 to 16, evening 17 to 21, night else; most wins, a tie goes to the earlier. Questions show from 08:00, 14:00, 18:00 or 21:00. Under 5 answers for the subject, all subjects count; still under 5: all day.
 
-**What I see.** Today: "3 study questions". The screen, one at a time: question, four choices. Tap: "Right." or "The answer: 1,045 tonnes.", the explanation, "From your note of 4 January" or "From a finding: title" (opens it), **Next**, **Not this one**. After a right answer also chips **Hard**, **Easy**. End: "That's all for today." A subject: **On**, "Questions a day" (3), **Remind me**, **Delete**. No sources yet: "Questions appear once there's something to ask about."
+**What I see.** Today: "3 study questions". The screen, one at a time: question, four choices. Tap: "Right." or "The answer: 1,045 tonnes.", the explanation, "From your note of 4 January" or "From a finding: title" (opens it), **Next**, **Not this one**. After a right answer also chips **Hard**, **Easy**. End: "That's all for today." A subject: **On**, "Questions a day" (3, minus and plus, 1 to 10), **Remind me**, **Delete**. No sources yet: "Questions appear once there's something to ask about."
 
 **Limits.** At most `perDay` (1 to 10) a day: due cards first, oldest due first, then new ones. The rest wait; nothing is counted up. A card whose source is gone isn't asked. A notification only with `remindAt` (`areas/tasks.md`, T3.1). A sensitive source only ever goes to `Gaps`.
 

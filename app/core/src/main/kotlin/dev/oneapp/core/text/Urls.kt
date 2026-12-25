@@ -6,6 +6,7 @@ import java.net.URLDecoder
 object Urls {
     private val LINK = Regex("""https?://[^\s<>"'\\]+""")
     private val TRACKING = Regex("""(?i)^(utm_.*|fbclid|gclid|dclid|msclkid|igsh(id)?|mc_[ce]id|_hs(enc|mi)|ref(_src|_url)?|cmp(id)?|si|feature|guccounter|guce_.*|spm|share_id|ocid|smid|smtyp)$""")
+    private val FEEDBURNER = Regex("""^https://(?:feeds2?\.)?feedburner\.com/([^?]+)""")
     private val VIDEO_PATH = Regex("""^/(?:shorts|embed|live|v)/([\w-]{11})""")
 
     /** Every link in a text, in order, without the full stop or bracket that follows it. */
@@ -26,6 +27,13 @@ object Urls {
         videoId(host, path, query)?.let { return "https://youtube.com/watch?v=$it" }
         path = path.removeSuffix("/amp").removeSuffix("/amp/").removeSuffix("/index.html").trimEnd('/')
         return "https://$host$path" + if (query.isEmpty()) "" else "?" + query.joinToString("&")
+    }
+
+    /** One spelling per feed, so the same feed is never followed twice. Feedburner has several hosts, and its names ignore case. */
+    fun feed(address: String): String {
+        val page = canonical(address)
+        val name = FEEDBURNER.find(page)?.groupValues?.get(1) ?: return page
+        return "https://feeds.feedburner.com/" + name.lowercase()
     }
 
     /** The bare site: "news.google.com", "nature.com". */
