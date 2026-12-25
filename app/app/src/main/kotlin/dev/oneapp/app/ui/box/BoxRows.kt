@@ -9,11 +9,13 @@ import dev.oneapp.core.model.ChatTurn
 import dev.oneapp.core.model.Kind
 import dev.oneapp.core.model.SearchEntry
 import dev.oneapp.core.model.Tables
+import dev.oneapp.core.search.Spot
 import dev.oneapp.core.search.searchEntryOf
 import dev.oneapp.core.text.Words
 import dev.oneapp.core.text.ageWords
 import dev.oneapp.core.today
 import dev.oneapp.data.AnswerState
+import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -31,7 +33,8 @@ internal suspend fun placeTitle(graph: AppGraph, here: Pair<Kind, String>): Stri
 private val GROUPS = mapOf(
     Kind.NOTE to "Notes", Kind.PROJECT to "Projects", Kind.TOPIC to "Topics", Kind.TASK to "Tasks", Kind.DECISION to "Decisions", Kind.FINDING to "Findings",
     Kind.CHAT_TURN to "Answers", Kind.GOAL to "Goals", Kind.PHOTO to "Photos", Kind.PAGE to "Pages", Kind.SOURCE to "Sources", Kind.STUDY_CARD to "Questions",
-    Kind.PROFILE_FACT to "Your profile", Kind.POST_IDEA to "Ideas for posts",
+    Kind.PROFILE_FACT to "Your profile", Kind.POST_IDEA to "Ideas for posts", Kind.HABIT to "Habits", Kind.STUDY_SUBJECT to "Study",
+    Kind.MILESTONE to "Goal steps",
 )
 
 /** [hits] come best first; the best sit nearest the thumb, so groups and rows are turned upside down. */
@@ -41,7 +44,7 @@ internal suspend fun foundGroups(graph: AppGraph, words: String, hits: List<Sear
         FoundGroup(GROUPS[kind] ?: "Other", of.map { hit ->
             FoundRow(
                 title = hit.title.ifBlank { "A photo" }, line = matching(hit.body, asked) ?: hit.title.ifBlank { null },
-                age = ageWords(hit.at, graph.clock.now(), graph.clock.zone()), open = opens(graph, hit.kind, hit.refId),
+                age = if (hit.at > 0) ageWords(hit.at, graph.clock.now(), graph.clock.zone()) else null, open = opens(graph, hit.kind, hit.refId),
             )
         }.reversed())
     }.reversed()
@@ -57,10 +60,30 @@ private fun matching(body: String, words: List<String>): String? {
     return "…" + line.substring(from).trim().take(LINE_LETTERS)
 }
 
-private suspend fun opens(graph: AppGraph, kind: Kind, id: String): Route? = when (kind) {
+internal suspend fun opens(graph: AppGraph, kind: Kind, id: String): Route? = when (kind) {
     Kind.PHOTO -> graph.store.get(Tables.photo, id)?.let { Route.NoteOf(it.noteId) }
     Kind.PROFILE_FACT -> Route.Profile
     else -> routeTo(kind, id)
+}
+
+/** The screen a name stands for. The groups of settings are named as "Log and status" names them. */
+internal fun routeOf(spot: Spot, today: LocalDate): Route = when (spot) {
+    Spot.TODAY -> Route.Today
+    Spot.TASKS -> Route.Tasks
+    Spot.NOTES -> Route.Notes
+    Spot.PROJECTS -> Route.Projects
+    Spot.FOLLOWING -> Route.Following
+    Spot.DIGEST -> Route.DigestOf(today.toString())
+    Spot.OPPORTUNITIES -> Route.Opportunities
+    Spot.SETTINGS, Spot.LOG -> Route.LogStatus()
+    Spot.QUIET -> Route.LogStatus("Digest and notifications")
+    Spot.ALONE -> Route.LogStatus("What it may do alone")
+    Spot.MONEY -> Route.LogStatus("AI and money")
+    Spot.BACKUP -> Route.LogStatus("Backup and desktop")
+    Spot.KEYS -> Route.LogStatus("Services and keys")
+    Spot.PROFILE -> Route.Profile
+    Spot.FINE -> Route.FineTuning
+    Spot.LIKES -> Route.Likes
 }
 
 /** One kept answer. got = what only a fresh answer has: the web search to offer and what else there is. */

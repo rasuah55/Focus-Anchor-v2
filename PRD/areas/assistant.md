@@ -15,18 +15,27 @@ Must · covers S3-01, S3-02, S3-03, S3-04, S3-05, S3-06, S3-10, S3-11, S4-05
 2. Over 200 letters or a line break: `NOTE` (`LINK` if only a link). Never a command.
 3. Only a link: `LINK`. A link with words: `NOTE`.
 4. A command pattern (below).
-5. Starts with follow, keep up with, track, i want to follow, news about, anything on, find me: `FOLLOW`.
+5. Starts with follow, keep up with, track, i want to follow, news about, anything on, find me: `FOLLOW`. A follow up, track or keep up line with a day, "my …", or (follow up) "with …" or "on …" is a `TASK`; one that tells something ("Track 3 is the best") is a `NOTE`. A screen's or a setting's name alone is a `SEARCH`.
 6. Starts with find, search, show me, look for, where is, notes about, notes on: `SEARCH`.
 7. Ends with "?", "？" or "ですか", or starts with what, when, where, why, how, who, which, did, does, do i, is, are, can i, should i, have i, क्या: `QUESTION`.
-8. `kindsOf` (`05-rules.md`, 3) gives `TASK`, at most 12 words: `TASK`, read by `QuickLine`.
+8. `kindsOf` (`05-rules.md`, 3) gives `TASK`, or the line starts with get, pick up, collect, drop off, return, post, wash, water, charge, scan, sign or check in and tells nothing that happened, at most 12 words: `TASK`, read by `QuickLine`. "cancel" with timer, reminder or alarm is none.
 9. Starts with please, can you, could you, help me, move, put, change, set, rename, remove, mark, link, unlink, stop, pause, resume, wake, drop, delete, add, merge, tidy, clear: `COMMAND` with `needsAi`.
-10. Else `NOTE`: unsure means note.
+10. At most 6 words with a day after today or a time, that tell nothing that happened ("dentist friday 3pm"): `TASK`.
+11. Else `NOTE`: unsure means note.
 
 **Commands.** `{x}` matches a title or `names` holding each of its words, bar "the" and "my". None: rule 5. Several: "Which one?". "this": what's on screen.
 
-- undo, undo that: `UndoEntry(last)`
+- "please", "can you", "could you", "would you" before a command and "please" after it are left out
+- undo, undo that, undo it, undo this, undo the last one: `UndoEntry(last)`
+- add (create) [a] task [to] {text}, new task: {text}, add {text} to my tasks: `AddTask`; new project: {title}, create a project called {title}: `AddProject`
+- open {x}, go to {x}: that screen, or that project, topic or goal
+- unfollow {topic}; pause {topic} till {when}, for {n} days, weeks or months
+- i finished {task}, {task} is done: `SetTaskState(DONE)`, unless the words are under half of the title and "task" isn't said; snooze {task} [till {when}]: `EditTask(doOn)`, else tomorrow
+- cancel, delete, remove the reminder [to, about, for {x}]: `Delete` of the waiting reminder; none: "No reminder is waiting."
+- a line of timer words with at most one number ("10 min timer", "timer 10", "set a timer for ten minutes on {x}"): `StartCountdown`
+- back up now: `BackUp`; send to [my] desktop: `SendToDesktop`; give me post ideas: `SuggestPosts`
 - pause {topic} [until {when}]; resume {topic}; stop following {topic}: `PauseTopic`, `ResumeTopic`, `StopTopic`
-- remind me [on/at {when}] to {text} [{when}]: `SetReminder`
+- remind me {…}: `SetReminder`, the day anywhere, "to" and "about" alike; no day or time: "When should I remind you?". "remind me of …" with no day stays a note
 - start [a] [{n} minute] timer; start {n} minutes [on {x}]: `StartCountdown` (no n: `timer.countdownMinutes`)
 - start work on {project}: `StartWork`
 - pause, resume, stop the timer: `PauseTimer`, `ResumeTimer`, `StopTimer`
@@ -44,7 +53,7 @@ Must · covers S3-01, S3-02, S3-03, S3-04, S3-05, S3-06, S3-10, S3-11, S4-05
 - move this to {x}, file this under {x} (on a note): `FileNote`
 - link this to {project}; save this; not interested (on a finding): `LinkFinding`, `SaveFinding`, `DismissFinding`
 - save this (on an answer): `SaveAnswer`
-- delete this, delete {x}: `Delete`
+- delete this, delete {x}: `Delete`. A project opens the sheet of its page; a topic or goal asks "Delete {x}?" **Delete** / **Keep it**. A dig shows its price first when it is over `money.askAboveInr`
 - [mark] this [is] sensitive; not sensitive: `TagSensitive`
 - bring back {words}: opens "Recently deleted"
 
@@ -89,14 +98,22 @@ A `needsAi` line goes to `understand` with `TODAY`, `LINE`, `HERE`, `THINGS` (pr
 2. "pause gold until March" with topics "What moves gold" and "Gold mining" asks "Which one?" and changes nothing;
 3. after I change "call Asha" to Note, "call Asha again" is `NOTE`;
 4. a fake `understand` answer deleting 3 notes changes nothing until **Delete**;
-5. a fake answer with an unknown id is dropped with "I couldn't do that part."
+5. a fake answer with an unknown id is dropped with "I couldn't do that part.";
+6. the table of typed lines (`TypedLinesTest`) gives each line its kind and action, "Remind me of Goa, that light", "The timer in the oven is broken" and "Track 3 is the best on this album" stay notes;
+7. "delete photo book" deletes nothing before the sheet's **Delete**.
 
 **For the builder.** `enum class LineKind { NOTE, LINK, TASK, SEARCH, QUESTION, FOLLOW, COMMAND }`; `Named(kind, id, title, names)`; `RouteContext(here: Pair<Kind,String>?, things: List<Named>, now: LocalDateTime, zone: ZoneId, lastLogId: String?, countdownMinutes: Int)`; `Routed(kind, actions: List<Action>, query: String?, ask: String?, choices: List<Named>, needsAi: Boolean)`; `fun route(line: String, ctx: RouteContext, chosen: Map<String, LineKind>): Routed`. Dates: `DateReader.find`; a reminder without a time is 09:00. `NOTE` is `AddNote` (under `here` if a project or topic), `TASK` is `AddTask`, `FOLLOW` is `PlanTopic`.
 
 ### S3.2 · Answers from my own things first
 Should · covers S3-07, S3-08, S3-09, S3-12, N1-10
 
-**What happens.** `answer` gets the 12 best `SearchBook` hits, 300 words each. "what did I decide": decisions first, standing before replaced.
+**What happens.** `answer` gets the 12 best `SearchBook` hits, 300 words each. "what did I decide" is answered from the decisions themselves, by rules: those of the project named, else of the one on screen, else all, standing first, newest first, each with "Why: …".
+
+**About my day.** "what should I do", "what's next", "what's due" (today, tomorrow, this week), "what did I miss", "what's new", "show my tasks", "my reminders" give rows from `Next`, deadlines, reminders and the newest digest. No AI.
+
+**About the app.** "help", "what can you do" and "how do I …" about something the app does show examples by what I want to do; a tap puts one in the box. "this is too much", "too many things": "Shall I show less?" **Fewer things in the digest (top 3)**, **Only what's next on Today**, **Pause what I haven't read for a month** (naming them), each with **Undo**.
+
+**Following on.** While an answer is up, a question or "more" is asked with that question and its sources. **New question** starts afresh.
 
 **What I see.** The answer, "From", tappable sources. Before a web look, what `known()` gives (projects X3.1) shows under "Already found". When `findMore` is set or nothing fits: **Look on the web**, "about ₹3". No hits: "Nothing of yours answers this." Decisions without AI: "You chose Printly, on 3 December." or "No decisions written yet." Before a dig over `money.askAboveInr`: "Digging deeper will cost about ₹25." **Dig** / **Not now**.
 
@@ -113,7 +130,10 @@ Should · covers S3-07, S3-08, S3-09, S3-12, N1-10
 **It passes when**
 1. with a decision "Printly", "what did I decide about paper?" without AI shows it first;
 2. 20 matching notes give `answer` 12 numbered things, none over 300 words;
-3. a sensitive hit: no request before **Go ahead**, then it alone.
+3. a sensitive hit: no request before **Go ahead**, then it alone;
+4. "what did I decide about this?" on a project gives its standing decisions with reasons, AI off and on;
+5. "what's due this week" lists what is due, by day, and makes no request;
+6. "why?" after an answer about paper asks about paper; after **New question** it doesn't.
 
 **For the builder.** `Answers.kt`: `suspend fun answer(line: String, here: Pair<Kind,String>?, allowSensitive: Boolean?): AnswerState` (`AskSensitive` or `Shown(turnId)`). `Passage.best(text, words): String`, from `Words.sentences`, 40 words at most. Findings, pages and `SHARED` or `DESKTOP` notes go through `AiRequest.outside`. `Sensitivity.of` on hits and `here`. Dig price: `search.digRounds` × `next_queries` plus one `write_account`, rounded up to ₹1.
 
@@ -185,7 +205,8 @@ Must · covers F3-03, S2-06, N1-10
 1. "cafe" finds "Café plan"; "printr" and "prin" find "printer";
 2. "किताब" finds "किताब का कागज़"; "政策" finds "日本の政策";
 3. "notes about printers last month" gives only December 2026 notes with "printer";
-4. 100,000 made entries are searched in under 300 ms.
+4. 100,000 made entries are searched in under 300 ms;
+5. habits, study subjects and milestones are found; "quiet hours" gives a row **Go to** on top that opens that group of settings.
 
 **For the builder.** `SearchLine.kt`: `parse(line, today): SearchAsk(words, kinds: Set<Kind>, from: LocalDate?, until: LocalDate?)`, `rank(ask, hits)` (order of `03-data.md`), `oneApart(a, b): Boolean`. A month after today's is last year's. `SearchBook.find(line): List<SearchEntry>`: `SearchDao.find(match, 500)`, filter, rank, 50; none: each word alone. Near words, on one connection: `CREATE VIRTUAL TABLE IF NOT EXISTS temp.search_terms USING fts4aux(main, search_fts)`, take terms of length n-1 to n+1, add matches with `OR`. Chinese and Japanese words use `LIKE` on `title` and `body`.
 

@@ -90,6 +90,13 @@ import java.util.UUID
         }
     }) { words -> Deleted(graph, words) }
     Planned(graph, state, model::on)
+    val to = state.go
+    LaunchedEffect(to) {
+        if (to != null) {
+            model.on(BoxEvent.Went)
+            nav.go(to)
+        }
+    }
 }
 
 /** A new file the camera app may write to, in the app's cache. */
