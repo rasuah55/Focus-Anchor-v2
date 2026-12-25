@@ -11,7 +11,7 @@ Must · covers N1-01, N1-02, N1-04, N1-12
 
 **What happens.** `ShareActivity` takes `ACTION_SEND` (`text/plain`, `image/*`) and `ACTION_SEND_MULTIPLE` (`image/*`), runs `AddNote` (`SHARED`) at once, then shows a small sheet. The box does the same inside the app (`TYPED`). Text that is only a link, with a shared subject, is saved as subject, new line, link.
 
-**What I see.** In the app, the box's **+**: **Take a photo**, **Choose photos**, small pictures above the field. After sharing: "Saved", then "Filed under Photo book" if the rules are sure. A field **Add a line about it** (joined below the note), the filing chips and a switch **Sensitive**. For a channel, podcast or blog link: **Follow it instead**.
+**What I see.** In the app, the box's **+**: **Take a photo**, **Choose photos**, small pictures above the field. After sharing: "Saved", then "Filed under Photo book" if the rules are sure. A field **Add a line about it** (joined below the note), the filing chips and a switch **Sensitive**. For a channel, podcast or blog link: **Follow it instead**. A tap on a photo of a note opens it over the whole screen, on black: "2 of 5"; two fingers or a double tap make it bigger, a swipe goes to the next; **Share** (a sensitive note asks first), **Copy the words** (when words were read in it), **Remove** ("Removed a photo", Undo; a note that had nothing else goes to Deleted with it) and **Close**. More has **Add a photo**: "Added a photo", "Added 3 photos".
 
 **Limits.** 10 photos ("I kept the first 10 photos."). Closes after 4 s if untouched, never while TalkBack is on.
 
@@ -27,6 +27,10 @@ Must · covers N1-01, N1-02, N1-04, N1-12
 1. "https://example.com/a" with subject "Printing guide" gives "Printing guide\nhttps://example.com/a" and one `page` row;
 2. 12 shared photos give one note with 10;
 3. rotating the sheet leaves one note.
+4. photo 2 of 3 opens as "2 of 3", a swipe shows "3 of 3", Back leaves the note as it was;
+5. the provider that shares a photo hands out a file in `photos/` and refuses any other path, also one with `..`;
+6. removing the only photo of a note without words leaves no note in the list, and Undo brings both back;
+7. "Added 3 photos" keeps their order after the ones that were there, and one Undo takes all three away.
 
 **For the builder.** Manifest as in `research/android-platform.md`, 5. Make the note id once, keep it in saved state. Copy photos before `finish()`. "Couldn't read that photo. The rest is saved." "Not saved. The phone is full." Nothing to keep: "There's nothing here I can keep." While the sheet is open the id is in `SmallJobs.held`, so no AI sees the note before **Sensitive** is set.
 
@@ -106,7 +110,7 @@ Should · covers N1-09, N1-10
 
 **What happens.** `PageJob` fetches each `WAITING` page (`Http`, `PageText`). YouTube and Spotify titles come from `https://www.youtube.com/oembed?format=json&url=` and `https://open.spotify.com/oembed?url=`. ML Kit reads photos on the phone. `Store` makes both searchable.
 
-**What I see.** **Saved page**, folded. "Couldn't read that page. The link is saved." "That page is gone. The link is saved."
+**What I see.** **Saved page**, folded. "Couldn't read that page. The link is saved." "That page is gone. The link is saved." There is one fold per page, in the order of the addresses in the text, headed by the page's title (else **Saved page**) with the site beside it: **Open the page** (offline "Needs a connection"), then "Not read yet. I'll try again.", "Only part of this page can be read." with the words, or "Couldn't read that page. The link is saved." with **Try again**, also for a page that is gone. An address added by editing gets its page and one taken out loses it. Where a note's first line is only an address, lists and what the box finds show the page's title and the site. A note still "Not sure" or not filed is looked at once more with the page's title and first 100 words: "The page mentions Photo book". The note's downloaded file ends with `## Saved page: <title>`, the address and the words.
 
 **Limits.** One at a time. First try at once, then after 1, 6 and 24 hours. 200,000 characters a page. Japanese in photos isn't read.
 
@@ -121,6 +125,11 @@ Should · covers N1-09, N1-10
 **It passes when**
 1. four answers of 500 give `FAILED` with the first sentence; a 404 gives `GONE` at once;
 2. a word only in the page's text finds it in search.
+3. "See https://example.com/a. Then call" shows one link, without the full stop;
+4. a note with three addresses shows three folds in the order of the text, and a retry count is never shown;
+5. an address added by editing gets a page, one taken out loses its link, and Undo of either puts it back;
+6. a shared bare link reads in Notes as its page's title, with the site below, and the text stays the address;
+7. that note, not filed at first, is filed under a topic it names once the page is there; one I filed, or whose filing I undid, stays.
 
 **For the builder.** `store.quiet`; tries in `page.why` as "try:2", time in `fetchedAt`; offline isn't a try. Paywall: `PAYWALL`, keeping what could be read. Photos: longest side 2,000 px; the Devanagari result if it has a Devanagari letter, else Latin; `wordsState` `DONE`, `NONE` or `FAILED`. Remove ML Kit's `com.google.android.datatransport` services and receivers.
 
@@ -129,7 +138,7 @@ Must · covers N1-11
 
 **What happens.** Reading view shows bold, italic, headings, lists, numbered lists, checkboxes and links. A tap on a box flips it (`EditNote`). A tap on the text edits it as plain text.
 
-**What I see.** Above the keyboard: **Bold**, **Italic**, **Heading**, **List**, **Checkbox**. **More** has **Earlier wording**, by date, with **Bring this back**; empty: "No earlier wording in the last 30 days."
+**What I see.** Above the keyboard: **Bold**, **Italic**, **Heading**, **List**, **Checkbox**. **More** has **Earlier wording**, by date, with **Bring this back**; empty: "No earlier wording in the last 30 days." A tap on the text puts the cursor in the line tapped, and the buttons stand right above the keyboard. Enter after a list, number or checkbox line starts the next one; on an empty one it takes the mark away. The sheet behind a chip starts with **Open Photo book**, one line per place.
 
 **Limits.** 30 days (`03-data.md`).
 
@@ -145,6 +154,8 @@ Must · covers N1-11
 1. ticking the second box of "- [ ] a\n- [ ] b" gives "- [ ] a\n- [x] b";
 2. typing, then killing the app 1 s later, keeps the text;
 3. opening and leaving writes nothing.
+4. a tap on the last line of a 60-line note puts the cursor there, and **Bold** is on screen;
+5. Enter after "- [ ] milk" gives "- [ ] "; Enter again leaves an empty line without a mark.
 
 **For the builder.** After 800 ms, write `files/drafts/<noteId>.txt`. On leaving the note or app: `EditNote`, then delete the draft. At start apply left drafts; if the note is gone, save one as a new note.
 

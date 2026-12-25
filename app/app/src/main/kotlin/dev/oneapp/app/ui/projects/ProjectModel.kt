@@ -1,5 +1,7 @@
 package dev.oneapp.app.ui.projects
 
+import dev.oneapp.data.query.named
+import dev.oneapp.core.text.Urls
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.oneapp.app.AppGraph
@@ -140,7 +142,7 @@ class ProjectModel(private val graph: AppGraph, private val id: String, wake: Bo
     /** Emits whenever any part of this project changes. */
     private val changed: Flow<Unit> = merge(
         dao.page(id).map { }, dao.counts(id).map { }, dao.taskList(id, PAGE).map { }, dao.decisionList(id, PAGE).map { },
-        dao.noteList(id, PAGE).map { }, dao.findingList(id, PAGE).map { }, dao.splitAsk(id).map { }, asked.map { },
+        dao.noteList(id, PAGE).map { }, graph.db.noteQueries().pageTitles().map { }, dao.findingList(id, PAGE).map { }, dao.splitAsk(id).map { }, asked.map { },
         graph.status.all().map { rows -> rows.filter { it.id == "repo:$id" || it.id == "release:$id" } }.distinctUntilChanged().map { },
     )
 
@@ -245,7 +247,9 @@ class ProjectModel(private val graph: AppGraph, private val id: String, wake: Bo
             tasks = open.map { t -> TaskItem(t.id, t.text, t.dueOn?.let { "Due ${day(LocalDate.parse(it).atStartOfDay(zone).toInstant().toEpochMilli())}" }.orEmpty()) },
             doneTasks = done.map { TaskItem(it.id, it.text, "") },
             notes = dao.noteList(id, limit(Part.NOTES)).first().map { n ->
-                NoteItem(n.id, n.text.lines().firstOrNull { it.isNotBlank() }?.trim().orEmpty(), day(n.createdAt))
+                val page = if (n.title == null) graph.db.noteQueries().pageTitlesOf(n.id).named(n.text) else null
+                NoteItem(n.id, page?.title ?: n.text.lines().firstOrNull { it.isNotBlank() }?.trim().orEmpty(),
+                    listOfNotNull(page?.let { Urls.site(it.url) }, day(n.createdAt)).joinToString(" · "))
             },
             findings = dao.findingList(id, limit(Part.FINDINGS)).first().map { FindingItem(it.id, it.title, day(it.foundAt)) },
             sensitive = p.sensitive,

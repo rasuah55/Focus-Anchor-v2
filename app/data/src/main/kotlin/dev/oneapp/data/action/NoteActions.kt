@@ -12,6 +12,7 @@ class NoteActions : ActionHandler {
     override suspend fun run(action: Action, ctx: Ctx): Outcome? = when (action) {
         is Action.AddNote -> add(action, ctx)
         is Action.EditNote -> edit(action, ctx)
+        is Action.AddPhotos -> addPhotos(action, ctx)
         is Action.FileNote -> file(action, ctx)
         else -> null
     }
@@ -39,12 +40,8 @@ class NoteActions : ActionHandler {
                 topicId?.let { link(Kind.NOTE to part.id, Kind.TOPIC to it, LinkRole.IN, ctx.by) }
             }
             shown = parts.map { it.id }
-            a.photoShas.forEachIndexed { i, sha -> put(Tables.photo, Photo(id = Ids.new(), noteId = id, sha = sha.substringBefore('.'), ext = sha.substringAfter('.', "jpg"), position = i, createdAt = now)) }
-            for (url in (listOfNotNull(a.url) + Urls.inText(a.text)).distinctBy(Urls::canonical).take(5)) {
-                val pageId = Ids.from("page|" + Urls.canonical(url))
-                if (any(Tables.page, pageId) == null) put(Tables.page, Page(id = pageId, url = url, canonicalUrl = Urls.canonical(url)))
-                link(Kind.NOTE to id, Kind.PAGE to pageId, LinkRole.HAS_PAGE, ctx.by)
-            }
+            a.photoShas.forEachIndexed { i, sha -> put(Tables.photo, photo(id, sha, i, now)) }
+            savePages(id, listOfNotNull(a.url) + Urls.inText(a.text), PAGES_MOST, ctx.by)
             a.projectId?.let { workedOn(it) }
             findingId?.let { signal(SignalKind.ADDED_LINE, Kind.FINDING to it, topicId = findingTopic) }
         }
@@ -56,10 +53,52 @@ class NoteActions : ActionHandler {
         val log = ctx.store.write(ctx.by, a, ctx.why) {
             val note = get(Tables.note, a.noteId) ?: throw CantDo("That note is gone.")
             did = "Edited a note"; about = Kind.NOTE to note.id
-            if (note.text != a.text) put(Tables.note, note.copy(text = a.text, updatedAt = now))
+            if (note.text != a.text) {
+                put(Tables.note, note.copy(text = a.text, updatedAt = now))
+                followAddresses(note.id, note.text, a.text, ctx.by)
+            }
         }
         return Outcome("Saved", log, listOf(a.noteId))
     }
+
+    /** An address new in the text gets its page; one that is gone from it loses its link. */
+    private suspend fun Store.Tx.followAddresses(noteId: String, old: String, new: String, by: By) {
+        val before = Urls.inText(old).map(Urls::canonical).toSet()
+        val after = Urls.inText(new)
+        val kept = after.map(Urls::canonical).toSet()
+        (before - kept).forEach { unlink(noteId, pageId(it), LinkRole.HAS_PAGE) }
+        val there = many(Tables.link, "SELECT * FROM link WHERE fromId = ? AND role = 'HAS_PAGE' AND deletedAt IS NULL", noteId).size
+        savePages(noteId, after.filter { Urls.canonical(it) !in before }, PAGES_MOST - there, by)
+    }
+
+    /** A page row, waiting to be read, and the note's link to it, for each address: [room] of them at most. */
+    private suspend fun Store.Tx.savePages(noteId: String, urls: List<String>, room: Int, by: By) {
+        for (url in urls.distinctBy(Urls::canonical).take(room.coerceAtLeast(0))) {
+            val canonical = Urls.canonical(url)
+            val id = pageId(canonical)
+            val page = any(Tables.page, id)
+            if (page == null) put(Tables.page, Page(id = id, url = url, canonicalUrl = canonical))
+            else if (page.deletedAt != null) unbin(Tables.page, page)
+            link(Kind.NOTE to noteId, Kind.PAGE to id, LinkRole.HAS_PAGE, by)
+        }
+    }
+
+    private fun pageId(canonical: String) = Ids.from("page|$canonical")
+
+    private suspend fun addPhotos(a: Action.AddPhotos, ctx: Ctx): Outcome {
+        if (a.shas.isEmpty()) throw CantDo("There's nothing to save yet.")
+        val line = if (a.shas.size == 1) "Added a photo" else "Added ${a.shas.size} photos"
+        val log = ctx.store.write(ctx.by, a, ctx.why) {
+            val note = get(Tables.note, a.noteId) ?: throw CantDo("That note is gone.")
+            did = line; about = Kind.NOTE to note.id
+            var position = many(Tables.photo, "SELECT * FROM photo WHERE noteId = ?", note.id).maxOfOrNull { it.position + 1 } ?: 0
+            a.shas.forEach { put(Tables.photo, photo(note.id, it, position++, now)) }
+        }
+        return Outcome(line, log, listOf(a.noteId))
+    }
+
+    private fun photo(noteId: String, name: String, position: Int, now: Long) =
+        Photo(id = Ids.new(), noteId = noteId, sha = name.substringBefore('.'), ext = name.substringAfter('.', "jpg"), position = position, createdAt = now)
 
     private suspend fun file(a: Action.FileNote, ctx: Ctx): Outcome {
         val names = a.projectIds.mapNotNull { ctx.store.get(Tables.project, it)?.title } + a.topicIds.mapNotNull { ctx.store.get(Tables.topic, it)?.title }
@@ -90,6 +129,9 @@ suspend fun Store.Tx.workedOn(projectId: String) {
 
 /** "a", "a and b", "a, b and c". */
 fun inWords(names: List<String>): String = if (names.size < 2) names.joinToString() else names.dropLast(1).joinToString(", ") + " and " + names.last()
+
+/** The most saved pages a note has. */
+private const val PAGES_MOST = 5
 
 /** A note holds at most this many characters, the "1 of 3" line included. */
 const val NOTE_LIMIT = 200_000

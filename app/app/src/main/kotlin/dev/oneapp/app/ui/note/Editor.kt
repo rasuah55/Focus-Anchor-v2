@@ -9,11 +9,18 @@ import androidx.compose.ui.text.withLink
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Text
@@ -58,43 +65,73 @@ import dev.oneapp.core.notes.Plain
 import dev.oneapp.core.notes.Button
 import dev.oneapp.core.notes.apply
 import dev.oneapp.core.notes.blocks
+import dev.oneapp.core.notes.entered
 
 /**
  * The text of a note (N1.6). Shown as its blocks, with bold, italic, headings, lists and checkboxes; a tap on a box flips it,
- * a tap on the text edits it as plain text. Leaving the editor is Done.
+ * a tap on the text edits it as plain text, with the cursor at the end of the line tapped. Leaving the editor is Done.
+ * onEdit's line is null where the tap has no place, such as TalkBack's.
  */
-@Composable fun NoteText(text: String, editing: Boolean, onEdit: () -> Unit, onType: (String) -> Unit, onDone: () -> Unit, onToggle: (Int) -> Unit) {
-    if (editing) NoteEditor(text, onType, onDone)
-    else Column(Modifier.fillMaxWidth().clickable(onClickLabel = "Edit", onClick = onEdit).heightIn(min = Look.space.touch), verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
-        blocks(text).forEach { block -> BlockText(block, onToggle) }
+@Composable fun NoteText(
+    text: String, editing: Boolean, onEdit: (Int?) -> Unit, onType: (String) -> Unit, onDone: () -> Unit, onToggle: (Int) -> Unit,
+    draft: TextFieldValue = TextFieldValue(text), onDraft: (TextFieldValue) -> Unit = {},
+) {
+    if (editing) return NoteEditor(draft, onDraft, onType, onDone)
+    // Where each line ends, and where the finger last went down.
+    val bottoms = remember { HashMap<Int, Float>() }
+    val pressed = remember { floatArrayOf(NOWHERE) }
+    Column(Modifier.fillMaxWidth().pointerInput(Unit) {
+        awaitPointerEventScope {
+            while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                if (event.type == PointerEventType.Press) pressed[0] = event.changes.first().position.y
+            }
+        }
+    }.clickable(onClickLabel = "Edit") {
+        val y = pressed[0]
+        pressed[0] = NOWHERE
+        onEdit(if (y < 0) null else bottoms.entries.filter { it.value >= y }.minByOrNull { it.key }?.key)
+    }.heightIn(min = Look.space.touch), verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
+        blocks(text).forEach { block ->
+            Box(Modifier.fillMaxWidth().onPlaced { bottoms[block.line] = it.positionInParent().y + it.size.height }) { BlockText(block, onToggle) }
+        }
     }
 }
 
-/** Plain text with the formatting buttons above the keyboard. Each button changes only the marks it adds or removes. */
-@Composable private fun NoteEditor(text: String, onType: (String) -> Unit, onDone: () -> Unit) {
+private const val NOWHERE = -1f
+
+/** Plain text being edited. Enter goes on with a list. */
+@Composable private fun NoteEditor(value: TextFieldValue, onValue: (TextFieldValue) -> Unit, onType: (String) -> Unit, onDone: () -> Unit) {
     val focus = remember { FocusRequester() }
     var focused by remember { mutableStateOf(false) }
-    var value by remember { mutableStateOf(TextFieldValue(text)) }
     LaunchedEffect(Unit) { focus.requestFocus() }
     // Back, another screen or leaving the app: the focus may never be "lost", and the text is saved all the same.
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { onDone() }
     DisposableEffect(Unit) { onDispose { onDone() } }
+    BasicTextField(value, { typed ->
+        val next = typed.selection.takeIf { it.collapsed }?.let { entered(value.text, typed.text, it.start) }
+            ?.let { (text, cursor) -> TextFieldValue(text, TextRange(cursor)) } ?: typed
+        onValue(next)
+        onType(next.text)
+    }, Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged { f ->
+        if (f.isFocused) focused = true else if (focused) onDone()
+    }, textStyle = Look.type.reading.copy(color = Look.colors.ink), cursorBrush = SolidColor(Look.colors.accent))
+}
+
+/** The formatting buttons, above the keyboard while I write. Each changes only the marks it adds or removes. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable fun FormatRow(value: TextFieldValue, onValue: (TextFieldValue) -> Unit, onType: (String) -> Unit) {
     fun change(button: Button) {
         val (next, range) = apply(value.text, value.selection.min, value.selection.max, button)
-        value = TextFieldValue(next, TextRange(range.first, range.last + 1))
+        onValue(TextFieldValue(next, TextRange(range.first, range.last + 1)))
         onType(next)
     }
-    Column(Modifier.fillMaxWidth().imePadding(), verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
-        BasicTextField(value, { value = it; onType(it.text) }, Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged { f ->
-            if (f.isFocused) focused = true else if (focused) onDone()
-        }, textStyle = Look.type.reading.copy(color = Look.colors.ink), cursorBrush = SolidColor(Look.colors.accent))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Look.space.s)) {
-            PlainButton("Bold", { change(Button.BOLD) })
-            PlainButton("Italic", { change(Button.ITALIC) })
-            PlainButton("Heading", { change(Button.HEADING) })
-            PlainButton("List", { change(Button.LIST) })
-            PlainButton("Checkbox", { change(Button.CHECKBOX) })
-        }
+    FlowRow(Modifier.fillMaxWidth().background(Look.colors.bg).padding(horizontal = Look.space.side), horizontalArrangement = Arrangement.spacedBy(Look.space.s)) {
+        PlainButton("Bold", { change(Button.BOLD) })
+        PlainButton("Italic", { change(Button.ITALIC) })
+        PlainButton("Heading", { change(Button.HEADING) })
+        PlainButton("List", { change(Button.LIST) })
+        PlainButton("Checkbox", { change(Button.CHECKBOX) })
     }
 }
 

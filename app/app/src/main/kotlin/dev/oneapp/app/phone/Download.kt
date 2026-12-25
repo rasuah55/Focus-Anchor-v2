@@ -52,7 +52,7 @@ private fun AppGraph.writeProject(all: Book, projectId: String, photo: (String) 
     }.map { it.fromId }.toSet()
     val notes = all.notes.filter { it.id in ids && it.deletedAt == null }
     val photos = all.photos.filter { p -> p.deletedAt == null && notes.any { it.id == p.noteId } }
-    val book = Book(notes, photos, all.links, all.projects, all.topics, all.decisions, all.findings, all.findingSources, all.tasks)
+    val book = Book(notes, photos, all.links, all.projects, all.topics, all.decisions, all.findings, all.findingSources, all.tasks, all.pages)
     val paths = Readable.notePaths(book, clock.zone())
     val texts = Readable.projectFiles(project, book, clock.zone(), paths.values.toSet(), paths) +
         notes.associate { paths.getValue(it.id) to Readable.noteFile(it, book, clock.zone()) }

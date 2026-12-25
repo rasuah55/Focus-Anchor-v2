@@ -37,9 +37,12 @@ fun share(context: Context, text: String) =
     context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
 
 /** What a tap on Share does: the menu at once, or first a yes when the thing is sensitive. done = it is over, either way. */
-@Composable fun ShareOut(text: String, sensitive: Boolean, done: () -> Unit) {
+@Composable fun ShareOut(text: String, sensitive: Boolean, done: () -> Unit) = ShareOut(sensitive, { share(it, text) }, done)
+
+/** The same for something that isn't words: send hands it to Android. */
+@Composable fun ShareOut(sensitive: Boolean, send: (Context) -> Unit, done: () -> Unit) {
     val context = LocalContext.current
-    fun go() { done(); share(context, text) }
+    fun go() { done(); send(context) }
     if (!sensitive) LaunchedEffect(Unit) { go() } else Sheet(done) {
         Question("This is marked sensitive. Share it anyway?", why = null, yes = "Share", no = "Not now", onYes = ::go, onNo = done)
     }

@@ -8,12 +8,14 @@ import dev.oneapp.core.model.Link
 import dev.oneapp.core.model.LinkRole
 import dev.oneapp.core.model.LinkState
 import dev.oneapp.core.model.Note
+import dev.oneapp.core.model.Page
 import dev.oneapp.core.model.Photo
 import dev.oneapp.core.model.Project
 import dev.oneapp.core.model.SourceRole
 import dev.oneapp.core.model.Task
 import dev.oneapp.core.model.TaskState
 import dev.oneapp.core.model.Topic
+import dev.oneapp.core.text.Urls
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -29,6 +31,7 @@ class Book(
     val findings: List<Finding>,
     val findingSources: List<FindingSource>,
     val tasks: List<Task>,
+    val pages: List<Page> = emptyList(),
 )
 
 /**
@@ -51,7 +54,7 @@ object Readable {
         return free("notes/${day.year}", stem, ".md", taken)
     }
 
-    /** The note's file: a few lines of facts between "---", then the text word for word, then its photos. */
+    /** The note's file: a few lines of facts between "---", then the text word for word, then its photos, then its saved pages. */
     fun noteFile(note: Note, book: Book, zone: ZoneId): String {
         val links = book.links.filter {
             it.deletedAt == null && it.state == LinkState.ACTIVE && it.role == LinkRole.IN && it.fromKind == Kind.NOTE && it.fromId == note.id
@@ -71,8 +74,20 @@ object Readable {
             append("---\n\n")
             append(note.text)
             for (photo in photos) append("\n\n![](../../photos/").append(photoName(photo)).append(')')
+            for (page in pagesOf(note, book)) {
+                append("\n\n## Saved page: ").append(page.title?.replace(CONTROL, " ")?.takeIf { it.isNotBlank() } ?: Urls.site(page.url))
+                append('\n').append(page.url)
+                page.text?.takeIf { it.isNotBlank() }?.let { append("\n\n").append(it) }
+            }
             append('\n')
         }
+    }
+
+    /** The note's saved pages, each once, in the order their addresses stand in the text. */
+    private fun pagesOf(note: Note, book: Book): List<Page> {
+        val ids = book.links.filter { it.deletedAt == null && it.state == LinkState.ACTIVE && it.role == LinkRole.HAS_PAGE && it.fromId == note.id }
+            .map { it.toId }.toSet()
+        return Urls.inOrder(book.pages.filter { it.deletedAt == null && it.id in ids }.sortedBy { it.id }, note.text) { it.url }
     }
 
     /** The path of every live note's file, by note id. The same book gives the same paths, so a project can link to them. */

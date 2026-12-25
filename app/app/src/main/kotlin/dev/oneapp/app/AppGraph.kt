@@ -144,7 +144,7 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
     val updateEffects by lazy { UpdateEffects(store, runner, clock) }
     val places by lazy { Places(store, sensitivity) }
     val fileJob by lazy { FileJob(store, runner, aiDesk, places, sensitivity, taskFromNote, updateEffects, settings) }
-    val pageJob by lazy { PageJob(store, http, connected) }
+    val pageJob by lazy { PageJob(store, http, { fileJob.pageArrived(it) }, connected) }
     val smallJobs by lazy { SmallJobs(context) }
     val imports by lazy { Imports(this) }
     val jobs = Jobs()

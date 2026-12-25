@@ -1,5 +1,7 @@
 package dev.oneapp.app.ui.box
 
+import dev.oneapp.data.query.named
+import dev.oneapp.core.text.Urls
 import dev.oneapp.app.AppGraph
 import dev.oneapp.app.ui.Route
 import dev.oneapp.app.ui.routeTo
@@ -39,8 +41,10 @@ internal suspend fun foundGroups(graph: AppGraph, words: String, hits: List<Sear
     val asked = Words.plain(words).split(' ').filter { it.isNotBlank() && it !in Words.STOP }
     return hits.groupBy { it.kind }.map { (kind, of) ->
         FoundGroup(GROUPS[kind] ?: "Other", of.map { hit ->
+            // A note that is only an address goes by its page's title, with the site under it.
+            val page = if (hit.kind == Kind.NOTE) graph.db.noteQueries().pageTitlesOf(hit.refId).named(hit.title) else null
             FoundRow(
-                title = hit.title.ifBlank { "A photo" }, line = matching(hit.body, asked) ?: hit.title.ifBlank { null },
+                title = page?.title ?: hit.title.ifBlank { "A photo" }, line = page?.let { Urls.site(it.url) } ?: matching(hit.body, asked) ?: hit.title.ifBlank { null },
                 age = ageWords(hit.at, graph.clock.now(), graph.clock.zone()), open = opens(graph, hit.kind, hit.refId),
             )
         }.reversed())

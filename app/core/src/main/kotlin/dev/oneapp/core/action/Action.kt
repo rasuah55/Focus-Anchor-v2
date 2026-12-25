@@ -19,11 +19,13 @@ import kotlinx.serialization.Serializable
         val sensitive: Boolean = false, val origin: NoteOrigin = NoteOrigin.TYPED, val id: String? = null,
         val outsideKey: String? = null) : Action   // outsideKey: "keep:<id>", "desk:<sha>"; the same thing twice adds nothing
     @Serializable @SerialName("edit_note") data class EditNote(val noteId: String, val text: String) : Action
+    /** Puts photos, already copied into the photo folder as "sha.ext", after the ones the note has. */
+    @Serializable @SerialName("add_photos") data class AddPhotos(val noteId: String, val shas: List<String>) : Action
     /** Puts a note under these projects and topics, and takes it out of all others. */
     @Serializable @SerialName("file_note") data class FileNote(val noteId: String, val projectIds: List<String> = emptyList(), val topicIds: List<String> = emptyList(),
         val filing: Filing = Filing.BY_ME, val updateKind: UpdateKind? = null) : Action
     @Serializable @SerialName("tag_sensitive") data class TagSensitive(val kind: Kind, val id: String, val on: Boolean) : Action   // NOTE, TOPIC or PROJECT
-    /** Works for NOTE, PROJECT, TOPIC, TASK, DECISION, GOAL, MILESTONE, HABIT, STUDY_SUBJECT, STUDY_CARD, TIMER, TIME_ENTRY, POST_PLACE, PROFILE_FACT, CHAT_TURN. */
+    /** Works for NOTE, PHOTO, PROJECT, TOPIC, TASK, DECISION, GOAL, MILESTONE, HABIT, STUDY_SUBJECT, STUDY_CARD, TIMER, TIME_ENTRY, POST_PLACE, PROFILE_FACT, CHAT_TURN. */
     @Serializable @SerialName("delete") data class Delete(val kind: Kind, val id: String) : Action
     @Serializable @SerialName("bring_back") data class BringBack(val kind: Kind, val id: String) : Action
 
