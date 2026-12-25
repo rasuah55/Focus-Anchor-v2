@@ -21,7 +21,6 @@ import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
 import javax.net.ssl.SSLHandshakeException
 
-/** One answer. `url` is the address after redirects. */
 /** Put into the context of a request by whoever pays for it: [went] says whether it may have reached the host. */
 class Sending : AbstractCoroutineContextElement(Key) {
     @Volatile var went = false
@@ -29,6 +28,7 @@ class Sending : AbstractCoroutineContextElement(Key) {
     companion object Key : CoroutineContext.Key<Sending>
 }
 
+/** One answer. `url` is the address after redirects. */
 class Got(val code: Int, val bytes: ByteArray, val headers: Map<String, String>, val url: String) {
     /** 304 counts as success: the copy already held is still good. */
     val ok: Boolean get() = code in 200..299 || code == 304
