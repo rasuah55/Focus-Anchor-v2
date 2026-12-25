@@ -64,6 +64,8 @@ data class StatusState(
     val undo: StatusUndo? = null,
     /** The button for new notes isn't in quick settings yet. */
     val addTile: Boolean = false,
+    /** There is no AI key yet: one quiet line leads to where it is typed. */
+    val noKey: Boolean = false,
 )
 
 /** What was just changed, and the log entry that takes it back (null: nothing to take back). */
@@ -79,7 +81,7 @@ sealed interface StatusEvent {
 /** The settings of each group, by the names of 07-screens.md. "Phone" has no setting of its own: its rows are the skipped steps. */
 private val GROUPS: List<Pair<String, List<Setting<*>>>> = listOf(
     "Digest and notifications" to listOf(Settings.notifyDeadlines, Settings.notifyDigest, Settings.notifyBigNews, Settings.notifyTimers, Settings.quietFrom, Settings.quietUntil),
-    "What it may do alone" to listOf(Settings.aloneFile, Settings.aloneRhythm, Settings.aloneLearn, Settings.aloneSleep, Settings.alonePause, Settings.aloneTasks),
+    "What it may do alone" to listOf(Settings.aloneFile, Settings.aloneRhythm, Settings.aloneLearn, Settings.aloneSleep, Settings.alonePause, Settings.aloneTasks, Settings.aloneFromNotes),
     "AI and money" to listOf(Settings.monthLimitInr, Settings.askAboveInr, Settings.aiOn, Settings.aiModel, Settings.aiSpareModels, Settings.aiProvidersOff),
     "Backup and desktop" to listOf(Settings.backupFolder, Settings.desktopOn, Settings.desktopRepo, Settings.wifiOnly),
     "Services and keys" to listOf(Settings.searchServices),
@@ -98,12 +100,17 @@ class StatusModel(private val graph: AppGraph) : ViewModel() {
     private val report = MutableStateFlow<String?>(null)
     private var fading: Job? = null
 
+    /** Keys can't be watched: the page says when it saved or removed one. */
+    private val keysChanged = MutableStateFlow(0)
+
     private val settings: Flow<Unit> = combine(GROUPS.flatMap { it.second }.map { graph.settings.flow(it) }) { }
-    private val built = combine(graph.status.all(), settings) { statuses, _ -> statuses }.map { build(it) }
+    private val built = combine(graph.status.all(), settings, keysChanged) { statuses, _, _ -> statuses }.map { build(it) }
 
     val state: StateFlow<StatusState> = combine(built, report, undo) { s, r, u -> s.copy(report = r, undo = u) }
         // Stops as soon as the page is left, so that everything is worked out again when it is opened: not all of it can be watched.
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), StatusState())
+
+    fun refresh() { keysChanged.value++ }
 
     fun on(event: StatusEvent) {
         when (event) {
@@ -139,6 +146,7 @@ class StatusModel(private val graph: AppGraph) : ViewModel() {
             folded = lines.filter { it.good && it.id != "money" },
             allRunning = lines.all { it.good },
             going = going, groups = groups, skipped = skipped,
+            noKey = !facts.aiKey,
             addTile = statuses.none { it.id == TILE && it.detail == TILE_THERE },
         )
     }
@@ -165,6 +173,7 @@ class StatusModel(private val graph: AppGraph) : ViewModel() {
             mailOn = graph.keys.get(KeyName.MAIL_ADDRESS) != null,
             mailOkAt = byId["mail"]?.lastOkAt,
             phoneBackground = phoneCanWorkInBackground(),
+            aiKey = !graph.keys.get(KeyName.OPENROUTER).isNullOrBlank(),
         )
     }
 
@@ -191,6 +200,7 @@ class StatusModel(private val graph: AppGraph) : ViewModel() {
 
 /** The blocks the other areas bring to Log and status, each with its own model. */
 @Composable fun statusBlocks(graph: AppGraph): Blocks {
+    val status = viewModel<StatusModel>(key = "log-status") { StatusModel(graph) }
     val log = viewModel<LogModel>(key = "log-status:log") { LogModel(graph) }
     val money = viewModel<MoneyModel>(key = "log-status:money") { MoneyModel(graph) }
     val keys = viewModel<KeysModel>(key = "log-status:keys") { KeysModel(graph) }
@@ -203,7 +213,7 @@ class StatusModel(private val graph: AppGraph) : ViewModel() {
     val backupState by backup.state.collectAsStateWithLifecycle()
     return Blocks(
         logState, log::on, moneyState,
-        keysState, { keys.on(it); desktop.refresh() },
+        keysState, { keys.on(it); desktop.refresh(); status.refresh() },
         backupState, backup::on,
         desktopState, desktop::on,
     )

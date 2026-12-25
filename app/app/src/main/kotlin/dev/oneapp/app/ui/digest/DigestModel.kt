@@ -3,6 +3,7 @@ package dev.oneapp.app.ui.digest
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.oneapp.app.AppGraph
+import dev.oneapp.app.ui.parts.SettingItem
 import dev.oneapp.app.ui.Route
 import dev.oneapp.app.ui.parts.CardTag
 import dev.oneapp.app.ui.parts.CardView
@@ -42,7 +43,10 @@ sealed interface DigestRow {
 data class SectionView(val key: String, val name: String, val count: Int?, val open: Boolean, val rows: List<DigestRow>, val seeAll: Route? = null)
 
 data class ChangeRow(val key: String, val name: String, val startsOpen: Boolean)
-data class ChangeState(val rows: List<ChangeRow> = emptyList(), val readyAt: String = Settings.digestReadyAt.default, val top: Int = Settings.digestTop.default)
+data class ChangeState(
+    val rows: List<ChangeRow> = emptyList(), val readyAt: String = Settings.digestReadyAt.default, val top: Int = Settings.digestTop.default,
+    val settings: List<SettingItem> = emptyList(),
+)
 
 data class DigestState(
     val loading: Boolean = true,
@@ -58,6 +62,7 @@ data class DigestState(
 sealed interface DigestEvent {
     data object Shown : DigestEvent
     data object Left : DigestEvent
+    data class Change(val action: Action.ChangeSetting) : DigestEvent
     /** The cards that are on screen now. */
     data class Saw(val ids: Set<String>) : DigestEvent
     data class Fold(val key: String) : DigestEvent
@@ -104,6 +109,7 @@ class DigestModel(private val graph: AppGraph, private val day: String, run: sus
             graph.db.invalidationTracker.createFlow("digest", "finding", "finding_source", "link", "note", "opportunity", "source", "task", "topic"),
             graph.settings.flow(Settings.sectionOrder), graph.settings.flow(Settings.sectionsOpen),
             graph.settings.flow(Settings.digestReadyAt), graph.settings.flow(Settings.digestTop),
+            graph.settings.flow(Settings.catchUpAfterDays), graph.settings.flow(Settings.outsideShare),
             graph.researchStarter.running(), deck.marks, folds,
         )
         viewModelScope.launch { merge(*changes.toTypedArray()).conflate().collect { _state.value = build().copy(undo = undoing.line.value) } }
@@ -114,6 +120,7 @@ class DigestModel(private val graph: AppGraph, private val day: String, run: sus
         when (event) {
             DigestEvent.Shown -> { shownAt = graph.clock.now(); viewModelScope.launch { graph.digestOpens.opened(day) } }
             DigestEvent.Left -> left()
+            is DigestEvent.Change -> run(event.action)
             is DigestEvent.Saw -> seen += event.ids
             is DigestEvent.Fold -> {
                 val open = _state.value.sections.firstOrNull { it.key == event.key }?.open ?: return
@@ -189,6 +196,7 @@ class DigestModel(private val graph: AppGraph, private val day: String, run: sus
         val change = ChangeState(
             folding.map { ChangeRow(it.key, it.nameOnly(), it.key in openByMe) },
             graph.settings.get(Settings.digestReadyAt), graph.settings.get(Settings.digestTop),
+            listOf(SettingItem(Settings.catchUpAfterDays, graph.settings.get(Settings.catchUpAfterDays)), SettingItem(Settings.outsideShare, graph.settings.get(Settings.outsideShare))),
         )
         return DigestState(
             loading = false, title = title, standing = digest.standing, notice = digest.notice, sections = sections,

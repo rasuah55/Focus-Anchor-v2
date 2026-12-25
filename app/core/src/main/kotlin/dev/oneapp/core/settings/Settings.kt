@@ -114,6 +114,7 @@ object Settings {
     val aloneSleep = text("alone.sleepProjects", "alone", "Let quiet projects fall asleep", Where.STATUS)
     val alonePause = text("alone.pauseTopics", "alone", "Pause topics with no news or no interest", Where.STATUS)
     val aloneTasks = text("alone.addTasks", "alone", "Add a task when a deadline or an opportunity calls for one", Where.STATUS)
+    val aloneFromNotes = text("alone.fromNotes", "alone", "Write decisions and next steps from my notes", Where.STATUS)
     val binDays = int("bin.days", 30, 7..90, "Days a deleted thing can be brought back", Where.FINE)
 
     // Ideas for posts, study (A1, H3)

@@ -32,6 +32,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import dev.oneapp.app.ui.parts.Chip
 import dev.oneapp.app.ui.parts.Empty
+import dev.oneapp.app.ui.parts.Line
+import dev.oneapp.app.ui.parts.SettingRows
 import dev.oneapp.app.ui.parts.MainButton
 import dev.oneapp.app.ui.parts.PlainButton
 import dev.oneapp.app.ui.parts.Question
@@ -48,6 +50,7 @@ import androidx.compose.foundation.layout.FlowRow
  */
 @Composable fun TasksScreen(state: TasksState, on: (TasksEvent) -> Unit, readLine: (String) -> List<String> = { emptyList() }) {
     var adding by rememberSaveable { mutableStateOf(false) }
+    var settingsOpen by rememberSaveable { mutableStateOf(false) }
     val scroll = rememberScrollState()
     Box(Modifier.fillMaxSize()) {
     Column(
@@ -80,6 +83,10 @@ import androidx.compose.foundation.layout.FlowRow
         }
         if (state.showMore) Group("More", state.moreRows, state, on, startFilled = false)
         Text("Add a task", Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = { adding = true }).padding(vertical = Look.space.s), style = Look.type.body, color = Look.colors.accent)
+        if (state.settings.isNotEmpty()) {
+            Line("Settings", { settingsOpen = !settingsOpen }, open = settingsOpen)
+            if (settingsOpen) SettingRows(state.settings, { on(TasksEvent.Change(it)) })
+        }
     }
     UndoAbove(state, on)
     }

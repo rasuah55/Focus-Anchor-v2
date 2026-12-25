@@ -242,7 +242,7 @@ Should · covers U1-07
 ### U1.3 · How much it does alone
 Should · covers U1-04, U1-05
 
-**What happens.** Undoing one kind of app action twice in 30 days sets it to "ask" (`alone.fileNotes` and `alone.rhythm`, which have no "ask": "off"), with one `REPEATED_UNDO` question. `FileNote`: `alone.fileNotes`; `EditTopic`: `alone.rhythm`; `SetTaste`: `alone.learn`; `SetProjectState(ASLEEP)`: `alone.sleepProjects`; `PauseTopic`: `alone.pauseTopics`; `AddTask`: `alone.addTasks`.
+**What happens.** Undoing one kind of app action twice in 30 days sets it to "ask" (`alone.fileNotes` and `alone.rhythm`, which have no "ask": "off"), with one `REPEATED_UNDO` question. `FileNote`: `alone.fileNotes`; `EditTopic`: `alone.rhythm`; `SetTaste`: `alone.learn`; `SetProjectState(ASLEEP)`: `alone.sleepProjects`; `PauseTopic`: `alone.pauseTopics`; `AddTask`: `alone.addTasks`. One more switch, "Write decisions and next steps from my notes" (setting alone.fromNotes: Alone, Ask first, Off), covers `AddDecision`, `EditDecision` and `SetNextStep`; "Ask first" puts a `FROM_NOTE` question with **Write it** and **No**.
 
 **What I see.** "What it may do alone": each setting's `label` with "Alone", "Ask first", "Off" (no "Ask first" for the two). Question: "You undid this twice, so I'll ask first from now on." For the two: "You undid this twice, so I'll leave it to you." **Fine** / **No, go on by yourself**.
 
@@ -259,7 +259,8 @@ Should · covers U1-04, U1-05
 **It passes when**
 1. two undone app filings 29 days apart set "off" and one question; 31 days apart don't;
 2. **No, go on by yourself** restores "alone";
-3. undoing my own actions changes nothing.
+3. undoing my own actions changes nothing;
+4. with "Ask first", a decision in a note is written only after **Write it**.
 
 **For the builder.** `AfterUndo.kt`: `aloneKey(action): Setting<String>?`, `suspend fun afterUndo(logId, ctx)`, called from `CommonActions`' `UndoEntry` branch. Count `log` rows `undo = DONE`, `by = APP`, same key. The question's action is `ChangeSetting(key, "alone")`, value as `Setting.write` gives.
 

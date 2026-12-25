@@ -1,5 +1,6 @@
 package dev.oneapp.app.ui.today
 
+import dev.oneapp.app.ui.parts.SettingRows
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -106,6 +107,7 @@ import dev.oneapp.core.model.Form
                 }
             }
         }
+        if (state.hasTasks && (state.catchUp || "next" !in state.blocks)) AllTasks(go, hold)
         habits()
         state.study?.let { s -> Line(s.title, { go(Route.Study(s.subjectId)) }) }
     }
@@ -162,8 +164,12 @@ private fun cardOpen(state: TodayState): Boolean = state.open.any { it in state.
 
 /** Under Next, muted: All tasks. The Next card's slot sits above it, and is empty while a timer runs. */
 @Composable private fun NextBlock(state: TodayState, go: (Route) -> Unit, onHold: () -> Unit, next: @Composable (startFilled: Boolean) -> Unit) {
-    if (state.firstDay) return   // the first day has its one button, and no list yet
-    if (state.timers.isEmpty()) next(state.question == null && !cardOpen(state))
+    // The first day has its one button, and no list until there is a task.
+    if (!state.firstDay && state.timers.isEmpty()) next(state.question == null && !cardOpen(state))
+    if (!state.firstDay || state.hasTasks) AllTasks(go, onHold)
+}
+
+@Composable private fun AllTasks(go: (Route) -> Unit, onHold: () -> Unit) {
     Text(
         "All tasks", Modifier.fillMaxWidth().combinedClickable(role = Role.Button, onClick = { go(Route.Tasks) },
             onLongClickLabel = "Change what's shown", onLongClick = onHold).padding(vertical = Look.space.s),
@@ -253,6 +259,7 @@ private fun cardOpen(state: TodayState): Boolean = state.open.any { it in state.
                 if (i < rows.size - 1) PlainButton("Down", { on(TodayEvent.SetBlocks(visible(rows.swap(i, i + 1), state.blocks))) })
             }
         }
+        SettingRows(state.settings, { on(TodayEvent.Change(it)) })
     }
 }
 

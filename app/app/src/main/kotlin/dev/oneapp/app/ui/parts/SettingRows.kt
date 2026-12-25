@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedTextField
@@ -40,7 +41,7 @@ import dev.oneapp.core.settings.Setting
 import dev.oneapp.core.settings.Settings
 
 /** A setting as a screen shows it: which one, and the value it has now (its default until it is changed). */
-class SettingItem(val setting: Setting<*>, val value: Any)
+class SettingItem(val setting: Setting<*>, val value: Any, val options: List<String>? = null)
 
 /** The value as it is stored: the setting's own writer. Never toString(): text is stored in quotes. */
 @Suppress("UNCHECKED_CAST")
@@ -82,6 +83,19 @@ fun storedValue(setting: Setting<*>, value: Any): String = (setting as Setting<A
                 FlowRow(horizontalArrangement = spacedBy(Look.space.s)) {
                     ALONE.filter { s.key !in TWO_CHOICES || it.first != "ask" }.forEach { (value, words) ->
                         Chip(words, { change(value) }, selected = item.value == value)
+                    }
+                }
+            }
+            default is List<*> && item.options != null -> {
+                // A list of known things, each ticked or not.
+                @Suppress("UNCHECKED_CAST") val ticked = item.value as List<String>
+                Text(s.label, style = Look.type.body, color = Look.colors.ink)
+                val known = (item.options + ticked).distinct()
+                if (known.isEmpty()) Text("None known yet. They show once the AI has been used.", style = Look.type.caption, color = Look.colors.inkMuted)
+                known.forEach { name ->
+                    Row(Modifier.fillMaxWidth().toggleable(value = name in ticked, role = Role.Checkbox) { change(if (it) ticked + name else ticked - name) }.heightIn(min = Look.space.touch), verticalAlignment = Alignment.CenterVertically) {
+                        Text(name, Modifier.weight(1f), style = Look.type.body, color = Look.colors.ink)
+                        Checkbox(checked = name in ticked, onCheckedChange = null)
                     }
                 }
             }

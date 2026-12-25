@@ -2,7 +2,11 @@ package dev.oneapp.data.work
 
 import androidx.room.RoomRawQuery
 import dev.oneapp.core.AppClock
+import dev.oneapp.core.DAY_MS
 import dev.oneapp.core.Ids
+import dev.oneapp.core.research.Rhythm
+import dev.oneapp.core.settings.Settings
+import dev.oneapp.data.SettingsBook
 import dev.oneapp.core.feeds.FeedItem
 import dev.oneapp.core.feeds.FeedReader
 import dev.oneapp.core.feeds.ForumReader
@@ -25,6 +29,8 @@ import java.io.IOException
  * source of one of its topics is BROKEN. A first check keeps every entry of the feed, so an undated entry is not new on the next check.
  */
 class FeedStep(private val store: Store, private val http: Http, private val clock: AppClock) {
+    private val settings = SettingsBook(store)
+
     suspend fun run(c: StepContext) {
         if (!c.online) return
         val now = clock.now()
@@ -55,12 +61,35 @@ class FeedStep(private val store: Store, private val http: Http, private val clo
     /** One source: fetch, keep what is new, then set its state. A source that was binned while it was fetched is left alone. */
     private suspend fun check(listed: Source, now: Long) {
         val entries = fetch(listed)?.let { read(listed, it) }
+        val adapts = settings.get(Settings.aloneRhythm) != "off"
+        val picked = settings.get(Settings.feedMinutesPicked)
+        val longest = settings.get(Settings.feedMinutesMax)
         store.quiet {
             val s = get(Tables.source, listed.id) ?: return@quiet
             val new = if (entries != null) keep(s, entries, now) else 0
-            val after = Planner.sourceAfter(s, ok = entries != null, now = now)
-            put(Tables.source, if (new > 0) after.copy(lastNewAt = now) else after)
+            var after = Planner.sourceAfter(s, ok = entries != null, now = now)
+            if (new > 0) after = after.copy(lastNewAt = now)
+            if (entries != null && adapts && after.state != SourceState.STOPPED) {
+                val minutes = minutes(after, entries, now, picked, longest)
+                after = after.copy(everyMinutes = minutes, nextCheckAt = now + minutes * MINUTE_MS)
+            }
+            put(Tables.source, after)
         }
+    }
+
+    /** How long until this feed is asked again: a quiet one less often (R1.3), within my two settings. */
+    private suspend fun minutes(s: Source, entries: List<Entry>, now: Long, pickedMax: Int, max: Int): Int {
+        val since = now - 30 * DAY_MS
+        // Entries without a date don't say how often they come: the usual gap while anything was new in the last month.
+        if (entries.any { it.item.publishedAt == null } && (s.lastNewAt ?: s.createdAt) >= since) return minOf(360, if (s.picked) pickedMax else max)
+        val dated = store.db.item().many(RoomRawQuery("SELECT * FROM item WHERE sourceId = ? AND publishedAt >= ?") {
+            it.bindText(1, s.id)
+            it.bindLong(2, since)
+        }).size
+        // A short feed that is full of this month's entries holds only the latest of them: its pace says more than its length.
+        val times = entries.mapNotNull { it.item.publishedAt }
+        val paced = if (times.size >= 5 && times.all { it >= since }) (times.size * 30 * DAY_MS / maxOf(now - times.min(), DAY_MS)).toInt() else 0
+        return Rhythm.feedMinutes(maxOf(dated, paced), s.picked, pickedMax = pickedMax, max = max)
     }
 
     private suspend fun fetch(s: Source): Got? {

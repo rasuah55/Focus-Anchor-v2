@@ -7,6 +7,7 @@ import dev.oneapp.core.AppClock
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.digest.Carry
 import dev.oneapp.app.notify.Words
+import dev.oneapp.app.ui.parts.SettingItem
 import dev.oneapp.app.ui.parts.UndoState
 import dev.oneapp.app.ui.parts.Answers
 import dev.oneapp.app.ui.parts.Undoing
@@ -121,6 +122,8 @@ data class TodayState(
     val study: StudyLine? = null,               // study questions to answer today
     val cards: Map<String, CardView> = emptyMap(),      // the digest's top findings as their full cards, by id
     val open: Set<String> = emptySet(),                 // which of those cards are open
+    val hasTasks: Boolean = false,                      // a task waits: "All tasks" shows, whatever else is hidden
+    val settings: List<SettingItem> = emptyList(),      // on "Blocks on Today": how many digest items show here
 )
 
 sealed interface TodayEvent {
@@ -144,6 +147,7 @@ sealed interface TodayEvent {
     data class Remind(val id: String, val day: LocalDate) : TodayEvent
     /** "Stop" on the still-working question: asked, and the timer stops. */
     data class StillStop(val timerId: String) : TodayEvent
+    data class Change(val action: Action.ChangeSetting) : TodayEvent
 }
 
 /**
@@ -204,6 +208,7 @@ class TodayModel(private val graph: AppGraph, run: suspend (Action) -> Outcome =
             TodayEvent.Undo -> undoing.line.value?.logId?.let { Action.UndoEntry(it) }
             is TodayEvent.Card -> { deck.on(event.id, event.event); null }
             is TodayEvent.Remind -> { deck.remind(event.id, event.day); null }
+            is TodayEvent.Change -> event.action
         }
         viewModelScope.launch {
             if (event is TodayEvent.Opened) graph.digestOpens.opened(event.digestId)
@@ -311,6 +316,8 @@ class TodayModel(private val graph: AppGraph, run: suspend (Action) -> Outcome =
             checkBacks = checkBacks,
             catchUpView = digest?.takeIf { catchUp }?.let { catchUpState(graph, it) },
             study = study,
+            hasTasks = graph.db.taskQueries().open().first().isNotEmpty(),
+            settings = listOf(SettingItem(Settings.todayTop, topCount)),
         )
     }
 
@@ -351,7 +358,7 @@ class TodayModel(private val graph: AppGraph, run: suspend (Action) -> Outcome =
             backupFolder = graph.settings.get(Settings.backupFolder).isNotBlank(),
             lastBackupAt = backup?.lastOkAt,
             desktopOn = graph.settings.get(Settings.desktopOn),
-            lastDesktopAt = desktop?.lastOkAt,
+            lastDesktopAt = desktop?.lastOkAt ?: statuses["desktop:first"]?.lastOkAt,
             desktopLateDays = graph.settings.get(Settings.desktopLateDays),
         )
     }

@@ -51,7 +51,7 @@ Must · covers R2-03, R2-06, R2-07
 
 `sitesOnly` and `sitesNot` are applied where items are judged (research).
 
-**What I see.** With **Undo**: "I'll skip “mining companies” from now on.", "I'll look for more on “banks”.", "I'll only look for “bonds”.", "I'll look every 7 days.", "I'll only read reuters.com.", "I'll leave out reuters.com.", "I'll follow this until 1 March.", "I'll read Japanese too.", by AI "I changed what I look for." On a topic's page every sentence of the table is a correction, and **Change** has the field "Say what to change", which shows the line it answers. A line of "I'll look for" taken out takes along the queries and words that share its rarer words; a new or rewritten one adds a query and its words; the last line can't be taken out. **For how long** offers "Until you stop it", "For a month", "Until a date".
+**What I see.** With **Undo**: "I'll skip “mining companies” from now on.", "I'll look for more on “banks”.", "I'll only look for “bonds”.", "I'll look every 7 days.", "I'll only read reuters.com.", "I'll leave out reuters.com.", "I'll follow this until 1 March.", "I'll read Japanese too.", by AI "I changed what I look for." On a topic's page every sentence of the table is a correction, and **Change** has the field "Say what to change", which shows the line it answers. A line of "I'll look for" taken out takes along the queries and words that share its rarer words; a new or rewritten one adds a query and its words; the last line can't be taken out. **For how long** offers "Until you stop it", "For a month", "Until a date". A rhythm that changes by a third or more writes one line, such as "Looking at Gold every 4 days now: little news", with Undo; "Set how often and how deep to search: Off" leaves every rhythm as it is.
 
 **Limits.** `everyDays` stays if I set it or `alone.rhythm` isn't "alone".
 
@@ -66,7 +66,8 @@ Must · covers R2-03, R2-06, R2-07
 3. "make it better", AI off: no change.
 4. "weekly" typed on a topic's page changes that topic; on Today it doesn't.
 5. taking out "Central banks buying or selling gold" leaves no query with "central bank"; Undo brings it back.
-6. "For a month" on 25 December: `untilDate` 25 January.
+6. "For a month" on 25 December: `untilDate` 25 January;
+7. a feed without news for a month is read less often than one with news, within `feed.minutesPicked` and `feed.minutesMax`.
 
 **For the builder.** `Corrections.read(sentence, plan, title, now: LocalDateTime): Corrected?`, null = no row. `DateReader` reads dates. Research calls `Rhythm.next` with `TopicRules.openedShare`.
 

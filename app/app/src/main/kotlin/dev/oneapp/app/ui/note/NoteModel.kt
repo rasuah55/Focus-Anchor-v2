@@ -78,6 +78,8 @@ data class NotePlan(val sentence: String?, val opportunities: Boolean, val ownWo
 data class NoteState(
     val loading: Boolean = true, val gone: Boolean = false, val deleted: Boolean = false,
     val day: String = "", val text: String = "", val sensitive: Boolean = false, val unsure: Boolean = false,
+    /** Not null when the note counts as sensitive, by its own switch or by where it is filed. */
+    val marked: Sensitivity.Why? = null,
     val filed: List<PlaceChip> = emptyList(), val nearby: List<PlaceChip> = emptyList(), val photos: List<PhotoView> = emptyList(),
     val pages: List<PageView> = emptyList(), val online: Boolean = true, val summary: String? = null, val asks: List<TaskAsk> = emptyList(), val lines: List<LineItem> = emptyList(),
     val filing: FilingState? = null, val more: Boolean = false, val earlier: List<EarlierItem>? = null, val undo: NoteUndo? = null,
@@ -383,7 +385,7 @@ class NoteModel(
             asks = e.asks.map { TaskAsk(it.id, it.title, it.why) },
             lines = e.lines.map { LineItem(it.id, firstLine(it.text), ageWords(it.createdAt, graph.clock.now(), graph.clock.zone())) },
             filing = if (u.filing) FilingState(c.guesses.take(GUESSES), shown, u.query, u.another, u.ticked, filed) else null,
-            more = u.more, earlier = u.earlier, undo = u.undo, checkBackFrom = u.checkBackFrom, askFirst = Sensitivity(graph.db).of(Kind.NOTE, noteId),
+            more = u.more, earlier = u.earlier, undo = u.undo, checkBackFrom = u.checkBackFrom, askFirst = Sensitivity(graph.db).of(Kind.NOTE, noteId), marked = Sensitivity(graph.db).why(Kind.NOTE, noteId),
             labels = NoteTags.labels(d.tags), pinned = NoteTags.PINNED in d.tags, archived = NoteTags.ARCHIVED in d.tags,
             idea = e.idea, plan = u.plan, plans = u.plans,
         )

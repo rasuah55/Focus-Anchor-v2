@@ -3,6 +3,7 @@ package dev.oneapp.app.ui.note
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import dev.oneapp.app.ui.parts.SensitiveTag
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -121,6 +122,7 @@ import dev.oneapp.core.text.Urls
                 }
             }
             if (state.unsure) Tag("Not sure")
+            state.marked?.let { SensitiveTag(it.from) }
             state.idea?.let { id -> Line("The idea for a post", { on(NoteEvent.OpenIdea(id)) }) }
             NoteText(state.text, editing, draft = draft, onDraft = { draft = it }, onEdit = { line ->
                 draft = TextFieldValue(state.text, TextRange(line?.let { lineEnd(state.text, it) } ?: state.text.length))

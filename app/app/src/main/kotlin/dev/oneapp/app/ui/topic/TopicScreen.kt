@@ -1,5 +1,6 @@
 package dev.oneapp.app.ui.topic
 
+import dev.oneapp.app.ui.parts.SensitiveTag
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -57,6 +58,7 @@ private enum class Over { NONE, MORE, CHECK_BACK, PAUSE, STOP, MOVE, NEW_AREA }
             // Nothing until it is loaded: a list drawn empty first loses the place when the app opens again.
             if (state.loading || state.gone) return@LazyColumn
             item { Head(state, { over = Over.MORE }) }
+            state.marked?.let { m -> item(key = "sensitive") { SensitiveTag(m.from) } }
             if (state.kind == TopicKind.AREA) area(state, on, go)
             else {
                 item { Top(state, on, go) }

@@ -76,6 +76,7 @@ data class TopicState(
     val places: String = "", val sources: List<Named> = emptyList(),
     val own: List<Named> = emptyList(), val also: List<ReadyChip> = emptyList(),    // of an area
     val areas: List<Named> = emptyList(), val sensitive: Boolean = false, val online: Boolean = true,
+    val marked: Sensitivity.Why? = null,
     val today: LocalDate = LocalDate.of(1970, 1, 1),
     val planning: Planning? = null, val plans: Int = 0, val undo: UndoState? = null,
     val askWords: Boolean = false,                          // a sensitive topic: what to look for is mine to say
@@ -236,7 +237,7 @@ class TopicModel(private val graph: AppGraph, private val id: String, run: suspe
         val areas = all.filter { it.kind == TopicKind.AREA && it.id != id }.map { Named(it.id, it.title) }
         val base = TopicState(
             loading = false, id = t.id, title = t.title, kind = t.kind, state = t.state, sensitive = t.sensitive, areas = areas, today = today,
-            online = graph.connected(),
+            online = graph.connected(), marked = Sensitivity(graph.db).why(Kind.TOPIC, t.id),
         )
         if (t.kind == TopicKind.AREA) return area(t, all, base)
         val account = graph.db.daoOf(Tables.finding).many(RoomRawQuery(
