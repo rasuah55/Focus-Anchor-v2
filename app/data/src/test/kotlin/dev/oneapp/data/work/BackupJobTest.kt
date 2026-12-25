@@ -307,4 +307,27 @@ class BackupJobTest {
         }
         assertNull(names().firstOrNull { "key" in it.lowercase() })
     }
+
+    @Test fun aFreshInstallDoesNotBackUpOverTheEarlierOnesFolder() = runTest {
+        repeat(5) { note("n$it", "Note $it") }
+        job.run()
+        val before = File(folder.dir, "backup-2027-01-04.zip").readBytes()
+        val fresh = memoryStore(clock)
+        try {
+            val again = BackupJob(fresh.db, fresh, { folder }, { null }, "0.1.0", File(temp.root, "fresh-index.json"))
+            assertEquals("This folder has a backup with 5 notes, and this phone has 0. Restore it first, or pick another folder.", assertFailsWith<CantDo> { again.run() }.message)
+        } finally {
+            fresh.db.close()
+        }
+        assertTrue(before.contentEquals(File(folder.dir, "backup-2027-01-04.zip").readBytes()))
+        assertEquals(5, notesIn("backup-2027-01-04.zip").size)
+    }
+
+    @Test fun manyNotesDeletedForGoodDoNotStopItsOwnBackup() = runTest {
+        repeat(5) { note("n$it", "Note $it") }
+        job.run()
+        store.db.openHelper.writableDatabase.execSQL("DELETE FROM note WHERE id <> 'n4'")   // as emptying the bin does
+        clock.forward(days = 1)
+        assertEquals(1, job.run().notes)
+    }
 }

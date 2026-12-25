@@ -215,7 +215,7 @@ class GoalScreenTest {
         val renamed = model.wait { s -> s.milestones.firstOrNull()?.title == "A" }
         assertTrue(renamed.milestones.first().done)
         model.on(GoalEvent.DeleteMilestone(ms[4].id))
-        assertEquals("3 of 4 done", model.wait { it.milestones.size == 4 }.progress)
+        assertEquals("3 of 4 done", model.wait { it.milestones.size == 4 && it.undo?.line?.startsWith("Deleted") == true }.progress)     // Undo is there only once its line is
         model.on(GoalEvent.Undo)
         model.wait { it.milestones.size == 5 }
         Unit

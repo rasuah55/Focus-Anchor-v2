@@ -12,6 +12,7 @@ import dev.oneapp.core.money.inrOf
 import dev.oneapp.core.search.Spot
 import dev.oneapp.core.opps.OppPlan
 import dev.oneapp.core.settings.Setting
+import dev.oneapp.core.research.Dig
 import dev.oneapp.core.settings.Settings
 import dev.oneapp.core.search.searchEntryOf
 import dev.oneapp.core.text.Urls
@@ -63,6 +64,8 @@ class Understanding(val text: String, val known: Map<String, Kind>, val sensitiv
 class Assistant(
     private val store: Store, private val settings: SettingsBook, private val runner: ActionRunner, private val desk: AiDesk,
     private val search: SearchBook, private val sensitivity: Sensitivity,
+    /** The free searches left today, over all services. */
+    private val freeSearches: suspend () -> Int = { 0 },
 ) {
     private val clock = store.clock
     private val status = StatusBook(store.db, clock)
@@ -396,11 +399,14 @@ class Assistant(
         return to.takeIf { it > settings.get(money) }
     }
 
-    /** The dig price of S3.2, on the high side: each round's next queries and one account, at the most a provider may charge. */
+    /** The dig price of S3.2, on the high side: each round's next queries and one account, at the most a provider may charge, and the searches. */
     private suspend fun digInr(): Double {
         val most = Provider("", "", "", settings.get(Settings.aiMaxInUsd) / 1e6, settings.get(Settings.aiMaxOutUsd) / 1e6, 0)
         val usd = settings.get(Settings.digRounds) * AiRequest.estimate(Jobs.nextQueries, "", most) + AiRequest.estimate(Jobs.writeAccount, "", most)
-        return inrOf(usd, settings.get(Settings.inrPerUsd), settings.get(Settings.feePercent), settings.get(Settings.taxPercent))
+        val rate = settings.get(Settings.inrPerUsd)
+        val fee = settings.get(Settings.feePercent)
+        val tax = settings.get(Settings.taxPercent)
+        return inrOf(usd, rate, fee, tax) + Dig.roughInr(freeSearches(), settings.get(Settings.digRounds), rate, fee, tax)
     }
 
     private fun buttons(question: String): Pair<String, String> = when {

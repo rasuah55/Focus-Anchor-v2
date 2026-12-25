@@ -6,9 +6,12 @@ import dev.oneapp.core.model.*
 import dev.oneapp.core.research.Trust
 import dev.oneapp.core.text.Facts
 import dev.oneapp.data.Store
+import dev.oneapp.data.query.Sensitivity
 
 /** Adding and editing projects and their decisions (P1.1, P1.3, P2.2). The first rule of each part is in the sheet's "Passes when". */
 class ProjectActions : ActionHandler {
+    private val like = mapOf(Kind.NOTE to "note", Kind.FINDING to "opportunity", Kind.TOPIC to "topic", Kind.GOAL to "goal", Kind.POST_IDEA to "idea")
+
     override suspend fun run(action: Action, ctx: Ctx): Outcome? = when (action) {
         is Action.AddProject -> addProject(action, ctx)
         is Action.EditProject -> editProject(action, ctx)
@@ -26,19 +29,21 @@ class ProjectActions : ActionHandler {
     private suspend fun addProject(a: Action.AddProject, ctx: Ctx): Outcome {
         val name = cleanName(a.title)
         val id = a.outsideKey?.let { Ids.from("project|$it") } ?: Ids.new()
+        val madeFrom = a.madeFromKind
+        val madeFromId = a.madeFromId
+        val secret = madeFrom != null && madeFromId != null && Sensitivity(ctx.store.db).of(madeFrom, madeFromId)
+        val line = if (secret) "Started $name. Sensitive, like the ${like[madeFrom] ?: "one it came from"}." else "Started $name"
         val log = ctx.store.write(ctx.by, a, ctx.why) {
             // The same outside thing again: it was added before, so nothing changes.
             if (any(Tables.project, id) != null) return@write
             checkNameFree(name, exceptId = null)
-            did = "Started $name"; about = Kind.PROJECT to id
+            did = line; about = Kind.PROJECT to id
             put(Tables.project, Project(id = id, title = name, purpose = blankToNull(a.purpose), field = blankToNull(a.field),
                 state = if (a.asleep) ProjectState.ASLEEP else ProjectState.ACTIVE, stateSince = now, lastWorkAt = now,
-                outsideKey = a.outsideKey, createdAt = now, updatedAt = now))
-            val madeFrom = a.madeFromKind
-            val madeFromId = a.madeFromId
+                outsideKey = a.outsideKey, sensitive = secret, createdAt = now, updatedAt = now))
             if (madeFrom != null && madeFromId != null) link(Kind.PROJECT to id, madeFrom to madeFromId, LinkRole.MADE_FROM, ctx.by)
         }
-        return Outcome("Started $name", log, listOf(id))
+        return Outcome(line, log, listOf(id))
     }
 
     private suspend fun editProject(a: Action.EditProject, ctx: Ctx): Outcome {

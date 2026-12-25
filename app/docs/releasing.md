@@ -23,7 +23,19 @@ keyPassword=<your key password>
 
 Losing this key means existing installs can't be updated, so keep a second copy somewhere safe.
 
-## Each release
+## Each release, on GitHub
+
+Once: under **Settings → Secrets and variables → Actions** of the repository, add `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` (`one`) and `KEY_PASSWORD`. This puts the key file as text on the clipboard, in PowerShell:
+
+```
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("C:\Users\<you>\oneapp\one-release.jks")) | Set-Clipboard
+```
+
+Then, each time: **Actions → Release → Run workflow**, on `main`. After some minutes `One.apk` lies under **Releases**; open it on the phone. The version number goes up by itself. GitHub never shows a secret again, so keep the key file and its password yourself.
+
+## Each release, on this computer
+
+Its number has to be higher than that of the last release on GitHub.
 
 1. Make the version bigger: in `app/build.gradle.kts` (from the repository's top: `app/app/build.gradle.kts`) raise `versionCode` by 1 and set `versionName`.
 2. Point the build at your key (once per terminal session, or set it in your Windows environment variables):

@@ -10,15 +10,21 @@ import java.net.UnknownHostException
 /**
  * Tries a saved key with the service's cheapest call and says what came back, in words. The key is read, sent and dropped:
  * never logged, never kept. [freeUsedUp] says whether this month's free searches of a service are gone; then nothing is sent.
+ * Brave's count as paid: [pay] counts its search before it is sent, and says no when this month's money doesn't allow it.
  */
-class KeyTest(private val http: Http, private val keys: Keys, private val freeUsedUp: suspend (KeyName) -> Boolean = { false }) {
+class KeyTest(
+    private val http: Http, private val keys: Keys,
+    private val pay: suspend () -> Boolean = { true },
+    private val freeUsedUp: suspend (KeyName) -> Boolean = { false },
+) {
     suspend fun testKey(name: KeyName): String {
         val key = keys.get(name) ?: return NO_KEY
         if (name in SEARCHES && freeUsedUp(name)) return USED_UP
+        if (name == KeyName.BRAVE && !pay()) return NO_MONEY
         return try {
             val got = call(name, key) ?: return NO_TEST
             when {
-                got.ok -> if (name in SEARCHES) ONE_SEARCH else COST_NOTHING
+                got.ok -> if (name == KeyName.BRAVE) ONE_PAID else if (name in SEARCHES) ONE_SEARCH else COST_NOTHING
                 got.code == 401 || got.code == 403 -> REFUSED
                 got.code == 402 || got.code == 429 -> NOTHING_LEFT
                 else -> SAVED_NO_ANSWER
@@ -48,6 +54,8 @@ class KeyTest(private val http: Http, private val keys: Keys, private val freeUs
         private val SEARCHES = setOf(KeyName.EXA, KeyName.TAVILY, KeyName.BRAVE)
         const val COST_NOTHING = "Works. This test cost nothing."
         const val ONE_SEARCH = "Works. This test used 1 free search."
+        const val ONE_PAID = "Works. This test counted as one paid search, under ₹1."
+        const val NO_MONEY = "This month's money is used up, so I didn't test it."
         const val REFUSED = "That key wasn't accepted."
         const val NOTHING_LEFT = "That account has nothing left this month."
         const val NO_CONNECTION = "Needs a connection"

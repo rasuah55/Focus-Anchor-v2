@@ -169,7 +169,13 @@ class Restore(
             mark()
             if (holdsSomething()) keepWhatIsHere()
             val gone = copyPhotos(found, added)
-            store.replaceAll { table -> lines(found.data, table) }
+            // Money that was spent stays spent, whatever the copy knows of it: without these rows the month's limit could be passed.
+            val spent = all(Tables.spend).associate { it.id to Tables.spend.toJson(it).toString() }
+            store.replaceAll { table ->
+                val theirs = lines(found.data, table)
+                if (table != Tables.spend.name) theirs
+                else theirs.filterNot { Tables.spend.fromJson(RowJson.parseToJsonElement(it).jsonObject).id in spent } + spent.values.asSequence()
+            }
             gone
         } catch (e: CancellationException) {
             throw e

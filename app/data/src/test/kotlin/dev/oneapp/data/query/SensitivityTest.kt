@@ -164,4 +164,25 @@ class SensitivityTest {
         assertFalse(sensitivity.of(Kind.SOURCE, "x"))
         assertEquals(false, sensitivity.of(Kind.TASK, "nothing-here"))
     }
+
+    @Test fun aGoalAndItsMilestonesAreSensitiveWhenWhatItWasMadeFromIs(): Unit = runBlocking {
+        note("n1")
+        save(Tables.goal, Goal(id = "g1", title = "Clear the debt", createdAt = now, updatedAt = now))
+        save(Tables.milestone, Milestone(id = "m1", goalId = "g1", title = "Half paid", position = 0))
+        link(Kind.GOAL to "g1", Kind.NOTE to "n1", LinkRole.MADE_FROM)
+        assertFalse(sensitivity.of(Kind.GOAL, "g1"))
+        note("n1", tagged = true)
+        assertTrue(sensitivity.of(Kind.GOAL, "g1"))
+        assertTrue(sensitivity.of(Kind.MILESTONE, "m1"))
+    }
+
+    @Test fun aHabitUnderATaggedProjectAndASubjectForItAreSensitive(): Unit = runBlocking {
+        project("p1", tagged = true)
+        save(Tables.habit, Habit(id = "h1", title = "Sort receipts", createdOn = "2026-12-01"))
+        save(Tables.studySubject, StudySubject(id = "s1", title = "Tax rules", forKind = Kind.PROJECT, forId = "p1", createdAt = now))
+        assertFalse(sensitivity.of(Kind.HABIT, "h1"))
+        link(Kind.HABIT to "h1", Kind.PROJECT to "p1", LinkRole.UNDER)
+        assertTrue(sensitivity.of(Kind.HABIT, "h1"))
+        assertTrue(sensitivity.of(Kind.STUDY_SUBJECT, "s1"))
+    }
 }

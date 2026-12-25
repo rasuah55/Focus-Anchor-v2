@@ -44,6 +44,7 @@ import dev.oneapp.core.net.Http
 import dev.oneapp.core.net.KeyName
 import dev.oneapp.core.net.Pacer
 import dev.oneapp.core.research.SearchDesk
+import dev.oneapp.core.research.search.BRAVE
 import dev.oneapp.data.AiDesk
 import dev.oneapp.data.Answers
 import dev.oneapp.data.Assistant
@@ -316,7 +317,7 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
     // ---- assistant
     val appActions: AppActions by lazy { AppActions(run = { action, by, why -> runner.run(action, by, why) }) }
     val searchBook by lazy { SearchBook(db, clock) }
-    val assistant by lazy { Assistant(store, settings, runner, aiDesk, searchBook, sensitivity) }
+    val assistant by lazy { Assistant(store, settings, runner, aiDesk, searchBook, sensitivity) { settings.get(Settings.searchServices).sumOf { searchMeter.freeLeftToday(it) } } }
     val answers by lazy { Answers(store, searchBook, aiDesk, sensitivity) }
     val waitingStep by lazy { WaitingStep(store, settings, aiDesk) }
     val assistantNight: List<NightStep> by lazy { listOf(NightStep("waiting") { waitingStep.run(it.day) }) }
@@ -327,7 +328,7 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
     val sensitivity by lazy { Sensitivity(db) }
     val moneyBook by lazy { MoneyBook(store, settings, Rates(http)) }
     val moneyPage by lazy { MoneyPage(db, clock) }
-    val keyTest by lazy { KeyTest(http, keys) { searchMeter.freeUsedUp(it.name.lowercase()) } }
+    val keyTest by lazy { KeyTest(http, keys, { searchMeter.used(BRAVE.name, BRAVE.usd) != null }) { searchMeter.freeUsedUp(it.name.lowercase()) } }
     open val connected: () -> Boolean = {
         val net = context.getSystemService(ConnectivityManager::class.java)
         net.getNetworkCapabilities(net.activeNetwork)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true

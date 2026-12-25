@@ -16,6 +16,10 @@ import dev.oneapp.core.net.Http
 import dev.oneapp.core.net.KeyName
 import dev.oneapp.core.net.Keys
 import dev.oneapp.core.net.Pacer
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Rule
@@ -24,6 +28,7 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.io.IOException
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
@@ -74,6 +79,37 @@ class LongReaderTest {
     }
 
     private fun asked(part: String) = net.asked.any { part in it.url.toString() }
+
+    @Test fun leavingTheCardWhileItIsReadForMeKeepsWhatWasPaidFor(): Unit = runBlocking {
+        laidReady()
+        finding(relevance = 0.5, importance = 0.3)
+        net.on("endpoints/zdr", """{"data":[{"model_id":"deepseek/deepseek-v4.1-flash-1214","provider_name":"p","tag":"p/fp8","status":0,
+            "supported_parameters":["structured_outputs"],"pricing":{"prompt":"0.00000005","completion":"0.0000002"}}]}""")
+        val answer = """{"what":"Gold rose.","points":[{"text":"Banks bought.","source":1,"quote":"Banks bought the dip."}],"worthMyTime":""}"""
+        net.on("chat/completions", """{"choices":[{"message":{"content":${kotlinx.serialization.json.JsonPrimitive(answer)}}}],"usage":{"cost":0.001}}""")
+        val onItsWay = CompletableDeferred<Unit>()
+        var sent = 0
+        val slow = net.client().newBuilder().addInterceptor { chain ->
+            if ("chat/completions" in chain.request().url.toString()) {
+                sent++
+                onItsWay.complete(Unit)
+                repeat(100) { if (!chain.call().isCanceled()) Thread.sleep(10) }
+                if (chain.call().isCanceled()) throw IOException("stopped")
+            }
+            chain.proceed(chain.request())
+        }.apply { interceptors().reverse() }.build()
+        val own = Http(slow, Pacer(rests, clock) { })
+        val key = object : Keys { override fun get(name: KeyName) = "sk-test".takeIf { name == KeyName.OPENROUTER } }
+        val reader = LongReader(store, own, AiDesk(own, key, money, settings, store, folder.root, { true }), money, rests)
+
+        val screen = launch(Dispatchers.Default) { reader.read("f1", asked = true) }
+        onItsWay.await()
+        screen.cancelAndJoin()
+        reader.read("f1", asked = true)
+
+        assertEquals(1, sent)
+        assertTrue(row().body.contains("Banks bought the dip."), row().body)
+    }
 
     // I7.2, 1: the transcript is read only at 0.9 or more, or when asked
 

@@ -3,7 +3,9 @@ package dev.oneapp.data.action
 import androidx.room.Room
 import androidx.room.RoomRawQuery
 import androidx.test.core.app.ApplicationProvider
+import dev.oneapp.core.DAY_MS
 import dev.oneapp.core.TestClock
+import kotlinx.coroutines.flow.first
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.model.*
 import dev.oneapp.data.AppDatabase
@@ -67,5 +69,14 @@ class NoteBatchTest {
         assertEquals(listOf("keep/pinned", "keep/archived"), store.get(Tables.note, "n1")!!.tags)
         assertEquals("Not filed anywhere", runner.run(Action.FileNotes(listOf("n1"))).line)
         assertFailsWith<CantDo> { runner.run(Action.DeleteNotes(listOf("gone"))) }
+    }
+
+    @Test fun notesDeletedTogetherAreInRecentlyDeleted() = runTest {
+        seed()
+        runner.run(Action.DeleteNotes(listOf("n1", "n2")))
+        val listed = db.logQueries().deleted(clock.now() - 30 * DAY_MS).first()
+        assertEquals(listOf("n1" to Kind.NOTE, "n2" to Kind.NOTE), listed.map { it.aboutId!! to it.aboutKind!! }.sortedBy { it.first })
+        runner.run(Action.BringBack(Kind.NOTE, "n1"))
+        assertEquals(listOf("n2"), db.logQueries().deleted(clock.now() - 30 * DAY_MS).first().map { it.aboutId })
     }
 }

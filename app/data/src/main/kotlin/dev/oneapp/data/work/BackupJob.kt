@@ -83,9 +83,10 @@ class BackupJob(
     }
 
     private suspend fun back(target: Folder): BackedUp {
-        tidy(target)
         val rows = keptLines(db)
         val notes = parse(rows, Tables.note)
+        notOver(target, notes.size)
+        tidy(target)
         val photos = parse(rows, Tables.photo)
         val there = copyPhotos(target, photos)
         val today = store.clock.today()
@@ -95,6 +96,33 @@ class BackupJob(
         clear(target, name)
         val live = photos.filter { it.deletedAt == null }.map { Readable.photoName(it) }.distinct()
         return BackedUp(notes.count { it.deletedAt == null }, live.count { it in there })
+    }
+
+    /**
+     * The first backup of a fresh install into the folder of the earlier one: it would become the newest there, and could take the
+     * place of today's. A phone with less than half its notes is told to restore first. The folder stays as it is.
+     */
+    private suspend fun notOver(target: Folder, here: Int) {
+        if (readIndex()?.folder == settings.get(Settings.backupFolder)) return
+        for (name in target.paths().filter { ZIP.matches(it.removeSuffix(".old")) }.sortedDescending()) {
+            val there = notesIn(target, name) ?: continue      // damaged: the one before it counts
+            if (here * 2 < there) throw CantDo("This folder has a backup with $there notes, and this phone has $here. Restore it first, or pick another folder.")
+            return
+        }
+    }
+
+    private fun notesIn(target: Folder, name: String): Int? {
+        val copy = File.createTempFile("backup", ".zip")
+        return try {
+            (target.open(name) ?: return null).use { input -> copy.outputStream().use { input.copyTo(it) } }
+            ZipIn(copy).use { zip -> zip.open("manifest.json")?.use { RowJson.decodeFromString(Manifest.serializer(), it.readBytes().decodeToString()) } }?.counts?.get("note")
+        } catch (e: IOException) {
+            null
+        } catch (e: IllegalArgumentException) {
+            null
+        } finally {
+            copy.delete()
+        }
     }
 
     private fun <T : KeptRow> parse(rows: Map<Table<out KeptRow>, List<String>>, table: Table<T>): List<T> =

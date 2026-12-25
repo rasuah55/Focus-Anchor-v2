@@ -158,6 +158,18 @@ class AssistantTest {
         assertEquals(20, rig.settings.get(Settings.askAboveInr))
     }
 
+    /** The searches of a dig count too, once the free ones are used up. */
+    @Test fun aDigIsAskedAboutWithItsSearches(): Unit = runBlocking {
+        rig.put {
+            put(Tables.topic, rig.topic("gold", "What moves gold"))
+            put(Tables.setting, SettingRow(Settings.askAboveInr.key, "15", 0L))
+        }
+        rig.answer = { understood("""{"type":"dig_deeper","kind":"TOPIC","id":"gold"}""") }
+        val asked = assertIs<BoxReply.Confirm>(assistant.submit("please find out much more on this one", Kind.TOPIC to "gold").also { rig.freeSearches = 100 })
+        assertTrue(asked.question.startsWith("This costs about ₹"), asked.question)
+        assertTrue(assistant.submit("please find out even more on this one", Kind.TOPIC to "gold") !is BoxReply.Confirm)
+    }
+
     @Test fun anOpportunitySearchIsAboutTheNoteOnScreen(): Unit = runBlocking {
         rig.put {
             put(Tables.note, rig.note("n", "Seed library for balconies\nmore words"))

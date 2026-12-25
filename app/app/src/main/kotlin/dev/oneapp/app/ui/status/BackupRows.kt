@@ -40,7 +40,7 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 /** The backup rows. folder = the stored address ("" = none); line = what the last button said; today names the downloaded file. */
-data class BackupState(val folder: String = "", val line: String? = null, val today: LocalDate = LocalDate.EPOCH)
+data class BackupState(val folder: String = "", val line: String? = null, val today: LocalDate = LocalDate.of(1970, 1, 1))
 
 sealed interface BackupEvent {
     data object BackUp : BackupEvent

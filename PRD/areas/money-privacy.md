@@ -92,6 +92,8 @@ Must · covers C1-02, C1-03, C1-04
 | --- | --- |
 | "Works. This test cost nothing." | OpenRouter `GET /api/v1/key`, GitHub `GET https://api.github.com/user` |
 | "Works. This test used 1 free search." | One search for "weather", 1 result |
+| "Works. This test counted as one paid search, under ₹1." | Brave, whose searches the app counts as paid: the same, booked in this month's money first |
+| "This month's money is used up, so I didn't test it." | Brave only: nothing is sent |
 | "That key wasn't accepted." | 401, 403 |
 | "That account has nothing left this month." | 402, 429 |
 | "Needs a connection" | No network |
@@ -238,7 +240,7 @@ Must · covers C3-02, C3-04, C3-05, C3-06, C3-07, C3-08
 4. a finding of a topic under a tagged area is sensitive;
 5. a note in a sensitive project shows the tag and the reason, its own switch still off.
 
-**For the builder.** `class Sensitivity(db: AppDatabase) { suspend fun of(kind: Kind, id: String): Boolean }`. `NOTE`: own tag, an `ACTIVE` `IN` link, or `aboutId`. A binned project or topic still counts. `CHAT_TURN`: if what it was about or used is. `POST_IDEA`, `GOAL`, `SOURCE`, anything else: false. Follow `parentId` with a seen-set. File a note by rules before any AI job looks at it. `TagSensitive` is finished in `CommonActions`.
+**For the builder.** `class Sensitivity(db: AppDatabase) { suspend fun of(kind: Kind, id: String): Boolean }`. `NOTE`: own tag, an `ACTIVE` `IN` link, or `aboutId`. A binned project or topic still counts. `CHAT_TURN`: if what it was about or used is. `GOAL`: what it was `MADE_FROM` is (a `MILESTONE`: its goal). `POST_IDEA`: what it is `BASED_ON` is. `HABIT`: what it is `UNDER` is. `STUDY_SUBJECT`: what it is for is. `SOURCE`, anything else: false. A project made from something sensitive is tagged in the same write: "Started Tax papers. Sensitive, like the note." Follow `parentId` with a seen-set. File a note by rules before any AI job looks at it. `TagSensitive` is finished in `CommonActions`.
 
 ### C3.3 · Similar queries to one provider
 Bonus · covers C3-03, C3-16
