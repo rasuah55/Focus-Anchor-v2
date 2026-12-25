@@ -13,7 +13,7 @@ import kotlinx.serialization.descriptors.elementNames
 /**
  * What the in-app AI may ask for, by name. A new action is not in it until someone puts it here.
  * Left out: open_finding, build_digest, bring_in (the app's own); answer_ask (a yes is mine to give); undo (could take back a protection);
- * back_up, send_to_desktop, clear_digests (they send my things out or remove many, and no question names them); edit_note (my words are never
+ * add_photos (only I can pick a photo); back_up, send_to_desktop, clear_digests (they send my things out or remove many, and no question names them); edit_note (my words are never
  * rewritten); set_profile (what is said about me leaves the phone); answer_card (only I know how well I knew it).
  */
 val AI_ACTIONS: Set<String> = setOf(

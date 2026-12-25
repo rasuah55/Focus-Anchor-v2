@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import dev.oneapp.app.ui.parts.Line
 import dev.oneapp.app.ui.parts.MainButton
 import dev.oneapp.app.ui.parts.PlainButton
 import dev.oneapp.app.ui.parts.Section
@@ -40,6 +41,7 @@ import dev.oneapp.app.ui.theme.Look
 @OptIn(ExperimentalLayoutApi::class)
 @Composable fun FilingContent(state: FilingState, on: (NoteEvent) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(Look.space.m)) {
+        if (state.open.isNotEmpty()) Column { state.open.forEach { place -> Line("Open ${place.title}", { on(NoteEvent.OpenPlace(place)) }) } }
         Text("Where does this belong?", Modifier.semantics { heading() }, style = Look.type.title, color = Look.colors.ink)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s), verticalArrangement = Arrangement.spacedBy(Look.space.xs)) {
             state.guesses.forEachIndexed { i, place ->
@@ -67,17 +69,18 @@ import dev.oneapp.app.ui.theme.Look
 }
 
 /** More on a note: Sensitive, make it a task or a project, check back, delete. The rest comes later. */
-@Composable fun MoreSheet(sensitive: Boolean, on: (NoteEvent) -> Unit, onShare: (() -> Unit)?, pinned: Boolean = false, archived: Boolean = false) {
-    Sheet(onDismiss = { on(NoteEvent.More(false)) }) { MoreContent(sensitive, onShare, pinned, archived, on) }
+@Composable fun MoreSheet(sensitive: Boolean, on: (NoteEvent) -> Unit, onShare: (() -> Unit)?, onAddPhoto: () -> Unit, pinned: Boolean = false, archived: Boolean = false) {
+    Sheet(onDismiss = { on(NoteEvent.More(false)) }) { MoreContent(sensitive, onShare, onAddPhoto, pinned, archived, on) }
 }
 
-@Composable fun MoreContent(sensitive: Boolean, onShare: (() -> Unit)? = {}, pinned: Boolean = false, archived: Boolean = false, on: (NoteEvent) -> Unit) {
+@Composable fun MoreContent(sensitive: Boolean, onShare: (() -> Unit)? = {}, onAddPhoto: () -> Unit = {}, pinned: Boolean = false, archived: Boolean = false, on: (NoteEvent) -> Unit) {
     Column {
         Row(Modifier.fillMaxWidth().toggleable(value = sensitive, role = Role.Switch) { on(NoteEvent.Sensitive(it)) }.heightIn(min = Look.space.row), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text("Sensitive", style = Look.type.body, color = Look.colors.ink)
             Switch(sensitive, null)
         }
         Divider()
+        MoreRow("Add a photo", onAddPhoto)
         MoreRow(if (pinned) "Unpin" else "Pin") { on(NoteEvent.Pin(!pinned)) }
         MoreRow(if (archived) "Take out of the archive" else "Archive") { on(NoteEvent.Archive(!archived)) }
         MoreRow("Earlier wording") { on(NoteEvent.ShowEarlier(true)) }

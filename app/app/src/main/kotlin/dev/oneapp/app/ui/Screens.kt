@@ -268,7 +268,14 @@ import dev.oneapp.core.model.Tables
 @Composable private fun NoteOf(graph: AppGraph, nav: Nav, id: String) {
     val model = viewModel<NoteModel>(key = "note:$id") { NoteModel(graph, id) }
     val state by model.state.collectAsStateWithLifecycle()
-    NoteScreen(state) { if (it is NoteEvent.OpenIdea) nav.go(routeTo(Kind.POST_IDEA, it.id)) else model.on(it) }
+    NoteScreen(state) {
+        when (it) {
+            is NoteEvent.OpenIdea -> nav.go(routeTo(Kind.POST_IDEA, it.id))
+            // The sheet it was tapped on closes behind me.
+            is NoteEvent.OpenPlace -> { model.on(NoteEvent.ShowFiling(false)); nav.go(routeTo(it.place.kind, it.place.id)) }
+            else -> model.on(it)
+        }
+    }
     val asked = state.plan ?: return
     val sentence = asked.sentence ?: return
     val plan = viewModel<PlanModel>(key = "note-plan:$id:${state.plans}") {

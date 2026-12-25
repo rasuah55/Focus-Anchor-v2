@@ -10,7 +10,7 @@ import dev.oneapp.data.Store
 /** What works the same for every kind of thing: delete, bring back, undo, the sensitive tag, settings. */
 class CommonActions : ActionHandler {
     override suspend fun run(action: Action, ctx: Ctx): Outcome? = when (action) {
-        is Action.Delete -> move(ctx, action, action.kind, action.id, toBin = true)
+        is Action.Delete -> if (action.kind == Kind.PHOTO) removePhoto(ctx, action, action.id) else move(ctx, action, action.kind, action.id, toBin = true)
         is Action.BringBack -> move(ctx, action, action.kind, action.id, toBin = false)
         is Action.UndoEntry -> undo(action, ctx)
         is Action.TagSensitive -> tag(action, ctx)
@@ -42,6 +42,20 @@ class CommonActions : ActionHandler {
             }
             if (other) throw CantDo("Already counting.")
         }
+    }
+
+    /** A photo goes to the bin; when it was all the note had, the note goes with it, and one Undo brings back both. */
+    private suspend fun removePhoto(ctx: Ctx, action: Action, id: String): Outcome {
+        val line = "Removed a photo"
+        return Outcome(line, ctx.store.write(ctx.by, action, ctx.why) {
+            val photo = any(Tables.photo, id) ?: throw CantDo("That's already gone for good.")
+            if (photo.deletedAt != null) return@write
+            // About the note: with it gone too, "Recently deleted" lists the note.
+            did = line; about = Kind.NOTE to photo.noteId
+            bin(Tables.photo, photo)
+            val note = get(Tables.note, photo.noteId) ?: return@write
+            if (note.text.isBlank() && many(Tables.photo, "SELECT * FROM photo WHERE noteId = ? AND deletedAt IS NULL", note.id).isEmpty()) bin(Tables.note, note)
+        })
     }
 
     private suspend fun move(ctx: Ctx, action: Action, kind: Kind, id: String, toBin: Boolean): Outcome {
@@ -102,7 +116,7 @@ class CommonActions : ActionHandler {
     private companion object {
         val COUNTING = setOf(TimerState.RUNNING, TimerState.PAUSED)
         const val WITH_PROJECT_MS = 60_000L
-        val NAMES = mapOf(Kind.NOTE to "a note", Kind.PROJECT to "a project", Kind.TOPIC to "a topic", Kind.TASK to "a task", Kind.DECISION to "a decision", Kind.GOAL to "a goal",
+        val NAMES = mapOf(Kind.NOTE to "a note", Kind.PHOTO to "a photo", Kind.PROJECT to "a project", Kind.TOPIC to "a topic", Kind.TASK to "a task", Kind.DECISION to "a decision", Kind.GOAL to "a goal",
             Kind.MILESTONE to "a milestone", Kind.HABIT to "a habit", Kind.STUDY_SUBJECT to "a study subject", Kind.STUDY_CARD to "a question", Kind.TIMER to "a timer",
             Kind.TIME_ENTRY to "some time", Kind.POST_PLACE to "a place for posts", Kind.PROFILE_FACT to "a line of my profile", Kind.CHAT_TURN to "an answer")
     }

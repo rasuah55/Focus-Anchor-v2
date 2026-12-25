@@ -1,5 +1,8 @@
 package dev.oneapp.app.ui.note
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -25,6 +28,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,7 +72,10 @@ import dev.oneapp.core.notes.Bullet
 import dev.oneapp.core.notes.Para
 import dev.oneapp.core.notes.Plain
 import dev.oneapp.core.notes.Span
+import dev.oneapp.core.model.PageState
 import dev.oneapp.core.notes.blocks
+import dev.oneapp.core.notes.lineEnd
+import dev.oneapp.core.text.Urls
 
 /**
  * A note (07-screens.md, "A note"). The text is shown as its blocks and edited when tapped; the filing is chips above it.
@@ -74,11 +85,19 @@ import dev.oneapp.core.notes.blocks
 @Composable fun NoteScreen(state: NoteState, on: (NoteEvent) -> Unit) {
     var editing by rememberSaveable { mutableStateOf(false) }
     var summaryOpen by rememberSaveable { mutableStateOf(false) }
-    var pageOpen by rememberSaveable { mutableStateOf(false) }
+    var openPages by rememberSaveable { mutableStateOf(ArrayList<String>()) }
+    var viewing by rememberSaveable { mutableIntStateOf(-1) }
+    // What is being typed, with its cursor; kept when the phone is turned.
+    var draft by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue()) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { uris -> if (uris.isNotEmpty()) on(NoteEvent.AddPhotos(uris)) }
+    val type: (String) -> Unit = { on(NoteEvent.Typed(it)) }
     var linesOpen by rememberSaveable { mutableStateOf(false) }
     var sharing by rememberSaveable { mutableStateOf(false) }
     val scroll = rememberScrollState()
+    // safeDrawing takes the keyboard in too, so what stands at the bottom is right above it.
     Box(Modifier.fillMaxSize().background(Look.colors.bg).safeDrawingPadding()) {
+    Column(Modifier.fillMaxSize()) {
+    Box(Modifier.weight(1f)) {
         Column(
             Modifier.fillMaxSize().verticalScroll(if (state.loading) rememberScrollState() else scroll).padding(horizontal = Look.space.side, vertical = Look.space.xl),
             verticalArrangement = Arrangement.spacedBy(Look.space.m),
@@ -103,23 +122,22 @@ import dev.oneapp.core.notes.blocks
             }
             if (state.unsure) Tag("Not sure")
             state.idea?.let { id -> Line("The idea for a post", { on(NoteEvent.OpenIdea(id)) }) }
-            NoteText(state.text, editing, onEdit = { editing = true }, onType = { on(NoteEvent.Typed(it)) }, onDone = { editing = false; on(NoteEvent.Done) }, onToggle = { on(NoteEvent.ToggleBox(it)) })
+            NoteText(state.text, editing, draft = draft, onDraft = { draft = it }, onEdit = { line ->
+                draft = TextFieldValue(state.text, TextRange(line?.let { lineEnd(state.text, it) } ?: state.text.length))
+                editing = true
+            }, onType = type, onDone = { editing = false; on(NoteEvent.Done) }, onToggle = { on(NoteEvent.ToggleBox(it)) })
             if (state.labels.isNotEmpty()) Text("Labels: " + state.labels.joinToString(", "), style = Look.type.caption, color = Look.colors.inkMuted)
             if (state.photos.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.m), verticalArrangement = Arrangement.spacedBy(Look.space.m)) {
-                state.photos.forEachIndexed { i, file ->
+                state.photos.forEachIndexed { i, photo ->
                     // Turns a camera's picture the right way up and keeps it small; one that can't be read stays an empty frame.
-                    AsyncImage(file, "Photo ${i + 1}", Modifier.size(PHOTO.dp).border(1.dp, Look.colors.outline, RoundedCornerShape(Look.space.chipCorner))
-                        .clip(RoundedCornerShape(Look.space.chipCorner)), contentScale = ContentScale.Crop)
+                    AsyncImage(photo.file, "Photo ${i + 1}", Modifier.size(PHOTO.dp).border(1.dp, Look.colors.outline, RoundedCornerShape(Look.space.chipCorner))
+                        .clip(RoundedCornerShape(Look.space.chipCorner)).clickable(role = Role.Button, onClickLabel = "Look at it") { viewing = i }, contentScale = ContentScale.Crop)
                 }
             }
-            state.page?.let { page ->
-                Section("Saved page", null, pageOpen, { pageOpen = !pageOpen }) {
-                    Column(verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
-                        page.why?.let { Text(it, style = Look.type.body, color = Look.colors.inkMuted) }
-                        page.title?.let { Text(it, style = Look.type.label, color = Look.colors.ink) }
-                        page.text?.let { Text(it, style = Look.type.reading, color = Look.colors.ink) }
-                    }
-                }
+            state.pages.forEach { page ->
+                SavedPage(page, state.online, page.id in openPages, {
+                    openPages = ArrayList(if (page.id in openPages) openPages - page.id else openPages + page.id)
+                }) { on(NoteEvent.RetryPage(page.id)) }
             }
             state.summary?.let { summary ->
                 Section("Short version", null, summaryOpen, { summaryOpen = !summaryOpen }) { Text(summary, style = Look.type.reading, color = Look.colors.ink) }
@@ -147,17 +165,47 @@ import dev.oneapp.core.notes.blocks
         state.undo?.let { u ->
             Column(Modifier.align(Alignment.BottomCenter).padding(Look.space.side)) { UndoLine(u.line, u.logId?.let { { on(NoteEvent.Undo) } }) }
         }
+    }
+    if (editing && !state.loading && !state.gone) FormatRow(draft, { draft = it }, type)
+    }
         if (state.filing != null) FilingSheet(state.filing, on)
         if (state.more) MoreSheet(state.sensitive, on, {
             on(NoteEvent.More(false))
             sharing = true
-        }.takeIf { plain(state).isNotBlank() }, state.pinned, state.archived)   // a note of photos alone has nothing to pass on
+        }.takeIf { plain(state).isNotBlank() }, pinned = state.pinned, archived = state.archived, onAddPhoto = {   // a note of photos alone has nothing to pass on
+            on(NoteEvent.More(false))
+            picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        })
         if (sharing) ShareOut(plain(state), state.askFirst) { sharing = false }
         state.earlier?.let { EarlierSheet(it, on) }
         if (state.plan != null && state.plan.sentence == null) {
             FieldSheet("In a few words, what should I look for?", "Look for", "Look", onDismiss = { on(NoteEvent.NoWords) }) { on(NoteEvent.LookFor(it)) }
         }
         state.checkBackFrom?.let { from -> CheckBackSheet(from, onPick = { on(NoteEvent.CheckBackOn(it)) }) { on(NoteEvent.CloseCheckBack) } }
+        if (viewing >= 0 && !state.gone && state.photos.isNotEmpty()) {
+            PhotoViewer(state.photos, viewing, state.askFirst, onPage = { viewing = it }, onRemove = { viewing = -1; on(NoteEvent.RemovePhoto(it)) }) { viewing = -1 }
+        }
+    }
+}
+
+/** One saved page, folded: its title, else "Saved page", and its site. Inside, the way to the page, then what was read of it. */
+@Composable private fun SavedPage(page: PageView, online: Boolean, open: Boolean, onFold: () -> Unit, onRetry: () -> Unit) {
+    val uris = LocalUriHandler.current
+    Column(verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
+        Line(page.title ?: "Saved page", onFold, open = open, under = Urls.site(page.url))
+        if (!open) return@Column
+        // A link nothing on the phone can open does nothing.
+        if (online) PlainButton("Open the page", { runCatching { uris.openUri(page.url) } })
+        else Text("Needs a connection", style = Look.type.label, color = Look.colors.inkMuted)
+        val said = when (page.state) {
+            PageState.WAITING -> "Not read yet. I'll try again."
+            PageState.PAYWALL -> "Only part of this page can be read."
+            PageState.FAILED, PageState.GONE -> "Couldn't read that page. The link is saved."
+            PageState.OK -> null
+        }
+        said?.let { Text(it, style = Look.type.body, color = Look.colors.inkMuted) }
+        if (page.state == PageState.FAILED || page.state == PageState.GONE) PlainButton("Try again", onRetry)
+        if (page.state == PageState.OK || page.state == PageState.PAYWALL) page.text?.let { Text(it, style = Look.type.reading, color = Look.colors.ink) }
     }
 }
 

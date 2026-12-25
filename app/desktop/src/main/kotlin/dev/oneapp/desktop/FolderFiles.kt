@@ -91,6 +91,7 @@ fun bookOf(rows: Map<String, Map<String, Row>>): Book = Book(
     findings = decoded(Tables.finding, rows["finding"].orEmpty().values),
     findingSources = decoded(Tables.findingSource, rows["finding_source"].orEmpty().values),
     tasks = decoded(Tables.task, rows["task"].orEmpty().values),
+    pages = decoded(Tables.page, rows["page"].orEmpty().values),
 )
 
 /**

@@ -17,6 +17,7 @@ import dev.oneapp.core.model.Photo
 import dev.oneapp.core.model.Project
 import dev.oneapp.core.model.Topic
 import dev.oneapp.core.model.UpdateKind
+import dev.oneapp.core.text.Urls
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
 import java.time.ZoneId
@@ -38,10 +39,22 @@ data class PlaceLink(val kind: Kind, val id: String, val title: String)
 /** Every project and topic a note can be filed under, newest work first. */
 data class PlaceChoice(val kind: Kind, val id: String, val title: String, val lastWorkAt: Long)
 
-/** The saved page of a note: its title and text, or why it couldn't be read. */
-data class PageLine(val title: String?, val text: String?, val state: PageState, val why: String?)
+/** One saved page of a note: its address, its title and text, and how far reading it came. */
+data class PageLine(val id: String, val url: String, val title: String?, val text: String?, val state: PageState)
 
-data class PhotoRow(val id: String, val sha: String, val ext: String)
+/** The title of a page a note has saved, for the lists. */
+data class PageTitle(val noteId: String, val url: String, val title: String)
+
+/** The saved page that names a note whose first line is only its address; null when the line has words of its own or no title is known. */
+fun List<PageTitle>.named(text: String): PageTitle? {
+    val first = text.lineSequence().firstOrNull { it.isNotBlank() } ?: return null
+    val address = Urls.only(first) ?: return null
+    val wanted = Urls.canonical(address)
+    // A list reads only the start of a text, so a very long address arrives cut off.
+    return firstOrNull { Urls.canonical(it.url) == wanted } ?: firstOrNull { text.length >= 300 && text == first && it.url.startsWith(address) }
+}
+
+data class PhotoRow(val id: String, val sha: String, val ext: String, val words: String?)
 
 /** A question waiting for a yes, about this note: a task to add. */
 data class NoteAsk(val id: String, val title: String, val why: String)
@@ -88,12 +101,22 @@ data class NoteLine(val id: String, val text: String, val createdAt: Long)
     fun places(): Flow<List<PlaceChoice>>
 
     @Query("""
-        SELECT p.title, p.text, p.state, p.why FROM link l JOIN page p ON p.id = l.toId
+        SELECT p.id, p.url, p.title, p.text, p.state FROM link l JOIN page p ON p.id = l.toId
         WHERE l.fromId = :id AND l.role = 'HAS_PAGE' AND l.state = 'ACTIVE' AND l.deletedAt IS NULL AND p.deletedAt IS NULL
-        ORDER BY p.id LIMIT 1""")
-    fun page(id: String): Flow<PageLine?>
+        ORDER BY p.id""")
+    fun pages(id: String): Flow<List<PageLine>>
 
-    @Query("SELECT id, sha, ext FROM photo WHERE noteId = :id AND deletedAt IS NULL ORDER BY position")
+    @Query("""
+        SELECT l.fromId AS noteId, p.url, p.title FROM link l JOIN page p ON p.id = l.toId
+        WHERE l.role = 'HAS_PAGE' AND l.state = 'ACTIVE' AND l.deletedAt IS NULL AND p.deletedAt IS NULL AND TRIM(p.title) != ''""")
+    fun pageTitles(): Flow<List<PageTitle>>
+
+    @Query("""
+        SELECT l.fromId AS noteId, p.url, p.title FROM link l JOIN page p ON p.id = l.toId
+        WHERE l.fromId = :id AND l.role = 'HAS_PAGE' AND l.state = 'ACTIVE' AND l.deletedAt IS NULL AND p.deletedAt IS NULL AND TRIM(p.title) != ''""")
+    suspend fun pageTitlesOf(id: String): List<PageTitle>
+
+    @Query("SELECT id, sha, ext, words FROM photo WHERE noteId = :id AND deletedAt IS NULL ORDER BY position")
     fun photos(id: String): Flow<List<PhotoRow>>
 
     @Query("SELECT id, title, why FROM ask WHERE aboutKind = 'NOTE' AND aboutId = :id AND kind = 'ADD_TASK' AND state = 'WAITING' AND deletedAt IS NULL ORDER BY createdAt, id")

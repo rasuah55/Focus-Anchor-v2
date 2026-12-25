@@ -134,6 +134,7 @@ private fun <T> normal(setting: Setting<T>, value: String): String? {
 private val PLURALS = mapOf(
     Kind.NOTE to ("note" to "notes"), Kind.PROJECT to ("project" to "projects"), Kind.TOPIC to ("topic" to "topics"), Kind.TASK to ("task" to "tasks"),
     Kind.GOAL to ("goal" to "goals"), Kind.HABIT to ("habit" to "habits"), Kind.DECISION to ("decision" to "decisions"), Kind.TIMER to ("timer" to "timers"),
+    Kind.PHOTO to ("photo" to "photos"),
 )
 
 /** How many things one action changes. */
