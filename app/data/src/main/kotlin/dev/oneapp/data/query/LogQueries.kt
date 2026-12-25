@@ -18,6 +18,8 @@ import kotlinx.coroutines.flow.Flow
     /**
      * Deletes since [since] whose thing is still in the bin. One line per thing,
      * the latest delete of it. A thing brought back again is not listed.
+     * Notes deleted together share one line of the log: it comes once per note, with that note as what it is about.
+     * The columns after UNION ALL are in the order of [LogEntry].
      */
     @Query("""
         SELECT * FROM log l WHERE l.deletedAt IS NULL AND l.at >= :since AND l.action LIKE '{"type":"delete"%' AND l.aboutId IS NOT NULL
@@ -29,7 +31,11 @@ import kotlinx.coroutines.flow.Flow
                 WHERE r.id = l.aboutId AND r.deletedAt IS NOT NULL)
             AND NOT EXISTS (SELECT 1 FROM log n WHERE n.aboutId = l.aboutId AND n.action LIKE '{"type":"delete"%'
                 AND (n.at > l.at OR (n.at = l.at AND n.rev > l.rev)))
-        ORDER BY l.at DESC, l.rev DESC""")
+        UNION ALL
+        SELECT l.id, l.at, l."by", l.did, l.why, l."action", l.undo, l.undoneAt, 'NOTE', c.rowId, l.rev, l.deletedAt
+            FROM log l JOIN log_change c ON c.logId = l.id AND c."table" = 'note' JOIN note g ON g.id = c.rowId AND g.deletedAt IS NOT NULL
+            WHERE l.deletedAt IS NULL AND l.at >= :since AND l.action LIKE '{"type":"delete_notes"%'
+        ORDER BY at DESC, rev DESC""")
     fun deleted(since: Long): Flow<List<LogEntry>>
 
     /** How many other places a note is filed under, besides [projectId]: a note with none is only in that project. */
