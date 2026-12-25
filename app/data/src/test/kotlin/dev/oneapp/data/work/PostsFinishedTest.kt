@@ -45,6 +45,7 @@ class PostsFinishedTest {
     private val store: Store = memoryStore(clock)
     private val db = store.db
     private val day = 86_400_000L
+    private val HOUR = 3_600_000L
     private val now = clock.now()
 
     private val status = StatusBook(db, clock)
@@ -59,7 +60,7 @@ class PostsFinishedTest {
 
     @After fun close() = db.close()
 
-    private suspend fun night() = step.run(StepContext("2027-01-04", clock.now() + 180_000, false, clock))
+    private suspend fun night(day: String = "2027-01-04") = step.run(StepContext(day, clock.now() + 180_000, false, clock))
 
     private suspend fun edit(block: suspend Store.Tx.() -> Unit) {
         store.write(By.ME, Action.EditNote("x", "")) { did = "Added a test row"; block() }
@@ -89,12 +90,12 @@ class PostsFinishedTest {
     }
 
     @Test fun aFinishedProjectGivesAnIdeaWithItsNameAndItsRowUnderBasedOn() = runBlocking<Unit> {
-        project("one", now - day)
+        project("one", now - HOUR)
         night()
         val idea = ideas().single()
         assertEquals("You finished Photo book one. What it took, and what you'd do differently.", idea.point)
         val source = db.postQueries().sources("").first().single()
-        assertEquals(Triple(Kind.PROJECT, "Photo book one", now - day), Triple(source.kind, source.title, source.at))
+        assertEquals(Triple(Kind.PROJECT, "Photo book one", now - HOUR), Triple(source.kind, source.title, source.at))
     }
 
     @Test fun projectsAndMilestonesOfFourteenDaysCountAndOlderOrTaggedOnesDoNot() = runBlocking<Unit> {
@@ -109,7 +110,8 @@ class PostsFinishedTest {
         }
         assertEquals(setOf("in", "m"), material.gather(now - 7 * day, null).map { it.id }.toSet())
         assertEquals(listOf("m"), material.gather(now - 90 * day, "Make a book").filter { it.kind == Kind.MILESTONE && it.id == "m" }.map { it.id })
-        night()
+        // A Tuesday, so the night makes ideas even though nothing finished in its last day.
+        night("2027-01-05")
         val source = db.postQueries().sources("").first().first { it.kind == Kind.MILESTONE }
         assertEquals("Proofs printed", source.title)
     }
@@ -117,7 +119,7 @@ class PostsFinishedTest {
     @Test fun deletingAMilestoneBinsItsIdea() = runBlocking<Unit> {
         edit {
             put(Tables.goal, Goal(id = "g", title = "Make a book", createdAt = now, updatedAt = now))
-            put(Tables.milestone, Milestone(id = "m", goalId = "g", title = "Proofs printed", doneAt = now - day))
+            put(Tables.milestone, Milestone(id = "m", goalId = "g", title = "Proofs printed", doneAt = now - HOUR))
         }
         night()
         assertNull(ideas().single().deletedAt)
