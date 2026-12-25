@@ -4,6 +4,8 @@ import dev.oneapp.core.Ids
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.feeds.SourceSuggest
 import dev.oneapp.core.model.*
+import dev.oneapp.core.research.LookWords
+import dev.oneapp.data.StatusBook
 import dev.oneapp.core.net.Outgoing
 import dev.oneapp.core.research.PlanByRules
 import dev.oneapp.core.research.Trust
@@ -75,6 +77,7 @@ class ResearchActions(private val starter: ResearchStarter) : ActionHandler {
         val log = ctx.store.write(ctx.by, a, ctx.why) {
             did = line; about = topic?.let { Kind.TOPIC to it.id }; undo = Undo.NEVER
         }
+        StatusBook(ctx.store.db, ctx.store.clock).ok(LookWords.ID, LookWords.row(a.topicId, LookWords.RUNNING))
         starter.check(a.topicId)
         return Outcome(line, log, listOfNotNull(a.topicId))
     }

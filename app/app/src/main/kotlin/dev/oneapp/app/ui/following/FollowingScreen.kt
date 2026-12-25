@@ -53,6 +53,7 @@ import dev.oneapp.app.ui.theme.Look
             contentPadding = PaddingValues(horizontal = Look.space.side, vertical = Look.space.xl), verticalArrangement = Arrangement.spacedBy(Look.space.m)) {
             item { Text("Following", Modifier.semantics { heading() }, style = Look.type.display, color = Look.colors.ink) }
             if (state.loading) return@LazyColumn
+            state.look?.let { line -> item(key = "look") { Text(line, style = Look.type.body, color = Look.colors.ink) } }
             state.question?.let { q ->
                 item(key = "question") { Question(q.title, q.why, q.yes, q.no, onYes = { on(FollowingEvent.Answer(q.askId, true)) }, onNo = { on(FollowingEvent.Answer(q.askId, false)) }) }
             }

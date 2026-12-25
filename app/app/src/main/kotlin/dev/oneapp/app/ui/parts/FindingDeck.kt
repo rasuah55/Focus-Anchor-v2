@@ -85,7 +85,7 @@ class FindingDeck(private val graph: AppGraph, private val scope: CoroutineScope
     private suspend fun tap(event: FindingEvent, f: Finding) {
         val dig = event == FindingEvent.DigDeeper || event == FindingEvent.DigNow
         if (dig && !graph.connected()) return
-        when (val tap = cardTap(event, f, digInr(), graph.settings.get(Settings.askAboveInr))) {
+        when (val tap = cardTap(event, f, digInr(graph), graph.settings.get(Settings.askAboveInr))) {
             is CardTap.Run -> {
                 if (dig) look(f, ask = null)
                 val done = undoing.run(tap.action)
@@ -115,12 +115,6 @@ class FindingDeck(private val graph: AppGraph, private val scope: CoroutineScope
         marks.update { it.copy(asks = if (ask == null) it.asks - f.id else it.asks + (f.id to ask), found = it.found + (f.id to found)) }
     }
 
-    private suspend fun digInr(): Double {
-        val s = graph.settings
-        val free = s.get(Settings.searchServices).sumOf { graph.searchMeter.freeLeftToday(it) }
-        return Dig.roughInr(free, s.get(Settings.digRounds), s.get(Settings.inrPerUsd), s.get(Settings.feePercent), s.get(Settings.taxPercent))
-    }
-
     private suspend fun suggestion(id: String): String? = graph.db.waitingQueries().links().first()
         .filter { it.fromKind == Kind.FINDING && it.fromId == id }.maxByOrNull { it.score ?: 0.0 }?.toId
 
@@ -128,6 +122,13 @@ class FindingDeck(private val graph: AppGraph, private val scope: CoroutineScope
         val topic = f.topicId?.let { graph.store.get(Tables.topic, it) }
         return topic?.plan?.must?.firstOrNull() ?: topic?.title ?: f.title
     }
+}
+
+/** What a dig would cost now, roughly, in rupees. */
+internal suspend fun digInr(graph: AppGraph): Double {
+    val s = graph.settings
+    val free = s.get(Settings.searchServices).sumOf { graph.searchMeter.freeLeftToday(it) }
+    return Dig.roughInr(free, s.get(Settings.digRounds), s.get(Settings.inrPerUsd), s.get(Settings.feePercent), s.get(Settings.taxPercent))
 }
 
 /** A [CardView] drawn. What only moves the screen (a page, the original, the whole issue, the day of a reminder) is done here; the rest goes to the deck. */
