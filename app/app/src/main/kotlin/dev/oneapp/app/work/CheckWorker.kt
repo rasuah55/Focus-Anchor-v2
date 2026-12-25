@@ -9,6 +9,7 @@ import dev.oneapp.app.AppGraph
 import dev.oneapp.app.OneApp
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.model.*
+import dev.oneapp.core.research.LookWords
 import dev.oneapp.core.today
 import dev.oneapp.data.work.Redo
 import dev.oneapp.data.work.StepContext
@@ -63,20 +64,37 @@ suspend fun digNow(graph: AppGraph, kind: Kind, id: String) = graph.night.lock.w
 
 /** "Look now" (R1.3): one topic, or all I follow. Ends with a digest when there is none yet, also when the look failed. */
 suspend fun checkNow(graph: AppGraph, topicId: String?) {
+    graph.status.ok(LookWords.ID, LookWords.row(topicId, LookWords.RUNNING))
+    val start = graph.clock.now()
+    var answered = false
     graph.night.lock.withLock {
         try {
-            look(graph, topicId)
+            answered = look(graph, topicId)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Log.w("Research", "look failed: ${e.javaClass.simpleName}")
         }
     }
+    graph.status.ok(LookWords.ID, LookWords.row(topicId, said(graph, topicId, start, answered)))
     val digests = graph.db.daoOf(Tables.digest).many(RoomRawQuery("SELECT * FROM digest WHERE deletedAt IS NULL LIMIT 1"))
     if (digests.isEmpty()) graph.runner.run(Action.BuildDigest(graph.clock.today().toString()), By.APP)
 }
 
-private suspend fun look(graph: AppGraph, topicId: String?) {
+/** What the look found, in the words the screens show. */
+private suspend fun said(graph: AppGraph, topicId: String?, start: Long, answered: Boolean): String {
+    val topics = graph.db.daoOf(Tables.topic).many(RoomRawQuery("SELECT * FROM topic WHERE deletedAt IS NULL"))
+    val asked = topics.filter { topicId == null || it.id == topicId || it.parentId == topicId }.map { it.id }.toSet()
+    val found = graph.db.daoOf(Tables.finding).many(RoomRawQuery(
+        "SELECT * FROM finding WHERE deletedAt IS NULL AND kind NOT IN ('ACCOUNT', 'SHIFT') AND foundAt >= $start",
+    )).count { topicId == null || it.topicId in asked }
+    val topic = topics.firstOrNull { it.id == topicId }
+    return LookWords.after(found, topic?.let { it.plan.must.firstOrNull() ?: it.title }, answered)
+}
+
+/** False when nothing could be asked: the searches of the topic, or of every topic, failed. */
+private suspend fun look(graph: AppGraph, topicId: String?): Boolean {
+    var answered = true
     val start = graph.clock.now()
     val c = context(graph, start + LOOK_MS)
     val opportunities = graph.db.daoOf(Tables.topic)
@@ -85,12 +103,17 @@ private suspend fun look(graph: AppGraph, topicId: String?) {
     if (topicId == null) {
         graph.feedStep.run(c)
         graph.lookStep.run(c, Long.MAX_VALUE)
+        val searched = graph.db.daoOf(Tables.topic).many(RoomRawQuery(
+            "SELECT * FROM topic WHERE deletedAt IS NULL AND state = 'ACTIVE' AND kind = 'INTEREST'",
+        )).filter { it.plan.queries.isNotEmpty() }
+        answered = searched.isEmpty() || searched.any { (it.lastCheckedAt ?: 0) >= start }
     } else {
-        graph.lookStep.now(topicId, c)
+        answered = graph.lookStep.now(topicId, c)
     }
     for (topic in opportunities) if (!c.over()) graph.huntNow(topic.id)
     card(graph, context(graph, start + CARDS_MS))
     for (id in lookedAt(graph.db, start, graph.clock)) graph.afterLook.run(id)
+    return answered
 }
 
 /** A one-off question's quick look and its answer. False: no search answered, try again later; [last] answers with what there is. */
