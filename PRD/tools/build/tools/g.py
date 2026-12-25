@@ -8,7 +8,7 @@ def root():
     r = subprocess.run(['git', '-C', str(pathlib.Path(__file__).resolve().parent), 'rev-parse', '--path-format=absolute', '--git-common-dir'], capture_output=True, text=True, encoding='utf-8')
     return pathlib.Path(r.stdout.strip()).parent
 ROOT = root(); B = ROOT / 'work'; (B / 'tmp').mkdir(parents=True, exist_ok=True)   # git ignores work/; nothing goes to the computer's temp folder
-ME = {f'GIT_{who}_{what}': value for who in ('AUTHOR', 'COMMITTER') for what, value in (('NAME', 'One'), ('EMAIL', 'one@localhost'))}
+ME = {f'GIT_{who}_{what}': value for who in ('AUTHOR', 'COMMITTER') for what, value in (('NAME', 'Claude'), ('EMAIL', 'noreply@anthropic.com'))}
 def top():
     """The folder with gradlew, from anywhere in a working copy."""
     for d in (pathlib.Path.cwd(), *pathlib.Path.cwd().parents):
