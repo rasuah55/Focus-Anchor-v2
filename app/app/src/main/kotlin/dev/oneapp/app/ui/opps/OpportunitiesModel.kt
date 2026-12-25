@@ -233,6 +233,9 @@ class OpportunitiesModel(private val graph: AppGraph) : ViewModel() {
         return Filters.sort(light, sort, graph.clock.now()).mapNotNull { byId[it] }
     }
 
+    /** Closes within 30 days, so it goes first. */
+    private fun soon(r: OppRow, today: LocalDate): Boolean = days(r.deadline, today)?.let { it in 0..SOON_DAYS } == true
+
     private fun matches(r: OppRow, chip: OppChip?): Boolean = when (chip) {
         null -> true
         OppChip.INTERESTED -> r.state == OppState.INTERESTED || r.state == OppState.IN_PROGRESS

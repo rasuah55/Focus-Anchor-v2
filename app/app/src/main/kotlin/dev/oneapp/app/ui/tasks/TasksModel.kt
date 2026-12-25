@@ -30,7 +30,6 @@ import dev.oneapp.core.tasks.ProjectName
 import dev.oneapp.core.tasks.Quick
 import dev.oneapp.core.tasks.QuickLine
 import dev.oneapp.core.today
-import dev.oneapp.data.query.Sensitivity
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow

@@ -53,7 +53,7 @@ class OppEverywhereTest {
 
     private fun seeded() {
         runBlocking {
-            graph.store.quiet {
+            graph.store.write(By.ME, Action.CheckNow()) { did = "Put";
                 put(Tables.topic, Topic(id = "t1", kind = TopicKind.OPPORTUNITY, title = "Writing", sentence = "Writing grants", state = TopicState.ACTIVE, stateSince = clock.now(), createdAt = clock.now(), updatedAt = clock.now()))
                 put(Tables.digest, Digest(id = today, kind = DigestKind.DAILY, day = today, builtAt = clock.now() - 60_000, standing = "",
                     parts = listOf(DigestPart("top", "Most important", listOf(DigestEntry(Kind.FINDING, "f1", Form.FULL, "A fellowship")), folded = false))))
@@ -145,7 +145,7 @@ class OppEverywhereTest {
     }
 
     @Test fun aSensitiveOneAsksFirst() {
-        runBlocking { graph.store.quiet { put(Tables.topic, Topic(id = "t1", kind = TopicKind.OPPORTUNITY, title = "Health", sentence = "Health", sensitive = true, stateSince = clock.now(), createdAt = clock.now(), updatedAt = clock.now())) } }
+        runBlocking { graph.store.write(By.ME, Action.CheckNow()) { did = "Put"; put(Tables.topic, Topic(id = "t1", kind = TopicKind.OPPORTUNITY, title = "Health", sentence = "Health", sensitive = true, stateSince = clock.now(), createdAt = clock.now(), updatedAt = clock.now())) } }
         offer("f1", Opportunity(id = "f1", oppKind = OppKind.FUNDING, deadline = "2027-02-01"), topic = "t1")
         assertTrue(assertNotNull(runBlocking { oppCard(graph, "f1")!!.calendar }).sensitive)
     }
