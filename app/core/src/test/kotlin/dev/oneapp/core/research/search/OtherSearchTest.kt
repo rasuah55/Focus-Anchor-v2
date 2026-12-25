@@ -213,4 +213,26 @@ class OtherSearchTest {
         assertFailsWith<IOException> { hackerNews(http, query("kiln"), 0) }
         Unit
     }
+
+    // ---- App Store ----
+
+    @Test fun appStoreMapsAppsReleasedSinceTheTimeWithTheirPrice() = runBlocking {
+        net.on("itunes.apple.com/search", """{"results":[
+            {"trackName":"Kiln Log","trackViewUrl":"https://apps.apple.com/in/app/kiln-log/id2?uo=4","formattedPrice":"₹499",
+             "description":"Logs every firing.","releaseDate":"2026-12-15T10:00:00Z","sellerName":"Asha"},
+            {"trackName":"Old Kiln","trackViewUrl":"https://apps.apple.com/in/app/old/id3","releaseDate":"2019-01-01T00:00:00Z"},
+            {"trackName":"No link","releaseDate":"2026-12-16T10:00:00Z"}]}""")
+        assertEquals(
+            listOf(Hit("https://apps.apple.com/in/app/kiln-log/id2?uo=4", "Kiln Log", "Price on the App Store: ₹499.\nLogs every firing.",
+                "apps.apple.com", ms("2026-12-15T10:00:00Z"), "en")),
+            appStore(http, query("kiln"), since),
+        )
+        val asked = net.asked.single().url
+        assertEquals(listOf("software", "software", "in"), listOf("media", "entity", "country").map { asked.queryParameter(it) })
+    }
+
+    @Test fun appStoreGivesNothingForABrokenAnswer() = runBlocking {
+        net.on("itunes.apple.com", "<<not json")
+        assertEquals(emptyList(), appStore(http, query("kiln"), 0))
+    }
 }

@@ -157,6 +157,11 @@ class Restore(
 
     /** Replaces everything here with the copy. Returns what the copy couldn't give, by name. Throws [CantDo] with nothing changed. */
     suspend fun apply(found: Found): List<String> = withContext(Dispatchers.IO) {
+        // From the copy of what is here to the last row, nothing else saves: it would be in neither.
+        store.bringingBack { replace(found) }
+    }
+
+    private suspend fun replace(found: Found): List<String> {
         val added = mutableListOf<File>()
         val missing = try {
             // Left by a run that was killed.
@@ -174,7 +179,7 @@ class Restore(
             throw CantDo(if (e is SQLiteConstraintException) BROKEN_COPY else NOT_SAVED)
         }
         finish()
-        missing
+        return missing
     }
 
     /** After the phone switched off, or the app was stopped, in the middle: says which it is and ends what was left. Null = nothing was cut off. */

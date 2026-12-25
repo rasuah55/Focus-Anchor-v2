@@ -122,7 +122,7 @@ class LongReaderTest {
         reader.read("f1", asked = true)
         val read = row()
         assertEquals(listOf("Gold rose sharply on Monday.", "Banks bought the dip.", "Analysts expect more gold buying this year."), read.facts.map { it.quote })
-        assertTrue(read.facts.all { it.source == 1 && !it.guess })
+        assertTrue(read.facts.all { it.source == 0 && !it.guess })
         assertEquals("- Gold rose sharply on Monday.\n\n- Banks bought the dip.\n\n- Analysts expect more gold buying this year.", read.body)
     }
 
@@ -200,5 +200,37 @@ class LongReaderTest {
         reader.read("f1", asked = false)
         assertEquals(listOf("Gold rose sharply on Monday.", "Banks bought the dip."), row().facts.map { it.quote })
         assertEquals("read", StatusBook(store.db, clock).get("long:f1")?.detail)
+    }
+
+    // RO-R3: every video and episode gets its line, and a try that finds nothing is noted
+
+    @Test fun askedAndBlockedIsNotedAsNoTranscript(): Unit = runBlocking {
+        laidReady(status = "LOGIN_REQUIRED")
+        finding(relevance = 0.1, importance = 0.1)
+        reader.read("f1", asked = true)
+        assertEquals("none", StatusBook(store.db, clock).get("long:f1")?.detail)
+    }
+
+    @Test fun askedWithoutANetworkNothingIsNoted(): Unit = runBlocking {
+        net.offline = true
+        finding(relevance = 0.1, importance = 0.1)
+        reader.read("f1", asked = true)
+        assertNull(StatusBook(store.db, clock).get("long:f1"))
+    }
+
+    @Test fun anEpisodeWithoutATranscriptFileStillGetsItsLineAndCannotBeRead(): Unit = runBlocking {
+        store.write(By.ME, Action.AddProject("What moves gold")) {
+            did = "Started a topic"
+            put(Tables.topic, Topic(id = "t1", kind = TopicKind.INTEREST, title = "What moves gold", sentence = "What moves gold",
+                plan = TopicPlan(must = listOf("silver")), stateSince = 0, createdAt = 0, updatedAt = 0))
+        }
+        store.quiet {
+            put(Tables.finding, Finding(id = "e1", kind = FindingKind.EPISODE, title = "A talk on metals", what = "An hour on metals.",
+                url = "https://example.com/e1", topicId = "t1", foundAt = clock.now()))
+        }
+        assertFalse(reader.canBeHad(row("e1")))
+        reader.read("e1", asked = false)
+        assertEquals("Found by looking for What moves gold.", row("e1").worthTime)
+        assertTrue(net.asked.isEmpty())
     }
 }

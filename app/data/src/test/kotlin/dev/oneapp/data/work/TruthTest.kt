@@ -21,6 +21,7 @@ import dev.oneapp.data.RunBook
 import dev.oneapp.data.SearchMemoryStore
 import dev.oneapp.data.SettingsBook
 import dev.oneapp.data.StatusBook
+import dev.oneapp.data.action.AppActions
 import dev.oneapp.data.action.ActionRunner
 import dev.oneapp.data.action.CommonActions
 import dev.oneapp.data.action.NoteActions
@@ -63,7 +64,8 @@ class TruthTest {
     }
     private val look = LookStep(store, status, RunBook(store.db, clock, status), SearchDesk(http, noKeys, noPaid, SearchMemoryStore(status), clock), settings)
     private val feeds = FeedStep(store, http, clock)
-    private val runner = ActionRunner(store, listOf(ProjectActions(), TaskActions(), NoteActions(), CommonActions()))
+    private val runner: ActionRunner =
+        ActionRunner(store, listOf(ProjectActions(), TaskActions(), NoteActions(), CommonActions(), AppActions { action, by, why -> runner.run(action, by, why) }))
     private val effects = UpdateEffects(store, runner, clock)
 
     @After fun close() = store.db.close()
@@ -183,6 +185,8 @@ class TruthTest {
         effects.applyUpdate("n1")
         assertEquals(emptyList(), decisions())
         assertEquals("Add this decision to Photo book: matte paper?", asks().single().title)
+        runner.run(Action.AnswerAsk(listOf(asks().single().id), yes = true))
+        assertEquals("matte paper", decisions().single().choice)
     }
 
     @Test fun offWritesAndAsksNothing() = runTest {

@@ -55,9 +55,9 @@ Must · covers C1-02, C1-03, C1-04
 
 **What happens.** Settings pages "AI and money" and "Services and keys"; changes are `ChangeSetting`. "AI and money" shows `ai.on`, `ai.model`, `ai.spareModels`, `ai.providersOff`, `money.monthLimitInr` and `money.askAboveInr`.
 
-**What I see.** "AI and money": "₹148 of ₹2,000 this month". "By job": rows below. "By service": "AI (9 providers)", "Exa", "Tavily", "Brave", each "₹12 · 340 uses". "By day". "Earlier months": "December · ₹132". Empty: "Nothing spent this month." Each model has **Use** and **Keep as spare**; a spare has **Take off spares**. "Providers never to use" lists the known providers to tick. While money is short the page names what is off.
+**What I see.** "AI and money": "₹148 of ₹2,000 this month". "By job": rows below. "By service": "AI (9 providers)", "Exa", "Tavily", "Brave", each "₹12 · 340 uses". "By day". "Earlier months": "December · ₹132". More than three rows of a kind fold behind "5 more". Empty: "Nothing spent this month." Each model has **Use** and **Keep as spare**; a spare has **Take off spares**. "Providers never to use" lists the known providers to tick. While money is short the page names what is off.
 
-"Use AI" switch. "Model": name, "about ₹75 a month at your pace", **Change**; the list shows each model with that line. "Spare models". "Providers never to use". "Most the app may cost in a month, in rupees". "Ask before one thing costs more than this, in rupees". Over 2000 typed: "₹2,000 is the most."
+"Use AI" switch. "Model": name, "about ₹75 a month at your pace", **Use**; the list shows each model with that line. "Spare models". "Providers never to use". "Most the app may cost in a month, in rupees". "Ask before one thing costs more than this, in rupees". Over 2000 typed: "₹2,000 is the most."
 
 | `job` | Words |
 | --- | --- |
@@ -130,7 +130,7 @@ Must · covers C2-01, C2-02, C2-03, C2-04
 | Long texts, grouped lines, study questions, post ideas by itself | Yes | Yes | No | No |
 | What I ask for (question, dig, plan) | Yes | Yes | Yes | By rules |
 
-**What I see.** Today's line, made by `notice()` (areas/app.md S4.1). `CAREFUL` or `TIGHT`: "Money is running low this month. Digs are off until the 1st." `NONE`: "This month's money is used up. The digest keeps coming, in plainer words." A limit of 0 says the same. Since 25 December the line names what is off: at `TIGHT` "Money is running low this month. Digs, paid searches and long reading are off until the 1st."; "AI and money" lists the same.
+**What I see.** Today's line, made by `notice()` (areas/app.md S4.1). `CAREFUL`: "Money is running low this month. Digs are off until the 1st." `TIGHT`: "Money is running low this month. Digs, paid searches and long reading are off until the 1st." "AI and money" names what is off too. `NONE`: "This month's money is used up. The digest keeps coming, in plainer words." A limit of 0 says the same.
 
 **Limits.** Each line on one day per month and level. Free search allowances go on at every level.
 
@@ -221,7 +221,7 @@ Must · covers C3-02, C3-04, C3-05, C3-06, C3-07, C3-08
 | Backup, desktop copy, download | Included; a note's `.md` says `sensitive: true` |
 | The app's own screens and search | Shown as usual |
 
-**Limits.** Covered: notes filed `IN` a tagged project or topic; topics under a tagged area; my lines about a tagged thing; a project's tasks, decisions, time and timers; tasks made from a tagged note; a tagged topic's findings and those that `HELPS` a tagged project; a note's photos and saved pages; answers that used any of these. What was sent before tagging can't be recalled.
+**Limits.** Covered: notes filed `IN` a tagged project or topic; topics under a tagged area; my lines about a tagged thing; a project's tasks, decisions, time and timers; tasks made from a tagged note; tasks and projects made from an idea for a post that rests on a tagged thing; a tagged topic's findings and those that `HELPS` a tagged project; a note's photos and saved pages; answers that used any of these. What was sent before tagging can't be recalled.
 
 **Without AI.** All holds.
 

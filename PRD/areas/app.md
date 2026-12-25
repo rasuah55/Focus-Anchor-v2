@@ -97,7 +97,7 @@ First day: S1.1. Normal or busy: all blocks. Digest older than today: keep it, a
 **What I see.** The first line with a muted arrow at its end (it opens Log and status). A question, if one waits, stands above Next (buttons: S1.5), and then **Start** isn't filled; under a running timer, without a filled button. **Start**, **Something else**, **Pause**, **Stop**; the timer as in tasks H4.1; "Pick up again", name, "Left off: …" (newest note's first line), "Next: …" (`nextStep`); empty lines left out. Sheet "Blocks on Today": **Up**, **Down**. **All tasks** stays when "Next" is hidden.
 `notice()` is the only maker of Today's line. The first that holds:
 - money `NONE`: "This month's money is used up. The digest keeps coming, in plainer words."
-- money `CAREFUL` or `TIGHT`: "Money is running low this month. Digs are off until the 1st."
+- money `CAREFUL`: "Money is running low this month. Digs are off until the 1st." At `TIGHT`: "Money is running low this month. Digs, paid searches and long reading are off until the 1st."
 - the first day a month starts after money was used up or low, level `NORMAL` again: "There's money again."
 - offline 12 hours: "No internet. New results will come once you're connected."
 - AI on and failing 24 hours: "AI isn't answering. Plain rules are doing its work."

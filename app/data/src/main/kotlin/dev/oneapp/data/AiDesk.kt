@@ -17,6 +17,7 @@ import dev.oneapp.core.net.Got
 import dev.oneapp.core.net.Http
 import dev.oneapp.core.net.KeyName
 import dev.oneapp.core.net.Keys
+import dev.oneapp.core.net.Sending
 import dev.oneapp.core.net.neverSent
 import dev.oneapp.core.settings.Settings
 import dev.oneapp.core.today
@@ -100,22 +101,29 @@ class AiDesk(private val http: Http, private val keys: Keys, private val money: 
         }
         val estimate = AiRequest.estimate(job, input, provider)
         val held = money.hold(estimate, "openrouter:${provider.slug}", job.id, what ?: job.what) ?: return null
-        if (provider.model != usual) sayOnce()
-        return Try(provider, held, estimate, if (sensitive) providers.markSensitive(provider.slug) else null)
+        // The hold is written: nothing may stop this before the call has it, or it would stay behind.
+        return withContext(NonCancellable) {
+            if (provider.model != usual) sayOnce()
+            Try(provider, held, estimate, if (sensitive) providers.markSensitive(provider.slug) else null)
+        }
     }
 
     private class Outcome<T>(val value: T?, val stop: Boolean = false)
 
     /** Sends one request and books what it cost. Null = the host was never reached, so nothing was paid and nobody else can be asked. */
     private suspend fun <T> send(job: Job<T>, input: String, key: String, next: Try): Outcome<T>? {
+        val sending = Sending()
         val got: Got? = try {
-            http.post("$base/api/v1/chat/completions", AiRequest.body(job, input, next.provider), mapOf("Authorization" to "Bearer $key"), seconds = 45)
+            withContext(sending) {
+                http.post("$base/api/v1/chat/completions", AiRequest.body(job, input, next.provider), mapOf("Authorization" to "Bearer $key"), seconds = 45)
+            }
         } catch (e: CancellationException) {
+            // Stopped by the caller: what went out may be paid for, what never left is given back.
+            if (sending.went) book(next, null) else giveBack(next)
             throw e
         } catch (e: Exception) {
             if (e is IOException && e.neverSent) {
-                money.release(next.held)
-                next.unmark?.invoke()
+                giveBack(next)
                 return null
             }
             if (e is Blocked) {
@@ -137,6 +145,12 @@ class AiDesk(private val http: Http, private val keys: Keys, private val money: 
         if (got?.code == 401 || got?.code == 402) return Outcome(null, stop = true)
         if (value == null) providers.rest(next.provider.slug)
         return Outcome(value)
+    }
+
+    /** For a call that never went out. */
+    private suspend fun giveBack(unsent: Try) = withContext(NonCancellable) {
+        money.release(unsent.held)
+        unsent.unmark?.invoke()
     }
 
     /** The real cost when the answer says it, otherwise the estimate. Booked even when the caller was just stopped. */

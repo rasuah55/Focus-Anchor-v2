@@ -25,7 +25,7 @@ class UpdateEffects(private val store: Store, private val runner: ActionRunner, 
     private val settings = SettingsBook(store)
 
     /** A filing and what the note sets off are one: cut off or refused between them, neither is kept. */
-    suspend fun <T> together(block: suspend () -> T): T = store.db.withTransaction { block() }
+    suspend fun <T> together(block: suspend () -> T): T = store.together { block() }
 
     suspend fun applyUpdate(noteId: String, ai: FoundDecision? = null): Effects {
         val none = Effects(emptyList(), emptyList(), emptyList())

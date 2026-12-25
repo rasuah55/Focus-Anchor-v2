@@ -59,12 +59,19 @@ class Sensitivity(private val db: AppDatabase) {
 
     private suspend fun other(kind: Kind?, id: String?, seen: MutableSet<Pair<Kind, String>>): Boolean = kind != null && id != null && check(kind, id, seen)
 
-    /** A task: of a tagged project, made from a tagged thing, or a step of such a task. */
+    /** A task: of a tagged project, made from a tagged thing (or an idea that rests on one), or a step of such a task. */
     private suspend fun task(id: String, seen: MutableSet<Pair<Kind, String>>): Boolean {
         val task = row(Tables.task, id) ?: return false
         return task.projectId?.let { check(Kind.PROJECT, it, seen) } == true || other(task.fromKind, task.fromId, seen) ||
-            task.parentId?.let { check(Kind.TASK, it, seen) } == true
+            task.parentId?.let { check(Kind.TASK, it, seen) } == true || task.fromKind == Kind.POST_IDEA && task.fromId?.let { idea(it, seen) } == true
     }
+
+    /**
+     * What was made from an idea for a post says what its sources said, and a source may be tagged afterwards. The idea itself
+     * stays untagged. Binned lines count too: what matters is the source.
+     */
+    private suspend fun idea(id: String, seen: MutableSet<Pair<Kind, String>>): Boolean =
+        links("SELECT * FROM link WHERE fromId = ? AND role = 'BASED_ON'", id).any { check(it.toKind, it.toId, seen) }
 
     /** An answer that was about a sensitive thing, or used one. */
     private suspend fun answer(id: String, seen: MutableSet<Pair<Kind, String>>): Boolean {
