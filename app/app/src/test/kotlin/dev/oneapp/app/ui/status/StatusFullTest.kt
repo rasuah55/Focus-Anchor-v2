@@ -229,7 +229,7 @@ class StatusFullTest {
         val model = StatusModel(graph)
         model.state.await { !it.loading }
         compose.setContent { OneTheme { val s by model.state.collectAsState(); StatusScreen(s, model::on, {}, blocks = statusBlocks(graph)) } }
-        compose.waitUntil(30_000) { compose.onAllNodesWithText("Settings").fetchSemanticsNodes().isNotEmpty() && compose.onAllNodesWithText("Settings").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(30_000) { compose.onAllNodesWithText("Keys for AI and search").fetchSemanticsNodes().isNotEmpty() }
         val list = compose.onNode(hasScrollToNodeAction())
         list.performScrollToNode(hasText("Backup and desktop"))
         compose.onNodeWithText("Backup and desktop").performClick()
