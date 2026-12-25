@@ -55,7 +55,7 @@ Must · covers C1-02, C1-03, C1-04
 
 **What happens.** Settings pages "AI and money" and "Services and keys"; changes are `ChangeSetting`. "AI and money" shows `ai.on`, `ai.model`, `ai.spareModels`, `ai.providersOff`, `money.monthLimitInr` and `money.askAboveInr`.
 
-**What I see.** "AI and money": "₹148 of ₹2,000 this month". "By job": rows below. "By service": "AI (9 providers)", "Exa", "Tavily", "Brave", each "₹12 · 340 uses". "By day". "Earlier months": "December · ₹132". Empty: "Nothing spent this month."
+**What I see.** "AI and money": "₹148 of ₹2,000 this month". "By job": rows below. "By service": "AI (9 providers)", "Exa", "Tavily", "Brave", each "₹12 · 340 uses". "By day". "Earlier months": "December · ₹132". More than three rows of a kind fold behind "5 more". Empty: "Nothing spent this month."
 
 "Use AI" switch. "Model": name, "about ₹75 a month at your pace", **Change**; the list shows each model with that line. "Spare models". "Providers never to use". "Most the app may cost in a month, in rupees". "Ask before one thing costs more than this, in rupees". Over 2000 typed: "₹2,000 is the most."
 

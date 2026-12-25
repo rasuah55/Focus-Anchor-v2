@@ -183,8 +183,8 @@ private class Bringing(private val clock: AppClock) {
 
     /** One source for one address, however it is written. */
     private suspend fun source(tx: Store.Tx, s: OneSource, topicId: String?) = with(tx) {
-        val canonical = Urls.canonical(s.address)
-        val twin = many(Tables.source, "SELECT * FROM source").firstOrNull { Urls.canonical(it.address) == canonical }
+        val canonical = Urls.feed(s.address)
+        val twin = many(Tables.source, "SELECT * FROM source").firstOrNull { Urls.feed(it.address) == canonical }
         // The id of following it by hand, so that doing that later finds this row.
         val sourceId = twin?.id ?: Ids.from("source|" + s.address)
         if (twin == null) {

@@ -1,5 +1,6 @@
 package dev.oneapp.app.ui.growth
 
+import dev.oneapp.app.ui.parts.Tick
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -7,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -26,7 +26,7 @@ import dev.oneapp.app.ui.theme.Look
                     .heightIn(min = Look.space.row).padding(vertical = Look.space.s),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Look.space.m),
             ) {
-                Checkbox(checked = h.doneToday, onCheckedChange = null)
+                Tick(h.doneToday)
                 Column(Modifier.weight(1f)) {
                     Text(h.title, style = Look.type.body, color = Look.colors.ink)
                     Age(h.line)
