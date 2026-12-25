@@ -38,7 +38,7 @@ class PostGuard(private val store: Store) {
             }
         }
 
-    suspend fun check() {
+    suspend fun check() = store.saving {
         // A used idea stays, so it never comes again; it is looked at only for the note that holds its words.
         val ideas = db.daoOf(Tables.postIdea).many(
             // Also one that only a project rests on by now.

@@ -1,6 +1,5 @@
 package dev.oneapp.data
 
-import androidx.room.withTransaction
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.ai.Jobs
 import dev.oneapp.core.digest.Carry
@@ -42,7 +41,7 @@ class DigestBook(
         val ideas = ideasPart(lastAt)           // asked outside the transaction: it may take its time
         // Looked at inside the transaction: of two builds at once only one is the first, so the same words are paid for once.
         var first = false
-        val built = store.db.withTransaction {
+        val built = store.together {
             first = store.any(Tables.digest, day) == null
             make(today, notice, ideas)
         }

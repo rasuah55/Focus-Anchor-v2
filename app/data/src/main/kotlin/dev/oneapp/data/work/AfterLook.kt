@@ -24,11 +24,11 @@ import dev.oneapp.data.StatusBook
 import dev.oneapp.data.Store
 import dev.oneapp.data.query.Sensitivity
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
-import kotlinx.serialization.json.jsonObject
 import java.io.IOException
 import java.net.URLEncoder
 import java.time.YearMonth
@@ -161,18 +161,33 @@ class AfterLook(
         save(finding, kept)
     }
 
-    /** New discussion cards get up to 3 quotes from Hacker News and the count. A card that has its count line is done. */
+    /** The replies of one thread that could be read, and how many it has. */
+    private class Replies(val comments: List<Comment>, val count: Int)
+
+    /**
+     * New discussion cards get up to two views for and two against, with their links, and the count: from Hacker News, and from the Discourse
+     * and Lobsters forums I follow. A card that has its count line is done. A thread that can't be read now is tried again at the next look.
+     */
     private suspend fun voices(t: Topic) {
         val open = findings(t).filter { it.kind == FindingKind.DISCUSSION && it.state == FindingState.NEW && !COUNTED.containsMatchIn(it.body) }
         for (f in open) {
-            val urls = (listOfNotNull(f.url) + sources(f.id).map { it.url }).distinct()
-            val threads = urls.mapNotNull { HN_ITEM.find(it)?.groupValues?.get(1) }.distinct()
-            if (threads.isEmpty()) continue
-            val answers = threads.map { comments(it) }
-            if (answers.any { it == null }) continue
-            val comments = answers.flatMap { it!! }
-            val quotes = Talk.voices(comments).map { "${if (Talk.side(it.text) == true) "For" else "Against"}: [“${it.text}”](${it.url})" }
-            val count = "${threads.size} ${if (threads.size == 1) "thread" else "threads"}, ${comments.size} ${if (comments.size == 1) "comment" else "comments"}"
+            val rows = sources(f.id)
+            val urls = (listOfNotNull(f.url) + rows.map { it.url }).distinct()
+            val hn = urls.mapNotNull { HN_ITEM.find(it)?.groupValues?.get(1) }.distinct()
+            val answers = hn.map { id -> comments(id)?.let { Replies(it, it.size) } } + forumThreads(rows)
+            if (answers.isEmpty() || answers.any { it == null }) continue
+            val replies = answers.map { it!! }
+            val comments = replies.flatMap { it.comments }
+            val quotes = Talk.voices(comments).map { quote ->
+                // A long sentence is cut: then the whole comment says which side it takes.
+                val side = Talk.side(quote.text) ?: comments.firstOrNull { it.url == quote.url }?.let { Talk.side(it.text) }
+                "${if (side == true) "For" else "Against"}: [“${quote.text}”](${quote.url})"
+            }
+            val total = replies.sumOf { it.count }
+            // A forum's card whose thread has no answer yet is asked again.
+            if (hn.isEmpty() && total == 0) continue
+            val count = if (hn.isEmpty()) "Discussed in $total ${if (total == 1) "reply" else "replies"}"
+            else "${replies.size} ${if (replies.size == 1) "thread" else "threads"}, $total ${if (total == 1) "comment" else "comments"}"
             val added = listOf(quotes.joinToString("\n"), count).filter { it.isNotEmpty() }
             store.quiet {
                 val now = get(Tables.finding, f.id) ?: return@quiet
@@ -180,6 +195,62 @@ class AfterLook(
             }
         }
     }
+
+    /** The threads on followed Discourse and Lobsters forums among a card's sources. A null is one that couldn't be read. */
+    private suspend fun forumThreads(rows: List<FindingSource>): List<Replies?> {
+        val found = LinkedHashMap<String, Replies?>()
+        for (row in rows) {
+            val source = row.sourceId?.let { store.get(Tables.source, it) }?.takeIf { it.kind == SourceKind.FORUM } ?: continue
+            val discourse = DISCOURSE.find(row.url)
+            if (discourse != null) {
+                val (base, slug, id) = discourse.destructured
+                found.getOrPut("$base/t/$id") { discourse(if (slug.isEmpty()) "$base/t/$id" else "$base/t/$slug/$id", "$base/t/$id.json") }
+            } else if (source.address.startsWith(LOBSTERS)) {
+                var id = LOBSTERS_STORY.find(row.url)?.groupValues?.get(1)
+                if (id == null) {
+                    // A link post's card has the story's own address: the forum's list says which thread it is.
+                    val list = if ("/t/" in source.address) source.address.substringBefore('?').removeSuffix(".rss").removeSuffix(".json") + ".json"
+                    else "$LOBSTERS/newest.json"
+                    val stories = parsed(list) as? JsonArray
+                    if (stories == null) {
+                        found[list] = null
+                        continue
+                    }
+                    id = stories.filterIsInstance<JsonObject>().firstOrNull { text(it, "url") == row.url }?.let { text(it, "short_id") } ?: continue
+                }
+                found.getOrPut(id) { lobsters(id) }
+            }
+        }
+        return found.values.toList()
+    }
+
+    /** The first answer a Discourse topic's JSON gives: the first post is the topic itself, and what a post quotes is left out. */
+    private suspend fun discourse(page: String, address: String): Replies? {
+        val topic = json(address) ?: return null
+        val posts = ((topic["post_stream"] as? JsonObject)?.get("posts") as? JsonArray)?.filterIsInstance<JsonObject>() ?: return null
+        val answers = posts.filter { number(it, "post_number") != 1 && (number(it, "post_type") ?: 1) == 1 }
+        val comments = answers.mapNotNull { post ->
+            val n = number(post, "post_number") ?: return@mapNotNull null
+            val words = text(post, "cooked") ?: return@mapNotNull null
+            Comment(plain(words.replace(QUOTED, " ")), "$page/$n")
+        }
+        return Replies(comments, number(topic, "posts_count")?.let { (it - 1).coerceAtLeast(0) } ?: answers.size)
+    }
+
+    private suspend fun lobsters(id: String): Replies? {
+        val story = json("$LOBSTERS/s/$id.json") ?: return null
+        val all = (story["comments"] as? JsonArray)?.filterIsInstance<JsonObject>() ?: return null
+        val comments = all.mapNotNull { c ->
+            val link = text(c, "url") ?: text(c, "short_id_url") ?: return@mapNotNull null
+            val words = text(c, "comment") ?: return@mapNotNull null
+            Comment(plain(words.replace(QUOTED, " ")), link)
+        }
+        return Replies(comments, number(story, "comment_count") ?: comments.size)
+    }
+
+    private fun text(o: JsonObject, key: String): String? = (o[key] as? JsonPrimitive)?.contentOrNull
+
+    private fun number(o: JsonObject, key: String): Int? = (o[key] as? JsonPrimitive)?.intOrNull
 
     /** Once in 28 days for a topic that looks at forums: the last 4 weeks on Hacker News against the 4 before. A failure is tried again next time. */
     private suspend fun opinionShift(t: Topic) {
@@ -228,8 +299,10 @@ class AfterLook(
         return all
     }
 
-    private suspend fun json(url: String): JsonObject? = try {
-        http.get(url).takeIf { it.ok }?.let { runCatching { AiRequest.json.parseToJsonElement(it.text).jsonObject }.getOrNull() }
+    private suspend fun json(url: String): JsonObject? = parsed(url) as? JsonObject
+
+    private suspend fun parsed(url: String): JsonElement? = try {
+        http.get(url).takeIf { it.ok }?.let { runCatching { AiRequest.json.parseToJsonElement(it.text) }.getOrNull() }
     } catch (e: IOException) {
         null
     }
@@ -250,7 +323,11 @@ class AfterLook(
         const val HN = "https://hn.algolia.com/api/v1"
         const val ON_HN = "On Hacker News"
         val HN_ITEM = Regex("""news\.ycombinator\.com/item\?id=(\d+)""")
-        val COUNTED = Regex("""(?m)^\d+ threads?, \d+ comments?$""")
+        val COUNTED = Regex("""(?m)^(\d+ threads?, \d+ comments?|Discussed in \d+ repl(y|ies))$""")
+        val DISCOURSE = Regex("""^(https://[^/?#]+)/t/(?:([^/?#]*[^/?#0-9][^/?#]*)/)?(\d+)(?:/\d+)?/?(?:[?#].*)?$""")
+        const val LOBSTERS = "https://lobste.rs"
+        val LOBSTERS_STORY = Regex("""^https://lobste\.rs/s/([a-z0-9]+)""")
+        val QUOTED = Regex("""<(aside|blockquote|pre)\b[\s\S]*?</\1>""")
     }
 }
 

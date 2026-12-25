@@ -6,6 +6,8 @@ import dev.oneapp.core.digest.Shorten
 import dev.oneapp.core.model.*
 import dev.oneapp.core.text.Facts
 import dev.oneapp.core.text.Words
+import dev.oneapp.core.text.Urls
+import dev.oneapp.core.research.search.AppPrice
 import java.time.LocalDate
 
 /** The rules' card (05-rules.md, 6), and the checks that AI's card must pass (06-ai.md). */
@@ -31,13 +33,16 @@ object CardRules {
     ): Finding {
         val money = topic != null && KindLines.isMoney(topic.plan, topic.title)
         val raw = texts.filter { it.isNotBlank() }.joinToString(" ")
-        val joined = if (money) KindLines.noAdvice(raw) else raw
+        val store = f.url?.let { Urls.site(it) } == "apps.apple.com"
+        val read = if (store) AppPrice.without(raw) else raw
+        val joined = if (money) KindLines.noAdvice(read) else read
         val topicWords = listOfNotNull(topic?.title) + hits
         val top = if (joined.isBlank()) emptyList() else Shorten.keySentences(joined, 2, f.title, topicWords, today)
         val base = (listOfNotNull(lead?.takeIf { it.isNotBlank() }) + top).distinct().take(2).joinToString(" ").ifBlank { f.title }
         // A topic that watches a project helps that project, when nothing closer was named.
         val project = helps ?: topic?.takeIf { it.kind == TopicKind.PROJECT_WATCH && hits.isNotEmpty() }?.title?.removePrefix("For ")
-        val what = listOfNotNull(base, kindLine(f.kind, f.confirms, joined, project)).joinToString(" ")
+        val last = if (store) KindLines.app(AppPrice.of(raw), android = false, ios = true) else kindLine(f.kind, f.confirms, joined, project)
+        val what = listOfNotNull(base, last).joinToString(" ")
         val quotes = if (joined.isBlank()) emptyList() else Shorten.keySentences(joined, 5, f.title, topicWords, today)
         val facts = quotes.filter { s -> Facts.numbers(s).isNotEmpty() || Facts.dates(s, today).isNotEmpty() }
             .map { s -> Fact(text = s, source = texts.indexOfFirst { it.contains(s) }.coerceAtLeast(0), quote = s) }
@@ -70,10 +75,12 @@ object CardRules {
             .map { Fact(clean(it.text), it.source - 1, it.quote, it.guess) }
         if (facts.isEmpty()) return rules
         val all = texts.joinToString(" ")
+        val store = rules.url?.let { Urls.site(it) } == "apps.apple.com"
         fun holds(s: String) = Facts.numbers(s).all { all.contains(it) } && Facts.dates(s, today).all { it in Facts.dates(all, today) }
         val project = helps ?: topic?.takeIf { it.kind == TopicKind.PROJECT_WATCH && rules.whyMe != null }?.title?.removePrefix("For ")
         val what = draft.what.takeIf(::holds)?.let { within(clean(it), WHAT_WORDS) }
-            ?.let { listOfNotNull(it, kindLine(rules.kind, rules.confirms, clean(all), project)).joinToString(" ") } ?: rules.what
+            ?.let { listOfNotNull(it, if (store) KindLines.app(AppPrice.of(all), android = false, ios = true) else
+                kindLine(rules.kind, rules.confirms, clean(all), project)).joinToString(" ") } ?: rules.what
         val title = draft.title.takeIf { holds(it) && it.length <= TITLE_CHARS }?.let { if (money) KindLines.title(it, site(rules), topic!!.title) else it }
             ?: rules.title
         val whyMe = within(clean(draft.whyMe), WHY_WORDS) ?: rules.whyMe

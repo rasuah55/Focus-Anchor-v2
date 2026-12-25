@@ -65,6 +65,9 @@ suspend fun findingCard(graph: AppGraph, f: Finding, online: Boolean): CardView 
     val linked = graph.db.link().many(RoomRawQuery("SELECT * FROM link WHERE fromId = ? AND toKind = 'PROJECT' AND state != 'DECLINED' AND deletedAt IS NULL") { it.bindText(1, f.id) })
     val sensitive = f.topicId?.let { graph.store.get(Tables.topic, it) }?.sensitive == true ||
         linked.any { graph.store.get(Tables.project, it.toId)?.sensitive == true }
+    val media = f.kind == FindingKind.VIDEO || f.kind == FindingKind.EPISODE
+    // "read" or "none" once a transcript was looked for.
+    val transcript = if (media) graph.status.get("long:${f.id}")?.detail else null
     val card = FindingCardState(
         id = f.id, title = f.title, what = f.what, sensitive = sensitive,
         muted = listOfNotNull(site?.takeIf { it.isNotBlank() }, age(f.publishedAt), f.whyMe?.trimEnd('.')).joinToString(" · "),
@@ -87,7 +90,12 @@ suspend fun findingCard(graph: AppGraph, f: Finding, online: Boolean): CardView 
         channel = issue != null,
         cameBack = f.cameBack > 0,
         lines = graph.db.findingQueries().linesOn(f.id).first(),
-        readForMe = f.kind == FindingKind.VIDEO || f.kind == FindingKind.EPISODE,
+        readForMe = media && transcript == null && graph.longReader.canBeHad(f),
+        going = when {
+            !media || transcript == "read" -> null
+            transcript == "none" -> "No transcript for this one. Going by its description."
+            else -> "Going by its description."
+        },
     )
     return CardView(
         card, sources.associate { it.position to it.url }, issue, project?.id,

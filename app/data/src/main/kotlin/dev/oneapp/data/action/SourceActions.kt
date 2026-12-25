@@ -1,9 +1,12 @@
 package dev.oneapp.data.action
 
+import androidx.room.RoomRawQuery
 import dev.oneapp.core.Ids
 import dev.oneapp.core.action.Action
+import dev.oneapp.core.feeds.Choice
 import dev.oneapp.core.feeds.SourceFinder
 import dev.oneapp.core.model.*
+import dev.oneapp.core.text.Urls
 
 /** Following and stopping the channels, blogs, podcasts and forums I pick (I7.1). Finding the feed is SourceFinder's; this only keeps the source. */
 class SourceActions(private val finder: SourceFinder) : ActionHandler {
@@ -20,12 +23,14 @@ class SourceActions(private val finder: SourceFinder) : ActionHandler {
             1 -> found.choices.single()
             else -> throw CantDo("I found several. Pick one on Following.")
         }
+        val same = same(a.address, choice, ctx)
         var id = Ids.from("source|" + choice.address)
         var line = "Following ${choice.title}"
         val log = ctx.store.write(ctx.by, a, ctx.why) {
             // Read here, not before: another write could come in between. Following twice is one source, kept once.
             // By address: a ready plan's source has an id of its own, and an address is kept only once.
-            val old = many(Tables.source, "SELECT * FROM source WHERE address = ?", choice.address).firstOrNull() ?: any(Tables.source, id)
+            val old = same?.let { any(Tables.source, it) }
+                ?: many(Tables.source, "SELECT * FROM source WHERE address = ?", choice.address).firstOrNull() ?: any(Tables.source, id)
             id = old?.id ?: id
             val followed = old != null && old.deletedAt == null && old.picked && old.state == SourceState.ACTIVE
             val underTopic = a.topicId?.let { get(Tables.link, linkId(it, id, LinkRole.LOOKS_IN))?.state == LinkState.ACTIVE }
@@ -36,12 +41,29 @@ class SourceActions(private val finder: SourceFinder) : ActionHandler {
             did = line; about = Kind.SOURCE to id
             // A followed one that only gets a topic stays as it is; one in the bin comes back.
             if (!followed) {
-                put(Tables.source, (old ?: Source(id = id, kind = choice.kind, title = choice.title, address = choice.address, createdAt = now))
+                val new = old ?: Source(id = id, kind = choice.kind, title = choice.title, address = choice.address, home = choice.home, createdAt = now)
+                put(Tables.source, new
                     .copy(picked = true, state = SourceState.ACTIVE, deletedAt = null))
             }
             a.topicId?.let { link(Kind.TOPIC to it, Kind.SOURCE to id, LinkRole.LOOKS_IN, ctx.by) }
         }
         return Outcome(line, log, listOf(id))
+    }
+
+    /**
+     * The source that is this feed already, however it was written: by its address, what I typed or where the address led; else one of the
+     * same site whose feed shows mostly the same entries. A site's other feeds (another podcast, the comments) show others and stay apart.
+     */
+    private suspend fun same(typed: String, choice: Choice, ctx: Ctx): String? {
+        val kept = ctx.store.db.daoOf(Tables.source).many(RoomRawQuery("SELECT * FROM source WHERE kind != 'NEWSLETTER'"))
+        val wanted = setOf(Urls.feed(choice.address), Urls.feed(choice.landed), Urls.feed(if ("://" in typed) typed.trim() else "https://${typed.trim()}"))
+        kept.firstOrNull { it.address == choice.address }?.let { return it.id }
+        kept.firstOrNull { Urls.feed(it.address) in wanted }?.let { return it.id }
+        val home = choice.home?.let(Urls::feed) ?: return null
+        return kept.filter { s -> s.home?.let(Urls::feed) == home }.firstOrNull { s ->
+            val theirs = finder.feedOf(s.address)?.items.orEmpty()
+            theirs.intersect(choice.items).size * 2 > minOf(theirs.size, choice.items.size)
+        }?.id
     }
 
     private suspend fun stop(a: Action.StopSource, ctx: Ctx): Outcome {

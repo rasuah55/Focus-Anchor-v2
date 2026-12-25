@@ -248,4 +248,12 @@ class SearchTest {
         const val DAY_MS = 24L * 60 * 60 * 1000
         const val RATE = 90.0
     }
+
+    @Test fun appsAreLookedForInApplesStoreToo() = runBlocking {
+        net.on("itunes.apple.com/search", """{"results":[{"trackName":"Kiln","trackViewUrl":"https://apps.apple.com/in/app/kiln/id1"}]}""")
+        net.on("apt.izzysoft.de", """{"packages":{}}""")
+        net.on("hn.algolia.com", """{"hits":[]}""")
+        val found = desk(FakeMeter(allowPay = false)).look(query(place = Place.APPS), since)
+        assertEquals(listOf("Kiln"), found.items.map { it.title })
+    }
 }

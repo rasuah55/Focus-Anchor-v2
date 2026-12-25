@@ -84,4 +84,13 @@ class PlanByRulesTest {
         val p = PlanByRules.plan("what moves the price of gold", First.topics, "IN", today)
         assertNotNull(p.preset)
     }
+
+    @Test fun aSentenceThatSaysVideoOrPodcastSearchesThereToo() {
+        fun places(s: String) = PlanByRules.plan(s, emptyList(), "IN", today).plan.queries.map { it.place }.toSet()
+        for (s in listOf("videos on sourdough bread", "a channel on sourdough bread")) assertEquals(setOf(Place.NEWS, Place.VIDEOS), places(s), s)
+        for (s in listOf("podcasts on sourdough bread", "episodes on sourdough bread")) assertEquals(setOf(Place.NEWS, Place.PODCASTS), places(s), s)
+        assertEquals(setOf(Place.NEWS), places("sourdough bread"))
+        // Where to look is not what about.
+        assertEquals(listOf("gold"), PlanByRules.plan("podcasts about gold", emptyList(), "IN", today).plan.must)
+    }
 }
