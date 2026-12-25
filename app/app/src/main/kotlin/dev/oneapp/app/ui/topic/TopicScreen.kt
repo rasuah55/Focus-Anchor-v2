@@ -99,7 +99,7 @@ private fun LazyListScope.plan(state: TopicState, on: (TopicEvent) -> Unit, go: 
     if (state.lookFor.isNotEmpty()) item {
         Column(verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
             Heading("What it looks for")
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s), verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s)) {
                 state.lookFor.forEach { Chip(it, { if (state.state != Following.STOPPED) on(TopicEvent.Change) }) }
             }
         }
@@ -126,7 +126,7 @@ private fun LazyListScope.area(state: TopicState, on: (TopicEvent) -> Unit, go: 
     if (state.also.isNotEmpty()) item {
         Column(verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
             Text("Also in ${state.title.replaceFirstChar { it.lowercase() }}: ", style = Look.type.caption, color = Look.colors.inkMuted)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s), verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s)) {
                 state.also.forEach { plan -> Chip(plan.title, { on(TopicEvent.Ready(plan.sentence)) }) }
             }
         }

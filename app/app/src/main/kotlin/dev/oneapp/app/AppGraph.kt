@@ -94,6 +94,7 @@ import dev.oneapp.data.work.RepoStep
 import dev.oneapp.data.work.Restore
 import dev.oneapp.data.work.SourcesStep
 import dev.oneapp.data.work.StepContext
+import dev.oneapp.data.work.StudyStep
 import dev.oneapp.data.work.TidyStep
 import dev.oneapp.data.work.TopicCare
 import dev.oneapp.data.work.BackSummary
@@ -289,7 +290,8 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
     // ---- growth
     val growthActions by lazy { GrowthActions() }
     val studyWork by lazy { StudyWork() }
-    val growthNight: List<NightStep> by lazy { listOf() }
+    val studyStep by lazy { StudyStep(store, aiDesk, moneyBook, sensitivity) }
+    val growthNight: List<NightStep> by lazy { listOf(NightStep("study") { studyStep.run(it) }) }
 
 
     // ---- assistant

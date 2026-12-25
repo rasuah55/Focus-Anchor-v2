@@ -72,7 +72,7 @@ import dev.oneapp.app.ui.theme.Look
         Text(line.usedFor, style = Look.type.body, color = Look.colors.inkMuted)
         // Where only certain words can be judged, they are there to tap; "Studying: …" can still be typed.
         if (line.choices.isNotEmpty()) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s), verticalArrangement = Arrangement.spacedBy(Look.space.xs)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s)) {
                 line.choices.forEach { choice -> Chip(choice, { draft = choice }, selected = draft == choice) }
             }
         }

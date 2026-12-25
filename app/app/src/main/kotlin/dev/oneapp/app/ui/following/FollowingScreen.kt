@@ -30,7 +30,6 @@ import androidx.compose.ui.semantics.semantics
 import dev.oneapp.app.ui.parts.Age
 import dev.oneapp.app.ui.parts.SettingRows
 import dev.oneapp.app.ui.parts.Chip
-import dev.oneapp.app.ui.parts.Empty
 import dev.oneapp.app.ui.parts.Line
 import dev.oneapp.app.ui.parts.MainButton
 import dev.oneapp.app.ui.parts.PlainButton
@@ -56,7 +55,7 @@ import dev.oneapp.app.ui.theme.Look
             state.question?.let { q ->
                 item(key = "question") { Question(q.title, q.why, q.yes, q.no, onYes = { on(FollowingEvent.Answer(q.askId, true)) }, onNo = { on(FollowingEvent.Answer(q.askId, false)) }) }
             }
-            if (!state.following) item(key = "empty") { Empty("Tell me what you want to keep up with.") }
+            if (!state.following) item(key = "empty") { Text("Tell me what you want to keep up with.", style = Look.type.reading, color = Look.colors.ink) }
             topics(state, on)
             if (state.ready.isNotEmpty()) item(key = "ready") { Ready(state, on) }
             radar(state, on)
@@ -180,7 +179,7 @@ private fun LazyListScope.radar(state: FollowingState, on: (FollowingEvent) -> U
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable private fun Chips(content: @Composable () -> Unit) =
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s), verticalArrangement = Arrangement.spacedBy(Look.space.s)) { content() }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s)) { content() }
 
 /** A folded group of topics with its count; nothing is drawn for an empty one. */
 private fun LazyListScope.folded(name: String, topics: List<TopicItem>, state: FollowingState, on: (FollowingEvent) -> Unit) {

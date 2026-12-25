@@ -26,6 +26,7 @@ All values live in `app/ui/theme/Look.kt` as `Look.colors`, `Look.type`, `Look.s
 | `reading` | 18/28/400 | Serif |
 | `body` | 16/24/400 | Sans |
 | `label` | 15/20/600 | Sans |
+| `chip` | 14/20/400, chosen 600 | Sans |
 | `caption` | 13/18/400 | Sans |
 
 - Fonts are the phone's own serif and sans families, which cover Latin, Devanagari and ₹.
@@ -56,7 +57,7 @@ In `app/ui/parts/`, one file each. Every screen is made of these.
 | `Card` | Title, one or two lines, a muted line (source, age, why it's here) | Tap: opens in place with the body, facts, sources and up to 3 buttons; the rest behind **More**. Tap again: closes. The same for findings, opportunities, tasks, notes and ideas for posts |
 | `Line` | One row: text, a muted end such as "7 more", a chevron | Folds something open below it |
 | `Section` | A `Line` with its cards | Folded unless set otherwise. Its first line counts everything inside |
-| `Chip` | A small choice, filled in already | Tap to change |
+| `Chip` | A small choice, filled in already; drawn 34 high, and tapped anywhere in 48 | Tap to change |
 | `Sheet` | Slides up to at most 90% of the screen | One question or one group of settings. Swiping it away means "not now" and changes nothing |
 | `Question` | One sentence, one reason, two buttons (three only when a task keeps slipping), the likelier filled in accent | At most one on a screen at a time. Several of the same kind are one question: "Two links are waiting for a yes" → list with **Yes to all**, and each on its own |
 | `Undo` | A line above the box: "Filed under Photo book" **Undo** | 6 seconds, or until the next one. TalkBack reads it out |

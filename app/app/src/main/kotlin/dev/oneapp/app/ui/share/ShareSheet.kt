@@ -151,7 +151,7 @@ sealed interface ShareEvent {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable private fun Places(state: ShareState, on: (ShareEvent) -> Unit) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s), verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s)) {
         state.chips.forEach { place -> Chip(place.title, { on(ShareEvent.Place(place)) }, selected = place in state.chosen) }
         Chip("Somewhere else", { on(ShareEvent.Somewhere) })
     }
@@ -159,7 +159,7 @@ sealed interface ShareEvent {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable private fun DayChips(made: MadeTask, on: (ShareEvent) -> Unit) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s), verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s)) {
         made.days.forEach { day -> Chip(day.label, { on(ShareEvent.Day(day.day)) }, selected = day.day == made.chosen) }
     }
 }
@@ -200,7 +200,7 @@ sealed interface ShareEvent {
     }
     state.looked?.let { Text(it, style = Look.type.body, color = Look.colors.ink) }
     if (state.made != null && !look) return
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s), verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s)) {
         if (state.made == null) Chip("Make it a task", { on(ShareEvent.MakeTask) })
         if (look) Chip("Look into it", { on(ShareEvent.LookUp) })
     }

@@ -47,7 +47,7 @@ data class FilterPlaces(val topics: List<FilterPlace> = emptyList(), val project
     var sheetKeys by rememberSaveable { mutableStateOf<List<FilterKey>?>(null) }
     var picking by rememberSaveable { mutableStateOf(false) }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s), verticalArrangement = Arrangement.spacedBy(Look.space.xs)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s)) {
             Filters.inView(use, listing).forEach { key ->
                 Chip(chipText(filter, key, listing, places, today), { sheetKeys = listOf(key) }, selected = isSet(filter, key))
             }
@@ -59,7 +59,7 @@ data class FilterPlaces(val topics: List<FilterPlace> = emptyList(), val project
         Sheet(onDismiss = { sheetKeys = null }) {
             keys.forEach { key ->
                 Text(keyName(key), style = Look.type.label, color = Look.colors.inkMuted)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s), verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s)) {
                     choices(key, listing, places, today).forEach { c ->
                         Chip(c.label, { sheetKeys = null; on(c.toggle(filter)) }, selected = c.selected(filter))
                     }
