@@ -45,6 +45,8 @@ import androidx.compose.ui.unit.dp
 import dev.oneapp.app.ui.parts.Chip
 import dev.oneapp.app.ui.parts.MainButton
 import dev.oneapp.app.ui.parts.UndoLine
+import dev.oneapp.app.ui.log.LogEvent
+import dev.oneapp.app.ui.log.ProjectDeleteSheet
 import dev.oneapp.app.ui.theme.Look
 import dev.oneapp.core.assistant.LineKind
 
@@ -62,6 +64,15 @@ import dev.oneapp.core.assistant.LineKind
                 verticalArrangement = Arrangement.spacedBy(Look.space.m)) { Above(state, on, deleted, ideas) }
         }
         Below(state, on)
+    }
+    // "delete photo book": the sheet its own page has. Nothing is gone before its "Delete".
+    ProjectDeleteSheet(state.delete) {
+        when (it) {
+            is LogEvent.SetDeleteNotes -> on(BoxEvent.SetDeleteNotes(it.on))
+            LogEvent.ConfirmDeleteProject -> on(BoxEvent.ConfirmDelete)
+            LogEvent.CancelDeleteProject -> on(BoxEvent.CancelDelete)
+            else -> Unit
+        }
     }
 }
 

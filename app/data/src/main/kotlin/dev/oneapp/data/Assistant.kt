@@ -9,6 +9,7 @@ import dev.oneapp.core.ai.Understood
 import dev.oneapp.core.assistant.*
 import dev.oneapp.core.model.*
 import dev.oneapp.core.money.inrOf
+import dev.oneapp.core.search.Spot
 import dev.oneapp.core.opps.OppPlan
 import dev.oneapp.core.settings.Setting
 import dev.oneapp.core.settings.Settings
@@ -39,6 +40,16 @@ sealed interface BoxReply {
     data class Choose(val line: String, val here: Pair<Kind, String>?, val question: String, val choices: List<Named>) : BoxReply
     /** A question or a search: the answering part takes the line on. */
     data class Answer(val line: String, val kind: LineKind) : BoxReply
+    /** An answer about my day, as rows. */
+    data class Listed(val line: String, val answer: DayAnswer) : BoxReply
+    /** Examples of what the box takes. */
+    data class Help(val groups: List<HelpGroup>) : BoxReply
+    /** "Shall I show less?" unread = the topics a pause would take, by name. */
+    data class TooMuch(val unread: List<String>) : BoxReply
+    /** A screen, or else a thing of mine, to open. */
+    data class Go(val spot: Spot?, val thing: Pair<Kind, String>?) : BoxReply
+    /** Deleting a project by typing opens the sheet its page has. */
+    data class DeleteProject(val projectId: String, val title: String) : BoxReply
     data class Cant(val message: String, val found: List<SearchEntry> = emptyList()) : BoxReply
 }
 
@@ -59,7 +70,8 @@ class Assistant(
     /** What waits for my tap. A reply is taken out once, so a second tap runs nothing. Lost with the app, which is a "no". */
     private val waiting = ConcurrentHashMap<String, Waiting>()
 
-    private class Waiting(val line: String, val actions: List<Action>, val question: String, val say: List<String>)
+    /** by = whose actions they are: mine when my own words asked, and the question is only there to be sure. */
+    private class Waiting(val line: String, val actions: List<Action>, val question: String, val say: List<String>, val by: By)
 
     suspend fun submit(line: String, here: Pair<Kind, String>?, chosenKind: LineKind? = null, sensitive: Boolean = false): BoxReply {
         val t = line.trim()
@@ -79,6 +91,8 @@ class Assistant(
     /** I left a check without answering it: each action waits with the other questions, and only a yes there runs it (S1.5). */
     suspend fun leave(id: String) {
         val asked = waiting.remove(id) ?: return
+        // My own command that I didn't confirm is simply not done.
+        if (asked.by == By.ME) return
         val titles = asked.actions.map { a -> question(listOf(a)) ?: asked.question }
         val whys = asked.actions.map { a ->
             val names = references(a).mapNotNull { (kind, ref) -> if (exists(kind, ref)) store.get(Tables.of(kind), ref)?.let { searchEntryOf(it)?.title } else null }
@@ -90,7 +104,8 @@ class Assistant(
     /** The answer to "Which one?": the same line, with the other things of that name left out. */
     suspend fun pick(asked: BoxReply.Choose, choice: Named): BoxReply {
         val all = context(asked.here)
-        val left = all.copy(things = all.things.filter { thing -> thing.id == choice.id || asked.choices.none { it.id == thing.id } })
+        fun kept(things: List<Named>) = things.filter { thing -> thing.id == choice.id || asked.choices.none { it.id == thing.id } }
+        val left = all.copy(things = kept(all.things), reminders = kept(all.reminders))
         val chosen = status.get(BOX + wording(asked.line))?.detail?.let { d -> LineKind.entries.firstOrNull { it.name == d } }
         return place(asked.line, asked.here, chosen, left)
     }
@@ -99,14 +114,62 @@ class Assistant(
         val routed = route(line, ctx, chosen?.let { mapOf(wording(line) to it) }.orEmpty())
         val question = routed.ask
         val query = routed.query
+        val about = routed.about
+        val delete = routed.actions.singleOrNull() as? Action.Delete
         return when {
             routed.needsAi -> understand(line, here)
+            about != null -> answerAbout(about, line)
             routed.choices.isNotEmpty() -> BoxReply.Choose(line, here, question!!, routed.choices)
             question != null -> BoxReply.Cant(question)
             routed.kind == LineKind.SEARCH || routed.kind == LineKind.QUESTION -> BoxReply.Answer(line, routed.kind)
             routed.actions.isEmpty() && query != null -> BoxReply.Did(emptyList(), recentlyDeleted = query)
+            delete != null && delete.kind in HAS_SHEET -> askDelete(delete, line)
+            routed.actions.any { it is Action.DigDeeper } -> question(routed.actions)?.let { held(line, routed.actions, it, emptyList(), By.ME) } ?: byRules(routed, line)
             else -> byRules(if (sensitive) routed.copy(actions = routed.actions.map { if (it is Action.AddNote) it.copy(sensitive = true) else it }) else routed, line)
         }
+    }
+
+    private suspend fun answerAbout(about: About, line: String): BoxReply = when (about) {
+        is About.Day -> BoxReply.Listed(line, store.dayAnswer(about.ask, settings.get(Settings.taskListShort)))
+        is About.Help -> BoxReply.Help(about.groups)
+        About.TooMuch -> BoxReply.TooMuch(unread().map { it.title })
+        is About.Open -> BoxReply.Go(about.spot, about.thing?.let { it.kind to it.id })
+    }
+
+    /** A project, topic or goal goes only on a yes. */
+    private suspend fun askDelete(a: Action.Delete, line: String): BoxReply {
+        val title = when (a.kind) {
+            Kind.PROJECT -> store.get(Tables.project, a.id)?.title
+            Kind.TOPIC -> store.get(Tables.topic, a.id)?.title
+            else -> store.get(Tables.goal, a.id)?.title
+        } ?: return BoxReply.Cant("That is gone.")
+        return if (a.kind == Kind.PROJECT) BoxReply.DeleteProject(a.id, title) else held(line, listOf(a), "Delete $title?", emptyList(), By.ME)
+    }
+
+    /** The topics I follow that brought something and of which I opened nothing for a month. */
+    private suspend fun unread(): List<Topic> {
+        val since = clock.now() - MONTH_MS
+        val findings = rows(Tables.finding).groupBy { it.topicId }
+        return rows(Tables.topic, "state = 'ACTIVE' AND kind != 'AREA'").filter { topic ->
+            val of = findings[topic.id].orEmpty()
+            topic.createdAt < since && of.isNotEmpty() && of.none { (it.openedAt ?: 0) >= since }
+        }.sortedBy { it.title }
+    }
+
+    /** Pauses all of them as one line in the log, with one Undo. */
+    suspend fun pauseUnread(): Outcome {
+        val topics = unread()
+        if (topics.isEmpty()) throw CantDo("Nothing to pause.")
+        val names = topics.map { it.title }
+        val line = "Paused " + (if (names.size == 1) names.single() else names.dropLast(1).joinToString(", ") + " and " + names.last())
+        val log = store.write(By.ME, Action.PauseTopic(topics.first().id)) {
+            did = line; about = Kind.TOPIC to topics.first().id
+            for (topic in topics) {
+                val t = get(Tables.topic, topic.id)?.takeIf { it.state == TopicState.ACTIVE } ?: continue
+                put(Tables.topic, t.copy(state = TopicState.PAUSED, stateBy = By.ME, stateWhy = null, stateSince = now, resumeOn = null, updatedAt = now))
+            }
+        }
+        return Outcome(line, log, topics.map { it.id })
     }
 
     /** My own typed words, by the rules: run as me, at once. */
@@ -160,7 +223,8 @@ class Assistant(
         val now = LocalDateTime.ofInstant(Instant.ofEpochMilli(clock.now()), clock.zone())
         val timers = rows(Tables.timer, "kind IN ('COUNTDOWN', 'WORK') AND state IN ('RUNNING', 'PAUSED')").map { Named(Kind.TIMER, it.id, it.label) }
         val last = rows(Tables.log, "undo = 'CAN' AND \"by\" IN ('ME', 'AI') ORDER BY at DESC, rev DESC LIMIT 1").firstOrNull()?.id
-        return RouteContext(here, things() + timers, now, clock.zone(), last, settings.get(Settings.countdownMinutes))
+        val reminders = rows(Tables.timer, "kind = 'REMINDER' AND state = 'WAITING'").map { Named(Kind.TIMER, it.id, it.label) }
+        return RouteContext(here, things() + timers, now, clock.zone(), last, settings.get(Settings.countdownMinutes), reminders)
     }
 
     /** Projects, topics, open tasks and goals, as the box and the AI may name them. */
@@ -282,13 +346,13 @@ class Assistant(
             }
         }
         val question = question(actions) ?: return did(actions, line, say)
-        return held(line, actions, question, say)
+        return held(line, actions, question, say, By.AI)
     }
 
-    private fun held(line: String, actions: List<Action>, question: String, say: List<String>): BoxReply.Confirm {
+    private fun held(line: String, actions: List<Action>, question: String, say: List<String>, by: By): BoxReply.Confirm {
         val id = dev.oneapp.core.Ids.new()
-        waiting[id] = Waiting(line, actions, question, say)
-        val (yes, no) = buttons(question)
+        waiting[id] = Waiting(line, actions, question, say, by)
+        val (yes, no) = if (by == By.ME && question.startsWith("Delete ")) "Delete" to "Keep it" else buttons(question)
         return BoxReply.Confirm(id, question, yes, no, say)
     }
 
@@ -304,11 +368,12 @@ class Assistant(
         val there = asked.actions.filter { a -> a is Action.BringBack || references(a).all { exists(it.first, it.second) } }
         val say = asked.say + listOfNotNull(DROPPED.takeIf { there.size < asked.actions.size })
         if (there.isEmpty()) return BoxReply.Cant(say.distinct().joinToString("\n"))
+        if (asked.by == By.ME) return byRules(Routed(LineKind.COMMAND, there), asked.line)
         val now = question(there)
         // A shorter list asks for less, except that something may have become sensitive meanwhile. That has not had my yes.
         val newlySensitive = now != null && SENSITIVE in now && SENSITIVE !in asked.question
         val more = now != null && now != asked.question && (there.size == asked.actions.size || newlySensitive)
-        return if (more) held(asked.line, there, now!!, asked.say) else did(there, asked.line, say.distinct())
+        return if (more) held(asked.line, there, now!!, asked.say, asked.by) else did(there, asked.line, say.distinct())
     }
 
     /** What to ask before AI's actions run, from how things stand now. */
@@ -347,6 +412,8 @@ class Assistant(
 
     private companion object {
         const val BOX = "box:"
+        const val MONTH_MS = 30 * 86_400_000L
+        val HAS_SHEET = setOf(Kind.PROJECT, Kind.TOPIC, Kind.GOAL)
         const val THINGS_MOST = 60
         const val TITLE_LETTERS = 80
         const val SAY_LETTERS = 200

@@ -44,6 +44,8 @@ import dev.oneapp.app.ui.theme.Look
 /** Any other choice. Its words start on the text's left edge; the room after them keeps two of these apart. */
 @Composable fun PlainButton(text: String, onTap: () -> Unit, modifier: Modifier = Modifier) = TextButton(
     onTap, modifier.defaultMinSize(minWidth = Look.space.touch, minHeight = Look.space.touch), contentPadding = PaddingValues(top = Look.space.s, bottom = Look.space.s, end = Look.space.m),
+    // No pill: its round end cut into the first letters of two lines at large text.
+    shape = RoundedCornerShape(Look.space.s),
 ) { Text(text, style = Look.type.label, color = Look.colors.accent) }
 
 /** A small muted mark, such as "Not sure", "Discussion" or "Written by AI". */

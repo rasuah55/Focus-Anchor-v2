@@ -80,7 +80,7 @@ internal suspend fun Store.Tx.gather(today: LocalDate, urgent: Set<String>): Gat
 /** What is kept of a topic I no longer follow is arranged as if it had none, so that no section is named by an id. Never saved like that. */
 private fun Gathered.placed(f: Finding): Finding = if (f.topicId in off) f.copy(topicId = null) else f
 
-private suspend fun <T : KeptRow> Store.Tx.rows(table: Table<T>): List<T> = many(table, "SELECT * FROM ${table.name} WHERE deletedAt IS NULL")
+internal suspend fun <T : KeptRow> Store.Tx.rows(table: Table<T>): List<T> = many(table, "SELECT * FROM ${table.name} WHERE deletedAt IS NULL")
 
 /** Per topic: what was found in the last 24 hours ÷ the daily mean of the 14 days before. Nothing before = as usual. */
 private fun surge(findings: List<Finding>, now: Long): Map<String, Double> =
@@ -206,7 +206,7 @@ private suspend fun Store.Tx.dayItems(today: LocalDate, projects: Map<String, Pr
     }
 }
 
-private fun nextTask(t: Task, zone: java.time.ZoneId): NextTask {
+internal fun nextTask(t: Task, zone: java.time.ZoneId): NextTask {
     fun day(iso: String?) = iso?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
     return NextTask(
         t.id, t.text, t.projectId, t.parentId, t.position, t.state, day(t.doOn), day(t.dueOn), t.minutes, t.energy,
@@ -214,7 +214,7 @@ private fun nextTask(t: Task, zone: java.time.ZoneId): NextTask {
     )
 }
 
-private fun nextProject(p: Project, zone: java.time.ZoneId): NextProject =
+internal fun nextProject(p: Project, zone: java.time.ZoneId): NextProject =
     NextProject(p.id, p.title, p.state, p.nextStep, p.nextStepAt?.let { dayIn(it, zone) }, p.nextStepAt ?: p.createdAt)
 
 /** Since when I have been away: the last digest or catch-up I opened, else the first digest. Null = there is none yet. */
