@@ -92,6 +92,8 @@ Must · covers C1-02, C1-03, C1-04
 | --- | --- |
 | "Works. This test cost nothing." | OpenRouter `GET /api/v1/key`, GitHub `GET https://api.github.com/user` |
 | "Works. This test used 1 free search." | One search for "weather", 1 result |
+| "Works. This test counted as one paid search, under ₹1." | Brave, whose searches the app counts as paid: the same, booked in this month's money first |
+| "This month's money is used up, so I didn't test it." | Brave only: nothing is sent |
 | "That key wasn't accepted." | 401, 403 |
 | "That account has nothing left this month." | 402, 429 |
 | "Needs a connection" | No network |
