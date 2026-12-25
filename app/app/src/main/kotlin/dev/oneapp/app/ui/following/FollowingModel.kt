@@ -26,6 +26,8 @@ import dev.oneapp.core.action.Action
 import dev.oneapp.core.model.Ask
 import dev.oneapp.core.model.AskKind
 import dev.oneapp.core.model.RowJson
+import dev.oneapp.core.model.Status
+import dev.oneapp.core.research.LookWords
 import dev.oneapp.core.model.TopicKind
 import dev.oneapp.core.model.TopicState
 import dev.oneapp.core.text.ageWords
@@ -84,6 +86,8 @@ data class FollowingState(
     val moreOpen: Boolean = false,
     /** There is no AI key yet. */
     val noKey: Boolean = false,
+    /** What **Look now** is doing, or found. */
+    val look: String? = null,
 )
 
 /** An opportunity I'm interested in. by = "By 12 June", or null when no deadline is known. */
@@ -134,7 +138,7 @@ class FollowingModel(private val graph: AppGraph) : ViewModel() {
         val open: Set<String> = setOf(FollowSection.NOT_STARTED, FollowSection.RADAR), val planFor: String? = null, val plans: Int = 0,
         val moreOpen: Boolean = false)
     /** What is below the topics. */
-    private data class Below(val interested: List<InterestedRow>, val sources: Boolean, val settings: List<SettingItem>)
+    private data class Below(val interested: List<InterestedRow>, val sources: Boolean, val settings: List<SettingItem>, val status: List<Status>)
 
     private val ui = MutableStateFlow(Ui())
     private val queries = graph.db.topicQueries()
@@ -145,8 +149,8 @@ class FollowingModel(private val graph: AppGraph) : ViewModel() {
         graph.settings.flow(s as Setting<Any>).map { SettingItem(s, it) }
     }) { it.toList() }
 
-    private val below: Flow<Below> = combine(queries.interested(), graph.db.channelQueries().picked(), graph.db.channelQueries().newsletters(), settings) { o, p, n, s ->
-        Below(o, p.isNotEmpty() || n.isNotEmpty(), s)
+    private val below: Flow<Below> = combine(queries.interested(), graph.db.channelQueries().picked(), graph.db.channelQueries().newsletters(), settings, graph.status.all()) { o, p, n, s, status ->
+        Below(o, p.isNotEmpty() || n.isNotEmpty(), s, status)
     }
 
     val state: StateFlow<FollowingState> = combine(queries.list(), queries.questions(), ui, undoing.line, below) { rows, asks, u, undo, b -> build(rows, asks, u, b).copy(undo = undo, noKey = graph.keys.get(KeyName.OPENROUTER).isNullOrBlank()) }
@@ -243,6 +247,8 @@ class FollowingModel(private val graph: AppGraph) : ViewModel() {
             readyMore = offered.size - offeredShown.size,
             planFor = u.planFor,
             plans = u.plans,
+            look = b.status.firstOrNull { it.id == LookWords.ID }?.let { LookWords.shown(it.detail, it.at, now) }?.second
+                ?.takeIf { it != LookWords.RUNNING || graph.connected() },
         )
     }
 

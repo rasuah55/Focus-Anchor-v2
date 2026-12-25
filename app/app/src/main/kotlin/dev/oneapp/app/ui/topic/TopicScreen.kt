@@ -31,6 +31,9 @@ import dev.oneapp.app.ui.parts.Age
 import dev.oneapp.app.ui.parts.Chip
 import dev.oneapp.app.ui.parts.DeckCard
 import dev.oneapp.app.ui.parts.Empty
+import dev.oneapp.app.ui.parts.FindingEvent
+import dev.oneapp.app.ui.parts.Question
+import dev.oneapp.app.ui.following.WEB_NEEDS_KEY
 import dev.oneapp.app.ui.parts.Line
 import dev.oneapp.app.ui.parts.MainButton
 import dev.oneapp.app.ui.parts.PlainButton
@@ -58,7 +61,8 @@ private enum class Over { NONE, MORE, CHECK_BACK, PAUSE, STOP, MOVE, NEW_AREA }
             state.marked?.let { m -> item(key = "sensitive") { SensitiveTag(m.from) } }
             if (state.kind == TopicKind.AREA) area(state, on, go)
             else {
-                item { Top(state, on) }
+                item { Top(state, on, go) }
+                state.account?.let { a -> item(key = a.card.id) { Account(a, on, go) } }
                 found(state, on, go)
                 plan(state, on, go, leftOpen) { leftOpen = !leftOpen }
             }
@@ -78,18 +82,33 @@ private enum class Over { NONE, MORE, CHECK_BACK, PAUSE, STOP, MOVE, NEW_AREA }
 
 /** How old it is, where it stands, and the two buttons. */
 @OptIn(ExperimentalLayoutApi::class)
-@Composable private fun Top(state: TopicState, on: (TopicEvent) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
+@Composable private fun Top(state: TopicState, on: (TopicEvent) -> Unit, go: (Route) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
     Age(state.age)
     state.stateLine?.let { Text(it, style = Look.type.body, color = Look.colors.ink) }
+    state.decision?.let { Text(it, style = Look.type.body, color = Look.colors.ink) }
+    state.look?.let { Text(it, style = Look.type.body, color = Look.colors.ink) }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.l)) {
-        if (state.state == Following.ACTIVE) PlainButton(if (state.online) "Look now" else "Needs a connection", { on(TopicEvent.LookNow) })
+        if (state.state == Following.ACTIVE && !state.looking) PlainButton(if (state.online) "Look now" else "Needs a connection", { on(TopicEvent.LookNow) })
         if (state.state != Following.STOPPED) PlainButton("Change", { on(TopicEvent.Change) })
+    }
+    if (state.needsKey) Line(WEB_NEEDS_KEY, { go(Route.LogStatus("search")) })
+    state.digging?.let { Text(it, style = Look.type.body, color = Look.colors.ink) }
+    state.digAsk?.let { Question(it, null, "Dig", "Not now", onYes = { on(TopicEvent.DigNow) }, onNo = { on(TopicEvent.NoDig) }) }
+}
+
+/** "Where things stand", on top: shown until I have opened it, then folded to one line with its date. */
+@Composable private fun Account(a: Standing, on: (TopicEvent) -> Unit, go: (Route) -> Unit) {
+    val card = a.card
+    if (a.opened && !card.open) Line("Where things stand", { on(TopicEvent.Card(card.id, FindingEvent.Tap)) }, end = a.day, open = false)
+    else Column(verticalArrangement = Arrangement.spacedBy(Look.space.xs)) {
+        Text(a.day, style = Look.type.caption, color = Look.colors.inkMuted)
+        DeckCard(card.view, card.open, { on(TopicEvent.Card(card.id, it)) }, { on(TopicEvent.Remind(card.id, it)) }, go)
     }
 }
 
 private fun LazyListScope.found(state: TopicState, on: (TopicEvent) -> Unit, go: (Route) -> Unit) {
-    state.quiet?.let { item { Text(it, style = Look.type.body, color = Look.colors.ink) } }
-    if (state.cards.isEmpty()) item { Empty("Nothing yet. The first look is tonight.") }
+    (state.quiet ?: state.news)?.let { item { Text(it, style = Look.type.body, color = Look.colors.ink) } }
+    if (state.cards.isEmpty() && state.account == null && !state.looked) item { Empty("Nothing yet. The first look is tonight.") }
     items(state.cards, key = { it.id }) { c ->
         DeckCard(c.view, c.open, { on(TopicEvent.Card(c.id, it)) }, { on(TopicEvent.Remind(c.id, it)) }, go)
     }
@@ -170,6 +189,7 @@ private fun LazyListScope.area(state: TopicState, on: (TopicEvent) -> Unit, go: 
     }
     val topic = state.kind != TopicKind.AREA
     val stopped = state.state == Following.STOPPED
+    if (topic && !stopped) Line("Dig into this", { act(TopicEvent.Dig) }, end = if (state.online) null else "Needs a connection", leads = false)
     if (topic && !stopped) Line("Look for opportunities", { act(TopicEvent.Opportunities) })
     Line("Check back", { show(Over.CHECK_BACK) })
     if (topic && state.state == Following.ACTIVE) Line("Pause", { show(Over.PAUSE) })

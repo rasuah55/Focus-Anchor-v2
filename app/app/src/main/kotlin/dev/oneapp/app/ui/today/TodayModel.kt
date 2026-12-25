@@ -24,6 +24,7 @@ import dev.oneapp.core.model.Status
 import dev.oneapp.core.model.Timer
 import dev.oneapp.core.model.TimerKind
 import dev.oneapp.core.model.TimerState
+import dev.oneapp.core.research.LookWords
 import dev.oneapp.core.settings.Settings
 import dev.oneapp.core.status.NoticeFacts
 import dev.oneapp.core.status.notice
@@ -111,6 +112,7 @@ data class TodayState(
     val digest: DigestView? = null,
     val resume: ResumeView? = null,
     val lookNow: LookNowView? = null,
+    val look: String? = null,                   // what **Look now** is doing, or found
     val addSomething: Boolean = false,          // first day, nothing followed yet
     val rung: List<RungView> = emptyList(),     // reminders that rang, waiting for Done
     val stillWorking: StillView? = null,        // a work timer over four hours, asked once
@@ -289,7 +291,9 @@ class TodayModel(private val graph: AppGraph, run: suspend (Action) -> Outcome =
         val checkBacks = shownTimers.filter { t ->
             t.kind == TimerKind.CHECK_BACK && (t.state == TimerState.RANG || (t.state == TimerState.WAITING && t.fireAt?.let { !clock.dayOf(it).isAfter(today) } == true))
         }.map { CheckBackView(it.id, "Check back: ${it.label}", it.targetKind, it.targetId) }
-        val lookNow = if (firstDay && activeTopics > 0) LookNowView(if (graph.connected()) "Look now" else "Needs a connection", graph.connected()) else null
+        val said = statuses[LookWords.ID]?.let { LookWords.shown(it.detail, it.at, now) }?.takeIf { it.first == "" }?.second
+        val look = said?.takeIf { it != LookWords.RUNNING || graph.connected() }
+        val lookNow = if (firstDay && activeTopics > 0 && look != LookWords.RUNNING) LookNowView(if (graph.connected()) "Look now" else "Needs a connection", graph.connected()) else null
 
         return TodayState(
             loading = false,
@@ -305,6 +309,7 @@ class TodayModel(private val graph: AppGraph, run: suspend (Action) -> Outcome =
             open = deck.marks.value.open,
             resume = resume,
             lookNow = lookNow,
+            look = look,
             addSomething = firstDay && activeTopics == 0,
             rung = rung,
             stillWorking = stillWorking,

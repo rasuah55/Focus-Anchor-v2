@@ -55,6 +55,7 @@ import dev.oneapp.app.ui.theme.Look
             item { Text("Following", Modifier.semantics { heading() }, style = Look.type.display, color = Look.colors.ink) }
             if (state.loading) return@LazyColumn
             if (state.noKey) item(key = "keys") { Quiet("What a key adds") { on(FollowingEvent.Keys) } }
+            state.look?.let { line -> item(key = "look") { Text(line, style = Look.type.body, color = Look.colors.ink) } }
             state.question?.let { q ->
                 item(key = "question") { Question(q.title, q.why, q.yes, q.no, onYes = { on(FollowingEvent.Answer(q.askId, true)) }, onNo = { on(FollowingEvent.Answer(q.askId, false)) }) }
             }
