@@ -115,7 +115,7 @@ class TaskActions : ActionHandler {
      * A tick: the task is done; its countdown stops and the time it counted is kept; a written next step for the same words is cleared; the project counts it as work.
      * A repeating task makes its next one, dated from the day it was due. The last sub-step ticks its parent the same way.
      */
-    private suspend fun Store.Tx.tick(task: Task, today: LocalDate, clock: AppClock) {
+    internal suspend fun Store.Tx.tick(task: Task, today: LocalDate, clock: AppClock) {
         put(Tables.task, task.copy(state = TaskState.DONE, doneAt = now, updatedAt = now))
         many(Tables.timer, "SELECT * FROM timer WHERE targetKind = 'TASK' AND targetId = ? AND kind = 'COUNTDOWN' " +
             "AND state IN ('WAITING', 'RUNNING', 'PAUSED') AND deletedAt IS NULL", task.id).forEach { endTimer(it, clock, TimerState.CANCELLED) }
@@ -137,6 +137,15 @@ class TaskActions : ActionHandler {
             val parent = get(Tables.task, parentId)
             if (parent != null && parent.state != TaskState.DONE && siblings.all { it.state == TaskState.DONE || it.state == TaskState.DROPPED }) tick(parent, today, clock)
         }
+        if (task.fromKind == Kind.FINDING) task.fromId?.let { appliedFor(it) }
+    }
+
+    /** The last task of an opportunity I was interested in is ticked: I'm on it now. Nothing is asked. */
+    private suspend fun Store.Tx.appliedFor(findingId: String) {
+        val opp = get(Tables.opportunity, findingId)?.takeIf { it.state == OppState.INTERESTED } ?: return
+        val left = many(Tables.task, "SELECT * FROM task WHERE fromId = ? AND deletedAt IS NULL", findingId)
+            .any { it.state != TaskState.DONE && it.state != TaskState.DROPPED }
+        if (!left) put(Tables.opportunity, opp.copy(state = OppState.IN_PROGRESS))
     }
 
     /** Two to five smaller steps under the task. A step is not split again. */

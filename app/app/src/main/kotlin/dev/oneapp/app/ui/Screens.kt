@@ -128,7 +128,7 @@ import dev.oneapp.core.model.Tables
 
         is Route.Findings -> FindingsHome(graph, nav, route)
 
-        Route.Opportunities -> OpportunitiesHome(graph)
+        Route.Opportunities -> OpportunitiesHome(graph, nav)
 
         is Route.NoteOf -> NoteOf(graph, nav, route.id)
 
@@ -331,10 +331,10 @@ import dev.oneapp.core.model.Tables
 }
 
 /** The list of opportunities: chips, the filter, then the groups. */
-@Composable private fun OpportunitiesHome(graph: AppGraph) {
+@Composable private fun OpportunitiesHome(graph: AppGraph, nav: Nav) {
     val model = viewModel<OpportunitiesModel>(key = "opportunities") { OpportunitiesModel(graph) }
     val state by model.state.collectAsStateWithLifecycle()
-    OpportunitiesScreen(state, model::on)
+    OpportunitiesScreen(state) { if (it == OppEvent.Profile) nav.go(Route.Profile) else model.on(it) }
     val words = state.planning ?: return
     val plan = viewModel<PlanModel>(key = "opps-plan:${state.plans}") { PlanModel(graph, words) { Action.PlanTopic(it, TopicKind.OPPORTUNITY) } }
     val planState by plan.state.collectAsStateWithLifecycle()

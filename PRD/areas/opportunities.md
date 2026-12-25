@@ -97,7 +97,7 @@ Closed card: title; pay or place, "closes …", then "You qualify", "Check: 2 th
 ### O2.1 · Checks each one against my profile: whether I qualify, what's needed and by when
 Must · covers O2-01, O2-02, O2-04, O2-06
 
-**What happens.** Rules check the conditions, `check_fit` adds what they can't, a score orders the list.
+**What happens.** Rules check the conditions, `check_fit` adds what they can't, a score orders the list. When the page of a listing without words is read, the rules fill its summary, "For:", "Leads to:", pay and cost from it; what AI says it is worth stands as "Why it's worth it: …".
 
 **Verdicts** `MET`, `SHORT`, `UNKNOWN` carry why. A `SHORT` one ends "There's time to fix it." or "Can't be changed in time." There's time when the days left are at least: fee 30, language 180, team 14, each missing year of experience 365; no deadline is enough. Age, citizenship, residency, degree and student status can't be changed.
 
@@ -123,7 +123,7 @@ Minus 0.15 if the title shares 2 words with one I declined as "Wrong subject". W
 
 *Example.* Skills "writing, Kotlin", wants "paid writing", Mumbai; topic "Photo book" with "writing"; "Paid writing fellowship for photo books, online, no fee": 0.875.
 
-**What I see.** "What's asked": "You meet this", "Short of this" or "Not sure", with why. "What's needed": "Writing sample · by 10 March".
+**What I see.** "What's asked": "You meet this", "Short of this" or "Not sure", with why. "What's needed": "Writing sample · by 10 March". "Opportunities" has the line "My profile"; while city and skills are both empty it reads "Add your city and skills, so I can tell what fits."
 
 **Limits.** 10 `check_fit` a night, best first.
 
@@ -138,14 +138,15 @@ Minus 0.15 if the title shares 2 words with one I declined as "Wrong subject". W
 **It passes when**
 1. each row of the table gives that verdict;
 2. the example scores 0.875;
-3. "US only" is in the last group until my country is the US.
+3. "US only" is in the last group until my country is the US;
+4. the page of a listing without words gives its summary, "For:", pay and cost.
 
 **For the builder.** `Conditions.kt`: `fun check(text: String, profile: Map<String, String>, today: LocalDate, deadline: LocalDate?): List<Condition>`, `fun cantBeDone(c: List<Condition>): Boolean`. Patterns: that file's section 4. School < Diploma < Bachelor's (also "BA", "B.Tech") < Master's < PhD. `OppFit.kt`: `score(FitInput(title, text, topicWords, profile, where, remote, hours, fee, declined)): Double`. `check_fit` gets only the lines that matter: never citizenship or age for work, never city for funding; skills, hours, money, wants for gaps. Sensitive: `sensitive = true`. A `deadline` needs its `deadlineQuote` on the page. Rules win over AI.
 
 ### O2.2 · Says what it couldn't find out, and checks that it's still open
 Should · covers O2-05, O2-07
 
-**What happens.** Checked before first shown, then daily if I'm interested or on it, else weekly. Closed by the first of: the deadline passed in the organiser's zone; page 404 or 410; the source's end date past, `regn_open` 0, or `eventStatus` cancelled; the "Closed" pattern of section 4. It leaves the list by itself.
+**What happens.** Checked before first shown, then daily if I'm interested or on it, else weekly. Closed by the first of: the deadline passed in the organiser's zone; page 404 or 410; the source's end date past, `regn_open` 0, or `eventStatus` cancelled; the "Closed" pattern of section 4. It leaves the list by itself. What I'm on is never closed, by a date or a page; the card then says "Applications closed on 12 March." Closing drops its task if I never touched it: "Closed: {title}. Its task is gone."
 
 **What I see.** "Couldn't find out: pay, cost and deadline." Folded: "Closed on Friday." (last 6 days), "Closed on 12 March.", "Closed: the page has gone." or "Closed: they say so."
 
@@ -162,17 +163,18 @@ Should · covers O2-05, O2-07
 **It passes when**
 1. a deadline of yesterday closes it with no network;
 2. a 500 or time-out leaves it open, a 404 closes it;
-3. no pay or fee: `unknown` = pay, cost.
+3. no pay or fee: `unknown` = pay, cost;
+4. one I'm on, ten days after its deadline and 50 days old, is still "On it" with that sentence, and **Done** works.
 
 **For the builder.** `StillOpen.kt`: `fun check(o: Opportunity, page: Got?, read: PageRead?, now: Long, zone: ZoneId): String?` (why, or null). `unknown`: pay, cost, deadline, where, who can apply. Close with `store.write(By.APP, SetOpportunity(id, CLOSED), why)`, set `checkedOpenAt`; look in the log for an undone one first. A redirect doesn't close.
 
 ### O2.3 · Keeps track of the ones I'm interested in, moves them up as a deadline nears, and learns from "not for me"
 Should · covers O2-08, O2-10
 
-**What happens.** **Interested** adds one task, by `alone.addTasks`: "alone" with its `needs` as steps; "ask" by `AskKind.ADD_TASK`, no steps; "off" none. "Apply for {title}" (work, funding), "Register for {title}" (events), "Look into {title}" (gaps); `dueOn` = the deadline, else the start. **Not for me** drops the task if still `OPEN`. Within 7 days of its deadline, an open one I might still do moves up the digest, read or not. Notifications: `areas/tasks.md`, T3.1.
+**What happens.** **Interested** adds one task, by `alone.addTasks`: "alone" with its `needs` as steps; "ask" by `AskKind.ADD_TASK`, no steps; "off" none. "Apply for {title}" (work, funding), "Register for {title}" (events), "Look into {title}" (gaps); `dueOn` = the deadline, else the start. **Not for me** drops the task if still `OPEN`. Within 7 days of its deadline, an open one I might still do moves up the digest, read or not. Notifications: `areas/tasks.md`, T3.1. **Done** ticks its task with its steps. Ticking the last of its tasks sets an interested one to "On it". A deadline found or moved later moves the task's, unless I set that one myself. In the digest, on Today, on a topic's page and in lists of findings an opportunity is its own card; "Don't show this again" there is **Not for me** without the question.
 
 **What I see.** Card buttons: new **Interested**, **Not for me**, **Open the page**; interested **I'm on it**; on it **Done**; done or declined **Bring it back**. **Not for me** opens "Why not?": **Wrong subject**, **Can't go**, **Pays too little**, **Not my level**, **Just not for me**. The same reason twice for one topic asks "Change what I look for?" with the sentence, **Change it**, **Keep it**:
-Wrong subject: "less about {a word both titles share}"; Can't go: "only online"; Pays too little: "not unpaid"; Not my level: "less about {senior, lead, manager, intern or beginner, if in both titles}". No such word: no question.
+Wrong subject: "less about {a word both titles share}"; Can't go: "only online"; Pays too little: "not unpaid"; Not my level: "less about {senior, lead, manager, intern or beginner, if in both titles}". No such word: no question. On it also has **Not for me**; a closed one I was interested in or on has **Done** beside **Bring it back**. **Put it in my calendar** under **More** (also on a task with a day and a goal with a target day) opens Android's new event with title, day or time, place and link; a sensitive thing asks first; not offered when no app takes it.
 
 **Screen "Opportunities":** chips **Interested**, **Work**, **Funding**, **To build for**, **Events**. Deadlines within 30 days first, soonest on top; then by fit. Then the "Not for me" group of O2.1, folded "Done and closed · 4", "You said no · 2". Empty: "Nothing yet that fits you." and **Look for opportunities**; with a search running "The first look is tonight."
 
@@ -190,7 +192,10 @@ Wrong subject: "less about {a word both titles share}"; Can't go: "only online";
 1. **Interested** on "Small Grants Fund" (deadline 2027-02-01, two needs), "alone": one task "Apply for Small Grants Fund", due then, two steps; undone and tapped again: still one;
 2. "ask": one ask, no task;
 3. two "Can't go" in one topic make one ask with "only online";
-4. a read one due in 5 days is in `urgent`; a declined one isn't.
+4. a read one due in 5 days is in `urgent`; a declined one isn't;
+5. **Done** leaves no open "Apply for X"; Undo opens the task again;
+6. the same one in the digest, on its topic and on Today shows "You qualify" and **Interested**, and a tap there changes it everywhere;
+7. the calendar gets "Apply for X", all day on the deadline, with the link; an event its start and place.
 
 **For the builder.** Task id `Ids.from("opptask|$id")` (steps add `|$i`), `by = APP`, `fromKind = FINDING`, written in the same `write`. **Not for me** also does `signal(DISMISSED)`; count reasons from `log` rows by `why`; the question is `ask(AskKind.KEEP_TOPIC, …, CorrectTopic(…))`. The digest takes ids to move up from `OpportunityQueries.urgent(today, until): Flow<List<String>>` and leaves out `CLOSED` and `NOT_FOR_ME`.
 
@@ -230,7 +235,7 @@ Education: School, Diploma, Bachelor's, Master's, PhD, each also "Studying: …"
 ### O2.5 · Shows pay, fees and prices in rupees with the original beside them, and deadlines in my own time
 Should · covers O2-11
 
-**What happens.** Amounts and deadlines are converted (`Rates`) and stored as shown.
+**What happens.** Amounts and deadlines are converted (`Rates`) and stored as shown. Euros and pounds become rupees too, from the same request. An event has its time where the page gives one: "12 March, 18:30, Mumbai"; online ones in my own time, "19:30 your time".
 
 **What I see.** "about ₹42,000 a month (USD 450)", "about ₹42,000 to ₹56,000 a month (USD 450 to 600)". In rupees already: "₹15,000 a month". "Costs about ₹1,900 (USD 20)", "Free to apply". No rate: "USD 450 a month". "closes Friday at 17:29 your time (23:59 AoE)", or with no time given "closes 12 March".
 
@@ -248,7 +253,9 @@ Should · covers O2-11
 1. USD 450 a month at 92.5 gives "about ₹42,000 a month (USD 450)";
 2. "23:59 AoE, Thursday 14 January 2027" in `Asia/Kolkata` gives 2027-01-15 17:29;
 3. "Deadline: 12 March 2027", organiser in India, me in `Europe/London`: closes 2027-03-12 at 18:29;
-4. "followers. 5" is not money.
+4. "followers. 5" is not money;
+5. "€500 a month" and "£300" show about how much in rupees with the original beside it;
+6. an event at 14:00 UTC, online, says "19:30 your time" in India.
 
 **For the builder.** In `opps/`: `Rupees.kt`: `data class Amount(val low: Double, val high: Double?, val currency: String, val per: String?)`, `fun find(text: String): List<Amount>`, `fun show(a: Amount, inrPer: (String) -> Double?): String`. Pattern: section 4; pay needs a period, or "stipend", "salary", "pay", "prize", "grant" or "fee" within 80 letters. `Deadlines.kt`: `fun read(text: String, organiserCountry: String?, mine: ZoneId, now: Long): Deadline?` (`instant`, `day` in my zone, `words`). `ET`, `PT` follow summer time; `AoE` is UTC−12. "EOD", "midnight" or no time = 23:59; "noon" = 12:00. No zone: India Kolkata, UK London, US New York, Japan Tokyo, else mine. `opportunity.deadline` and `finding.deadline` = `day`; `deadlineWords` = `words`.
 

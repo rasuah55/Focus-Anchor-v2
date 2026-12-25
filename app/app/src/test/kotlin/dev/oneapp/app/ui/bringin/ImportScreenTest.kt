@@ -249,6 +249,18 @@ class ImportScreenTest {
     private val chosen = ImportState.Chosen("focusanchor-backup.json", listOf("takeout-20261220T101500Z-001.zip", "takeout-20261220T101500Z-002.zip"))
     private val report = ImportState.Report(812, 240, listOf("Balcony: Its photo isn't in the zip.", "a1.json: The file is damaged.", "scan: It's empty."), emptyList())
 
+    @Test fun whatKeepHadThrownAwayAndItsRemindersAreSaid() {
+        draw("import-thrown", ImportState.Report(3, 0, emptyList(), emptyList(), thrown = 41, keep = true))
+        compose.onNodeWithText("41 you had thrown away in Keep are in Deleted.").assertIsDisplayed()
+        compose.onNodeWithText("Reminders don't come along from Keep. Set the ones you still need with Remind me on the note.").assertIsDisplayed()
+        compose.checkRules()
+    }
+
+    @Test fun oneThrownAwayIsSaidAsOne() {
+        draw("import-thrown-200", ImportState.Report(3, 0, emptyList(), emptyList(), thrown = 1, keep = true), textSize = 2f)
+        compose.onNodeWithText("One you had thrown away in Keep is in Deleted.").assertExists()
+    }
+
     @Test fun pictureChosen() {
         draw("import-chosen", chosen)
         compose.checkRules()

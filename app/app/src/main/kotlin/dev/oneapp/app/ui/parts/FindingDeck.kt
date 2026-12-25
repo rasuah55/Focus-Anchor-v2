@@ -11,6 +11,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import dev.oneapp.app.AppGraph
 import dev.oneapp.app.ui.Route
+import dev.oneapp.app.ui.opps.OppCard
+import dev.oneapp.app.ui.opps.OppEvent
+import dev.oneapp.app.ui.opps.oppAction
+import dev.oneapp.app.ui.opps.oppCard
 import dev.oneapp.app.ui.tasks.DayPickerDialog
 import dev.oneapp.app.ui.theme.Look
 import dev.oneapp.core.action.Action
@@ -41,7 +45,7 @@ class FindingDeck(private val graph: AppGraph, private val scope: CoroutineScope
         val view = findingCard(graph, f, graph.connected())
         val now = marks.value
         val running = graph.researchStarter.running().first().contains(f.id)
-        return view.copy(projects = if (f.id in now.open) projects(f.id) else emptyList(), card = view.card.copy(
+        return view.copy(opp = if (f.kind == FindingKind.OPPORTUNITY) oppCard(graph, f.id) else null, projects = if (f.id in now.open) projects(f.id) else emptyList(), card = view.card.copy(
             digAsk = now.asks[f.id], found = now.found[f.id].orEmpty(), reading = f.id in now.reading,
             digRunning = if (running) "Digging into ${subject(f)}. This takes a few minutes; you can leave." else null,
         ))
@@ -65,6 +69,9 @@ class FindingDeck(private val graph: AppGraph, private val scope: CoroutineScope
             when (event) {
                 FindingEvent.LinkIt -> suggestion(id)?.let { undoing.run(Action.LinkFinding(id, listOf(it))) }
                 FindingEvent.NotThisOne -> suggestion(id)?.let { undoing.run(Action.UnlinkFinding(id, it)) }
+                is FindingEvent.Opp -> oppAction(event.event)?.let { action ->
+                    undoing.run(action) { graph.runner.run(it, why = (event.event as? OppEvent.Set)?.why) }
+                }
                 else -> tap(event, f)
             }
         }
@@ -126,6 +133,12 @@ internal suspend fun digInr(graph: AppGraph): Double {
 /** A [CardView] drawn. What only moves the screen (a page, the original, the whole issue, the day of a reminder) is done here; the rest goes to the deck. */
 @Composable fun DeckCard(view: CardView, open: Boolean, on: (FindingEvent) -> Unit, onRemind: (LocalDate) -> Unit, go: (Route) -> Unit, modifier: Modifier = Modifier, closesOnBack: Boolean = true) {
     val uris = LocalUriHandler.current
+    view.opp?.let { opp ->
+        OppCard(opp, open, { on(FindingEvent.Tap) }, { e ->
+            if (e is OppEvent.OpenPage) runCatching { uris.openUri(e.url) } else on(FindingEvent.Opp(e))
+        }, modifier, onDontShow = { on(FindingEvent.DontShowAgain) })
+        return
+    }
     var reminding by remember { mutableStateOf(false) }
     var picking by remember { mutableStateOf(false) }
     var original by remember { mutableStateOf(false) }

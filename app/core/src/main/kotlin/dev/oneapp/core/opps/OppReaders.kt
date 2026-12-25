@@ -16,6 +16,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.longOrNull
 import org.jsoup.Jsoup
 import java.time.OffsetDateTime
+import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.Instant
 
@@ -24,7 +25,7 @@ data class OppItem(
     val url: String, val title: String, val text: String, val kind: OppKind,
     val organiser: String? = null, val where: String? = null, val remote: Boolean? = null, val pay: String? = null,
     val deadlineText: String? = null, val startsOn: String? = null, val endsOn: String? = null, val publishedAt: Long? = null,
-    val roundUp: Boolean = false, val junk: Boolean = false,
+    val roundUp: Boolean = false, val junk: Boolean = false, val startsAt: String? = null,
 )
 
 /** Reads a list in its own shape into items. A body in another shape gives no items, never a fault. */
@@ -40,7 +41,7 @@ object OppReaders {
                 Shape.HIMALAYAS -> himalayas(json(bytes))
                 Shape.UNSTOP -> unstop(json(bytes), source.kind)
                 Shape.DEVPOST -> devpost(json(bytes), source.kind)
-                Shape.DEVFOLIO -> devfolio(json(bytes))
+                Shape.DEVFOLIO -> devfolio(json(bytes), clock.zone())
                 Shape.CONFS -> confs(json(bytes))
                 Shape.FEED -> feed(bytes, source, clock)
                 Shape.JSON_LD_EVENTS -> OppPages.events(text(bytes), source.url, clock)
@@ -125,14 +126,15 @@ object OppReaders {
         )
     }
 
-    private fun devfolio(root: JsonElement): List<OppItem> = root.at("result").list().mapNotNull { e ->
+    private fun devfolio(root: JsonElement, zone: ZoneId): List<OppItem> = root.at("result").list().mapNotNull { e ->
         val title = e.at("name").text() ?: return@mapNotNull null
         val url = e.at("url").text() ?: return@mapNotNull null
         val online = e.at("is_online").bool()
         OppItem(
             url, title, "", OppKind.EVENT,
             where = if (online == true) "Online" else listOfNotNull(e.at("city").text(), e.at("country").text()).joinToString(", ").ifEmpty { null },
-            remote = online, startsOn = e.at("starts_at").text()?.take(10), endsOn = e.at("ends_at").text()?.take(10),
+            remote = online, startsOn = OppPages.start(e.at("starts_at").text(), zone).first, endsOn = OppPages.start(e.at("ends_at").text(), zone).first,
+            startsAt = OppPages.start(e.at("starts_at").text(), zone).second,
         )
     }
 
