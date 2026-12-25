@@ -9,6 +9,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -29,21 +31,28 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import dev.oneapp.app.ui.theme.Look
 
 /**
  * The one card for everything: a finding, an opportunity, a task, a note, an idea for a post.
  * Closed it shows title, line and a muted line (source, age, why it's here), with a close deadline at its end in its own colour. A tap opens it where it is and shows what is inside.
  * [open] = null: the card leads to a screen of its own. [tag] is a small mark under the muted line.
+ * [onLong] = a long press chooses the card; [chosen] frames it and says so.
  */
-@Composable fun Card(title: String, open: Boolean?, onTap: () -> Unit, modifier: Modifier = Modifier, line: String? = null, muted: String? = null, urgent: String? = null, tag: String? = null, end: (@Composable () -> Unit)? = null, below: @Composable ColumnScope.() -> Unit = {}, inside: @Composable ColumnScope.() -> Unit = {}) {
+@Composable fun Card(title: String, open: Boolean?, onTap: () -> Unit, modifier: Modifier = Modifier, line: String? = null, muted: String? = null, urgent: String? = null, tag: String? = null, end: (@Composable () -> Unit)? = null, onLong: (() -> Unit)? = null, chosen: Boolean = false, below: @Composable ColumnScope.() -> Unit = {}, inside: @Composable ColumnScope.() -> Unit = {}) {
     // Back closes the open card first; with several open, the last one.
     BackHandler(enabled = open == true, onBack = onTap)
-    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(Look.space.cardCorner)).background(Look.colors.surface)) {
+    val shape = RoundedCornerShape(Look.space.cardCorner)
+    val label = if (open == true) "Close" else "Open"
+    val tap = if (onLong == null) Modifier.clickable(role = Role.Button, onClickLabel = label, onClick = onTap)
+    else Modifier.combinedClickable(role = Role.Button, onClickLabel = label, onLongClickLabel = "Choose", onLongClick = onLong, onClick = onTap)
+    val frame = if (chosen) Modifier.border(2.dp, Look.colors.accent, shape) else Modifier
+    Column(modifier.fillMaxWidth().clip(shape).background(Look.colors.surface).then(frame)) {
         // end = something small beside the words, such as a picture; a tap on it is a tap on the card.
         Row(
-            Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = if (open == true) "Close" else "Open", onClick = onTap)
-                .semantics(mergeDescendants = true) { if (open != null) stateDescription = if (open) "Open" else "Closed" }
+            Modifier.fillMaxWidth().then(tap)
+                .semantics(mergeDescendants = true) { if (chosen) stateDescription = "Chosen" else if (open != null) stateDescription = if (open) "Open" else "Closed" }
                 .heightIn(min = Look.space.row).padding(Look.space.l),
             horizontalArrangement = Arrangement.spacedBy(Look.space.m), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
         ) {

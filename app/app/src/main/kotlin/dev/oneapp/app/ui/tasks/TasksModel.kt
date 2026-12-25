@@ -3,7 +3,10 @@ package dev.oneapp.app.ui.tasks
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.oneapp.app.AppGraph
+import dev.oneapp.app.ui.parts.CalendarEvent
 import dev.oneapp.app.ui.parts.SettingItem
+import dev.oneapp.app.ui.parts.calendarEvent
+import dev.oneapp.data.query.Sensitivity
 import dev.oneapp.app.ui.today.TimerView
 import dev.oneapp.app.ui.today.runningTimers
 import dev.oneapp.app.ui.parts.UndoState
@@ -28,7 +31,6 @@ import dev.oneapp.core.tasks.ProjectName
 import dev.oneapp.core.tasks.Quick
 import dev.oneapp.core.tasks.QuickLine
 import dev.oneapp.core.today
-import dev.oneapp.data.query.Sensitivity
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -75,7 +77,8 @@ data class DetailChip(val field: TaskField, val label: String)
 data class StepView(val id: String, val text: String, val done: Boolean)
 
 /** The opened task: its chips, its sub-steps, and whether it is itself a step (a small step cannot be made smaller). */
-data class TaskDetail(val taskId: String, val text: String, val isStep: Boolean, val chips: List<DetailChip>, val steps: List<StepView>)
+data class TaskDetail(val taskId: String, val text: String, val isStep: Boolean, val chips: List<DetailChip>, val steps: List<StepView>,
+    val calendar: CalendarEvent? = null)     // for "Put it in my calendar"; null without a day
 
 /** The sheet that is open over Tasks. Each one is closed by its own button or by swiping it away, and changes nothing by that. */
 sealed interface TaskSheet {
@@ -399,7 +402,10 @@ class TasksModel(
             DetailChip(TaskField.ENERGY, t.energy?.let(::energyWords) ?: "No energy"),
             DetailChip(TaskField.REPEAT, repeatWords(t.repeat)),
         )
-        return TaskDetail(t.id, t.text, isStep = t.parentId != null, chips = chips, steps = steps.map { StepView(it.id, it.text, it.state == TaskState.DONE) })
+        val day = t.dueOn ?: t.doOn
+        val calendar = calendarEvent(t.text, day, t.dueAt.takeIf { t.dueOn != null }, graph.clock.zone(), sensitive = Sensitivity(graph.db).of(Kind.TASK, t.id))
+        return TaskDetail(t.id, t.text, isStep = t.parentId != null, chips = chips, steps = steps.map { StepView(it.id, it.text, it.state == TaskState.DONE) },
+            calendar = calendar)
     }
 
     private enum class Group { SOON, STARTED, NEXT }

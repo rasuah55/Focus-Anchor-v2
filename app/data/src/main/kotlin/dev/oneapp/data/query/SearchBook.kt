@@ -17,32 +17,41 @@ import dev.oneapp.core.text.Words
 import dev.oneapp.data.AppDatabase
 import java.time.LocalTime
 
-/** What the box finds from one typed line: 50 at most, in the order of 03-data.md. Everything runs on one connection, so the near-word table can be made. */
+/** The first [hits] of what a line finds, and how many there are in all. */
+class Finds(val hits: List<SearchEntry>, val total: Int)
+
+/** What the box finds from one typed line, in the order of 03-data.md. Everything runs on one connection, so the near-word table can be made. */
 class SearchBook(private val db: AppDatabase, private val clock: AppClock) {
-    suspend fun find(line: String): List<SearchEntry> {
+    /** The 50 best at most, for answers and the assistant. */
+    suspend fun find(line: String): List<SearchEntry> = look(line, 50, every = false).hits
+
+    /** The best [limit] for a list I can lengthen: everything that matches is counted. */
+    suspend fun page(line: String, limit: Int): Finds = look(line, limit, every = true)
+
+    private suspend fun look(line: String, limit: Int, every: Boolean): Finds {
         val ask = parse(line, clock.today())
-        if (ask.words.isEmpty() && ask.kinds.isEmpty() && ask.from == null) return emptyList()
-        val hits = db.withTransaction { gather(ask) }
-        return rank(ask, hits).take(50)
+        if (ask.words.isEmpty() && ask.kinds.isEmpty() && ask.from == null) return Finds(emptyList(), 0)
+        val hits = db.withTransaction { gather(ask, every) }
+        return Finds(rank(ask, hits).take(limit), hits.size)
     }
 
-    private suspend fun gather(ask: SearchAsk): List<SearchEntry> {
+    private suspend fun gather(ask: SearchAsk, every: Boolean): List<SearchEntry> {
         val latin = ask.words.filterNot(::isCjkWord)
-        if (latin.isEmpty()) return scan(ask)
-        var hits = matches(ask, latin, fuzzy = false).filter { keep(ask, it) }
-        if (hits.size < 5 && latin.any { it.length >= 5 }) hits = matches(ask, latin, fuzzy = true).filter { keep(ask, it) }
-        if (hits.isEmpty() && latin.size > 1) hits = latin.flatMap { matches(ask, listOf(it), fuzzy = false) }.filter { keep(ask, it) }
+        if (latin.isEmpty()) return scan(ask, every)
+        var hits = matches(ask, latin, fuzzy = false, every).filter { keep(ask, it) }
+        if (hits.size < 5 && latin.any { it.length >= 5 }) hits = matches(ask, latin, fuzzy = true, every).filter { keep(ask, it) }
+        if (hits.isEmpty() && latin.size > 1) hits = latin.flatMap { matches(ask, listOf(it), fuzzy = false, every) }.filter { keep(ask, it) }
         return hits.distinctBy { it.rowid }
     }
 
     /** Word beginnings, accents ignored. Fuzzy adds the words of the index one letter off, for words of 5 letters or more. */
-    private suspend fun matches(ask: SearchAsk, words: List<String>, fuzzy: Boolean): List<SearchEntry> {
+    private suspend fun matches(ask: SearchAsk, words: List<String>, fuzzy: Boolean, every: Boolean): List<SearchEntry> {
         val match = words.joinToString(" ") { w ->
             val alternatives = listOf("$w*") + if (fuzzy && w.length >= 5) nearTerms(w).map { "\"$it\"" } else emptyList()
             if (alternatives.size == 1) alternatives.single() else alternatives.joinToString(" OR ", "(", ")")
         }
         // With a kind or a day to filter by, a cut at 500 would lose what is older; -1 is SQLite's "all".
-        val filtered = ask.kinds.isNotEmpty() || ask.from != null || ask.words.any(::isCjkWord)
+        val filtered = every || ask.kinds.isNotEmpty() || ask.from != null || ask.words.any(::isCjkWord)
         return db.search().find(match, if (filtered) -1 else 500)
     }
 
@@ -54,7 +63,7 @@ class SearchBook(private val db: AppDatabase, private val clock: AppClock) {
     }
 
     /** No word to match: kinds and days only, and Chinese or Japanese words as parts of the text. */
-    private fun scan(ask: SearchAsk): List<SearchEntry> {
+    private fun scan(ask: SearchAsk, every: Boolean): List<SearchEntry> {
         val where = mutableListOf<String>()
         val args = mutableListOf<Any?>()
         if (ask.kinds.isNotEmpty()) {
@@ -65,7 +74,7 @@ class SearchBook(private val db: AppDatabase, private val clock: AppClock) {
         ask.until?.let { where += "at < ?"; args += clock.at(it.plusDays(1), LocalTime.MIDNIGHT) }
         for (w in ask.words) { where += "(title LIKE ? OR body LIKE ?)"; args += "%$w%"; args += "%$w%" }
         val sql = "SELECT rowid, kind, refId, title, body, at FROM search_entry" +
-            (if (where.isEmpty()) "" else " WHERE " + where.joinToString(" AND ")) + " ORDER BY at DESC LIMIT 500"
+            (if (where.isEmpty()) "" else " WHERE " + where.joinToString(" AND ")) + " ORDER BY at DESC LIMIT ${if (every) -1 else 500}"
         return rows(sql, args) { c ->
             SearchEntry(rowid = c.getLong(0), kind = Kind.valueOf(c.getString(1)), refId = c.getString(2), title = c.getString(3), body = c.getString(4), at = c.getLong(5))
         }.filter { keep(ask, it) }
@@ -77,8 +86,10 @@ class SearchBook(private val db: AppDatabase, private val clock: AppClock) {
         val day = clock.dayOf(e.at)
         if (ask.from != null && day < ask.from) return false
         if (ask.until != null && day > ask.until) return false
+        val parts = ask.words.filter(::isCjkWord)
+        if (parts.isEmpty()) return true
         val text = Words.plain(e.title + "\n" + e.body)
-        return ask.words.filter(::isCjkWord).all { text.contains(it) }
+        return parts.all { text.contains(it) }
     }
 
     private fun <T> rows(sql: String, args: List<Any?>, map: (android.database.Cursor) -> T): List<T> =

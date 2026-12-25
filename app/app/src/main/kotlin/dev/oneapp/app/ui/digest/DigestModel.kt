@@ -106,7 +106,7 @@ class DigestModel(private val graph: AppGraph, private val day: String, run: sus
 
     init {
         val changes: List<Flow<Any>> = listOf(
-            graph.db.invalidationTracker.createFlow("digest", "finding", "finding_source", "link", "note", "source", "task", "topic"),
+            graph.db.invalidationTracker.createFlow("digest", "finding", "finding_source", "link", "note", "opportunity", "source", "task", "topic"),
             graph.settings.flow(Settings.sectionOrder), graph.settings.flow(Settings.sectionsOpen),
             graph.settings.flow(Settings.digestReadyAt), graph.settings.flow(Settings.digestTop),
             graph.settings.flow(Settings.catchUpAfterDays), graph.settings.flow(Settings.outsideShare),

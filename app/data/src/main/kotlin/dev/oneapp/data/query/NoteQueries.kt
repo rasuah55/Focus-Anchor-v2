@@ -7,6 +7,7 @@ import androidx.room.RoomRawQuery
 import dev.oneapp.core.digest.Filter
 import dev.oneapp.core.digest.Filters
 import dev.oneapp.core.digest.Listing
+import dev.oneapp.core.digest.QueryPart
 import dev.oneapp.core.model.Filing
 import dev.oneapp.core.model.Kind
 import dev.oneapp.core.model.Link
@@ -21,11 +22,15 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 /** One row of the Notes list: only what the list shows. places = "Photo book, What moves gold". */
-data class NoteRow(val id: String, val text: String, val title: String?, val filing: Filing, val sensitive: Boolean, val createdAt: Long, val places: String?, val photo: String?)
+data class NoteRow(val id: String, val text: String, val title: String?, val filing: Filing, val sensitive: Boolean, val createdAt: Long, val places: String?, val photo: String?, val pinned: Boolean)
+
+/** Rows of one column: Room would take a plain list of strings for one stored list. */
+data class IdRow(val id: String)
+data class TagRow(val tags: List<String>)
 
 /** One note as its screen shows it. */
 data class NoteDetail(val id: String, val text: String, val summary: String?, val filing: Filing, val filingWhy: String?, val updateKind: UpdateKind,
-    val sensitive: Boolean, val createdAt: Long)
+    val sensitive: Boolean, val createdAt: Long, val tags: List<String>)
 
 /** A project or topic a note is filed under. */
 data class PlaceLink(val kind: Kind, val id: String, val title: String)
@@ -53,7 +58,18 @@ data class NoteLine(val id: String, val text: String, val createdAt: Long)
     @RawQuery(observedEntities = [Note::class, Link::class, Project::class, Topic::class, Photo::class])
     fun rows(query: RoomRawQuery): Flow<List<NoteRow>>
 
-    @Query("SELECT id, text, summary, filing, filingWhy, updateKind, sensitive, createdAt FROM note WHERE id = :id AND deletedAt IS NULL")
+    /** The ids of every note of a chip and a filter, also those the list hasn't loaded: built by [allIds]. */
+    @RawQuery
+    suspend fun ids(query: RoomRawQuery): List<IdRow>
+
+    @Query("SELECT EXISTS (SELECT 1 FROM note WHERE deletedAt IS NULL AND instr(tags, '\"keep/archived\"') > 0)")
+    fun anyArchived(): Flow<Boolean>
+
+    /** The tags of every note that has some. */
+    @Query("SELECT tags FROM note WHERE deletedAt IS NULL AND tags != '[]'")
+    fun tagLists(): Flow<List<TagRow>>
+
+    @Query("SELECT id, text, summary, filing, filingWhy, updateKind, sensitive, createdAt, tags FROM note WHERE id = :id AND deletedAt IS NULL")
     fun detail(id: String): Flow<NoteDetail?>
 
     @Query("""
@@ -93,10 +109,16 @@ data class NoteLine(val id: String, val text: String, val createdAt: Long)
 }
 
 /** Which notes a chip of the list leaves. KEPT = the notes made from ideas for posts I kept. */
-enum class NoteShow { ALL, UNSURE, PHOTOS, SENSITIVE, KEPT }
+enum class NoteShow { ALL, UNSURE, PHOTOS, SENSITIVE, KEPT, ARCHIVED }
 
-/** The list, newest first: the chip's notes that also match the filter. Sensitive = tagged itself, or filed under something tagged. */
-fun NoteQueries.list(show: NoteShow, filter: Filter, today: LocalDate, zone: ZoneId, limit: Int): Flow<List<NoteRow>> {
+private const val ARCHIVED = "instr(n.tags, '\"keep/archived\"') > 0"
+private const val PINNED = "instr(n.tags, '\"keep/pinned\"') > 0"
+
+/**
+ * The chip's notes that also match the filter. Sensitive = tagged itself, or filed under something tagged. Archived notes are
+ * under their own chip only.
+ */
+private fun matching(show: NoteShow, filter: Filter, today: LocalDate, zone: ZoneId): QueryPart {
     val where = Filters.where(filter, Listing.NOTES, today, zone)
     val only = when (show) {
         NoteShow.ALL -> ""
@@ -106,14 +128,30 @@ fun NoteQueries.list(show: NoteShow, filter: Filter, today: LocalDate, zone: Zon
             "AND s.deletedAt IS NULL AND (s.toId IN (SELECT id FROM project WHERE sensitive = 1 AND deletedAt IS NULL) " +
             "OR s.toId IN (SELECT id FROM topic WHERE sensitive = 1 AND deletedAt IS NULL))))"
         NoteShow.KEPT -> " AND n.origin = 'POST_IDEA'"
+        NoteShow.ARCHIVED -> ""
     }
+    return QueryPart("${where.sql}$only AND ${if (show == NoteShow.ARCHIVED) ARCHIVED else "NOT $ARCHIVED"}", where.args)
+}
+
+/** Every id of the list, however far it is loaded. */
+suspend fun NoteQueries.allIds(show: NoteShow, filter: Filter, today: LocalDate, zone: ZoneId): List<String> {
+    val where = matching(show, filter, today, zone)
+    return ids(RoomRawQuery("SELECT n.id FROM note n WHERE ${where.sql} ORDER BY n.createdAt DESC, n.id") { statement ->
+        where.args.forEachIndexed { i, arg -> statement.bindText(i + 1, arg) }
+    }).map { it.id }
+}
+
+/** The list: the pinned notes first, then newest first. */
+fun NoteQueries.list(show: NoteShow, filter: Filter, today: LocalDate, zone: ZoneId, limit: Int): Flow<List<NoteRow>> {
+    val where = matching(show, filter, today, zone)
     val sql = """
         SELECT n.id, substr(n.text, 1, 300) AS text, n.title, n.filing, n.sensitive, n.createdAt,
             (SELECT group_concat(COALESCE(p.title, t.title), ', ') FROM link l LEFT JOIN project p ON p.id = l.toId LEFT JOIN topic t ON t.id = l.toId
                 WHERE l.fromId = n.id AND l.role = 'IN' AND l.state = 'ACTIVE' AND l.deletedAt IS NULL) AS places,
-            (SELECT sha || '.' || ext FROM photo WHERE noteId = n.id AND deletedAt IS NULL ORDER BY position LIMIT 1) AS photo
-        FROM note n WHERE ${where.sql}$only
-        ORDER BY n.createdAt DESC, n.id LIMIT ?"""
+            (SELECT sha || '.' || ext FROM photo WHERE noteId = n.id AND deletedAt IS NULL ORDER BY position LIMIT 1) AS photo,
+            $PINNED AS pinned
+        FROM note n WHERE ${where.sql}
+        ORDER BY pinned DESC, n.createdAt DESC, n.id LIMIT ?"""
     return rows(RoomRawQuery(sql) { statement ->
         where.args.forEachIndexed { i, arg -> statement.bindText(i + 1, arg) }
         statement.bindLong(where.args.size + 1, limit.toLong())

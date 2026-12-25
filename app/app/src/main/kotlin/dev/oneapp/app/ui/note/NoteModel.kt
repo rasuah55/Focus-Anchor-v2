@@ -42,6 +42,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import dev.oneapp.core.notes.NoteTags
 import java.io.File
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -75,6 +76,7 @@ data class NoteState(
     val checkBackFrom: LocalDate? = null,   // the Check back sheet is open, counting from this day
     val askFirst: Boolean = false,          // tagged itself, or filed under something that is: Share asks first
     val idea: String? = null,               // the idea for a post this note was kept from
+    val labels: List<String> = emptyList(), val pinned: Boolean = false, val archived: Boolean = false,
     val plan: NotePlan? = null, val plans: Int = 0,
 )
 
@@ -100,6 +102,8 @@ sealed interface NoteEvent {
     /** Bring this back: that earlier text becomes the note's text. */
     data class BringBack(val text: String) : NoteEvent
     data class Sensitive(val on: Boolean) : NoteEvent
+    data class Pin(val on: Boolean) : NoteEvent
+    data class Archive(val on: Boolean) : NoteEvent
     data object MakeTask : NoteEvent
     data object MakeProject : NoteEvent
     data object MakeGoal : NoteEvent
@@ -175,6 +179,8 @@ class NoteModel(private val graph: AppGraph, private val noteId: String) : ViewM
                 viewModelScope.launch { saveDraft(event.text) }
             }
             is NoteEvent.Sensitive -> run(Action.TagSensitive(Kind.NOTE, noteId, event.on))
+            is NoteEvent.Pin -> run(Action.MarkNotes(listOf(noteId), pinned = event.on))
+            is NoteEvent.Archive -> run(Action.MarkNotes(listOf(noteId), archived = event.on))
             NoteEvent.MakeTask -> run(Action.AddTask(firstLine(state.value.text), fromKind = Kind.NOTE, fromId = noteId))
             NoteEvent.MakeProject -> run(Action.AddProject(firstLine(state.value.text), madeFromKind = Kind.NOTE, madeFromId = noteId))
             NoteEvent.MakeGoal -> run(Action.AddGoal(firstLine(state.value.text), madeFromKind = Kind.NOTE, madeFromId = noteId))
@@ -302,6 +308,7 @@ class NoteModel(private val graph: AppGraph, private val noteId: String) : ViewM
             lines = e.lines.map { LineItem(it.id, firstLine(it.text), ageWords(it.createdAt, graph.clock.now(), graph.clock.zone())) },
             filing = if (u.filing) FilingState(c.guesses.take(GUESSES), shown, u.query, u.another, u.ticked) else null,
             more = u.more, earlier = u.earlier, undo = u.undo, checkBackFrom = u.checkBackFrom, askFirst = Sensitivity(graph.db).of(Kind.NOTE, noteId), marked = Sensitivity(graph.db).why(Kind.NOTE, noteId),
+            labels = NoteTags.labels(d.tags), pinned = NoteTags.PINNED in d.tags, archived = NoteTags.ARCHIVED in d.tags,
             idea = e.idea, plan = u.plan, plans = u.plans,
         )
     }

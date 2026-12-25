@@ -3,9 +3,11 @@ package dev.oneapp.data.work
 import androidx.room.RoomRawQuery
 import dev.oneapp.core.Ids
 import dev.oneapp.core.action.Action
+import dev.oneapp.core.log.Diary
 import dev.oneapp.core.model.*
 import dev.oneapp.core.notes.Apart
 import dev.oneapp.core.notes.Incoming
+import dev.oneapp.core.notes.NoteTags
 import dev.oneapp.core.notes.Rest
 import dev.oneapp.core.text.Urls
 import dev.oneapp.data.StatusBook
@@ -32,6 +34,8 @@ data class Missed(val name: String, val reason: String)
 @Serializable
 data class Report(
     val notes: Int, val photos: Int, val missed: List<Missed> = emptyList(), val projects: Int = 0, val tasks: Int = 0, val wrong: List<String> = emptyList(),
+    /** Notes that were in Keep's bin and are in Deleted now; [keep] = the files held notes of Keep. */
+    val thrown: Int = 0, val keep: Boolean = false,
 )
 
 /**
@@ -64,7 +68,9 @@ class Importer(private val store: Store, private val status: StatusBook, private
             missed = missed.toList(),
             projects = waiting?.projects?.count { store.any(Tables.project, it.id) == null } ?: 0,
             tasks = waiting?.tasks?.count { store.any(Tables.task, it.id) == null } ?: 0,
-            wrong = listOfNotNull(anchor?.name?.takeIf { backup == null }) + open.wrong)
+            wrong = listOfNotNull(anchor?.name?.takeIf { backup == null }) + open.wrong,
+            thrown = ids.count { id -> store.any(Tables.note, id)?.let { it.deletedAt != null && NoteTags.TRASHED in it.tags } == true },
+            keep = keep.isNotEmpty())
         status.ok(STATUS, Json.encodeToString(Report.serializer(), report))
         report
     }
@@ -167,12 +173,18 @@ class Importer(private val store: Store, private val status: StatusBook, private
     private suspend fun Store.Tx.bring(r: Ready, previews: Map<String, Preview>): Pair<Boolean, Int> {
         val incoming = r.note
         val old = any(Tables.note, r.id)
+        // What I deleted, or Keep had thrown away, stays where it is; only what undoing an import took comes back.
+        if (old?.deletedAt != null && (NoteTags.TRASHED in old.tags || !undoneImport(old.deletedAt!!))) return false to 0
+        // Thrown away in Keep: it arrives in Deleted, its photos with it, filed nowhere and with no page read.
+        val thrown = old == null && NoteTags.TRASHED in incoming.tags
+        val gone = now.takeIf { thrown }
         val text = listOf(incoming.text, r.missing.joinToString("\n") { "[missing photo: $it]" }, incoming.was.orEmpty())
             .filter { it.isNotBlank() }.joinToString("\n\n")
         var note = old ?: Note(
             id = r.id, text = text, title = incoming.title, summary = incoming.summary, origin = incoming.origin,
             tags = incoming.tags, outsideKey = incoming.key, createdAt = incoming.createdAt, updatedAt = incoming.updatedAt)
-        note = note.copy(tags = (note.tags + incoming.tags).distinct(), deletedAt = null)
+        // A note that is here keeps what I pinned or archived since.
+        note = note.copy(tags = (note.tags + if (old == null) incoming.tags else NoteTags.labels(incoming.tags)).distinct(), deletedAt = gone)
         // A breadcrumb, or a note of a project, is linked to it once the project is there. A link I took away stays away.
         val project = incoming.projectId?.let { get(Tables.project, Ids.from("fa|projects|$it")) }
         // One that was undone with the note comes back with it.
@@ -181,7 +193,7 @@ class Importer(private val store: Store, private val status: StatusBook, private
         val parts = if (old == null) note.inParts() else listOf(note) + laterParts(r.id).map { if (back) it.copy(deletedAt = null) else it }
         for (part in parts) {
             val tie = project?.let { any(Tables.link, linkId(part.id, it.id, LinkRole.IN)) }
-            val tied = project != null && (tie == null || back && tie.deletedAt != null)
+            val tied = !thrown && project != null && (tie == null || back && tie.deletedAt != null)
             if (tied) link(Kind.NOTE to part.id, Kind.PROJECT to project!!.id, LinkRole.IN, By.ME)
             put(Tables.note, if (tied) part.copy(filing = Filing.BY_ME) else part)
         }
@@ -196,12 +208,16 @@ class Importer(private val store: Store, private val status: StatusBook, private
             }
             if (many(Tables.photo, "SELECT * FROM photo WHERE noteId = ? AND sha = ?", r.id, photo.sha).isNotEmpty()) continue
             put(Tables.photo, Photo(id = id, noteId = r.id, sha = photo.sha, ext = photo.ext, position = position++,
-                width = photo.width, height = photo.height, bytes = photo.bytes, createdAt = incoming.createdAt))
+                width = photo.width, height = photo.height, bytes = photo.bytes, createdAt = incoming.createdAt, deletedAt = gone))
             added++
         }
-        pages(r.id, incoming.text, previews, link = old == null || back)
+        if (!thrown) pages(r.id, incoming.text, previews, link = old == null || back)
         return (old == null) to added
     }
+
+    /** Whether the row binned at this moment went there because an import was undone. */
+    private suspend fun undoneImport(at: Long): Boolean = store.db.logEntry()
+        .many(RoomRawQuery("SELECT * FROM log WHERE undo = 'DONE' AND undoneAt = ?") { it.bindLong(1, at) }).any { Diary.type(it) == "bring_in" }
 
     private suspend fun Store.Tx.laterParts(noteId: String): List<Note> {
         val parts = mutableListOf<Note>()
@@ -242,7 +258,7 @@ class Importer(private val store: Store, private val status: StatusBook, private
                     if (old == null && many(Tables.photo, "SELECT * FROM photo WHERE sha = ?", photo.sha).isNotEmpty()) continue
                     ids += noteId
                     if (old != null) {
-                        if (old.deletedAt != null) {
+                        if (old.deletedAt?.let { undoneImport(it) } == true) {
                             unbin(Tables.note, old)
                             any(Tables.photo, Ids.from("photo|$noteId|${photo.sha}"))?.let { unbin(Tables.photo, it) }
                         }

@@ -1,6 +1,7 @@
 package dev.oneapp.core.digest
 
 import dev.oneapp.core.research.Weigh
+import kotlinx.serialization.json.JsonPrimitive
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -8,7 +9,7 @@ import java.time.ZoneId
 enum class Listing { FINDINGS, DIGESTS, OPPORTUNITIES, NOTES, PROJECTS }
 
 /** The chips a filter can show. The order here is the order the chips come in when nothing is used yet. */
-enum class FilterKey { TOPIC, DATE, OPENED, PROJECT, KIND, SOURCE, DEADLINE }
+enum class FilterKey { TOPIC, DATE, OPENED, PROJECT, KIND, SOURCE, DEADLINE, LABEL }
 
 /** The sorts. BEST is the normal order: the blend. */
 enum class Sort { BEST, FITS, MATTERS, LIKED, NEWEST }
@@ -19,7 +20,7 @@ enum class Sort { BEST, FITS, MATTERS, LIKED, NEWEST }
  */
 data class Filter(
     val topicId: String? = null, val projectId: String? = null, val kinds: Set<String> = emptySet(), val sourceId: String? = null,
-    val from: LocalDate? = null, val to: LocalDate? = null, val deadline: Int? = null, val opened: Boolean? = null,
+    val from: LocalDate? = null, val to: LocalDate? = null, val deadline: Int? = null, val opened: Boolean? = null, val label: String? = null,
 ) {
     /** True when anything is set; Clear is shown only then. */
     val any: Boolean get() = this != Filter()
@@ -36,14 +37,17 @@ object Filters {
     val offered: List<FilterKey> = FilterKey.entries
 
     fun offered(listing: Listing): List<FilterKey> = when (listing) {
-        Listing.FINDINGS, Listing.DIGESTS, Listing.OPPORTUNITIES -> FilterKey.entries
-        Listing.NOTES -> listOf(FilterKey.TOPIC, FilterKey.PROJECT, FilterKey.KIND, FilterKey.DATE)
+        Listing.FINDINGS, Listing.DIGESTS, Listing.OPPORTUNITIES -> FilterKey.entries - FilterKey.LABEL
+        Listing.NOTES -> listOf(FilterKey.TOPIC, FilterKey.PROJECT, FilterKey.KIND, FilterKey.DATE, FilterKey.LABEL)
         Listing.PROJECTS -> listOf(FilterKey.TOPIC, FilterKey.KIND, FilterKey.DATE, FilterKey.DEADLINE)
     }
 
-    /** The chips in view: the three most used (use = days used in 30 days, from StatusBook "filter:<key>"), ties in the default order. */
-    fun inView(use: Map<FilterKey, Int>, listing: Listing): List<FilterKey> =
-        offered(listing).sortedWith(compareByDescending<FilterKey> { use[it] ?: 0 }.thenBy { it.ordinal }).take(3)
+    /**
+     * The chips in view: the three most used (use = days used in 30 days, from StatusBook "filter:<key>"), ties in the default order.
+     * [without] are those with nothing to choose from.
+     */
+    fun inView(use: Map<FilterKey, Int>, listing: Listing, without: Set<FilterKey> = emptySet()): List<FilterKey> =
+        (offered(listing) - without).sortedWith(compareByDescending<FilterKey> { use[it] ?: 0 }.thenBy { it.ordinal }).take(3)
 
     /** The condition for one list. Every value is an argument; deletedAt is always checked. */
     fun where(filter: Filter, listing: Listing, today: LocalDate, zone: ZoneId): QueryPart {
@@ -68,6 +72,10 @@ object Filters {
         if (filter.kinds.isNotEmpty()) {
             val column = when (listing) { Listing.FINDINGS -> "f.kind"; Listing.OPPORTUNITIES -> "o.oppKind"; Listing.NOTES -> "n.updateKind"; else -> "p.state" }
             add("$column IN (${filter.kinds.joinToString(", ") { "?" }})", *filter.kinds.sorted().toTypedArray())
+        }
+        // Tags are kept as a JSON list, so a label is found whole, between its commas.
+        filter.label?.takeIf { listing == Listing.NOTES }?.let {
+            add("instr(',' || substr(n.tags, 2, length(n.tags) - 2) || ',', ',' || ? || ',') > 0", JsonPrimitive(it).toString())
         }
         filter.sourceId?.let { s ->
             if (found) add("EXISTS (SELECT 1 FROM finding_source fs WHERE fs.findingId = $a.id AND fs.sourceId = ? AND fs.deletedAt IS NULL)", s)
