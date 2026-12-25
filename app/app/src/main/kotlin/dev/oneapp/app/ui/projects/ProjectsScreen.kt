@@ -128,7 +128,7 @@ import kotlinx.coroutines.delay
 }
 
 /** Grey lines where the projects will be, only when reading them takes more than a moment. */
-@Composable private fun Waiting() {
+@Composable internal fun Waiting() {
     var late by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { delay(WAIT_MS); late = true }
     if (late) Column(Modifier.fillMaxWidth().testTag("waiting"), verticalArrangement = Arrangement.spacedBy(Look.space.m)) {
