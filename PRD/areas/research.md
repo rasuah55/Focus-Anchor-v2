@@ -113,7 +113,7 @@ Should · covers R1-05
 
 Success resets. Offline counts nothing; 304 is success. `CheckNow`: one topic or all.
 
-**What I see.** After 7 days only, Today's line (`notice()`, areas/app.md S4.1): "Three sources have been quiet for a week. Have a look." or "Searching hasn't worked for a week. Have a look." **Look now**: "Looking now. You can leave.", then "Found 3 new things about gold.", "Nothing new about gold." or "Couldn't look just now. I'll try again tonight." Offline, the button reads "Needs a connection"; a typed "look now": "I'll look when you're connected." The line stands on the topic's page, on Following and on the first day's Today, in place of the button while it looks. Without a key for a paid search, searches of web pages go to the free news search, and the plan and the topic's page say "Web pages need a search key. Until then I look in the news."; a tap opens Services and keys.
+**What I see.** After 7 days only, Today's line (`notice()`, areas/app.md S4.1): "Three sources have been quiet for a week. Have a look." or "Searching hasn't worked for a week. Have a look." **Look now**: "Looking now. You can leave.", then "Found 3 new things about gold.", "Nothing new about gold." or "Couldn't look just now. I'll try again tonight." Offline, the button reads "Needs a connection"; a typed "look now": "I'll look when you're connected." The line stands on the topic's page, on Following and on the first day's Today, in place of the button while it looks. Without a key for a paid search, searches of web pages go to the free news search, and the plan and the topic's page say "Web pages need a search key. Until then I look in the news."; a tap opens Keys for AI and search.
 
 **Limits.** No notification. In Services: "Exa didn't accept the key."
 

@@ -64,7 +64,7 @@ class KeysModel(private val graph: AppGraph) : ViewModel() {
 
         /** The services in the order the page shows them, with the words the sheet gives for each. */
         val PAGE: List<Page> = listOf(
-            Page(KeyName.OPENROUTER, "OpenRouter", "The AI. About ₹100 a month. Set a monthly limit on the key, leave automatic top-up off, and switch zero data retention on.", "openrouter.ai/settings/keys", listOf(
+            Page(KeyName.OPENROUTER, "OpenRouter (runs DeepSeek)", "The AI: DeepSeek, unless you pick another model. It takes a key from OpenRouter, not one from DeepSeek. About ₹100 a month. Set a monthly limit on the key, leave automatic top-up off, and switch zero data retention on.", "openrouter.ai/settings/keys", listOf(
                 "Make an account and buy some credit first.",
                 "Open the page above and make a new key.",
                 "Set a monthly limit on the key, and leave automatic top-up off.",

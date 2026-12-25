@@ -38,7 +38,7 @@ import dev.oneapp.app.ui.theme.Look
 @Composable fun KeysScreen(state: KeysState, on: (KeysEvent) -> Unit) {
     Box(Modifier.fillMaxSize().background(Look.colors.bg).safeDrawingPadding()) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = Look.space.side, vertical = Look.space.xl), verticalArrangement = Arrangement.spacedBy(Look.space.l)) {
-            item { Text("Services and keys", Modifier.semantics { heading() }, style = Look.type.display, color = Look.colors.ink) }
+            item { Text("Keys for AI and search", Modifier.semantics { heading() }, style = Look.type.display, color = Look.colors.ink) }
             keysItems(state, on)
         }
     }

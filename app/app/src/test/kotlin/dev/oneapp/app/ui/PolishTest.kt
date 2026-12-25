@@ -116,7 +116,7 @@ class PolishTest {
 
     private val status = StatusState(
         loading = false, open = listOf(HealthLine("money", true, "₹148 of ₹2,000 this month.", "AI and money")), allRunning = true,
-        groups = listOf("Digest and notifications", "What it may do alone", "AI and money", "Backup and desktop", "Services and keys", "Phone").map { SettingGroup(it, emptyList()) },
+        groups = listOf("Digest and notifications", "What it may do alone", "AI and money", "Backup and desktop", "Keys for AI and search", "Phone").map { SettingGroup(it, emptyList()) },
     )
 
     @Composable private fun LogAndStatus(log: LogState) = Box(Modifier.background(Look.colors.bg)) { StatusScreen(status, {}, {}, blocks = Blocks(log = log)) }

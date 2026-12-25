@@ -3,6 +3,7 @@ package dev.oneapp.core.assistant
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.model.*
 import dev.oneapp.core.notes.kindsOf
+import dev.oneapp.core.search.isKeyWords
 import dev.oneapp.core.search.spotOf
 import dev.oneapp.core.text.DateReader
 import dev.oneapp.core.tasks.ProjectName
@@ -92,7 +93,7 @@ fun route(line: String, ctx: RouteContext, chosen: Map<String, LineKind>): Route
     }
     command(t, ctx)?.let { return it }
     // The name of a screen or a setting is a search: its row is on top of what is found.
-    if (spotOf(t) != null) return asKind(LineKind.SEARCH, t, ctx)
+    if (spotOf(t) != null || isKeyWords(t)) return asKind(LineKind.SEARCH, t, ctx)
     val kind = when {
         isFollowingUp(t, ctx) -> LineKind.TASK
         // "Track 3 is the best on this album" tells something: nothing to follow.

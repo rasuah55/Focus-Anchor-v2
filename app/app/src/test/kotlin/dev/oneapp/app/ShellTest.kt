@@ -3,6 +3,7 @@ package dev.oneapp.app
 import androidx.compose.material3.Text
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import dev.oneapp.app.ui.Route
@@ -46,6 +47,13 @@ class ShellTest {
         compose.onNodeWithText("Notes").assertIsDisplayed()
         compose.onNodeWithText("Projects").assertIsDisplayed().performClick()
         assertEquals(listOf<Route>(Route.Projects), went)
+    }
+
+    @Test fun settingsAreOneTapAwayBesideTheBox() {
+        val went = mutableListOf<Route>()
+        compose.setContent { OneTheme { Shell(Route.Notes, go = { went += it }, box = {}, content = {}) } }
+        compose.onNodeWithContentDescription("Settings").assertIsDisplayed().performClick()
+        assertEquals(listOf<Route>(Route.LogStatus()), went)
     }
 
     @Test fun theBoxSitsAboveThePlaces() {

@@ -43,8 +43,8 @@ fun health(f: HealthFacts, now: Long, zone: ZoneId): List<HealthLine> {
 
     // A part that has never run has no line: there is nothing to say about it yet.
     f.searchOkAt?.let { ok ->
-        lines += if (f.searchFailing && now - ok >= DAY) HealthLine("search", false, "No search has worked since ${sinceWords(ok)}.", "Services and keys")
-        else HealthLine("search", true, "Searched ${whenWords(ok)}.", "Services and keys")
+        lines += if (f.searchFailing && now - ok >= DAY) HealthLine("search", false, "No search has worked since ${sinceWords(ok)}.", "Keys for AI and search")
+        else HealthLine("search", true, "Searched ${whenWords(ok)}.", "Keys for AI and search")
     }
 
     f.digestAt?.let { at ->
@@ -71,7 +71,7 @@ fun health(f: HealthFacts, now: Long, zone: ZoneId): List<HealthLine> {
 
     if (f.aiOn && !f.aiKey) {
         // Not a fault: the app works without a key.
-        lines += HealthLine("ai", true, "No AI key yet. Plain rules are doing its work.", "Services and keys")
+        lines += HealthLine("ai", true, "No AI key yet. Plain rules are doing its work.", "Keys for AI and search")
     } else if (f.aiOn && (f.aiOkAt != null || f.aiFailing)) {
         val late = f.aiFailing && (f.aiOkAt == null || now - f.aiOkAt >= DAY)
         lines += if (late) HealthLine("ai", false, "AI isn't answering.", "AI and money")
@@ -83,8 +83,8 @@ fun health(f: HealthFacts, now: Long, zone: ZoneId): List<HealthLine> {
 
     val mail = f.mailOkAt
     if (f.mailOn && mail != null) {
-        lines += if (now - mail >= 48 * HOUR) HealthLine("mail", false, "No newsletters checked since ${sinceWords(mail)}.", "Services and keys")
-        else HealthLine("mail", true, "Newsletters checked ${whenWords(mail)}.", "Services and keys")
+        lines += if (now - mail >= 48 * HOUR) HealthLine("mail", false, "No newsletters checked since ${sinceWords(mail)}.", "Keys for AI and search")
+        else HealthLine("mail", true, "Newsletters checked ${whenWords(mail)}.", "Keys for AI and search")
     }
 
     lines += if (f.phoneBackground) HealthLine("phone", true, "The phone lets me work in the background.", "Phone")

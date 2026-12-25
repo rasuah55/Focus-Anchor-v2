@@ -179,8 +179,9 @@ A text field at the bottom, the keyboard open, the line I'm typing, and a chip s
 
 ### Log and status: what has it done, and is it working?
 
+0. Its title on the screen is "Settings". A gear beside the box opens it from every screen, and the first line of Today still does. The box finds it, its groups and each setting while I type, by many words ("key", "deepseek", "notifications"). The settings stand above what is folded.
 1. What isn't running, one line each, and the money line. Everything that is, folded under "Everything is running.": last search, last digest, last backup, last copy on my desktop, AI, battery setting of the phone. Folded below: "How it's going", the four counts of `01-product.md` ("Opened on 24 of the last 30 days").
-2. Settings for the whole app, folded into six groups: Digest and notifications; What it may do alone; AI and money; Backup and desktop; Services and keys; Phone. Below them "Fine tuning".
+2. Settings for the whole app, folded into six groups: Keys for AI and search; Digest and notifications; What it may do alone; AI and money; Backup and desktop; Phone. Below them "Fine tuning".
 3. The log, by day: "Filed 3 notes", "Paused phones: nothing new for six weeks" with **Undo**. Search and filter on top.
 
 ### First start

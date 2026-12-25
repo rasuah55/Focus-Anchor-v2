@@ -129,7 +129,7 @@ sealed interface FollowingEvent {
     /** A tap on an opportunity: the host shows its card. */
     data class Opportunity(val id: String) : FollowingEvent
     data object More : FollowingEvent
-    /** **What a key adds**: the host opens Services and keys. */
+    /** **What a key adds**: the host opens Keys for AI and search. */
     data object Keys : FollowingEvent
     data class Change(val action: Action.ChangeSetting) : FollowingEvent
 }
@@ -307,7 +307,7 @@ class FollowingModel(private val graph: AppGraph) : ViewModel() {
                 // The box takes a line that starts like this for Follow, and the cursor stands behind it.
                 FollowingEvent.New -> go(Route.BoxScreen("follow "))
                 FollowingEvent.Opportunities -> go(Route.Opportunities)
-                FollowingEvent.Keys -> go(Route.LogStatus("Services and keys"))
+                FollowingEvent.Keys -> go(Route.LogStatus("Keys for AI and search"))
                 FollowingEvent.Findings -> go(Route.Findings(""))
                 is FollowingEvent.Opportunity -> go(routeTo(Kind.FINDING, event.id))
                 else -> model.on(event)
