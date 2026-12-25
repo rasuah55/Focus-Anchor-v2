@@ -200,6 +200,17 @@ class RestoreTest {
         assertEquals(1, again.photoNames().size)
     }
 
+    @Test fun moneySpentSinceTheCopyStaysSpent() = runTest {
+        val (_, dir) = backedUp()
+        val new = used()
+        new.write { put(Tables.spend, Spend(id = "since", at = clock.now(), month = "2027-01", service = "openrouter:p", job = "back", units = 1, usd = 1.0, inr = 90.0)) }
+
+        new.bring(FolderIn(dir))
+
+        val spent = new.store.db.daoOf(Tables.spend).many(RoomRawQuery("SELECT * FROM spend"))
+        assertEquals(listOf("s1", "since"), spent.map { it.id }.sorted())
+    }
+
     @Test fun withoutABackupFolderTheFileMadeFirstStaysInTheAppsFiles() = runTest {
         val (_, dir) = backedUp()
         val new = used()
