@@ -110,7 +110,7 @@ Should · covers I1-05
 ### I2.1 · Finds new apps tied to what I follow or a project's problem
 Must · covers I2-01, I2-02, I2-03, I2-04
 
-**What happens.** Only plans with place `APPS` look for apps, never every launch. Android apps come from IzzyOnDroid, Show HN, news and web search, as Play has no list.
+**What happens.** Only plans with place `APPS` look for apps, never every launch. Android apps come from IzzyOnDroid, Show HN, news and web search, as Play has no list; iPhone apps from Apple's App Store.
 
 **What I see.** `what`: what it does differently, then "Free · Android", "₹499 · iPhone only, listed for the idea", "Free · Android and iPhone" or "Price not given · Android".
 
