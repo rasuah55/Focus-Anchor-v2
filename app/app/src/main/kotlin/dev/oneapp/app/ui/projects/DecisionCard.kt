@@ -1,5 +1,6 @@
 package dev.oneapp.app.ui.projects
 
+import dev.oneapp.app.ui.parts.Line
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -22,7 +23,7 @@ import dev.oneapp.app.ui.theme.Look
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable fun DecisionCard(
-    item: DecisionItem, open: Boolean, onTap: () -> Unit, on: (ProjectEvent) -> Unit, onChange: () -> Unit, onReplace: () -> Unit, sensitive: Boolean = false,
+    item: DecisionItem, open: Boolean, onTap: () -> Unit, on: (ProjectEvent) -> Unit, onChange: () -> Unit, onReplace: () -> Unit, sensitive: Boolean = false, onNote: (String) -> Unit = {},
 ) {
     var more by rememberSaveable { mutableStateOf(false) }
     var sharing by rememberSaveable { mutableStateOf(false) }
@@ -34,6 +35,7 @@ import dev.oneapp.app.ui.theme.Look
             listOfNotNull(item.rejected, item.reason).forEach { Text(it, style = Look.type.body, color = Look.colors.ink) }
             item.since.forEach { Text(it, style = Look.type.body, color = Look.colors.ink) }
             item.note?.let { Text(it, style = Look.type.body, color = Look.colors.inkMuted) }
+            item.from?.let { from -> item.noteId?.let { note -> Line(from, { onNote(note) }) } }
             if (sensitive) Text("Not checked outside, because this is sensitive.", style = Look.type.caption, color = Look.colors.inkMuted)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.l), itemVerticalAlignment = Alignment.CenterVertically) {
                 if (item.standing) {

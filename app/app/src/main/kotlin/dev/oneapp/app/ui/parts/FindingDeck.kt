@@ -1,5 +1,6 @@
 package dev.oneapp.app.ui.parts
 
+import dev.oneapp.core.projects.KnownHit
 import androidx.activity.compose.BackHandler
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,7 +33,7 @@ import java.time.LocalDate
 import androidx.room.RoomRawQuery
 
 /** What is open and being asked on the cards of one screen. */
-data class DeckMarks(val open: Set<String> = emptySet(), val asks: Map<String, String> = emptyMap(), val found: Map<String, List<String>> = emptyMap(),
+data class DeckMarks(val open: Set<String> = emptySet(), val asks: Map<String, String> = emptyMap(), val found: Map<String, List<KnownHit>> = emptyMap(),
     val reading: Set<String> = emptySet())
 
 private const val FOUND_MOST = 5
@@ -46,7 +47,8 @@ class FindingDeck(private val graph: AppGraph, private val scope: CoroutineScope
         val now = marks.value
         val running = graph.researchStarter.running().first().contains(f.id)
         return view.copy(opp = if (f.kind == FindingKind.OPPORTUNITY) oppCard(graph, f.id) else null, projects = if (f.id in now.open) projects(f.id) else emptyList(), card = view.card.copy(
-            digAsk = now.asks[f.id], found = now.found[f.id].orEmpty(), reading = f.id in now.reading,
+            digAsk = now.asks[f.id], found = now.found[f.id].orEmpty().map { it.title }, foundAt = now.found[f.id].orEmpty().map { it.kind to it.id },
+            linked = if (f.id in now.open) linked(f.id) else emptyList(), reading = f.id in now.reading,
             digRunning = if (running) "Digging into ${subject(f)}. This takes a few minutes; you can leave." else null,
         ))
     }
@@ -55,6 +57,11 @@ class FindingDeck(private val graph: AppGraph, private val scope: CoroutineScope
     private suspend fun projects(id: String): List<Pair<String, String>> = graph.db.project().many(RoomRawQuery(
         "SELECT * FROM project WHERE deletedAt IS NULL AND state = 'ACTIVE' AND id NOT IN " +
             "(SELECT toId FROM link WHERE fromId = ? AND state = 'ACTIVE' AND deletedAt IS NULL) ORDER BY lastWorkAt DESC") { it.bindText(1, id) })
+        .map { it.id to it.title }
+
+    private suspend fun linked(id: String): List<Pair<String, String>> = graph.db.project().many(RoomRawQuery(
+        "SELECT * FROM project WHERE deletedAt IS NULL AND id IN " +
+            "(SELECT toId FROM link WHERE fromId = ? AND role = 'HELPS' AND state = 'ACTIVE' AND deletedAt IS NULL) ORDER BY title") { it.bindText(1, id) })
         .map { it.id to it.title }
 
     fun on(id: String, event: FindingEvent) {
@@ -68,6 +75,7 @@ class FindingDeck(private val graph: AppGraph, private val scope: CoroutineScope
             val f = graph.store.get(Tables.finding, id) ?: return@launch
             when (event) {
                 FindingEvent.LinkIt -> suggestion(id)?.let { undoing.run(Action.LinkFinding(id, listOf(it))) }
+                is FindingEvent.NotFor -> undoing.run(Action.UnlinkFinding(id, event.projectId))
                 FindingEvent.NotThisOne -> suggestion(id)?.let { undoing.run(Action.UnlinkFinding(id, it)) }
                 is FindingEvent.Opp -> oppAction(event.event)?.let { action ->
                     undoing.run(action) { graph.runner.run(it, why = (event.event as? OppEvent.Set)?.why) }
@@ -110,7 +118,7 @@ class FindingDeck(private val graph: AppGraph, private val scope: CoroutineScope
     private suspend fun look(f: Finding, ask: String?) {
         val findings = graph.db.finding().many(RoomRawQuery("SELECT * FROM finding WHERE deletedAt IS NULL AND id != ?") { it.bindText(1, f.id) })
         val pages = graph.db.page().many(RoomRawQuery("SELECT * FROM page WHERE deletedAt IS NULL"))
-        val found = Known.known(f.title, findings, pages, graph.clock.now()).filter { it.title.isNotBlank() }.take(FOUND_MOST).map { it.title }
+        val found = Known.known(f.title, findings, pages, graph.clock.now()).filter { it.title.isNotBlank() }.take(FOUND_MOST)
         marks.update { it.copy(asks = if (ask == null) it.asks - f.id else it.asks + (f.id to ask), found = it.found + (f.id to found)) }
     }
 
@@ -147,6 +155,7 @@ class FindingDeck(private val graph: AppGraph, private val scope: CoroutineScope
         when (event) {
             FindingEvent.OpenPage -> view.card.url?.let { runCatching { uris.openUri(it) } }
             is FindingEvent.OpenSource -> view.urls[event.position]?.let { runCatching { uris.openUri(it) } }
+            is FindingEvent.OpenFound -> view.card.foundAt.getOrNull(event.position)?.let { go(Route.OneThing(it.first, it.second)) }
             FindingEvent.WholeIssue -> view.issuePage?.let { go(Route.OneThing(Kind.PAGE, it)) }
             FindingEvent.ShowOriginal -> original = true
             FindingEvent.RemindMe -> reminding = true

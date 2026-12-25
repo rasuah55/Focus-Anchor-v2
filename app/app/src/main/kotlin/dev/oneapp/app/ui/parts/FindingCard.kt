@@ -112,7 +112,9 @@ import dev.oneapp.app.ui.theme.Look
             }
             if (state.found.isNotEmpty()) {
                 Text("Already found", style = Look.type.label, color = Look.colors.inkMuted)
-                state.found.forEach { Text(it, style = Look.type.body, color = Look.colors.ink) }
+                state.found.forEachIndexed { i, title ->
+                    if (i < state.foundAt.size) Line(title, { on(FindingEvent.OpenFound(i)) }) else Text(title, style = Look.type.body, color = Look.colors.ink)
+                }
             }
             state.digRunning?.let { Text(it, style = Look.type.body, color = Look.colors.inkMuted) }
             state.digAsk?.let { ask ->
@@ -166,6 +168,9 @@ import dev.oneapp.app.ui.theme.Look
 
     if (moreOpen) Sheet(onDismiss = { moreOpen = false; wrongOpen = false }) {
         if (state.waiting != null && !digging) MoreLine("Dig deeper") { moreOpen = false; on(FindingEvent.DigDeeper) }
+        state.linked.forEach { (id, name) ->
+            MoreLine(if (state.linked.size == 1) "Not for this project" else "Not for $name") { moreOpen = false; on(FindingEvent.NotFor(id)) }
+        }
         MoreLine("Link to a project", leads = true) { moreOpen = false; on(FindingEvent.LinkToProject) }
         MoreLine("Add a line", leads = true) { moreOpen = false; adding = true }
         MoreLine("Make it a task") { moreOpen = false; on(FindingEvent.MakeTask) }

@@ -21,7 +21,7 @@ import kotlinx.serialization.Serializable
     @Serializable data object Tasks : Route { override val layer: Int get() = 2 }
     @Serializable data class DigestOf(val day: String) : Route { override val layer: Int get() = 2 }
     @Serializable data object Digests : Route { override val layer: Int get() = 3 }
-    @Serializable data class ProjectOf(val id: String) : Route { override val layer: Int get() = 2 }
+    @Serializable data class ProjectOf(val id: String, val line: Boolean = false) : Route { override val layer: Int get() = 2 }
     @Serializable data class GoalOf(val id: String) : Route { override val layer: Int get() = 3 }
     @Serializable data class TopicOf(val id: String) : Route { override val layer: Int get() = 2 }
     @Serializable data class SourceOf(val id: String) : Route { override val layer: Int get() = 3 }

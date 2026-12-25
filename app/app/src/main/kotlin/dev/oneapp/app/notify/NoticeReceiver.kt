@@ -117,7 +117,7 @@ private suspend fun onHabit(graph: AppGraph, tap: Tap) {
     say(graph, tap, outcome, Words.DONE, habit.title, graph.sensitivity.of(Kind.HABIT, habit.id), Route.Today)
 }
 
-// No answer in words: the running notification follows the timer, and a ringing one goes.
+// The running notification follows the timer, and a ringing one goes. Words only where a project's time was counted.
 private suspend fun onTimer(graph: AppGraph, tap: Tap) {
     when (tap.press) {
         Press.PAUSE -> graph.runner.run(Action.PauseTimer(tap.id))
@@ -125,12 +125,20 @@ private suspend fun onTimer(graph: AppGraph, tap: Tap) {
         Press.FIVE_MORE -> fiveMore(graph, tap.id)
         // Also when the timer is gone: Stop never leaves its notification behind.
         else -> try {
-            graph.runner.run(Action.StopTimer(tap.id))
+            val out = graph.runner.run(Action.StopTimer(tap.id))
+            out.project?.let { stopped(graph, tap.id, out, it) }
         } finally {
             graph.notifier.silence(tap.id)
         }
     }
     graph.runningNotes.show()
+}
+
+// A tag of its own: the running notification's goes with the timer.
+private suspend fun stopped(graph: AppGraph, timerId: String, outcome: Outcome, projectId: String) {
+    val tag = "stopped:$timerId"
+    val title = if (graph.sensitivity.of(Kind.PROJECT, projectId)) Words.STOPPED else outcome.line
+    graph.notifier.stopped(tag, title, projectId, outcome.logId?.let { noticeButton(graph.context, Tap(Press.UNDO, it, tag)) })
 }
 
 /** A countdown gets a new one; a reminder is moved. A second tap finds the old one done and adds nothing. */

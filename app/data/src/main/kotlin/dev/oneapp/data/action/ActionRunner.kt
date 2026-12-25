@@ -5,7 +5,8 @@ import dev.oneapp.core.model.By
 import dev.oneapp.data.Store
 
 /** What happened. line = in my words, for the message with the Undo button. logId = what Undo takes back; null = nothing changed. ids = the rows made. */
-data class Outcome(val line: String, val logId: String? = null, val ids: List<String> = emptyList())
+/** project = the project whose timer this stopped, with time counted: its line can be written now. */
+data class Outcome(val line: String, val logId: String? = null, val ids: List<String> = emptyList(), val project: String? = null)
 
 /** Thrown when something can't be done. The message is shown as it is: "That note is gone." */
 class CantDo(message: String) : Exception(message)

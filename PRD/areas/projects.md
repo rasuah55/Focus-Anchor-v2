@@ -28,6 +28,8 @@ Folded offers, for 14 days after it's made or woken (never while asleep):
 
 **Limits.** Name 1 to 80 characters. Same name, any case: "You already have a project called Photo book."
 
+A task here is the row of the Tasks screen: its box, and a tap opens its card; a done one, behind "Done · 11", can be unticked. **Add a task** reads the line as Tasks does, with the same chips, into this project unless the line names another; a task typed in the box here goes the same way. A linked finding has why it helps under its title; holding the row, or **More** on its card, has **Not for this project**, with Undo. When the project's timer stops, the line that says so has **Add a line** beside **Undo**, on the screen and on the notice; it opens "Where it stands", and what I write after timed work stands first on the page. Nothing is asked.
+
 **Without AI.** All of it.
 
 **Without internet or money.** All but the watch.
@@ -38,7 +40,12 @@ Folded offers, for 14 days after it's made or woken (never while asleep):
 
 **It passes when**
 1. add "  Photo book " then "photo book": one row "Photo book", then that sentence;
-2. 3 active and 40 asleep: 3 rows and "Asleep · 40".
+2. 3 active and 40 asleep: 3 rows and "Asleep · 40";
+3. a tick makes a task done, the box tapped again opens it anew;
+4. **Add a task** "send the proof by Friday 20 min": a deadline, 20 minutes, "send the proof";
+5. **Not for this project** takes a finding off the page, keeps it in the digest and it isn't suggested again; Undo puts it back;
+6. "call the printer tomorrow" typed on Photo book is a task in Photo book for tomorrow;
+7. a stopped timer on Photo book offers **Add a line**, and what I write is first on its page; a timer without a project doesn't.
 
 **For the builder.** With `outsideKey`, id = `Ids.from("project|$outsideKey")`; again adds nothing. Queries hide a binned project's children.
 
@@ -118,9 +125,9 @@ Must · covers P2-01, P2-03, P2-04, P2-06, P2-07
 **What happens.** `summary()` builds the lines. Gap = days from `lastWorkAt` to today, never below 0.
 - "Last here 6 days ago"; from 14 days "Last here 1 December, 3 weeks ago".
 - Left off: newest day with work, first of `You decided: "…"`, `You finished: "…"`, `You wrote: "…"`, "You saved: <title>", `You added: "…"` (task), "You worked on it for 1 h 20 minutes".
-- "Open problem: stuck on the chart", **Solved**; newest two, then "2 more".
+- "Open problem: stuck on the chart", **Solved**; newest two, then "2 more", which opens the rest, each with **Solved**.
 - "For: " `purpose`, else my earliest note's first sentence of 4+ words.
-- "Changed since: <title> (3 October, <site>)": `CHANGES` findings on standing decisions, newer than `lastWorkAt`; "2 more". Never checked: no line at all.
+- "Changed since: <title> (3 October, <site>)": `CHANGES` findings on standing decisions, newer than `lastWorkAt`; "2 more", which opens the rest. Never checked: no line at all.
 - "Decided: Clay pots, not plastic, because it cracked (2 June)": 2 newest, changed first; else "No reason written."
 - "Due 29 December: Order soil" (nearest open `dueOn`) or "Closes 5 January: <title>" (linked opportunity).
 - "4 open tasks, 11 done".
@@ -157,9 +164,11 @@ Must · covers P2-01, P2-03, P2-04, P2-06, P2-07
 ### P2.2 · Lets me trace decisions, with what changed since inside them
 Must · covers P2-02, P2-05, P2-09
 
-**What happens.** Only the choice is needed. Reason, rejected and `leansOn` come from the note it was made from, never asked. Replacing keeps the old one.
+**What happens.** Only the choice is needed. Reason and rejected come from the line or the note it was made from ("matte instead of gloss because it hides marks" fills all three), never asked; `leansOn` follows. Replacing keeps the old one.
 
-**What I see.** Card: choice; "instead of plastic"; "because plastic cracked"; "2 June"; per `CHANGES` finding "Since then: GreenDrop kit discontinued (3 October, greendrop.in)". "Replaced on 3 May by: …". **Add a decision** asks only "What did you choose?". **Change**, **Replace** (asks "What did you choose?"); More: **Withdraw**, then "Withdrawn on 3 May." under "Replaced and withdrawn", **Delete**. "Checking what changed outside…". Sensitive: "Not checked outside, because this is sensitive."
+**What I see.** Card: choice; "instead of plastic"; "because plastic cracked"; "2 June"; per `CHANGES` finding "Since then: GreenDrop kit discontinued (3 October, greendrop.in)". "Replaced on 3 May by: …". **Add a decision** asks only "What did you choose?". **Change** (three fields: "What you chose", "Instead of", "Because"; the last two may stay empty), **Replace** (asks "What did you choose?"); More: **Withdraw**, then "Withdrawn on 3 May." under "Replaced and withdrawn", **Delete**. "Checking what changed outside…". Sensitive: "Not checked outside, because this is sensitive."
+
+A decision that came from a note has "From your note of 2 June" on its open card, which opens the note.
 
 **The outside check.** Up to 5 `leansOn` names of standing decisions (newest first), each a `NEWS` query; a GitHub `repoUrl` a `REPOS` query "owner/name". Free places only, no topic needed. Every `project.outsideCheckDays` while asleep, and on opening any project not checked for over 7 days (or ever). A result counts if its title has the name and: discontinued, shut down, shutting down, end of life, deprecated, archived, removed, price, pricing, fee, release, version or launches. It becomes a finding (`05-rules.md`, 6), linked `CHANGES`.
 
@@ -176,7 +185,8 @@ Must · covers P2-02, P2-05, P2-09
 **It passes when**
 1. `AddDecision(choice = "Printly")`: no reason, `leansOn` ["Printly"]; "": "Write what you chose.";
 2. `EditDecision(old, choice = "Blurb", state = REPLACED)`: new standing row; old `REPLACED`, `replacedById` set; `state = WITHDRAWN` alone withdraws it;
-3. "Printly raises its price" counts; "Printly sponsors a fair" doesn't.
+3. "Printly raises its price" counts; "Printly sponsors a fair" doesn't;
+4. **Add a decision** "matte instead of gloss because it hides marks": "matte", rejected "gloss", reason "it hides marks".
 
 **For the builder.** Empty `leansOn`: `Facts.names("uses " + choice)` (so a first word counts) and of the reason, the note's links, minus rejected, 3 at most. `OutsideCheck.queries(decisions, repoUrl)`: query with decision id, each through `Outgoing.check`. Last check: `StatusBook.ok("outside:<projectId>")`, not on failure; look back to it, else 90 days. Searches use `look(…, freeOnly = true)`; findings are made by research's `findingFrom(item)` (PK-R14).
 
@@ -322,7 +332,7 @@ Must · covers X2-01, X2-02, X2-03
 
 **What happens.** `Similar`: a new or woken project against every other, any state, cosine 0.25 or more (`05-rules.md`, 2). Lessons, most similar first: standing decisions with a reason, `endReason`, notes saying worked, didn't work, doesn't work, mistake, learned or not again.
 
-**What I see.** Three at most: "Balcony garden, last spring: chose clay pots because plastic cracked." Else "Tax papers, in March 2025: "…"". **Link to Balcony garden**, then "Linked: learns from Balcony garden."
+**What I see.** Three at most: "Balcony garden, last spring: chose clay pots because plastic cracked." Else "Tax papers, in March 2025: "…"". **Link to Balcony garden**. While linked, the page keeps a fold "Learned from Balcony garden" with its lines and **Unlink**. A lesson's project name opens that project.
 
 **Limits.** Under 60 days "3 weeks ago"; then the season (spring March to May, and so on); over a year "in March 2025".
 
@@ -336,7 +346,8 @@ Must · covers X2-01, X2-02, X2-03
 
 **It passes when**
 1. choice "clay pots" of 10 April 2026, seen 22 December 2026: that line;
-2. cosine 0.2 gives nothing; five lessons give three.
+2. cosine 0.2 gives nothing; five lessons give three;
+3. 20 days after linking, the lines are still there; gone after **Unlink**.
 
 **For the builder.** `TEACHES`, old → new, by `LinkProjects(fromId, toId, on)`.
 

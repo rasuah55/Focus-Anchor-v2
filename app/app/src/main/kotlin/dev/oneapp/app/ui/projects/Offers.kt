@@ -1,5 +1,6 @@
 package dev.oneapp.app.ui.projects
 
+import dev.oneapp.app.ui.Route
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -42,12 +43,15 @@ data class Taught(val projectId: String, val project: String, val lines: List<St
 /** watch = the offer of a watch shows. plan = the planned watch whose sheet is open; plans counts the sheets opened. */
 data class OffersState(
     val watch: Boolean = false, val taught: List<Taught> = emptyList(), val plan: Topic? = null, val plans: Int = 0, val undo: UndoState? = null,
+    /** The projects this one is linked to, with their lines, for as long as it is linked. */
+    val learned: List<Taught> = emptyList(),
 )
 
 sealed interface OffersEvent {
     data object OpenWatch : OffersEvent
     data class PlanClosed(val undo: UndoState?) : OffersEvent
     data class LearnFrom(val projectId: String) : OffersEvent
+    data class Unlink(val projectId: String) : OffersEvent
     data object Undo : OffersEvent
 }
 
@@ -70,6 +74,7 @@ class OffersModel(private val graph: AppGraph, private val id: String) : ViewMod
             }
             is OffersEvent.PlanClosed -> closed(event.undo)
             is OffersEvent.LearnFrom -> viewModelScope.launch { acts.run(Action.LinkProjects(event.projectId, id)) }
+            is OffersEvent.Unlink -> viewModelScope.launch { acts.run(Action.LinkProjects(event.projectId, id, on = false)) }
             OffersEvent.Undo -> (acts.line.value ?: sheet.value.undo)?.logId?.let { logId ->
                 sheet.update { it.copy(undo = null) }
                 viewModelScope.launch { acts.run(Action.UndoEntry(logId)) }
@@ -89,7 +94,20 @@ class OffersModel(private val graph: AppGraph, private val id: String) : ViewMod
     private suspend fun build(): OffersState {
         val project = graph.store.get(Tables.project, id) ?: return OffersState()
         val fresh = project.state == ProjectState.ACTIVE && graph.clock.now() - project.stateSince < OFFERED_DAYS * DAY_MS
-        return if (fresh) OffersState(watch = offersWatch(), taught = taught()) else OffersState()
+        val learned = learned()
+        return if (fresh) OffersState(watch = offersWatch(), taught = taught(), learned = learned) else OffersState(learned = learned)
+    }
+
+    private suspend fun learned(): List<Taught> {
+        val dao = graph.db.projectQueries()
+        val links = graph.db.daoOf(Tables.link).many(RoomRawQuery(
+            "SELECT * FROM link WHERE toId = ? AND role = 'TEACHES' AND state = 'ACTIVE' AND deletedAt IS NULL ORDER BY createdAt, id",
+        ) { it.bindText(1, id) })
+        return links.mapNotNull { link ->
+            val teacher = graph.store.get(Tables.project, link.fromId) ?: return@mapNotNull null
+            val lines = Similar.from(teacher, dao.decisions(teacher.id), dao.notes(teacher.id)).map { Similar.line(it, graph.clock.now(), graph.clock.zone()) }
+            Taught(teacher.id, teacher.title, lines, linked = true)
+        }
     }
 
     private suspend fun offersWatch(): Boolean {
@@ -119,18 +137,29 @@ class OffersModel(private val graph: AppGraph, private val id: String) : ViewMod
     }
 }
 
-/** The folded offers. title = the project's name, for the words of the watch. */
-@Composable fun OffersPart(title: String, state: OffersState, on: (OffersEvent) -> Unit) {
+/** The folded offers, and what a linked project taught. title = the project's name, for the words of the watch. */
+@Composable fun OffersPart(title: String, state: OffersState, go: (Route) -> Unit = {}, on: (OffersEvent) -> Unit) {
     var open by rememberSaveable { mutableStateOf(false) }
+    var from by rememberSaveable { mutableStateOf("") }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Look.space.m)) {
         if (state.watch) Line("Watch for things that help $title?", { on(OffersEvent.OpenWatch) })
-        if (state.taught.isEmpty()) return@Column
+        state.learned.forEach { t ->
+            val shown = t.projectId in from
+            Line("Learned from ${t.project}", { from = if (shown) from.replace(t.projectId, "") else from + t.projectId }, open = shown)
+            if (shown) Framed {
+                t.lines.forEach { Text(it, style = Look.type.body, color = Look.colors.ink) }
+                Line(t.project, { go(Route.ProjectOf(t.projectId)) })
+                PlainButton("Unlink", { on(OffersEvent.Unlink(t.projectId)) })
+            }
+        }
+        val offered = state.taught.filterNot { it.linked }
+        if (offered.isEmpty()) return@Column
         Line("What your other projects taught you", { open = !open }, open = open)
-        if (open) state.taught.forEach { t ->
+        if (open) offered.forEach { t ->
             Framed {
                 t.lines.forEach { Text(it, style = Look.type.body, color = Look.colors.ink) }
-                if (t.linked) Text("Linked: learns from ${t.project}.", style = Look.type.caption, color = Look.colors.inkMuted)
-                else PlainButton("Link to ${t.project}", { on(OffersEvent.LearnFrom(t.projectId)) })
+                Line(t.project, { go(Route.ProjectOf(t.projectId)) })
+                PlainButton("Link to ${t.project}", { on(OffersEvent.LearnFrom(t.projectId)) })
             }
         }
     }

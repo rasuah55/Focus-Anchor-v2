@@ -1,5 +1,6 @@
 package dev.oneapp.app.ui.tasks
 
+import dev.oneapp.app.ui.Route
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -46,7 +47,7 @@ import androidx.compose.foundation.layout.FlowRow
  * Tasks (07-screens: "Tasks: what needs doing?"). Running timer first, then the question about a task that keeps slipping,
  * then Soon, Started and Next steps. "N more" opens the rest. "Add a task" at the bottom opens a sheet that shows what the line will set.
  */
-@Composable fun TasksScreen(state: TasksState, on: (TasksEvent) -> Unit, readLine: (String) -> List<String> = { emptyList() }) {
+@Composable fun TasksScreen(state: TasksState, on: (TasksEvent) -> Unit, readLine: (String) -> List<String> = { emptyList() }, go: (Route) -> Unit = {}) {
     var adding by rememberSaveable { mutableStateOf(false) }
     val scroll = rememberScrollState()
     Box(Modifier.fillMaxSize()) {
@@ -81,14 +82,14 @@ import androidx.compose.foundation.layout.FlowRow
         if (state.showMore) Group("More", state.moreRows, state, on, startFilled = false)
         Text("Add a task", Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = { adding = true }).padding(vertical = Look.space.s), style = Look.type.body, color = Look.colors.accent)
     }
-    UndoAbove(state, on)
+    UndoAbove(state, on, go)
     }
     if (adding) AddSheet(on, readLine) { adding = false }
     TaskSheets(state, on)
 }
 
 /** One task on its own (OneThing): its card, open, with the same sheets as the list. */
-@Composable fun OneTaskScreen(state: TasksState, on: (TasksEvent) -> Unit) {
+@Composable fun OneTaskScreen(state: TasksState, on: (TasksEvent) -> Unit, go: (Route) -> Unit = {}) {
     val scroll = rememberScrollState()
     Box(Modifier.fillMaxSize()) {
     Column(
@@ -100,14 +101,14 @@ import androidx.compose.foundation.layout.FlowRow
         if (row == null) Empty("That task is gone.")
         else TaskCard(row, open = true, detail = state.detail, on = on, onTap = null, startFilled = true)
     }
-    UndoAbove(state, on)
+    UndoAbove(state, on, go)
     }
     TaskSheets(state, on)
 }
 
-@Composable private fun BoxScope.UndoAbove(state: TasksState, on: (TasksEvent) -> Unit) {
+@Composable private fun BoxScope.UndoAbove(state: TasksState, on: (TasksEvent) -> Unit, go: (Route) -> Unit) {
     state.undo?.let { u ->
-        Box(Modifier.align(Alignment.BottomCenter).padding(Look.space.side)) { UndoLine(u.line, u.logId?.let { { on(TasksEvent.Undo) } }) }
+        Box(Modifier.align(Alignment.BottomCenter).padding(Look.space.side)) { UndoLine(u.line, u.logId?.let { { on(TasksEvent.Undo) } }, onAddLine = u.project?.let { id -> { go(Route.ProjectOf(id, line = true)) } }) }
     }
 }
 

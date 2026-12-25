@@ -114,5 +114,7 @@ private fun task(t: String, ctx: RouteContext): Action.AddTask {
     val q = QuickLine.parse(body, ctx.now, projects)
     // Steps after a colon have nowhere to go yet, so the words stay whole rather than lose them.
     val text = if (q.steps.isEmpty()) q.text else body
-    return Action.AddTask(text, projectId = q.projectId, doOn = q.doOn, dueOn = q.dueOn, dueAt = q.dueAt, minutes = q.minutes, repeat = q.repeat)
+    // On a project's page it goes into that project, unless the line names another.
+    val project = q.projectId ?: ctx.here?.takeIf { it.first == Kind.PROJECT }?.second
+    return Action.AddTask(text, projectId = project, doOn = q.doOn, dueOn = q.dueOn, dueAt = q.dueAt, minutes = q.minutes, repeat = q.repeat)
 }

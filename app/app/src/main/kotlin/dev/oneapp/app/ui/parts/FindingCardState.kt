@@ -1,5 +1,6 @@
 package dev.oneapp.app.ui.parts
 
+import dev.oneapp.core.model.Kind
 import dev.oneapp.app.ui.opps.OppEvent
 
 /**
@@ -31,6 +32,8 @@ data class FindingCardState(
     val digAsk: String? = null,                     // "Digging deeper will cost about ₹17." — asked before a dig that costs
     val digRunning: String? = null,                 // "Digging into gold. This takes a few minutes; you can leave."
     val found: List<String> = emptyList(),          // "Already found": what the app had before this dig
+    val foundAt: List<Pair<Kind, String>> = emptyList(),   // what each of those titles opens
+    val linked: List<Pair<String, String>> = emptyList(),  // the projects it helps, id and name: More takes it off one
     val channel: Boolean = false,                   // "Whole issue" shows
     val cameBack: Boolean = false,                  // "Don't bring this back" instead of "Don't show this again"
     val lines: List<String> = emptyList(),          // my own lines about it, newest first
@@ -74,6 +77,8 @@ sealed interface FindingEvent {
     data object ShowOriginal : FindingEvent
     data object ReadForMe : FindingEvent
     data object WholeIssue : FindingEvent
+    data class OpenFound(val position: Int) : FindingEvent
+    data class NotFor(val projectId: String) : FindingEvent
     data object LinkToProject : FindingEvent
     data class LinkTo(val projectIds: List<String>) : FindingEvent
     data object MakeTask : FindingEvent
