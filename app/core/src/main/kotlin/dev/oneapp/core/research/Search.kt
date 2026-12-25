@@ -87,8 +87,10 @@ class SearchDesk(
 
         val found = mutableListOf<Hit>()
         val failed = mutableListOf<String>()
-        for (source in freeSources(query, since)) {
-            if (query.place in ONE_IS_ENOUGH && fitting(found, query) >= ENOUGH) break
+        // With no key for a paid search, a search of web pages goes to the free news search.
+        val asked = if (query.place == Place.WEB && PAID.values.none { keys.get(it.key) != null }) query.copy(place = Place.NEWS) else query
+        for (source in freeSources(asked, since)) {
+            if (asked.place in ONE_IS_ENOUGH && fitting(found, query) >= ENOUGH) break
             try {
                 found += source.call()
             } catch (e: IOException) {

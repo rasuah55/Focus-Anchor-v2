@@ -83,6 +83,7 @@ import dev.oneapp.core.model.Form
         FirstLine(state.title, hold) { go(Route.LogStatus()) }
         if (!state.catchUp) state.notice?.let { n -> Notice(n.text, { go(Route.LogStatus(n.part)) }) }
         if (state.firstDay) FirstDay(state, go, on)
+        state.look?.let { Text(it, style = Look.type.body, color = Look.colors.ink) }
         state.timers.forEach { TimerCard(it, on) }
         state.question?.let { QuestionCard(it, filled = questionFilled(state), on, go, links, onLinks) }
         state.rung.forEach { RungCard(it, on) }

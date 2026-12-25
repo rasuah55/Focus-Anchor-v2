@@ -35,8 +35,8 @@ object Judge {
     private val RELEASE_WORDS = Regex("""(?i)\b(launch(?:es|ed)?|releases?|released|announces?)\b""")
     private val TALK_HOSTS = setOf("news.ycombinator.com", "bsky.app", "lobste.rs")
     private val PAPER_HOSTS = setOf("arxiv.org", "doi.org")
-    private val APP_HOSTS = setOf("apt.izzysoft.de", "apps.apple.com", "play.google.com")
-    private val VERSION = Regex("""(?i)\bv\d+(?:\.\d+)*\b|\b\d+\.\d+(?:\.\d+)*\b(?!\s*%)""")
+    private val APP_HOSTS = setOf("apt.izzysoft.de", "f-droid.org", "apps.apple.com", "play.google.com")
+    private val VERSION = Regex("""(?i)\bv\d+(?:\.\d+)*\b|\b\d+\.\d+\.\d+\b""")
 
     /** Oldest item first. A finding made earlier in the same night is known to the items after it. */
     fun judge(items: List<Candidate>, told: List<Told>, trust: (String, SourceKind?) -> Trust, now: Long, zone: ZoneId = ZoneId.systemDefault()): List<Judged> {
@@ -118,7 +118,7 @@ object Judge {
     /** News and talk 14 days, releases 30, papers, repositories and apps 60; open opportunities no limit. A topic that never found anything takes news of 30 days. */
     private fun maxAgeDays(kind: FindingKind, t: Topic): Int = when (kind) {
         FindingKind.OPPORTUNITY -> OPEN_DAYS
-        FindingKind.RELEASE -> 30
+        FindingKind.RELEASE, FindingKind.PHONE -> 30
         FindingKind.PAPER, FindingKind.REPO, FindingKind.APP -> 60
         FindingKind.NEWS -> if (t.lastFoundAt == null) FIRST_LOOK_DAYS else 14
         else -> 14
@@ -137,7 +137,9 @@ object Judge {
             host in PAPER_HOSTS -> FindingKind.PAPER
             host in APP_HOSTS -> FindingKind.APP
             host == "github.com" && address.substringBefore('?').trimEnd('/').count { it == '/' } == 2 -> FindingKind.REPO
-            VERSION.containsMatchIn(title) || RELEASE_WORDS.containsMatchIn(title) -> FindingKind.RELEASE
+            topic != null && KindLines.aboutPhones(topic.title) && KindLines.isPhone(title) -> FindingKind.PHONE
+            // A new version of software or a model: only where the topic is about such things, never for money, never for a decimal alone.
+            topic != null && KindLines.isTech(topic) && (VERSION.containsMatchIn(title) || RELEASE_WORDS.containsMatchIn(title)) -> FindingKind.RELEASE
             else -> FindingKind.NEWS
         }
     }

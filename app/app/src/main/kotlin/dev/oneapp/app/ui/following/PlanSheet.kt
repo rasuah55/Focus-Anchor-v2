@@ -21,6 +21,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import dev.oneapp.app.ui.Route
+import dev.oneapp.app.ui.openIntent
+import dev.oneapp.app.ui.parts.Line
+import dev.oneapp.app.ui.tasks.DayPickerDialog
 import dev.oneapp.app.ui.parts.Chip
 import dev.oneapp.app.ui.parts.MainButton
 import dev.oneapp.app.ui.parts.PlainButton
@@ -41,9 +47,16 @@ import dev.oneapp.app.ui.theme.Look
         Column(Modifier.padding(top = Look.space.l), verticalArrangement = Arrangement.spacedBy(Look.space.m)) {
             LookForLine(state.lookFor) { i, text -> on(PlanEvent.LookFor(i, text)) }
             PlainLine("Where", state.where)
+            if (state.needsKey) {
+                val context = LocalContext.current
+                Line(WEB_NEEDS_KEY, { context.startActivity(openIntent(context, Route.LogStatus("search"))) })
+            }
             ChoiceLine("How often", state.howOften) { on(PlanEvent.Choose(PlanField.HOW_OFTEN, it)) }
             ChoiceLine("How deep", state.howDeep) { on(PlanEvent.Choose(PlanField.HOW_DEEP, it)) }
-            ChoiceLine("For how long", state.forHowLong) { on(PlanEvent.Choose(PlanField.FOR_HOW_LONG, it)) }
+            var picking by rememberSaveable { mutableStateOf(false) }
+            ChoiceLine("For how long", state.forHowLong) { if (it == 2) picking = true else on(PlanEvent.Choose(PlanField.FOR_HOW_LONG, it)) }
+            if (picking) DayPickerDialog(onPick = { on(PlanEvent.Until(it)); picking = false }, onDismiss = { picking = false })
+            if (state.say) SayLine(state.said) { on(PlanEvent.Say(it)) }
         }
         state.problem?.let { Text(it, Modifier.padding(top = Look.space.l), style = Look.type.body, color = Look.colors.ink) }
         Row(Modifier.padding(top = Look.space.xl), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Look.space.m)) {
@@ -68,6 +81,20 @@ import dev.oneapp.app.ui.theme.Look
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { onChange(editing, text); editing = -1 }),
         )
+    }
+}
+
+/** One sentence that changes a topic I follow, and what it answers. */
+@Composable private fun SayLine(said: String?, onSay: (String) -> Unit) {
+    var text by rememberSaveable { mutableStateOf("") }
+    Column(verticalArrangement = Arrangement.spacedBy(Look.space.xs)) {
+        Text("Say what to change", style = Look.type.caption, color = Look.colors.inkMuted)
+        OutlinedTextField(
+            value = text, onValueChange = { text = it }, modifier = Modifier.fillMaxWidth().testTag("say"),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { onSay(text); text = "" }),
+        )
+        said?.let { Text(it, style = Look.type.body, color = Look.colors.ink) }
     }
 }
 

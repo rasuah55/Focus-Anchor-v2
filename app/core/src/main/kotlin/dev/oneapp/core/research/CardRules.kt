@@ -37,7 +37,7 @@ object CardRules {
         val base = (listOfNotNull(lead?.takeIf { it.isNotBlank() }) + top).distinct().take(2).joinToString(" ").ifBlank { f.title }
         // A topic that watches a project helps that project, when nothing closer was named.
         val project = helps ?: topic?.takeIf { it.kind == TopicKind.PROJECT_WATCH && hits.isNotEmpty() }?.title?.removePrefix("For ")
-        val what = listOfNotNull(base, kindLine(f.kind, f.confirms, joined, project)).joinToString(" ")
+        val what = listOfNotNull(base, kindLine(f, f.confirms, joined, project)).joinToString(" ")
         val quotes = if (joined.isBlank()) emptyList() else Shorten.keySentences(joined, 5, f.title, topicWords, today)
         val facts = quotes.filter { s -> Facts.numbers(s).isNotEmpty() || Facts.dates(s, today).isNotEmpty() }
             .map { s -> Fact(text = s, source = texts.indexOfFirst { it.contains(s) }.coerceAtLeast(0) + 1, quote = s) }
@@ -73,7 +73,7 @@ object CardRules {
         fun holds(s: String) = Facts.numbers(s).all { all.contains(it) } && Facts.dates(s, today).all { it in Facts.dates(all, today) }
         val project = helps ?: topic?.takeIf { it.kind == TopicKind.PROJECT_WATCH && rules.whyMe != null }?.title?.removePrefix("For ")
         val what = draft.what.takeIf(::holds)?.let { within(clean(it), WHAT_WORDS) }
-            ?.let { listOfNotNull(it, kindLine(rules.kind, rules.confirms, clean(all), project)).joinToString(" ") } ?: rules.what
+            ?.let { listOfNotNull(it, kindLine(rules, rules.confirms, clean(all), project)).joinToString(" ") } ?: rules.what
         val title = draft.title.takeIf { holds(it) && it.length <= TITLE_CHARS }?.let { if (money) KindLines.title(it, site(rules), topic!!.title) else it }
             ?: rules.title
         val whyMe = within(clean(draft.whyMe), WHY_WORDS) ?: rules.whyMe
@@ -95,11 +95,12 @@ object CardRules {
         return f.copy(what = what, body = facts.joinToString("\n\n") { "> ${it.quote}" }, facts = facts)
     }
 
-    /** The last sentence of a card of some kinds; null for the others, and for a phone when there is no text to read a price from. */
-    private fun kindLine(kind: FindingKind, confirms: Int, text: String, helps: String?): String? = when (kind) {
+    /** The last sentence of a card of some kinds; null for the others, and for a phone when there is neither a text nor a price in the title. */
+    private fun kindLine(f: Finding, confirms: Int, text: String, helps: String?): String? = when (f.kind) {
         FindingKind.RELEASE -> KindLines.release(helps)
         FindingKind.PAPER -> KindLines.technique(confirms, helps)
-        FindingKind.PHONE -> text.takeIf { it.isNotBlank() }?.let { KindLines.phonePrice(it) }
+        FindingKind.PHONE -> KindLines.phonePrice("${f.title}. $text").takeIf { text.isNotBlank() || it != KindLines.NO_PRICE }
+        FindingKind.APP -> KindLines.appAt(f.url)
         else -> null
     }
 
