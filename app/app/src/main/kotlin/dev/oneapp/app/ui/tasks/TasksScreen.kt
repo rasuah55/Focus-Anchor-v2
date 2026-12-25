@@ -36,7 +36,6 @@ import dev.oneapp.app.ui.parts.Empty
 import dev.oneapp.app.ui.parts.Line
 import dev.oneapp.app.ui.parts.SettingRows
 import dev.oneapp.app.ui.parts.ReminderRow
-import dev.oneapp.app.ui.Route
 import dev.oneapp.app.ui.parts.MainButton
 import dev.oneapp.app.ui.parts.PlainButton
 import dev.oneapp.app.ui.parts.Question
