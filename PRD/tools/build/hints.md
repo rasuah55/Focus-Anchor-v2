@@ -19,12 +19,6 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 
 - `Feeds` shares `Night.lock`; no second lock. The night uses the `AlarmReceiver` of T3. `plan.everyDays` stays empty unless I asked for a rhythm.
 
-## Topics
-
-
-## Digest and Today
-
-
 ## Notes, copies and bringing in
 
 - The same feed written in two ways can still make two sources.
@@ -39,25 +33,19 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 - What the app does alone at night (**P14** sleep, **TP7** pause) reads `alone.sleepProjects` and `alone.pauseTopics`, doesn't repeat what I undid, and asks first after I undid the same kind twice (A7). An `EditTopic` by the app counts too.
 - Read the action of a log entry with `actionOrNull()`: it is gone once the thing was erased for good.
 
-
 ## Desktop
 
 - Tests use `FakeNet`, not a second web server. GitHub's "immutable" releases are known by that word in its answer, which is a guess until tried for real. The pause of one second counts per host.
 
 ## Opportunities
 
-- Still missing on screen, for the next team that opens these files: **More** on the open card (`OppCard.kt`) with **Make it a project**, **Make it a goal** and **Follow this** (O1.2), and **Look for opportunities** on the empty list, with the plan sheet for it (`huntNow` in `AppGraph` was an empty stub before O9; `CheckNow` needs its handler).
 - O9 is in: gaps through `OppSources` and `OppReaders.complaints`; the look-up in the App Store isn't written. `Deadline.words` is the line on screen.
 - O10 is in: it judges again when my profile changes (`OneApp`), and closes what has no date after 45 days.
 
 ## Posts
 
-- PO8 and PO9 are in. **N21** places `PostIdeasList(state, on)` with `PostIdeasModel(graph)`; it has no scrolling and no side padding of its own, shows its own line with Undo, and lists only open ideas; `PostEvent.Open` goes on with `routeTo`. "Used it" on an idea I kept (A1.3) is on its card at `OneThing(POST_IDEA)`: nobody has checked that the kept note leads there (**N21**).
 - **PO4** is in: opportunities are left out of the material for posts, and a sensitive opportunity topic sends none of its words.
 - PO7 is in: the guard follows changes and runs at night, not when the app starts. A task or project made from an idea isn't tagged when a source of the idea becomes sensitive (small, open).
-
-## Goals, habits and study
-
 
 ## Small comforts
 
@@ -73,9 +61,8 @@ Found by the audits. Each belongs to the next team that touches the file; nobody
 - A page that was rested can keep its words in its search entry after I erase it.
 - Notes of more than 200,000 characters are cut into several, for every way in (N20). Not cut: a very long field of a project or a decision in a list file. A huge FocusAnchor backup is read into memory whole.
 - What is shared, typed or tapped while a copy is being brought back can be lost (N15 stops the small jobs and the night first, but not me, and not what follows changes: `PostGuard`, `OppChecks`). Saving should wait until the copy is in.
-- The search field of `NotesScreen` has no use any more since the box (A8) took over **Find**: take it out. "bring back" in the box lists what was deleted, but not projects.
+- "bring back" in the box lists what was deleted, but not projects.
 - While nothing is followed, Following shows no blocks (as drawn), so the mailbox for newsletters can't be set up from there: check that another way leads to it.
-- `OneThing` in `ui/Screens.kt` still says "This comes later." for many kinds. No tap in the app (log, search, digest, desktop, notices) may end there: a kind without a page opens the page it stands on, and something deleted says so.
 - `ShareModel.kt` has grown well past 300 lines with K1 to K3.
 - Not looked at by any audit: whether `DigestBook` pays twice when a digest is built again; the screens of Filters; `TasteWrites`; `RepoStep`; changes of the database's shape.
 

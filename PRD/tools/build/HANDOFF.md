@@ -1,8 +1,8 @@
 # Handoff: where the build stands and how to go on
 
-**24 December 2026.** One repository now holds everything: the two documents of the user, the PRD, the drawings, the app with its whole history (`app/`), and these notes. All of it is on the branch `main`, so pushing `main` backs up everything, also what isn't finished (see "Unfinished").
+**25 December 2026.** One repository holds everything: the two documents of the user, the PRD, the drawings, the app with its whole history (`app/`), and these notes. All of it is on the branch `main`, so pushing `main` backs up everything.
 
-**184 of 213 packages are in `main`** (24 December, late evening; `next.py` has today's number), and all 2611 tests pass. The small comforts the user asked for that day (`PRD/areas/comforts.md`, PK-K1 to K7) are all in.
+**207 of 213 packages are in `main`, and with them every feature** (25 December, morning; `next.py` has today's number). All 2940 tests pass. The small comforts the user asked for on 24 December (`PRD/areas/comforts.md`, PK-K1 to K7) are in too. What is left are six big tests, the audits, a list of small faults, and the first try on a real phone: see "What is left".
 
 ## On a new computer
 
@@ -15,9 +15,9 @@ Nothing else has to come along. Working copies, logs and scratch lie in `work/`,
 ## What the session does then
 
 1. Reads this file, then `PRD/00-START-HERE.md`. `hints.md` beside this file holds what the sheets don't say, by package. `state.md` is the diary of the build and only needed when something is unclear.
-2. Finishes the branches under "Unfinished". Then `python PRD/tools/build/tools/next.py` (what can be built now; it counts the unfinished ones as being built) and `path.py` (the longest chains first).
-3. Gives each team a lot of 5 to 9 packages: a Sonnet lead (`briefs/lead.md`) with up to two Haiku builders (`briefs/builder.md`), two working copies each. The prompt that worked: *"You lead a lot of packages of an Android app that small models (Haiku) build. The project folder is …; first read PRD\tools\build\briefs\lead.md in it and follow it exactly. Your working copies: w1 and w2. Your lot: … What I know that may help: …"* with the lines of `hints.md` for these packages.
-4. After a lot: `next.py done …`, corrections of the PRD that the lead names, decisions into `PRD/11-decisions.md`, new hints into `hints.md`, `python PRD/tools/check_prd.py`, `save.sh "…"`.
+2. Goes on with "What is left" below. `python PRD/tools/build/tools/next.py` (what can be built now; it counts the unfinished ones as being built) and `path.py` (the longest chains first).
+3. Gives each package (or two small ones) to one Sonnet agent that builds alone, at most five at once. The prompt that worked: *"You build one package of a native Android app (Kotlin, Compose, Room), alone. First read `PRD/tools/build/briefs/builder.md` in … and work by it, above all "Read little, take few steps" and "When you build alone". Your working copy: `w20`, branch `pk-q9`. Your package: … What the sheet doesn't say: … Hand back once, only after `putin.sh` has said "in main" or you are stuck."* with the lines of `hints.md` for that package.
+4. After each report: `next.py done …`, corrections of the PRD that the agent names, decisions into `PRD/11-decisions.md`, new hints into `hints.md`, `python PRD/tools/check_prd.py`, `save.sh "…"`.
 5. After each stage: the stage's test in `PRD/09-tests.md` and an audit by fresh eyes (`briefs/audit.md`). The stages are in `PRD/10-build-plan.md`.
 
 | Tool (`PRD/tools/build/tools/`) | What it does |
@@ -45,12 +45,17 @@ One build runs at a time; a second one only while 1.7 GB of memory are free (`RO
 
 Their keys (typed into the app, never here), a private repository for the desktop copy, the export files (Google Takeout, FocusAnchor, file one and file two), a mailbox for newsletters, and trying the app on their phone in stage 8. `PRD/00-START-HERE.md` lists what is needed when.
 
-## Unfinished
+## What is left
 
-Nothing is half done. Three packages have drafts that somebody has to read, finish and put in: **P17** (branch `pk-p17-draft`, also in `unfinished.bundle`), **T12** (`work/tmp/t12/`) and **N15** (`work/tmp/n14/`), the last two only on the computer they were written on. What each builder has to know stands in `hints.md`.
+Nothing is half done, and no branch waits. In this order:
 
-What comes next, in this order: T12 P17 N15 D14 (short chains), Q5 (seven other test packages wait for it), DK4 PO7 AP16 TP11 R19 Q6 G10 M8 DK10, then N20 TP12 DK5, then whatever `next.py` shows. After that the audits and the small faults in `hints.md`, then stage 8.
+1. **The big tests:** Q7 (research; Q8 waits for it), Q9 (hostile texts), Q10 (fourteen nights; Q11 waits for it), then Q8 and Q11. Q12 (speed) runs alone: 2 GB for the tests, no other build, no agent at work.
+2. **Audits by fresh eyes** (`briefs/audit.md`) of what came in on 24 and 25 December: the screens that were put together (Today, Following, a project, a topic, Settings, the log, the box, the notes list), the small window of sharing and the other comforts, bringing things in, bringing back a copy, and the desktop program.
+3. **The small faults** in `hints.md`; first the one that can lose something: what is typed or shared while a copy is being brought back.
+4. **Stage 8 with the user:** their phone, their keys, their files, the desktop program on their PC. `hints.md`, "Last fine tuning", lists what only a real phone or a real service can show.
+
+The tests draw every screen (`app/app/build/shots` in the copy that ran them). On 25 December most of them were compared with `PRD/drawings/`: the words, the order and the parts agree; chips, lines and arrows were put right that day. Not compared yet: the first start, study, goals, likes, the restore, the log.
 
 The drawings and `To try/The screens, drawn.pdf` were made again on 24 December (`python PRD/drawings/draw.py`, half a minute with Edge and Pillow; the sheets are bound at 110 dots per inch).
 
-How the teams work now: start builders with the agent type `builder` (`.claude/agents/builder.md`; a session knows it when it starts with that file there). It has four tools; a general agent begins with 51,000 tokens of tool descriptions and pays for them again with each step (measured on 24 December; how much `builder` saves isn't measured yet). One package for each builder, two if they are small, and at most five builders at a time: six builders with chains of three packages had histories of up to 366,000 tokens and used half of a 5-hour allowance in 40 minutes, and whoever waits longer than five minutes for a build pays for the whole history again. For screens a Sonnet that builds alone was cheaper than one that leads Haiku builders: two such hand-backs had to be written again.
+What it costs (measured on 25 December, a Pro plan): one Sonnet agent for a package uses 150,000 to 320,000 tokens, about 1 % of the week's allowance and 4 to 6 % of a five-hour one. Agents that lead other agents cost more than one that builds alone. Builds stand in one queue, first come, first served; an agent runs `g.sh` in the foreground with a time-out of ten minutes and only `putin.sh` in the background, because every time it stops to wait, somebody pays for its whole history again.

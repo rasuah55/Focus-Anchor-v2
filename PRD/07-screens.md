@@ -167,6 +167,7 @@ Filter chips: Interested, Work, Funding, To build for, Events. Cards sorted by d
 Every note, newest first, by month. Chips: All, Not sure where, Ideas for posts, With photos, Sensitive; **Filter** for project, topic, kind, date. Row: first line, where it's filed, age; a small picture if it has one; a tap opens the note. **Ideas for posts** shows the open ideas first, then the notes I kept from them.
 
 - Empty: "Everything you add lands here." **Bring in my Keep notes**.
+- A chip without notes: "Notes with a photo show up here.", "Notes you mark sensitive show up here." The ideas I kept stand under "Kept"; such a note has a line "The idea for a post" that opens its card.
 
 ### A note
 
