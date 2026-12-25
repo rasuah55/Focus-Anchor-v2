@@ -1,6 +1,5 @@
 package dev.oneapp.app.ui.parts
 
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -8,20 +7,25 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.dp
 import dev.oneapp.app.ui.theme.Look
 
-/** One row: a text, a muted end such as "7 more", and an arrow. open = null when it leads somewhere instead of folding. */
+/** One row with a thin rule under it: a text, a muted end such as "7 more", and an arrow. open = null when it leads somewhere instead of folding. */
 @Composable fun Line(text: String, onTap: () -> Unit, modifier: Modifier = Modifier, end: String? = null, open: Boolean? = null) {
+    val rule = Look.colors.divider
     Row(
-        modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onTap).semantics(mergeDescendants = true) { if (open != null) stateDescription = if (open) "Open" else "Closed" }
+        modifier.fillMaxWidth().drawBehind { drawLine(rule, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) }.clickable(role = Role.Button, onClick = onTap).semantics(mergeDescendants = true) { if (open != null) stateDescription = if (open) "Open" else "Closed" }
             .heightIn(min = Look.space.row).padding(vertical = Look.space.s),
         horizontalArrangement = Arrangement.spacedBy(Look.space.m), verticalAlignment = Alignment.CenterVertically,
     ) {
