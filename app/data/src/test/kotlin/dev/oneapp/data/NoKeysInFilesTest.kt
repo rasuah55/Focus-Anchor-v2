@@ -101,7 +101,7 @@ class NoKeysInFilesTest {
     private val echo = "Incorrect API key provided: " + KeyName.entries.joinToString(" ", transform = ::keyText)
 
     private fun refuse(code: Int) {
-        for (part in listOf("openrouter.ai", "api.exa.ai", "api.tavily.com", "api.search.brave.com", "api.github.com")) net.on(part, echo, code = code)
+        for (part in listOf("openrouter.ai", "api.exa.ai", "api.tavily.com", "api.search.brave.com", "api.deepseek.com", "api.github.com")) net.on(part, echo, code = code)
     }
 
     private suspend fun ai() {
@@ -241,7 +241,7 @@ class NoKeysInFilesTest {
         desktop()
         val hosts = mapOf(
             KeyName.OPENROUTER to setOf("openrouter.ai"), KeyName.EXA to setOf("api.exa.ai"), KeyName.TAVILY to setOf("api.tavily.com"),
-            KeyName.BRAVE to setOf("api.search.brave.com"), KeyName.GITHUB to setOf("api.github.com", "uploads.github.com"),
+            KeyName.BRAVE to setOf("api.search.brave.com"), KeyName.DEEPSEEK to setOf("api.deepseek.com"), KeyName.GITHUB to setOf("api.github.com", "uploads.github.com"),
             KeyName.GITHUB_READ to setOf("api.github.com"), KeyName.MAIL_ADDRESS to emptySet(), KeyName.MAIL_PASSWORD to emptySet(),
             KeyName.DESKTOP_PASSPHRASE to emptySet(),
         )

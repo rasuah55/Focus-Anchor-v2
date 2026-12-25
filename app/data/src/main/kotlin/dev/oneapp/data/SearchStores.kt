@@ -25,11 +25,11 @@ import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 
-/** Free calls a month that each paid search service gives before it costs anything. Brave has none. */
+/** Free calls a month that each paid search service gives before it costs anything. DeepSeek and Brave have none. */
 private val FREE_MONTH = mapOf("exa" to 2_500, "tavily" to 1_000)
 
 /** The key each paid search service is read with. */
-private val KEY_OF = mapOf("exa" to KeyName.EXA, "tavily" to KeyName.TAVILY, "brave" to KeyName.BRAVE)
+private val KEY_OF = mapOf("exa" to KeyName.EXA, "tavily" to KeyName.TAVILY, "deepseek" to KeyName.DEEPSEEK, "brave" to KeyName.BRAVE)
 
 private const val JOB = "search"
 private const val FREE_ROWS = "SELECT * FROM spend WHERE deletedAt IS NULL AND service = ? AND month = ? AND usd = 0.0"
@@ -61,7 +61,7 @@ class SearchMeterStore(
         return max(0, min(monthLeft, dayCap) - usedToday)
     }
 
-    /** This month's free searches of a service are gone. One without any (Brave) says no: it never had them. */
+    /** This month's free searches of a service are gone. One without any (DeepSeek, Brave) says no: it never had them. */
     suspend fun freeUsedUp(name: String): Boolean {
         val allowance = FREE_MONTH[name] ?: return false
         return freeRows(name, YearMonth.from(clock.dayOf(clock.now())).toString()).size >= allowance

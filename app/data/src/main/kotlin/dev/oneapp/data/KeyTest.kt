@@ -24,6 +24,7 @@ class KeyTest(
         return try {
             val got = call(name, key) ?: return NO_TEST
             when {
+                name == KeyName.DEEPSEEK && got.ok && EMPTY.containsMatchIn(got.text) -> NOTHING_LEFT
                 got.ok -> if (name == KeyName.BRAVE) ONE_PAID else if (name in SEARCHES) ONE_SEARCH else COST_NOTHING
                 got.code == 401 || got.code == 403 -> REFUSED
                 got.code == 402 || got.code == 429 -> NOTHING_LEFT
@@ -47,10 +48,13 @@ class KeyTest(
         KeyName.EXA -> http.post("https://api.exa.ai/search", """{"query":"weather","numResults":1}""", mapOf("x-api-key" to key))
         KeyName.TAVILY -> http.post("https://api.tavily.com/search", """{"query":"weather","max_results":1}""", mapOf("Authorization" to "Bearer $key"))
         KeyName.BRAVE -> http.get("https://api.search.brave.com/res/v1/web/search?q=weather&count=1", mapOf("X-Subscription-Token" to key))
+        // What is left on the account: asking is free, a search is not.
+        KeyName.DEEPSEEK -> http.get("https://api.deepseek.com/user/balance", mapOf("Authorization" to "Bearer $key"))
         KeyName.MAIL_ADDRESS, KeyName.MAIL_PASSWORD, KeyName.DESKTOP_PASSPHRASE -> null
     }
 
     companion object {
+        private val EMPTY = Regex(""""is_available"\s*:\s*false""")
         private val SEARCHES = setOf(KeyName.EXA, KeyName.TAVILY, KeyName.BRAVE)
         const val COST_NOTHING = "Works. This test cost nothing."
         const val ONE_SEARCH = "Works. This test used 1 free search."

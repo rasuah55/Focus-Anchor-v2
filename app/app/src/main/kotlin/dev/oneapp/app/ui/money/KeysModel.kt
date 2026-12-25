@@ -60,15 +60,20 @@ class KeysModel(private val graph: AppGraph) : ViewModel() {
 
     companion object {
         /** The fields with a Test it button. The three others are only fields. */
-        val TESTABLE = setOf(KeyName.OPENROUTER, KeyName.EXA, KeyName.TAVILY, KeyName.BRAVE, KeyName.GITHUB, KeyName.GITHUB_READ)
+        val TESTABLE = setOf(KeyName.OPENROUTER, KeyName.EXA, KeyName.TAVILY, KeyName.BRAVE, KeyName.DEEPSEEK, KeyName.GITHUB, KeyName.GITHUB_READ)
 
         /** The services in the order the page shows them, with the words the sheet gives for each. */
         val PAGE: List<Page> = listOf(
-            Page(KeyName.OPENROUTER, "OpenRouter (runs DeepSeek)", "The AI: DeepSeek, unless you pick another model. It takes a key from OpenRouter, not one from DeepSeek. About ₹100 a month. Set a monthly limit on the key, leave automatic top-up off, and switch zero data retention on.", "openrouter.ai/settings/keys", listOf(
+            Page(KeyName.OPENROUTER, "OpenRouter (runs DeepSeek)", "The AI: DeepSeek, unless you pick another model. It takes a key from OpenRouter; a DeepSeek key goes below. About ₹100 a month. Set a monthly limit on the key, leave automatic top-up off, and switch zero data retention on.", "openrouter.ai/settings/keys", listOf(
                 "Make an account and buy some credit first.",
                 "Open the page above and make a new key.",
                 "Set a monthly limit on the key, and leave automatic top-up off.",
                 "Switch zero data retention on, then paste the key here.",
+            )),
+            Page(KeyName.DEEPSEEK, "DeepSeek", "Web search only: the AI uses the OpenRouter key. About ₹90 per 1,000, none free.", "platform.deepseek.com/api_keys", listOf(
+                "Make an account and add a little credit.",
+                "Open the page above and make a new key.",
+                "Copy it and paste it here.",
             )),
             Page(KeyName.EXA, "Exa", "Web search. 2,500 a month free, then about ₹460 per 1,000.", "dashboard.exa.ai/api-keys", listOf(
                 "Make an account on their site.",

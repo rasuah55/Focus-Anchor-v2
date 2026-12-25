@@ -72,6 +72,21 @@ class PaidTest {
         )
     }
 
+    // ---- DeepSeek ----
+
+    @Test fun deepseekPostsTheSearchAndReadsItsAnswer() = runBlocking {
+        net.on("api.deepseek.com/v1/tools/search", """{"type":"text","results":[
+            {"rerank_score":2.4,"title":"Kiln prices rise","url":"https://www.thehindu.com/kiln","snippet":"Short.","summary":"Longer words.","content":"","site_name":"The Hindu","site_icon":null,"date":"2026-12-20T18:00:00+08:00","authority":3},
+            {"title":"No day","url":"https://a.example/x","snippet":"Only this.","date":null},{"title":"No address"}]}""")
+        val hits = DEEPSEEK.search(http, "ds-test-key", query(), since)
+        val req = net.asked.single()
+        assertEquals("POST" to "Bearer ds-test-key", req.method to req.header("Authorization"))
+        assertEquals("kiln after:2026-11-25", sent()["query"]?.jsonPrimitive?.content)
+        assertEquals(Hit("https://www.thehindu.com/kiln", "Kiln prices rise", "Longer words.", "thehindu.com", ms("2026-12-20T10:00:00Z"), "en"), hits.first { it.title == "Kiln prices rise" })
+        assertEquals("Only this.", hits.first { it.title == "No day" }.summary)
+        assertEquals(0.00075 to KeyName.DEEPSEEK, DEEPSEEK.usd to DEEPSEEK.key)
+    }
+
     // ---- Tavily ----
 
     @Test fun tavilyPostsTheBasicSearchWithABearerKeyFromIndia() = runBlocking {
