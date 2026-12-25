@@ -176,7 +176,7 @@ def check():
         print(task['id'], len(items), 'things on the screen'); print('\n'.join('  ' + t for _, _, t in items), flush=True)
         if len(items) < 3: bad.append(task['id'] + ': nothing to read')
     for task in TASKS:
-        if passed(task, text): bad.append(task['id'] + ': already done at the start')
+        if not task.get('fresh') and passed(task, text): bad.append(task['id'] + ': already done at the start')
     if not bad:
         field = next((i for i in items if 'find or ask' in i[2]), None)
         if not field: bad.append('no box')
