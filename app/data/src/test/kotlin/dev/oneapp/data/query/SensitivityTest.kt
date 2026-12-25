@@ -175,4 +175,14 @@ class SensitivityTest {
         assertTrue(sensitivity.of(Kind.GOAL, "g1"))
         assertTrue(sensitivity.of(Kind.MILESTONE, "m1"))
     }
+
+    @Test fun aHabitUnderATaggedProjectAndASubjectForItAreSensitive(): Unit = runBlocking {
+        project("p1", tagged = true)
+        save(Tables.habit, Habit(id = "h1", title = "Sort receipts", createdOn = "2026-12-01"))
+        save(Tables.studySubject, StudySubject(id = "s1", title = "Tax rules", forKind = Kind.PROJECT, forId = "p1", createdAt = now))
+        assertFalse(sensitivity.of(Kind.HABIT, "h1"))
+        link(Kind.HABIT to "h1", Kind.PROJECT to "p1", LinkRole.UNDER)
+        assertTrue(sensitivity.of(Kind.HABIT, "h1"))
+        assertTrue(sensitivity.of(Kind.STUDY_SUBJECT, "s1"))
+    }
 }

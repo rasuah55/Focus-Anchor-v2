@@ -56,6 +56,9 @@ class Sensitivity(private val db: AppDatabase) {
             Kind.GOAL -> madeFrom(id, seen)
             Kind.MILESTONE -> row(Tables.milestone, id)?.let { check(Kind.GOAL, it.goalId, seen) } == true
             Kind.POST_IDEA -> idea(id, seen)
+            Kind.HABIT -> links("SELECT * FROM link WHERE fromId = ? AND role = 'UNDER' AND state = 'ACTIVE' AND deletedAt IS NULL", id)
+                .any { check(it.toKind, it.toId, seen) }
+            Kind.STUDY_SUBJECT -> row(Tables.studySubject, id)?.let { other(it.forKind, it.forId, seen) } == true
             else -> false
         }
     }
