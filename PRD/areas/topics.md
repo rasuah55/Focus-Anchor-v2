@@ -51,7 +51,7 @@ Must · covers R2-03, R2-06, R2-07
 
 `sitesOnly` and `sitesNot` are applied where items are judged (research).
 
-**What I see.** With **Undo**: "I'll skip “mining companies” from now on.", "I'll look for more on “banks”.", "I'll only look for “bonds”.", "I'll look every 7 days.", "I'll only read reuters.com.", "I'll leave out reuters.com.", "I'll follow this until 1 March.", "I'll read Japanese too.", by AI "I changed what I look for."
+**What I see.** With **Undo**: "I'll skip “mining companies” from now on.", "I'll look for more on “banks”.", "I'll only look for “bonds”.", "I'll look every 7 days.", "I'll only read reuters.com.", "I'll leave out reuters.com.", "I'll follow this until 1 March.", "I'll read Japanese too.", by AI "I changed what I look for." A rhythm that changes by a third or more writes one line, such as "Looking at Gold every 4 days now: little news", with Undo; "Set how often and how deep to search: Off" leaves every rhythm as it is.
 
 **Limits.** `everyDays` stays if I set it or `alone.rhythm` isn't "alone".
 
@@ -63,7 +63,8 @@ Must · covers R2-03, R2-06, R2-07
 **It passes when**
 1. "less about mining companies": it is in `not`, with the first line.
 2. "every 3 days": `plan.everyDays` and `topic.everyDays` are 3.0.
-3. "make it better", AI off: no change.
+3. "make it better", AI off: no change;
+4. a feed without news for a month is read less often than one with news, within `feed.minutesPicked` and `feed.minutesMax`.
 
 **For the builder.** `Corrections.read(sentence, plan, title, now: LocalDateTime): Corrected?`, null = no row. `DateReader` reads dates. Research calls `Rhythm.next` with `TopicRules.openedShare`.
 

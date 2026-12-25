@@ -73,7 +73,11 @@ class DesktopSync(
             val pass = keys.get(KeyName.DESKTOP_PASSPHRASE)
             if (repo.isBlank() || token.isNullOrEmpty() || pass.isNullOrEmpty()) return@withContext ""
             try {
-                round(box(repo, token), pass).also { status.ok("deskSend") }
+                round(box(repo, token), pass).also {
+                    status.ok("deskSend")
+                    // When the first copy went out: from then on a desktop that never answers is said too.
+                    if ((db.counter().value(SENT) ?: 0L) > 0L && status.get("desktop:first") == null) status.ok("desktop:first")
+                }
             } catch (e: BoxFault) {
                 status.bad("deskSend", e.sentence)
                 e.sentence

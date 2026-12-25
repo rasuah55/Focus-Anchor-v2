@@ -3,6 +3,7 @@ package dev.oneapp.app.ui.tasks
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.oneapp.app.AppGraph
+import dev.oneapp.app.ui.parts.SettingItem
 import dev.oneapp.app.ui.today.TimerView
 import dev.oneapp.app.ui.today.runningTimers
 import dev.oneapp.app.ui.parts.UndoState
@@ -105,6 +106,7 @@ data class TasksState(
     val nowMs: Long = 0L,
     val zone: ZoneId = ZoneId.systemDefault(),
     val aiOn: Boolean = true,
+    val settings: List<SettingItem> = emptyList(),
 ) {
     val empty: Boolean get() = soon.isEmpty() && started.isEmpty() && next.isEmpty() && more == 0 && timers.isEmpty()
 }
@@ -141,6 +143,7 @@ sealed interface TasksEvent {
     data class Pause(val timerId: String) : TasksEvent
     data class Resume(val timerId: String) : TasksEvent
     data class Stop(val timerId: String) : TasksEvent
+    data class Change(val action: Action.ChangeSetting) : TasksEvent
 }
 
 /** The fixed three steps for a task when the AI is off, or for a sensitive one before "Use AI for this". */
@@ -201,6 +204,7 @@ class TasksModel(
             db.waitingQueries().asks().map { },
             graph.settings.flow(Settings.aiOn).map { },
             graph.settings.flow(Settings.taskListShort).map { },
+            graph.settings.flow(Settings.countdownMinutes).map { },
             flow { while (true) { emit(Unit); delay(30_000) } },
             openRow.map { },
             showMore.map { },
@@ -240,6 +244,7 @@ class TasksModel(
         val moreRows = if (showMore) list.more.map { row(it, byId, today).row } else emptyList()
         val running = runningTimers(graph, timers, projects, now)
         val aiOn = graph.settings.get(Settings.aiOn)
+        val countdown = graph.settings.get(Settings.countdownMinutes)
         val cur = _state.value   // last, with nothing to wait for after it: a sheet I opened or closed meanwhile stays so
         return TasksState(
             loading = false,
@@ -259,6 +264,7 @@ class TasksModel(
             nowMs = now,
             zone = clock.zone(),
             aiOn = aiOn,
+            settings = listOf(SettingItem(Settings.taskListShort, short), SettingItem(Settings.countdownMinutes, countdown)),
         )
     }
 
@@ -266,6 +272,7 @@ class TasksModel(
         when (event) {
             TasksEvent.Undo -> viewModelScope.launch { undoing.line.value?.logId?.let { send(Action.UndoEntry(it)) } }
             is TasksEvent.Add -> viewModelScope.launch { addLine(event.line) }
+            is TasksEvent.Change -> viewModelScope.launch { send(event.action) }
             TasksEvent.CloseSmaller -> _state.value = _state.value.copy(smaller = null)
             TasksEvent.CloseSheet -> _state.value = _state.value.copy(sheet = null)
             TasksEvent.ShowMore -> showMore.value = !showMore.value

@@ -1,5 +1,6 @@
 package dev.oneapp.app.ui.note
 
+import dev.oneapp.app.ui.parts.SensitiveTag
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -102,6 +103,7 @@ import dev.oneapp.core.notes.blocks
                 }
             }
             if (state.unsure) Tag("Not sure")
+            state.marked?.let { SensitiveTag(it.from) }
             state.idea?.let { id -> Line("The idea for a post", { on(NoteEvent.OpenIdea(id)) }) }
             NoteText(state.text, editing, onEdit = { editing = true }, onType = { on(NoteEvent.Typed(it)) }, onDone = { editing = false; on(NoteEvent.Done) }, onToggle = { on(NoteEvent.ToggleBox(it)) })
             if (state.photos.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.m), verticalArrangement = Arrangement.spacedBy(Look.space.m)) {

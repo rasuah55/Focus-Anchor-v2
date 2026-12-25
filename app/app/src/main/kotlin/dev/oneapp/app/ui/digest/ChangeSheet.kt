@@ -16,6 +16,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import dev.oneapp.app.ui.parts.PlainButton
+import dev.oneapp.app.ui.parts.SettingRows
 import dev.oneapp.app.ui.parts.Sheet
 import dev.oneapp.app.ui.parts.TimeRow
 import dev.oneapp.app.ui.theme.Look
@@ -49,5 +50,6 @@ import dev.oneapp.core.settings.Settings
             PlainButton("+", { if (state.top < range.endInclusive) on(DigestEvent.Top(state.top + 1)) }, Modifier.semantics { contentDescription = "More on top" })
         }
         PlainButton("Let the app decide the order", { on(DigestEvent.AppOrder) })
+        SettingRows(state.settings, { on(DigestEvent.Change(it)) })
     }
 }

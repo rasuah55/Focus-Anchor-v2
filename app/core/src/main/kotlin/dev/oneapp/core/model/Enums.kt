@@ -79,7 +79,7 @@ import kotlinx.serialization.Serializable
 
 // Learning, asking, logging, running
 @Serializable enum class SignalKind { OPENED, LINKED, SAVED, MADE_TASK, ADDED_LINE, DISMISSED, MORE, LESS, LEFT_CLOSED, REPORTED }
-@Serializable enum class AskKind { LINK, START_TOPIC, KEEP_TOPIC, FOLLOW_SOURCE, PROFILE, SPLIT_PROJECT, SLEEP_PROJECT, ADD_TASK, SLIPPING_TASK, TASTE, REPEATED_UNDO, AI_CHECK }
+@Serializable enum class AskKind { LINK, START_TOPIC, KEEP_TOPIC, FOLLOW_SOURCE, PROFILE, SPLIT_PROJECT, SLEEP_PROJECT, ADD_TASK, SLIPPING_TASK, TASTE, REPEATED_UNDO, AI_CHECK, FROM_NOTE }
 /** HELD = belongs to a sleeping project and waits there; it does not fade. */
 @Serializable enum class AskState { WAITING, YES, NO, FADED, HELD }
 /** Whether a log entry can be undone. NEVER = can't be taken back, such as a search already sent. */

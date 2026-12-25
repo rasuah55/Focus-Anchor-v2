@@ -75,7 +75,7 @@ class MoneyScreenTest {
     @Test fun changingTheModelSendsTheSettingOnce() {
         val events = mutableListOf<MoneyEvent>()
         compose.shot("money-models") { MoneyScreen(full) { events += it } }
-        compose.onNodeWithText("Change").performClick()
+        compose.onNodeWithText("Use").performClick()
         assertEquals(listOf<MoneyEvent>(MoneyEvent.Change(Action.ChangeSetting("ai.model", "\"model-b\""))), events)
     }
 }

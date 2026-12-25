@@ -1,5 +1,6 @@
 package dev.oneapp.app.ui.projects
 
+import dev.oneapp.data.query.Sensitivity
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.oneapp.app.AppGraph
@@ -84,6 +85,7 @@ data class ProjectPage(
     val notes: List<NoteItem> = emptyList(),
     val findings: List<FindingItem> = emptyList(),
     val sensitive: Boolean = false,
+    val marked: Sensitivity.Why? = null,
     /** The outside check of this project is running. */
     val checking: Boolean = false,
     /** "Outside changes not checked since 3 October." */
@@ -249,6 +251,7 @@ class ProjectModel(private val graph: AppGraph, private val id: String, wake: Bo
             },
             findings = dao.findingList(id, limit(Part.FINDINGS)).first().map { FindingItem(it.id, it.title, day(it.foundAt)) },
             sensitive = p.sensitive,
+            marked = Sensitivity(graph.db).why(Kind.PROJECT, id),
             repo = ReposStep.lines(graph.status, p, now, zone),
             unchecked = graph.outsideRun.missedSince(id)?.let { "Outside changes not checked since ${day(it)}." },
             ended = when (p.state) {

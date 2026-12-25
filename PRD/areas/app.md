@@ -9,7 +9,7 @@ The frame around everything, from first start to upkeep.
 ### S1.1 · Is useful on the first day
 Must · covers S1-04
 **What happens.** Install, B1.2 (notes, a few interests). First digest next morning at `digest.readyAt`; **Look now** gives a small one within 30 minutes.
-**What I see.** Today: "Your first digest will be here tomorrow morning.", **Add something to follow**, and **Look now** once a topic is active. That sentence is Today's first line, with the arrow to Log and status.
+**What I see.** Today: "Your first digest will be here tomorrow morning.", **Add something to follow**, and **Look now** once a topic is active. That sentence is Today's first line, with the arrow to Log and status. **All tasks** stands under it as soon as there is a task.
 **Limits.** No keys asked in first start.
 **Without AI.** Cards by rules.
 **Without internet or money.** **Look now** reads "Needs a connection" offline.
@@ -17,7 +17,8 @@ Must · covers S1-04
 **Costs.** Free sources are enough.
 **It passes when**
 1. empty database: the sentence and one button, **Add something to follow**;
-2. one active topic, no digest: **Look now** runs `CheckNow()` once.
+2. one active topic, no digest: **Look now** runs `CheckNow()` once;
+3. a task and no digest: **All tasks** shows.
 
 **For the builder.** `CheckNow` (research area) ends with `BuildDigest(today)` when no digest exists.
 
@@ -67,7 +68,7 @@ Must · covers S2-01, S2-02, S2-03, S2-04, S2-06
 
 Log and status groups: "Digest and notifications" (`notify.deadlines`, `.digest`, `.bigNews`, `.timers`, `quiet.from`, `.until`); "What it may do alone" (`alone.*`); "AI and money" (`money.monthLimitInr`, `.askAboveInr`, `ai.on`, `.model`, `.spareModels`, `.providersOff`); "Backup and desktop" (`backup.folder`, `desktop.on`, `.repo`, `sync.wifiOnly`); "Services and keys" (`search.services`, keys); "Phone" (B1.2). "Fine tuning": every `Where.FINE` one, in `Settings.all` order.
 
-**What I see.** A row: `label`, value, **Back to normal** if changed. A switch, minus and plus, time picker, text field or movable chips, by type; `alone.*` chips "Alone", "Ask first", "Off" (`alone`, `ask`, `off`); `alone.rhythm` and `alone.fileNotes` have only "Alone" and "Off". Back goes one layer up, closing a card first.
+**What I see.** A row: `label`, value, **Back to normal** if changed. A switch, minus and plus, time picker, text field or movable chips, by type; `alone.*` chips "Alone", "Ask first", "Off" (`alone`, `ask`, `off`); `alone.rhythm` and `alone.fileNotes` have only "Alone" and "Off". Back goes one layer up, closing a card first. Every setting that isn't "Fine tuning" can be changed on a screen. A list of known things is ticked, such as "Providers never to use".
 **Limits.** Never outside `range`.
 **Without AI.** Same.
 **Without internet or money.** All work.
@@ -75,7 +76,8 @@ Log and status groups: "Digest and notifications" (`notify.deadlines`, `.digest`
 **Costs.** Nothing.
 **It passes when**
 1. saving 07:30 for `digest.readyAt` stores `"07:30"` with quotes;
-2. **Back to normal** on `digest.top` at 8 gives 5.
+2. **Back to normal** on `digest.top` at 8 gives 5;
+3. a test goes through all settings and fails when one has no control.
 
 **For the builder.** `ui/parts/SettingRows.kt`: `fun SettingRows(items: List<SettingItem>, on: (Action.ChangeSetting) -> Unit)`, `class SettingItem(val setting: Setting<*>, val value: Any)`. The stored value is always `setting.write(v)`, never `toString()`. Area screens reuse it.
 
@@ -92,7 +94,7 @@ A digest or catch-up is opened when its screen was open, a card or section of it
 
 First day: S1.1. Normal or busy: all blocks. Digest older than today: keep it, add "Today's will be ready in a few minutes." No entries: "A quiet day. Nothing new worth your time.", other blocks stay. Newest is `CATCH_UP`: instead of blocks, "Welcome back. Here's what mattered.", its parts, "That's all. Today's digest will be here tomorrow morning."
 
-**What I see.** The first line with a muted arrow at its end (it opens Log and status). A question, if one waits, stands above Next (buttons: S1.5), and then **Start** isn't filled; under a running timer, without a filled button. **Start**, **Something else**, **Pause**, **Stop**; the timer as in tasks H4.1; "Pick up again", name, "Left off: …" (newest note's first line), "Next: …" (`nextStep`); empty lines left out. Sheet "Blocks on Today": **Up**, **Down**.
+**What I see.** The first line with a muted arrow at its end (it opens Log and status). A question, if one waits, stands above Next (buttons: S1.5), and then **Start** isn't filled; under a running timer, without a filled button. **Start**, **Something else**, **Pause**, **Stop**; the timer as in tasks H4.1; "Pick up again", name, "Left off: …" (newest note's first line), "Next: …" (`nextStep`); empty lines left out. Sheet "Blocks on Today": **Up**, **Down**. **All tasks** stays when "Next" is hidden.
 `notice()` is the only maker of Today's line. The first that holds:
 - money `NONE`: "This month's money is used up. The digest keeps coming, in plainer words."
 - money `CAREFUL` or `TIGHT`: "Money is running low this month. Digs are off until the 1st."
@@ -112,7 +114,8 @@ First day: S1.1. Normal or busy: all blocks. Digest older than today: keep it, a
 1. 5 entries in `top`, `today.top` 3: 3 cards;
 2. money `NONE` and offline 20 hours: only the money line;
 3. backup 49 hours old with a folder picked: "No backup since …"; never picked: no line;
-4. `NONE` in December, `NORMAL` on 1 January: "There's money again."
+4. `NONE` in December, `NORMAL` on 1 January: "There's money again.";
+5. "Next" hidden and one task: **All tasks** shows.
 
 **For the builder.** `Notice.kt`: `fun notice(f: NoticeFacts, now: Long): Notice?`, `class Notice(val text: String, val part: String, val said: String?)`; facts: what the lines above need. `said` goes to status `money:said`: month, level, the day shown (`2026-12:NONE:2026-12-22`).
 
@@ -243,7 +246,7 @@ Must · covers B3-03
 ### B3.3 · Shows whether everything is running
 Must · covers B3-04
 **What happens.** Log and status starts with `health()`; all good adds "Everything is running." Folded below: "How it's going", the four counts of `01-product.md`.
-**What I see.** Late lines and the money line stand open; the good ones are folded under "Everything is running." (or "The rest is running."). Line (status id): good / late. Late when. Group a tap opens.
+**What I see.** Late lines and the money line stand open; the good ones are folded under "Everything is running." (or "The rest is running."). Line (status id): good / late. Late when. Group a tap opens. With AI on and no key, the `ai` line reads "No AI key yet. Plain rules are doing its work.", opens Services and keys and is no fault; with a key and no answer yet there is no line. While there is no AI key, one quiet line **What a key adds** leads there, here and on Following.
 - search (`search:<name>`): "Searched this morning." / "No search has worked since Monday." 24 h and one failing. Services and keys
 - digest (newest row): "Digest ready this morning." / "No new digest since Monday." 36 h. Phone
 - `backup`: "Backed up this morning." / "No backup since Monday." 48 h or no folder. Backup and desktop
@@ -263,7 +266,8 @@ Never yet counts as good: "No backup yet." A backup without a folder is late; ot
 **Costs.** Nothing.
 **It passes when**
 1. backup 3 hours old at 09:00: "Backed up this morning.", good;
-2. 3 days old on a Thursday: "No backup since Monday."
+2. 3 days old on a Thursday: "No backup since Monday.";
+3. on a fresh phone nothing says "AI is answering.".
 
 **For the builder.** `status/Health.kt`: `fun health(f: HealthFacts, now: Long, zone: ZoneId): List<HealthLine>`; ages by `Shorten.dayWords`. `Going.kt`: `fun going(f: GoingFacts, today: LocalDate): List<String>`. Status `opened`: the days of the last 60 it was opened. Time back: log, a project woken by opening to the next thing done in it, middle of the last ten. Missed: importance 0.6 up, deadline passed unshown.
 

@@ -99,6 +99,13 @@ class AiProviders(private val http: Http, private val settings: SettingsBook, pr
         emptyList()
     }
 
+    /** The providers in the saved list. Empty when there is no list yet. */
+    suspend fun providerNames(): List<String> = try {
+        ModelList.providerNames(listFile.readText(), settings.get(Settings.aiMaxInUsd), settings.get(Settings.aiMaxOutUsd))
+    } catch (e: Exception) {
+        emptyList()
+    }
+
     /** Keeps where a group went this week. Callers take turns. */
     fun went(group: String, sensitive: Boolean, slug: String) {
         val key = (if (sensitive) "s|" else "") + "${week(clock.now())}|$group"

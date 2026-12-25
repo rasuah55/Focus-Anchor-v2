@@ -15,6 +15,7 @@ fun aloneKey(action: Action): Setting<String>? = when (action) {
     is Action.SetProjectState -> Settings.aloneSleep.takeIf { action.state == ProjectState.ASLEEP }
     is Action.PauseTopic -> Settings.alonePause
     is Action.AddTask -> Settings.aloneTasks
+    is Action.AddDecision, is Action.EditDecision, is Action.SetNextStep -> Settings.aloneFromNotes
     else -> null
 }
 

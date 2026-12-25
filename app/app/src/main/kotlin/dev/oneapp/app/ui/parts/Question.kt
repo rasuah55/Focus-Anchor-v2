@@ -53,6 +53,7 @@ fun answersFor(ask: Ask): Answers = when (ask.kind) {
     AskKind.LINK -> LINK_ANSWERS
     AskKind.SLIPPING_TASK -> Answers("Make it smaller", "Pick a day", "Let it go")
     AskKind.ADD_TASK -> Answers("Add it", "No")
+    AskKind.FROM_NOTE -> Answers("Write it", "No")
     AskKind.START_TOPIC -> Answers("Start", "Not now")
     // Three things are asked as KEEP_TOPIC, and yes runs what was stored: a pause, a changed sentence, or going on with a topic.
     AskKind.KEEP_TOPIC -> when {

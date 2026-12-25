@@ -47,6 +47,9 @@ class AiDesk(private val http: Http, private val keys: Keys, private val money: 
     /** Every model the saved list offers, for the money page. */
     suspend fun models(): List<ModelRow> = providers.models()
 
+    /** The providers that can be ticked off. */
+    suspend fun providerNames(): List<String> = providers.providerNames()
+
     /** Choosing, holding the money and marking happen for one request at a time. */
     private val turn = Mutex()
 

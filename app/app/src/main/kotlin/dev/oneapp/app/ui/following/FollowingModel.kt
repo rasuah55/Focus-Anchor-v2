@@ -34,6 +34,7 @@ import dev.oneapp.core.text.Words
 import dev.oneapp.app.ui.parts.UndoState
 import dev.oneapp.app.ui.parts.Undoing
 import dev.oneapp.data.query.TopicRow
+import dev.oneapp.core.net.KeyName
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -80,6 +81,8 @@ data class FollowingState(
     val answers: List<TopicItem> = emptyList(),
     val settings: List<SettingItem> = emptyList(),
     val moreOpen: Boolean = false,
+    /** There is no AI key yet. */
+    val noKey: Boolean = false,
 )
 
 /** An opportunity I'm interested in. by = "By 12 June", or null when no deadline is known. */
@@ -116,6 +119,8 @@ sealed interface FollowingEvent {
     /** A tap on an opportunity: the host shows its card. */
     data class Opportunity(val id: String) : FollowingEvent
     data object More : FollowingEvent
+    /** **What a key adds**: the host opens Services and keys. */
+    data object Keys : FollowingEvent
     data class Change(val action: Action.ChangeSetting) : FollowingEvent
 }
 
@@ -143,7 +148,7 @@ class FollowingModel(private val graph: AppGraph) : ViewModel() {
         Below(o, p.isNotEmpty() || n.isNotEmpty(), s)
     }
 
-    val state: StateFlow<FollowingState> = combine(queries.list(), queries.questions(), ui, undoing.line, below) { rows, asks, u, undo, b -> build(rows, asks, u, b).copy(undo = undo) }
+    val state: StateFlow<FollowingState> = combine(queries.list(), queries.questions(), ui, undoing.line, below) { rows, asks, u, undo, b -> build(rows, asks, u, b).copy(undo = undo, noKey = graph.keys.get(KeyName.OPENROUTER).isNullOrBlank()) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FollowingState())
 
     fun on(event: FollowingEvent) {
@@ -158,7 +163,7 @@ class FollowingModel(private val graph: AppGraph) : ViewModel() {
             is FollowingEvent.Plan -> ui.update { it.copy(planFor = event.sentence, plans = it.plans + 1) }
             is FollowingEvent.Planned -> { ui.update { it.copy(planFor = null) }; event.undo?.let { undoing.line.value = it } }
             FollowingEvent.Undo -> undoing.line.value?.logId?.let { run(Action.UndoEntry(it)) }
-            FollowingEvent.New, FollowingEvent.Opportunities, is FollowingEvent.Opportunity -> Unit // the host moves there
+            FollowingEvent.New, FollowingEvent.Keys, FollowingEvent.Opportunities, is FollowingEvent.Opportunity -> Unit // the host moves there
             FollowingEvent.More -> ui.update { it.copy(moreOpen = !it.moreOpen) }
             is FollowingEvent.Change -> run(event.action)
         }
@@ -281,6 +286,7 @@ class FollowingModel(private val graph: AppGraph) : ViewModel() {
                 // The box takes a line that starts like this for Follow, and the cursor stands behind it.
                 FollowingEvent.New -> go(Route.BoxScreen("follow "))
                 FollowingEvent.Opportunities -> go(Route.Opportunities)
+                FollowingEvent.Keys -> go(Route.LogStatus("Services and keys"))
                 is FollowingEvent.Opportunity -> go(routeTo(Kind.FINDING, event.id))
                 else -> model.on(event)
             }
