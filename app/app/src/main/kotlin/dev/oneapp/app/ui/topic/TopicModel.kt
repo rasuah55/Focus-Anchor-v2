@@ -129,7 +129,7 @@ class TopicModel(private val graph: AppGraph, private val id: String, run: suspe
     init {
         val changes: List<Flow<Any>> = listOf(
             graph.db.invalidationTracker.createFlow("topic", "finding", "finding_source", "item", "link", "source", "log", "note", "project", "status"),
-            graph.researchStarter.running(), deck.marks, ui,
+            graph.researchStarter.running(), graph.digging, deck.marks, ui,
         )
         viewModelScope.launch {
             merge(*changes.toTypedArray()).conflate().collect {

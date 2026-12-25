@@ -43,11 +43,11 @@ object KindLines {
         else -> app(null, android = false, ios = false)
     }
 
-    /** The last sentence of an app's card: "Free · Android", "₹499 · iPhone, listed for the idea". */
+    /** The last sentence of an app's card: "Free · Android", "₹499 · iPhone only, listed for the idea". */
     fun app(price: String?, android: Boolean, ios: Boolean): String {
         val where = when {
             android && ios -> "Android and iPhone"
-            ios -> "iPhone, listed for the idea"
+            ios -> "iPhone only, listed for the idea"
             android -> "Android"
             else -> "Platform not given"
         }

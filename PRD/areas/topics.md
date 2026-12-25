@@ -115,7 +115,7 @@ Must · covers I2-01, I2-02, I2-03, I2-04
 
 **What happens.** Only plans with place `APPS` look for apps, never every launch. Android apps come from IzzyOnDroid, Show HN, news and web search, as Play has no list; iPhone apps from Apple's App Store.
 
-**What I see.** `what`: what it does differently, then "Free · Android", "₹499 · iPhone, listed for the idea", "Free · Android and iPhone" or "Price not given · Android". The store says price and platform: IzzyOnDroid and F-Droid free and Android, Google Play Android, the App Store iPhone; what isn't known says so.
+**What I see.** `what`: what it does differently, then "Free · Android", "₹499 · iPhone only, listed for the idea", "Free · Android and iPhone" or "Price not given · Android". The store says price and platform: IzzyOnDroid and F-Droid free and Android, Google Play Android, the App Store iPhone; what isn't known says so.
 
 **Limits.** New = released within 90 days.
 
@@ -125,7 +125,7 @@ Must · covers I2-01, I2-02, I2-03, I2-04
 **Costs.** Just the card.
 
 **It passes when**
-1. iOS only, "₹499": "₹499 · iPhone, listed for the idea".
+1. iOS only, "₹499": "₹499 · iPhone only, listed for the idea".
 2. an app fitting no topic makes no finding.
 3. an app from F-Droid ends "Free · Android".
 

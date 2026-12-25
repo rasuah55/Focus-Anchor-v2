@@ -64,7 +64,7 @@ class RoundOutTest {
         assertTrue(app.what.endsWith("Free · Android"), app.what)
         assertEquals("Price not given · Android", KindLines.appAt("https://play.google.com/store/apps/details?id=x"))
         val iphone = judged(topic("new-apps"), "Tiny notes app", "https://apps.apple.com/app/id1")
-        assertTrue(iphone.what.endsWith("Price not given · iPhone, listed for the idea"), iphone.what)
+        assertTrue(iphone.what.endsWith("Price not given · iPhone only, listed for the idea"), iphone.what)
     }
 
     private val clock = TestClock()

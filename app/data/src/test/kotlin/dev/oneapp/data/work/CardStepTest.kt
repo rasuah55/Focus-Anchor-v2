@@ -426,7 +426,7 @@ class CardStepTest {
         night()
         val f = findings().single()
         assertEquals(FindingKind.APP, f.kind)
-        assertTrue(f.what.endsWith("₹499 · iPhone, listed for the idea"), f.what)
+        assertTrue(f.what.endsWith("₹499 · iPhone only, listed for the idea"), f.what)
         assertTrue("Price on the App Store" !in f.what + f.body, f.what + f.body)
         assertTrue(net.asked.none { it.url.host == "apps.apple.com" }, "its web page isn't read")
     }

@@ -10,7 +10,7 @@ import kotlin.test.assertTrue
 class KindLinesTest {
     // I2.1, 1: an iOS-only app priced at ₹499.
     @Test fun anAppLineSaysPriceAndPlatform() {
-        assertEquals("₹499 · iPhone, listed for the idea", KindLines.app("₹499", android = false, ios = true))
+        assertEquals("₹499 · iPhone only, listed for the idea", KindLines.app("₹499", android = false, ios = true))
         assertEquals("Free · Android", KindLines.app("Free", android = true, ios = false))
         assertEquals("Free · Android and iPhone", KindLines.app("Free", android = true, ios = true))
         assertEquals("Price not given · Android", KindLines.app(null, android = true, ios = false))
