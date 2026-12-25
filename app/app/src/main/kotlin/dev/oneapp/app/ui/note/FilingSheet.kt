@@ -1,5 +1,6 @@
 package dev.oneapp.app.ui.note
 
+import dev.oneapp.app.ui.parts.Tick
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.background
@@ -14,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -54,8 +54,8 @@ import dev.oneapp.app.ui.theme.Look
                 state.places.forEach { place ->
                     val ticked = place in state.ticked
                     Row(Modifier.fillMaxWidth().toggleable(value = ticked, role = Role.Checkbox) { on(NoteEvent.Tick(place, it)) }.heightIn(min = Look.space.touch),
-                        verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(ticked, null, Modifier.padding(horizontal = Look.space.m))
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Look.space.m)) {
+                        Tick(ticked)
                         Text(place.title, style = Look.type.body, color = Look.colors.ink)
                     }
                     Divider()

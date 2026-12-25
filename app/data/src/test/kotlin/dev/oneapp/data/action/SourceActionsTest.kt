@@ -1,5 +1,6 @@
 package dev.oneapp.data.action
 
+import androidx.room.RoomRawQuery
 import dev.oneapp.core.FakeNet
 import dev.oneapp.core.TestClock
 import dev.oneapp.core.action.Action
@@ -174,5 +175,49 @@ class SourceActionsTest {
     private object NoMemory : SearchMemory {
         override suspend fun get(key: String): Pair<Long, List<Hit>>? = null
         override suspend fun put(key: String, hits: List<Hit>) = Unit
+    }
+
+    // ---- one feed, written in two ways
+
+    private fun feed(part: String, home: String, vararg entries: String) {
+        val items = entries.joinToString("") { "<item><title>$it</title><link>https://blog.example.org/$it</link><guid>$it</guid></item>" }
+        net.on(part, """<?xml version="1.0"?><rss version="2.0"><channel><title>Blog</title><link>$home</link>$items</channel></rss>""")
+    }
+
+    private suspend fun followBoth(first: String, second: String) {
+        val one = runner.run(Action.FollowSource(first))
+        val two = runner.run(Action.FollowSource(second))
+        assertEquals("You already follow Blog.", two.line)
+        assertEquals(one.ids, two.ids)
+        assertEquals(1, sourceRows())
+    }
+
+    @Test fun anotherSpellingOfAFeedsAddressIsTheSameSource() = runTest {
+        feed("example.org/feed", "https://blog.example.org/", "a", "b")
+        followBoth("https://blog.example.org/feed", "http://www.blog.example.org/feed/")
+    }
+
+    @Test fun aSitesFeedIsTheOneFollowedThroughFeedburner() = runTest {
+        feed("feeds.feedburner.com/Blog", "https://blog.example.org/", "a", "b")
+        feed("blog.example.org/feed.xml", "https://blog.example.org/", "a", "b")
+        net.on("https://own.example.org/", """<html><head><link rel="alternate" type="application/rss+xml" href="https://blog.example.org/feed.xml"></head></html>""")
+        followBoth("https://feeds.feedburner.com/Blog", "https://own.example.org/")
+        assertEquals("https://feeds.feedburner.com/Blog", store.get(Tables.source, store.db.daoOf(Tables.source).many(RoomRawQuery("SELECT * FROM source")).single().id)!!.address)
+    }
+
+    @Test fun anotherFeedOfTheSameSiteStaysASourceOfItsOwn() = runTest {
+        feed("example.org/feed", "https://blog.example.org/", "a", "b")
+        feed("example.org/comments", "https://blog.example.org/", "c", "d")
+        runner.run(Action.FollowSource("https://blog.example.org/feed"))
+        runner.run(Action.FollowSource("https://blog.example.org/comments"))
+        assertEquals(2, sourceRows())
+    }
+
+    @Test fun aChannelsHandleAndItsIdAreOneSource() = runTest {
+        fireship()
+        net.on("youtube.com/@Fireship", """<link rel="canonical" href="https://www.youtube.com/channel/UCsBjURrPoezykLs9EqgamOA">""")
+        val one = runner.run(Action.FollowSource("youtube.com/@Fireship"))
+        assertEquals(one.ids, runner.run(Action.FollowSource(channel)).ids)
+        assertEquals(1, sourceRows())
     }
 }

@@ -1,7 +1,6 @@
 package dev.oneapp.data.work
 
 import androidx.room.RoomRawQuery
-import androidx.room.withTransaction
 import dev.oneapp.core.DAY_MS
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.model.*
@@ -72,7 +71,7 @@ class MoneyBackStep(
         val written = rewrite(ids)
         if (written == 0) return
         // The line and the emptied memory together, so a night cut off here says it once.
-        store.db.withTransaction {
+        store.together {
             store.write(By.APP, Action.BuildDigest(day)) {
                 did = "Wrote up $written ${if (written == 1) "finding" else "findings"} now there's money again"
                 undo = Undo.NEVER

@@ -33,6 +33,7 @@ import dev.oneapp.app.ui.Route
 import dev.oneapp.app.ui.posts.BestIdeasHome
 import dev.oneapp.app.ui.following.PlanModel
 import dev.oneapp.app.ui.following.PlanSheet
+import dev.oneapp.app.ui.log.DeletedLine
 import dev.oneapp.app.ui.log.DeletedSection
 import dev.oneapp.app.ui.log.LogModel
 import dev.oneapp.app.ui.parts.UndoLine
@@ -112,8 +113,13 @@ private fun cameraFile(context: Context): Uri {
 @Composable private fun Deleted(graph: AppGraph, words: String) {
     val model = viewModel<LogModel>(key = "box-deleted") { LogModel(graph) }
     val state by model.state.collectAsStateWithLifecycle()
-    val asked = Words.plain(words).split(' ').filter { it.isNotBlank() && it !in Words.STOP }
-    if (!state.loading) DeletedSection(state.deleted.filter { line -> Words.plain(line.name).let { name -> asked.all { it in name } } }, model::on)
+    if (!state.loading) DeletedSection(askedFor(state.deleted, words), model::on)
+}
+
+/** The rows that hold every word, by their name or by what they are: "my projects" is every deleted project. */
+internal fun askedFor(lines: List<DeletedLine>, words: String): List<DeletedLine> {
+    val asked = Words.plain(words).split(' ').filter { it.isNotBlank() && it !in Words.STOP }.map(Words::stem)
+    return lines.filter { line -> Words.plain("${line.name} ${line.kind.name.replace('_', ' ')}").let { row -> asked.all { it in row } } }
 }
 
 /** One earlier answer on its own, opened from a search or the log. */

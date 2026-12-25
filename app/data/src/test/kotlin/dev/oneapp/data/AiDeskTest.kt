@@ -19,8 +19,10 @@ import dev.oneapp.core.settings.Settings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.*
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
@@ -57,9 +59,17 @@ class AiDeskTest {
     /** What the next AI requests get, in this order; after them, what `net` holds. */
     private val next = ConcurrentLinkedQueue<Pair<Int, String>>()
     private var noLineToAi = false
+    /** While true, an AI request gets no answer until it is cancelled (or, so the test ends, after 20 seconds). */
+    private var hangs = false
+    @Volatile private var cancelled = false
     private val client = OkHttpClient.Builder().addInterceptor(Interceptor { chain ->
         if ("chat/completions" in chain.request().url.toString()) {
             if (noLineToAi) throw UnknownHostException("No way to the host")
+            if (hangs) {
+                repeat(2_000) { if (!chain.call().isCanceled()) Thread.sleep(10) }
+                cancelled = chain.call().isCanceled()
+                throw IOException("No answer")
+            }
             next.poll()?.let { net.on(CHAT, it.second, it.first) }
             val after = chain.proceed(chain.request())
             net.on(CHAT, good())
@@ -103,6 +113,25 @@ class AiDeskTest {
     private suspend fun log() = store.db.daoOf(Tables.log).many(RoomRawQuery("SELECT * FROM log ORDER BY at, rev"))
     private suspend fun ask(input: String = "AWAY 20 days", group: String = "project-1", sensitive: Boolean = false, not: String? = null) =
         desk.ask(Jobs.back, input, group, sensitive, not)
+
+    @Test fun aCallStoppedAfterSendingIsCancelledAndBookedAtTheEstimate(): Unit = runBlocking {
+        hangs = true
+        assertNull(withTimeoutOrNull(2_000) { ask() })
+        assertTrue(cancelled)
+        val row = spends().single()
+        assertFalse(row.refId!!.startsWith("hold:"))
+        assertTrue(row.usd > 0.0)
+        assertEquals(1, row.units)
+    }
+
+    @Test fun aCallStoppedBeforeSendingLeavesNoHoldBehind(): Unit = runBlocking {
+        // The provider list was just asked of the same host, so the request waits its turn there and is stopped while waiting.
+        val slow = Http(client, Pacer(RestStore(status), clock) { awaitCancellation() })
+        val desk = AiDesk(slow, keys, money, settings, store, folder.root, { online })
+        assertNull(withTimeoutOrNull(2_000) { desk.ask(Jobs.back, "AWAY 20 days", "project-1") })
+        assertEquals(0, sent().size)
+        assertEquals(emptyList(), spends())
+    }
 
     @Test fun everyJobAsksOneNamedProviderThatKeepsNothing(): Unit = runBlocking {
         for (job in Jobs.all) {

@@ -98,4 +98,16 @@ class OpportunitiesModelTest {
         assertEquals(2, model.await { it.filterUse[FilterKey.DEADLINE] == 2 }.filterUse[FilterKey.DEADLINE])
         assertEquals("${day(-1)},${day(0)}", graph.status.get("filter:deadline")?.detail)
     }
+
+    @Test fun aGapsQuotesCarryTheirSiteAndAddressAndLeaveTheText() = runBlocking {
+        offer("gap", fit = 0.5, deadline = null, kind = OppKind.GAP)
+        graph.store.quiet {
+            put(Tables.finding, get(Tables.finding, "gap")!!.copy(what = "4 people in 90 days\n“My plants die”"))
+            put(Tables.findingSource, FindingSource(id = "s1", findingId = "gap", position = 0, url = "https://plants.example.org/1",
+                canonicalUrl = "https://plants.example.org/1", title = "Gap", site = "plants.example.org", excerpt = "My plants die"))
+        }
+        val item = OpportunitiesModel(graph).await { s -> s.open.any { it.quotes.isNotEmpty() } }.open.single()
+        assertEquals("4 people in 90 days", item.what)
+        assertEquals(listOf(Said("“My plants die”", "plants.example.org", "https://plants.example.org/1")), item.quotes)
+    }
 }

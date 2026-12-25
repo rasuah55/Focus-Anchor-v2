@@ -77,9 +77,9 @@ class CardRulesTest {
         assertTrue(other.body.contains("You should buy gold now."), other.body)
     }
 
-    @Test fun aFactNamesItsSourceFromOne() {
+    @Test fun aFactNamesItsSourceByItsPositionFromZero() {
         val card = CardRules.card(finding(), listOf("Gold rose 3.2% on Monday."), null, emptyList(), today)
-        assertEquals(1, card.facts.single().source)
+        assertEquals(0, card.facts.single().source)
     }
 
     // R3.1, 4: AI's numbers must be in a source
@@ -102,7 +102,7 @@ class CardRulesTest {
         val made = FactDraft("Gold fell", 1, "Gold fell 9% in Mumbai today", false)
         val real = FactDraft("Gold rose", 1, "Gold rose 3.2% on Monday.", true)
         val card = CardRules.checked(draft(facts = listOf(made, real)), rules, texts, today)
-        assertEquals(listOf(Fact("Gold rose", 1, "Gold rose 3.2% on Monday.", guess = true)), card.facts)
+        assertEquals(listOf(Fact("Gold rose", 0, "Gold rose 3.2% on Monday.", guess = true)), card.facts)
     }
 
     @Test fun aFactFromASourceThatIsNotThereIsDropped() {
@@ -144,15 +144,15 @@ class CardRulesTest {
 
     @Test fun quotesOnlyKeepsTheQuotesThatAreInTheirSource() {
         val texts = listOf("Gold rose 3.2% on Monday. Banks bought.")
-        val f = finding().copy(facts = listOf(Fact("Gold rose", 1, "Gold rose 3.2% on Monday."), Fact("Gold fell", 1, "Gold fell 9% in Mumbai")))
+        val f = finding().copy(facts = listOf(Fact("Gold rose", 0, "Gold rose 3.2% on Monday."), Fact("Gold fell", 0, "Gold fell 9% in Mumbai")))
         val card = CardRules.quotesOnly(f, texts)
-        assertEquals(listOf(Fact("Gold rose", 1, "Gold rose 3.2% on Monday.")), card.facts)
+        assertEquals(listOf(Fact("Gold rose", 0, "Gold rose 3.2% on Monday.")), card.facts)
         assertEquals("Gold rose 3.2% on Monday.", card.what)
         assertEquals("> Gold rose 3.2% on Monday.", card.body)
     }
 
     @Test fun quotesOnlyWithNoQuoteLeftSaysSo() {
-        val f = finding().copy(facts = listOf(Fact("Gold fell", 1, "Gold fell 9% in Mumbai")))
+        val f = finding().copy(facts = listOf(Fact("Gold fell", 0, "Gold fell 9% in Mumbai")))
         val card = CardRules.quotesOnly(f, listOf("Gold rose 3.2% on Monday."))
         assertTrue(card.facts.isEmpty())
         assertEquals("I couldn't find this on the page any more.", card.what)

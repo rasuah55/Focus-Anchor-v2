@@ -16,8 +16,10 @@ import dev.oneapp.data.StatusBook
 import dev.oneapp.data.Store
 import dev.oneapp.data.query.Sensitivity
 import dev.oneapp.data.query.returnFacts
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 
 private const val LEFT_OFF_WORDS = 35
@@ -65,9 +67,12 @@ class BackSummary(private val store: Store, private val ai: AiDesk, private val 
         val own = own(facts, sensitive) ?: return@withLock
         if (kept(projectId)?.from == own.from) return@withLock
         val input = input(own.facts)
-        val answer = ai.ask(Jobs.back, input, group = projectId, sensitive = sensitive) ?: return@withLock
-        val block = checked(answer, input, rulesHaveStep = summaryOf(facts).next != null)
-        status.ok("back:$projectId", AiRequest.json.encodeToString(Kept.serializer(), Kept(own.from, block)))
+        // Once asked, the answer is paid for: leaving the page must not lose it, so it is waited for and kept, to be shown next time.
+        withContext(NonCancellable) {
+            val answer = ai.ask(Jobs.back, input, group = projectId, sensitive = sensitive) ?: return@withContext
+            val block = checked(answer, input, rulesHaveStep = summaryOf(facts).next != null)
+            status.ok("back:$projectId", AiRequest.json.encodeToString(Kept.serializer(), Kept(own.from, block)))
+        }
     }
 
     private suspend fun kept(projectId: String): Kept? =

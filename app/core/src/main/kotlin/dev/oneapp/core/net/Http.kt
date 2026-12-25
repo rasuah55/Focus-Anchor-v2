@@ -1,6 +1,11 @@
 package dev.oneapp.core.net
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -12,7 +17,16 @@ import java.io.IOException
 import java.net.ConnectException
 import java.net.UnknownHostException
 import java.util.concurrent.TimeUnit
+import kotlin.coroutines.AbstractCoroutineContextElement
+import kotlin.coroutines.CoroutineContext
 import javax.net.ssl.SSLHandshakeException
+
+/** Put into the context of a request by whoever pays for it: [went] says whether it may have reached the host. */
+class Sending : AbstractCoroutineContextElement(Key) {
+    @Volatile var went = false
+
+    companion object Key : CoroutineContext.Key<Sending>
+}
 
 /** One answer. `url` is the address after redirects. */
 class Got(val code: Int, val bytes: ByteArray, val headers: Map<String, String>, val url: String) {
@@ -132,11 +146,27 @@ class Http(client: OkHttpClient, private val pacer: Pacer) {
             .method(method, body?.toRequestBody(type?.toMediaTypeOrNull()))
             .header("User-Agent", USER_AGENT)
         headers.forEach { (name, value) -> request.header(name, value) }
-        call.newCall(request.build()).execute().use { response ->
-            val limit = minOf(maxBytes, Int.MAX_VALUE.toLong()).toInt()
-            val bytes = response.body?.byteStream()?.use { it.readNBytes(limit) } ?: ByteArray(0)
-            val seen = response.headers.names().associate { it.lowercase() to response.header(it).orEmpty() }
-            Got(response.code, bytes, seen, at.toString())
+        val one = call.newCall(request.build())
+        val sending = currentCoroutineContext()[Sending]
+        coroutineScope {
+            // Blocking I/O doesn't hear a coroutine being stopped: without this a call nobody waits for runs on, and is paid for.
+            val stop = launch(Dispatchers.Unconfined) { try { awaitCancellation() } finally { one.cancel() } }
+            try {
+                ensureActive()
+                sending?.went = true
+                one.execute().use { response ->
+                    val limit = minOf(maxBytes, Int.MAX_VALUE.toLong()).toInt()
+                    val bytes = response.body?.byteStream()?.use { it.readNBytes(limit) } ?: ByteArray(0)
+                    val seen = response.headers.names().associate { it.lowercase() to response.header(it).orEmpty() }
+                    Got(response.code, bytes, seen, at.toString())
+                }
+            } catch (e: IOException) {
+                if (e.neverSent) sending?.went = false
+                ensureActive()
+                throw e
+            } finally {
+                stop.cancel()
+            }
         }
     }
 

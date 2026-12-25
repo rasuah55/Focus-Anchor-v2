@@ -211,10 +211,10 @@ class Dig(
         val answer = ai.ask(Jobs.writeAccount, input, group = t.topicId ?: "digs", sensitive = t.private)
         val checked = answer?.facts.orEmpty().filter { it.source in 1..read.size && AiRequest.quoted(it.quote, read[it.source - 1].text) }
         val account = answer?.takeIf { checked.isNotEmpty() }
-        // A fact names its source by its place in the finding's list, from 1; a finding that was there keeps its own first.
-        val facts = if (account != null) checked.map { Fact(it.text, old.size + it.source, it.quote, it.guess) }
+        // A fact names its source by its place in the finding's list, from 0 (the input numbers from 1); a finding that was there keeps its own first.
+        val facts = if (account != null) checked.map { Fact(it.text, old.size + it.source - 1, it.quote, it.guess) }
         else read.mapIndexedNotNull { i, r ->
-            if (r.source.excerpt.isBlank() || r.found.what.isBlank()) null else Fact(text = r.found.what, source = old.size + i + 1, quote = r.source.excerpt)
+            if (r.source.excerpt.isBlank() || r.found.what.isBlank()) null else Fact(text = r.found.what, source = old.size + i, quote = r.source.excerpt)
         }
         val body = if (account != null) listOfNotNull(account.body, account.disputed, account.unclear).joinToString("\n\n")
         else dev.oneapp.core.research.Dig.account(t.subject, read.map { "${it.found.what} (${it.source.site})" })
@@ -233,7 +233,7 @@ class Dig(
                 ))
             }
             read.forEachIndexed { i, r ->
-                put(Tables.findingSource, r.source.copy(id = Ids.from("source|$into|dig|${r.source.url}"), findingId = into, position = old.size + i + 1))
+                put(Tables.findingSource, r.source.copy(id = Ids.from("source|$into|dig|${r.source.url}"), findingId = into, position = old.size + i))
             }
         }
         if (t.question) t.topicId?.let { answered(it, now) }
