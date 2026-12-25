@@ -6,7 +6,7 @@ They start when every package of `round-out.md` and the big tests are in `main`.
 
 - The app is finished: nothing is "still being built". What is missing is a fault too.
 - `briefs/audit.md` holds, with two changes. Your copy and branch come from the prompt. And everything clear and small you put right yourself, up to about 150 lines in all; what is bigger, or changes how something is meant to work, you write down with place, case and what should happen.
-- Your findings go into `work/tmp/audit/<name>.md` as you go (place · case · what happens · what should happen · put right or not · how sure), so nothing is lost if you are stopped. Then the short report.
+- Your findings go into `PRD/tools/build/found/<name>.md` as you go (place · case · what happens · what should happen · put right or not · how sure), so nothing is lost if you are stopped. Then the short report.
 - The most dangerous first. A fault counts when a test or a clear path through the code shows it. "Could be nicer" doesn't.
 - One build at a time for everybody: collect several checks into one test run. Three to six runs, then `putin.sh`.
 - No keys, no paid service, nothing personal in a request. Free public pages may be fetched only where an audit says so.
