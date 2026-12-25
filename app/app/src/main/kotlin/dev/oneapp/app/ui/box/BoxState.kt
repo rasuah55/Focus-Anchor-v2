@@ -50,7 +50,7 @@ data class DoneLine(val line: String, val said: String, val logId: String?)
 
 sealed interface BoxCard {
     /** What a command did, each with its own Undo. */
-    data class Done(val results: List<DoneLine>, val say: List<String>) : BoxCard
+    data class Done(val results: List<DoneLine>, val say: List<String>, val ideas: List<String> = emptyList()) : BoxCard
     /** Nothing has run: only a tap on the first button runs it. */
     data class Check(val id: String, val question: String, val yes: String, val no: String, val say: List<String>, val said: String) : BoxCard
     data class Which(val asked: BoxReply.Choose) : BoxCard

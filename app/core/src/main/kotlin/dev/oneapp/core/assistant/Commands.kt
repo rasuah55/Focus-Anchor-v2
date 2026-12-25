@@ -110,8 +110,12 @@ private fun Reading.opportunities(x: String): Routed? {
     return one(x.ifEmpty { "this" }, *kinds) { does(Action.PlanTopic(it.title, TopicKind.OPPORTUNITY, forKind = it.kind, forId = it.id)) }
 }
 
-private fun Reading.posts(x: String): Routed? =
-    if (x.isEmpty()) does(Action.SuggestPosts()) else one(x, Kind.PROJECT, Kind.TOPIC, Kind.GOAL) { does(Action.SuggestPosts(it.title.ifEmpty { null })) }
+/** About a project, topic or goal by its name; about anything else, by its words. */
+private fun Reading.posts(x: String): Routed? {
+    if (x.isEmpty()) return does(Action.SuggestPosts())
+    return one(x, Kind.PROJECT, Kind.TOPIC, Kind.GOAL) { does(Action.SuggestPosts(it.title.ifEmpty { null })) }
+        ?: if (x.equals("this", ignoreCase = true)) null else does(Action.SuggestPosts(x))
+}
 
 private fun Reading.state(x: String, state: ProjectState) = one(x, Kind.PROJECT) { does(Action.SetProjectState(it.id, state)) }
 
@@ -136,8 +140,8 @@ private val TOPICS = listOf(
     Pattern(rx("""resume (.+)""")) { m -> one(m.groupValues[1], Kind.TOPIC) { does(Action.ResumeTopic(it.id)) } },
     Pattern(rx("""stop following (.+)""")) { m -> one(m.groupValues[1], Kind.TOPIC) { does(Action.StopTopic(it.id)) } },
     Pattern(rx("""(?:less|more) about .+""")) { hereIs(Kind.TOPIC)?.let { does(Action.CorrectTopic(it, line)) } },
-    Pattern(rx("""(?:give me )?ideas for posts(?: about (.+))?""")) { m -> posts(m.groupValues[1]) },
-    Pattern(rx("""what could i post(?: about (.+))?""")) { m -> posts(m.groupValues[1]) },
+    Pattern(rx("""(?:give me )?(?:ideas for (?:posts|a post)|post ideas)(?: about (.+))?""")) { m -> posts(m.groupValues[1]) },
+    Pattern(rx("""what (?:could|can) i post(?: about (.+))?""")) { m -> posts(m.groupValues[1]) },
     Pattern(rx("""find me (?:(?:a|an) )?(?:grants?|jobs?|fellowships?|scholarships?|funding|opportunit(?:y|ies)) for (.+)""")) { m -> opportunities(m.groupValues[1]) },
     Pattern(rx("""look for opportunities(?: for (.+))?""")) { m -> opportunities(m.groupValues[1]) },
     Pattern(rx("""less like this""")) { here?.takeIf { it.first in LIKED }?.let { does(Action.LessLikeThis(it.first, it.second)) } },

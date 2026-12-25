@@ -21,7 +21,8 @@ class PostMaterial(private val db: AppDatabase, private val clock: AppClock) {
     private val sensitivity = Sensitivity(db)
 
     /**
-     * Notes, decisions, finished tasks and findings since [since], and up to 2 old notes with content ideas.
+     * Notes, decisions, finished tasks and findings since [since], projects finished and milestones ticked in the last 14 days
+     * (or since [since], when that is longer), and up to 2 old notes with content ideas.
      * With [about], only what belongs to the project or topic of that name, or else what has all its words.
      */
     suspend fun gather(since: Long, about: String?): List<Material> {
@@ -29,7 +30,8 @@ class PostMaterial(private val db: AppDatabase, private val clock: AppClock) {
         val old = oldIdeas(projects)
         val oldIds = old.map { it.material.id }.toSet()
         var found = notes(since, projects).filter { it.material.id !in oldIds } +
-            decisions(since, projects) + tasks(since, projects) + findings(since) + old
+            decisions(since, projects) + tasks(since, projects) + findings(since) +
+            finished(minOf(since, clock.now() - FINISHED_DAYS * DAY), projects) + old
         if (about != null) found = matching(found, about, projects.values)
         val safe = found.map { it.material }.filter { !isSensitive(it.kind, it.id) }
         val (ideas, rest) = safe.partition { it.type == MaterialType.OLD_IDEA }
@@ -53,8 +55,9 @@ class PostMaterial(private val db: AppDatabase, private val clock: AppClock) {
             return own.isNotEmpty() && (own.containsAll(words) || words.containsAll(own))
         }
         val topics = all(Tables.topic, "SELECT * FROM topic WHERE deletedAt IS NULL")
+        val goals = all(Tables.goal, "SELECT * FROM goal WHERE deletedAt IS NULL")
         val places = (projects.filter { p -> (listOf(p.title) + p.names).any(::names) }.map { it.id } +
-            topics.filter { names(it.title) }.map { it.id }).toSet()
+            topics.filter { names(it.title) }.map { it.id } + goals.filter { names(it.title) }.map { it.id }).toSet()
         if (places.isNotEmpty()) return found.filter { c -> c.places.any { it in places } }
         return found.filter { Words.of(it.material.text).toSet().containsAll(words) }
     }
@@ -108,14 +111,29 @@ class PostMaterial(private val db: AppDatabase, private val clock: AppClock) {
             Candidate(material(Kind.TASK, t.id, MaterialType.TASK_DONE, t.text, day, projects[t.projectId]), setOfNotNull(t.projectId))
         }
 
+    /** What I brought to an end: a finished project by its name, a ticked milestone by its words. */
+    private suspend fun finished(since: Long, projects: Map<String, Project>): List<Candidate> {
+        val done = projects.values.filter { it.state == ProjectState.FINISHED && it.stateSince >= since }.map { p ->
+            Candidate(material(Kind.PROJECT, p.id, MaterialType.TASK_DONE, p.title, clock.dayOf(p.stateSince), p), setOf(p.id))
+        }
+        val ticked = all(
+            Tables.milestone,
+            "SELECT * FROM milestone WHERE deletedAt IS NULL AND doneAt >= ? AND goalId IN (SELECT id FROM goal WHERE deletedAt IS NULL)", since,
+        ).map { m ->
+            Candidate(material(Kind.MILESTONE, m.id, MaterialType.TASK_DONE, m.title, clock.dayOf(m.doneAt ?: since), null), setOf(m.goalId))
+        }
+        return done + ticked
+    }
+
     /** Opened, saved or linked since then. Opportunities stay out: what I apply for is not mine to post about. */
     private suspend fun findings(since: Long): List<Candidate> {
-        val saved = all(Tables.signal, "SELECT * FROM signal WHERE deletedAt IS NULL AND itemKind = 'FINDING' AND kind IN ('SAVED', 'LINKED') AND at >= ?", since)
+        // Every save, also an older one: a finding I saved long ago and opened this week is still one I saved.
+        val saved = all(Tables.signal, "SELECT * FROM signal WHERE deletedAt IS NULL AND itemKind = 'FINDING' AND kind IN ('SAVED', 'LINKED')")
             .groupBy { it.itemId }.mapValues { (_, signals) -> signals.maxOf { it.at } }
         val rows = all(
             Tables.finding,
             "SELECT * FROM finding WHERE deletedAt IS NULL AND state != 'DISMISSED' AND reportedAt IS NULL AND kind != 'OPPORTUNITY'",
-        ).filter { (it.openedAt ?: 0) >= since || it.id in saved }
+        ).filter { (it.openedAt ?: 0) >= since || (saved[it.id] ?: 0) >= since }
         if (rows.isEmpty()) return emptyList()
         val topics = all(Tables.topic, "SELECT * FROM topic").associateBy { it.id }
         return rows.map { f ->
@@ -123,12 +141,12 @@ class PostMaterial(private val db: AppDatabase, private val clock: AppClock) {
             val field = topic?.let { t -> t.parentId?.let { topics[it] }?.title ?: t.title }
             val helps = all(Tables.link, "SELECT * FROM link WHERE fromId = ? AND role = 'HELPS' AND state = 'ACTIVE' AND deletedAt IS NULL", f.id)
                 .map { it.toId }
-            val at = maxOf(f.openedAt ?: 0, saved[f.id] ?: 0)
+            val at = saved[f.id] ?: f.openedAt ?: 0
             val news = f.kind == FindingKind.NEWS || f.kind == FindingKind.RELEASE
             val material = Material(
                 kind = Kind.FINDING, id = f.id, type = MaterialType.FINDING, text = "${f.title}\n${f.what}", day = clock.dayOf(at), field = field,
                 sources = f.confirms, deadline = f.deadline?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
-                publishedAt = f.publishedAt.takeIf { news },
+                publishedAt = f.publishedAt.takeIf { news }, readOnly = f.id !in saved,
             )
             Candidate(material, setOfNotNull(f.topicId) + helps)
         }
@@ -146,6 +164,7 @@ class PostMaterial(private val db: AppDatabase, private val clock: AppClock) {
         const val MAX_OLD = 2
         const val OLD_DAYS = 30
         const val USED_DAYS = 90
+        const val FINISHED_DAYS = 14
         const val DAY = 86_400_000L
         val CONTENT = Regex(
             """(?i)(?<![\p{L}\p{N}])(?:post\s+idea|content\s+idea|series|thread\s+about|write\s+about|video\s+about|essay\s+on|blog\s+about)(?![\p{L}\p{N}])""",

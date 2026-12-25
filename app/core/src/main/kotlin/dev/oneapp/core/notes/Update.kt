@@ -29,7 +29,8 @@ private val DOING_WORDS = listOf(
     "buy", "call", "email", "write", "send", "book", "fix", "check", "finish", "read", "ask", "order", "pay", "print", "measure", "draft", "review", "update",
     "clean", "plan", "find", "make", "test", "submit", "apply", "register", "renew", "cancel", "upload", "install", "prepare",
 )
-private val PROGRESS_WORDS = listOf("finished", "done", "completed", "fixed", "wrote", "made", "built", "sent", "published", "started", "tested", "tried", "got")
+private val PROGRESS_WORDS = listOf("finished", "done", "completed", "fixed", "wrote", "made", "built", "sent", "published", "started", "tested", "tried", "got",
+    "shipped", "launched", "released", "solved", "figured out", "works now", "finally works")
 
 private val DECISION_RULE = wholeWord(DECISION_PHRASES)
 private val PROBLEM_RULE = wholeWord(PROBLEM_PHRASES)
@@ -37,8 +38,29 @@ private val NEXT_RULE = startsWith(NEXT_PHRASES)
 private val TASK_RULE = startsWith(TASK_PHRASES)
 private val PROGRESS_RULE = wholeWord(PROGRESS_WORDS)
 
+/** "Fixed the broken export" says it is fixed, whatever was wrong: a done verb first, then what it was done to. */
+private val DID_IT = Regex(
+    "^(?:(?:i|we|i've|we've|just|finally|also|today)\\s+)*(?:shipped|launched|released|published|solved|fixed|figured\\s+out)\\s+(?=(?:the|a|an|my|our|it|that|this)(?!$LETTER))",
+    RegexOption.IGNORE_CASE,
+)
+
+/** Right before a word that says something is done, these say it isn't, or not yet. */
+private val NOT_YET = Regex(
+    "(?<!$LETTER)(?:(?:not|never|no|nothing|without|until|unless|yet to|still to|[a-z]+n't|havent|hasnt|isnt|wasnt|didnt)(?:\\s+[\\p{L}']+){0,2}|be)\\s*$",
+    RegexOption.IGNORE_CASE,
+)
+private val SENTENCE_END = Regex("(?<=[?!\uFF1F])")
+
+/** Whether [part] says [words] happened: not asked, not denied, not still to come. */
+private fun says(part: String, words: Regex): Boolean = SENTENCE_END.split(part.replace('\u2019', '\'')).map { it.trim() }.any { s ->
+    !s.endsWith('?') && !s.endsWith('\uFF1F') && words.findAll(s).any { !NOT_YET.containsMatchIn(s.substring(0, it.range.first)) }
+}
+
+/** Whether a line says one of [words] was done, in a part of it that isn't about something being wrong. */
+fun saysDone(line: String, words: Regex): Boolean = SPLIT.split(line).map { it.trim() }.any { says(it, words) && kindOf(it) != UpdateKind.PROBLEM }
+
 /** Words a task and a progress line share by their verb: "finished the intro" and "Write the intro" both leave "intro". */
-private val DROP: Set<String> = (PROGRESS_WORDS + DOING_WORDS).flatMap { Words.all(it) }.toSet()
+private val DROP: Set<String> = (PROGRESS_WORDS.filter { ' ' !in it } + DOING_WORDS).flatMap { Words.all(it) }.toSet()
 
 private const val MATCH = 0.6
 private const val TASK_MAX_WORDS = 12
@@ -60,10 +82,11 @@ private fun kindOf(part: String): UpdateKind? {
     val first = WORD.find(p)?.value.orEmpty().lowercase()
     return when {
         DECISION_RULE.containsMatchIn(p) -> UpdateKind.DECISION
+        says(p, DID_IT) -> UpdateKind.PROGRESS
         PROBLEM_RULE.containsMatchIn(p) -> UpdateKind.PROBLEM
         NEXT_RULE.containsMatchIn(p) -> UpdateKind.NEXT_STEP
         TASK_RULE.containsMatchIn(p) || (first in DOING_WORDS && WORD.findAll(p).count() <= TASK_MAX_WORDS) -> UpdateKind.TASK
-        PROGRESS_RULE.containsMatchIn(p) -> UpdateKind.PROGRESS
+        says(p, PROGRESS_RULE) -> UpdateKind.PROGRESS
         else -> null
     }
 }

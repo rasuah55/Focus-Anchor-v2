@@ -18,6 +18,8 @@ import kotlinx.serialization.Serializable
     @Serializable data object Import : Route { override val layer: Int get() = 1 }
     @Serializable data class FirstStart(val step: String? = null) : Route { override val layer: Int get() = 1 }
 
+    /** Notes at the chip "Ideas for posts": "See all" under the ideas the box or a project shows. */
+    @Serializable data object PostIdeas : Route { override val layer: Int get() = 2 }
     @Serializable data object Tasks : Route { override val layer: Int get() = 2 }
     @Serializable data class DigestOf(val day: String) : Route { override val layer: Int get() = 2 }
     @Serializable data object Digests : Route { override val layer: Int get() = 3 }

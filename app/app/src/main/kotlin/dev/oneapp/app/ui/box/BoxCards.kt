@@ -86,15 +86,20 @@ import dev.oneapp.app.ui.theme.Look
 }
 
 @OptIn(ExperimentalLayoutApi::class)
-@Composable internal fun CardOf(card: BoxCard, connected: Boolean, on: (BoxEvent) -> Unit, deleted: @Composable (String) -> Unit) {
+@Composable internal fun CardOf(
+    card: BoxCard, connected: Boolean, on: (BoxEvent) -> Unit, deleted: @Composable (String) -> Unit, ideas: @Composable (List<String>) -> Unit,
+) {
     when (card) {
-        is BoxCard.Done -> Sheet {
+        is BoxCard.Done -> {
+            Sheet {
             card.results.forEach { done ->
                 Text(done.line, style = Look.type.reading, color = Look.colors.ink)
                 Text(done.said, style = Look.type.caption, color = Look.colors.inkMuted)
                 done.logId?.let { id -> PlainButton("Undo", { on(BoxEvent.UndoResult(id)) }) }
             }
             card.say.forEach { Text(it, style = Look.type.body, color = Look.colors.ink) }
+            }
+            if (card.ideas.isNotEmpty()) ideas(card.ideas)
         }
         is BoxCard.Check -> Question(card.question, card.say.joinToString("\n").ifEmpty { null }, card.yes, card.no, { on(BoxEvent.Yes(true)) }, { on(BoxEvent.Yes(false)) })
         is BoxCard.AskSensitive -> Question("This uses something you marked as sensitive. Go ahead?", card.line, "Go ahead", "Leave it",

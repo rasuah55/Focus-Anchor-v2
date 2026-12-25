@@ -78,6 +78,6 @@ class PostGuard(private val store: Store) {
     }
 
     private companion object {
-        val FOLLOWED = setOf(Tables.note, Tables.project, Tables.topic, Tables.link, Tables.task, Tables.decision).map { it.name }.toSet()
+        val FOLLOWED = setOf(Tables.note, Tables.project, Tables.topic, Tables.link, Tables.task, Tables.decision, Tables.milestone).map { it.name }.toSet()
     }
 }

@@ -30,6 +30,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.oneapp.app.AppGraph
 import dev.oneapp.app.ui.Nav
 import dev.oneapp.app.ui.Route
+import dev.oneapp.app.ui.posts.BestIdeasHome
 import dev.oneapp.app.ui.following.PlanModel
 import dev.oneapp.app.ui.following.PlanSheet
 import dev.oneapp.app.ui.log.DeletedSection
@@ -88,7 +89,7 @@ import java.util.UUID
             is BoxEvent.Open -> nav.go(event.route)
             else -> model.on(event)
         }
-    }) { words -> Deleted(graph, words) }
+    }, ideas = { ids -> BestIdeasHome(graph, ids, nav.go) }) { words -> Deleted(graph, words) }
     Planned(graph, state, model::on)
 }
 

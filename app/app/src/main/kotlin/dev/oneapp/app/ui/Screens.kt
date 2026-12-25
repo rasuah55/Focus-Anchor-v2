@@ -111,6 +111,7 @@ import dev.oneapp.core.model.Tables
         Route.Following -> Following(graph, nav.go)
 
         Route.Notes -> NotesHome(graph, nav)
+        Route.PostIdeas -> NotesPage(graph, nav, viewModel<NotesModel>(key = "notes-places") { NotesModel(graph, NotesChip.IDEAS) })
 
         Route.Tasks -> TasksHome(graph)
 
@@ -245,7 +246,7 @@ import dev.oneapp.core.model.Tables
         time = { TimeSection(timeState, time::on, titled = false) },
         on = model::on,
     )
-    MoreExtras(graph, id, state.title, moreState, more::on)
+    MoreExtras(graph, id, state.title, moreState, nav.go, more::on)
     offerState.plan?.let { topic ->
         val plan = viewModel<PlanModel>(key = "watch-plan:$id:${offerState.plans}") { PlanModel(graph, "", planned = topic) }
         val planState by plan.state.collectAsStateWithLifecycle()

@@ -226,7 +226,10 @@ class BoxModel(
         val card = when {
             words != null -> BoxCard.Deleted(words)
             reply.results.isEmpty() && reply.say.isEmpty() -> null
-            else -> BoxCard.Done(reply.results.map { DoneLine(it.line, said, it.logId) }, reply.say)
+            else -> BoxCard.Done(
+                reply.results.map { DoneLine(it.line, said, it.logId) }, reply.say,
+                reply.results.flatMap { it.ids }.filter { it.startsWith("post:") },
+            )
         }
         clear(card)
         val planned = planned(reply.results)
