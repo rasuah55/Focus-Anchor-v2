@@ -118,4 +118,22 @@ class OpportunitiesScreenTest {
         compose.onNodeWithText("Can't go").performClick()
         assertEquals(listOf<OppEvent>(OppEvent.Set("2", OppState.IN_PROGRESS), OppEvent.Set("1", OppState.NOT_FOR_ME, "Can't go")), events)
     }
+
+    private val gap = OppItem("7", "Gap: watering plants while away", OppKind.GAP, OppState.NEW, muted = "To build for", what = "4 people in 90 days",
+        quotes = listOf(
+            Said("“My plants die every time I travel.”", "reddit.com", "https://reddit.com/r/plants/1"),
+            Said("“Nothing waters them for two weeks without flooding the floor.”", "news.ycombinator.com", "https://news.ycombinator.com/item?id=2"),
+        ))
+
+    @Test fun aGapsQuoteOpensWhereItWasSaid() {
+        val events = mutableListOf<OppEvent>()
+        compose.shot("opps-gap") { OppCard(gap, open = true, onTap = {}, on = { events += it }) }
+        compose.onNodeWithText("“My plants die every time I travel.”", substring = true).performClick()
+        assertEquals(listOf<OppEvent>(OppEvent.OpenPage("https://reddit.com/r/plants/1")), events)
+    }
+
+    @Test fun aGapAtLargeText() {
+        compose.shot("opps-gap-200", textSize = 2f) { OpportunityScreen(gap, null) {} }
+        compose.checkRules()
+    }
 }

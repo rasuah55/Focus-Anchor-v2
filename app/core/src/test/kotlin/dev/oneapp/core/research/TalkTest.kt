@@ -21,8 +21,8 @@ class TalkTest {
         assertEquals("https://news.ycombinator.com/item?id=0", picked[0].url)
     }
 
-    @Test fun atMostThreeQuotesAndNoneWithoutASide() {
-        assertEquals(3, Talk.voices(comments(5, 0)).size)
+    @Test fun atMostTwoOfASideAndNoneWithoutASide() {
+        assertEquals(2, Talk.voices(comments(5, 0)).size)
         assertTrue(Talk.voices(comments(0, 0, 4)).isEmpty())
     }
 
@@ -68,5 +68,15 @@ class TalkTest {
         val before = Window(threads = 3, comments = comments(13, 7))
         val now = Window(threads = 3, comments = comments(2, 18))
         assertNull(Talk.shift("small models", before, now))
+    }
+
+    @Test fun upToTwoForAndTwoAgainstInTurn() {
+        val all = listOf("Works well 1", "Works well 2", "Works well 3", "Broken 1", "Broken 2", "Broken 3").mapIndexed { i, t -> Comment(t, "u$i") }
+        assertEquals(listOf("Works well 1", "Broken 1", "Works well 2", "Broken 2"), Talk.voices(all).map { it.text })
+    }
+
+    @Test fun aSentenceThatNamesSomebodyIsNotQuoted() {
+        assertEquals(emptyList(), Talk.voices(listOf(Comment("@priya it works well.", "u"))))
+        assertEquals(listOf("It works well."), Talk.voices(listOf(Comment("It works well. Ask a@b.com.", "u"))).map { it.text })
     }
 }
