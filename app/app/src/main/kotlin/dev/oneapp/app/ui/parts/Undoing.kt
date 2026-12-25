@@ -18,7 +18,10 @@ class Undoing(private val scope: CoroutineScope, private val send: suspend (Acti
     private var fading: Job? = null
 
     /** Null when it couldn't be done; the line then says why. */
-    suspend fun run(action: Action): Outcome? {
+    suspend fun run(action: Action): Outcome? = run(action, send)
+
+    /** The same, sent another way: a reason goes along with "Not for me". */
+    suspend fun run(action: Action, send: suspend (Action) -> Outcome): Outcome? {
         val out = try { send(action) } catch (e: CantDo) { show(UndoState(e.message!!, null)); return null }
         // Nothing to say, or nothing changed: the line that is there stays.
         // Taking it back says so, with no button: the line it replaces offers what is done already.
