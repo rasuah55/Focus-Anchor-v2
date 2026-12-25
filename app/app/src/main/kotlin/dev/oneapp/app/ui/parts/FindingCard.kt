@@ -206,7 +206,7 @@ import dev.oneapp.app.ui.theme.Look
         body.forEach { piece ->
             append(piece.text)
             piece.fact?.let { position ->
-                val place = sorted.indexOfFirst { it.position == position }.let { if (it < 0) position else it + 1 }
+                val place = sorted.indexOfFirst { it.position == position }.let { if (it < 0) position + 1 else it + 1 }
                 val number = SpanStyle(fontSize = 12.sp, baselineShift = BaselineShift.Superscript, color = accent)
                 if (piece.quote == null) withStyle(number) { append("$place") }
                 else withLink(LinkAnnotation.Clickable("fact", TextLinkStyles(number)) { onFact(piece) }) { append("$place") }

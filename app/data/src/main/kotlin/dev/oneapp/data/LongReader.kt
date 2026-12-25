@@ -91,12 +91,12 @@ class LongReader(
         val what = answer.what.takeIf { checked(it, text, today) }
         val worth = answer.worthMyTime.takeIf { checked(it, text, today) }
         val body = (listOfNotNull(what) + points.map { "- ${it.text} \u201c${it.quote}\u201d" }).joinToString("\n\n")
-        return Reading(body, points.map { Fact(it.text, 1, it.quote, it.guess) }, worth, WroteBy.AI)
+        return Reading(body, points.map { Fact(it.text, 0, it.quote, it.guess) }, worth, WroteBy.AI)
     }
 
     private fun rulesReading(row: Finding, text: String): Reading {
         val sentences = Shorten.keySentences(text, POINTS, title = row.title, today = clock.today())
-        return Reading(sentences.joinToString("\n\n") { "- $it" }, sentences.map { Fact(it, 1, it) }, null, WroteBy.RULES)
+        return Reading(sentences.joinToString("\n\n") { "- $it" }, sentences.map { Fact(it, 0, it) }, null, WroteBy.RULES)
     }
 
     /** "Fits <topic>: <words>" when the transcript has one of the topic's must-words; else "From <source>, which you follow." for a source I picked. */

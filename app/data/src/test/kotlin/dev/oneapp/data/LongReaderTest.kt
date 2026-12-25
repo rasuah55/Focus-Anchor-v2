@@ -122,7 +122,7 @@ class LongReaderTest {
         reader.read("f1", asked = true)
         val read = row()
         assertEquals(listOf("Gold rose sharply on Monday.", "Banks bought the dip.", "Analysts expect more gold buying this year."), read.facts.map { it.quote })
-        assertTrue(read.facts.all { it.source == 1 && !it.guess })
+        assertTrue(read.facts.all { it.source == 0 && !it.guess })
         assertEquals("- Gold rose sharply on Monday.\n\n- Banks bought the dip.\n\n- Analysts expect more gold buying this year.", read.body)
     }
 
