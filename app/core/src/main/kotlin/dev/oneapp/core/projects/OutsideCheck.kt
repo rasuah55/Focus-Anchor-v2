@@ -37,7 +37,7 @@ object OutsideCheck {
     }
 
     /** "owner/name" for a GitHub address, with or without its scheme; null for anything else. */
-    private fun repoName(url: String?): String? {
+    internal fun repoName(url: String?): String? {
         val text = url?.trim()?.takeIf { it.isNotEmpty() } ?: return null
         val full = if (text.contains("://")) text else "https://$text"
         val uri = runCatching { URI(full) }.getOrNull() ?: return null

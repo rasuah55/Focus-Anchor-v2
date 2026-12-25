@@ -29,7 +29,7 @@ private const val FIRST_LOOK_DAYS = 90L
 private const val PER_NAME = 2
 
 /**
- * The outside check (P2.2): what a project's standing decisions lean on, and its repository, looked up on free places only.
+ * The outside check (P2.2): what a project's standing decisions lean on, looked up on free places only.
  * What changed becomes a finding linked CHANGES to the decision. A sensitive project or decision sends nothing.
  */
 class OutsideRun(
@@ -77,7 +77,8 @@ class OutsideRun(
         val last = lastCheck(projectId)
         if (last != null && !due(clock.now() - last)) return@withLock
         val decisions = decisions(projectId)
-        val queries = OutsideCheck.queries(decisions, project.repoUrl)
+        // My repository is read by ReposStep; searched for by name, nothing about it ever counts.
+        val queries = OutsideCheck.queries(decisions, null)
         if (queries.isEmpty()) return@withLock
         busy.update { it + projectId }
         try {
