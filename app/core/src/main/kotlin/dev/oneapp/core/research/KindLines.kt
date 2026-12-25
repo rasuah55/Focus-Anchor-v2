@@ -1,5 +1,8 @@
 package dev.oneapp.core.research
 
+import dev.oneapp.core.model.Place
+import dev.oneapp.core.model.Topic
+import dev.oneapp.core.model.TopicKind
 import dev.oneapp.core.model.TopicPlan
 import dev.oneapp.core.text.Words
 import kotlin.math.abs
@@ -12,10 +15,33 @@ object KindLines {
     ).map { Regex("""\b${Regex.escape(it)}\b""", RegexOption.IGNORE_CASE) }
     private val MONEY_WORDS = setOf("gold", "stock", "share", "fund", "market", "bank", "banking", "debt", "invest", "investing", "investment",
         "investor", "equity", "bond", "rupee", "rate")
-    private val PHONE_NEWS = setOf("launch", "unveil", "unveiled", "price")
+    private val PHONE_NEWS = setOf("launch", "launched", "unveil", "unveiled", "price")
     private val NOT_PHONE_NEWS = setOf("deal", "leak", "leaked", "rumour", "rumor", "rumoured", "discount")
     private val AMOUNT = Regex("""(?:₹|\bRs\.?)\s?(\d{1,3}(?:,\d{2,3})+|\d+)(?:\.\d+)?""")
     private val PRICE_WORDS = Regex("""(?i)\b(?:price|priced|starts|starting|launched)\b""")
+
+    const val NO_PRICE = "No price in India yet."
+    private val TECH_WORDS = setOf("software", "app", "ai", "llm", "model", "release", "version", "library", "tool", "repo", "github", "code",
+        "compiler", "framework", "sdk", "api", "android", "linux", "browser", "database", "phone", "smartphone")
+
+    /** A topic about phones: its name says so. */
+    fun aboutPhones(title: String): Boolean = Words.all(title).any { it == "phone" || it == "smartphone" }
+
+    /** About software, AI models or a project's tools. A money topic never is, unless it is one of the ready tech plans. */
+    fun isTech(t: Topic): Boolean {
+        if (t.kind == TopicKind.PROJECT_WATCH) return true
+        if (First.topics.any { it.key == t.preset && it.area == "Tech and AI" }) return true
+        if (isMoney(t.plan, t.title)) return false
+        return t.plan.queries.any { it.place == Place.REPOS || it.place == Place.APPS } ||
+            (listOf(t.title) + t.plan.lookFor + t.plan.must).any { s -> Words.all(s).any { it in TECH_WORDS } }
+    }
+
+    /** The last sentence of an app's card, from the store it was found in (an App Store card has its own, with the price). What the store doesn't tell is said to be not known. */
+    fun appAt(url: String?): String = when (url.orEmpty().substringAfter("://").removePrefix("www.").substringBefore('/')) {
+        "apt.izzysoft.de", "f-droid.org" -> app("Free", android = true, ios = false)
+        "play.google.com" -> app(null, android = true, ios = false)
+        else -> app(null, android = false, ios = false)
+    }
 
     /** The last sentence of an app's card: "Free · Android", "₹499 · iPhone only, listed for the idea". */
     fun app(price: String?, android: Boolean, ios: Boolean): String {
@@ -61,7 +87,7 @@ object KindLines {
             val value = m.groupValues[1].replace(",", "").toLongOrNull()
             value != null && value >= 5_000 && priceAt.any { abs(it - m.range.first) <= 200 }
         }
-        return found?.let { "About ${it.value} in India." } ?: "No price in India yet."
+        return found?.let { "About ${it.value} in India." } ?: NO_PRICE
     }
 
     /** A phone launch, not a deal, leak, rumour or discount. */
