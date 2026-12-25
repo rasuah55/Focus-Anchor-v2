@@ -292,7 +292,7 @@ internal const val WEB_NEEDS_KEY = "Web pages need a search key. Until then I lo
 
 /** True when the plan searches web pages and there is no key for any paid search. */
 internal fun needsSearchKey(graph: AppGraph, plan: TopicPlan): Boolean =
-    plan.queries.any { it.place == Place.WEB } && listOf(KeyName.EXA, KeyName.TAVILY, KeyName.BRAVE).none { graph.keys.get(it) != null }
+    plan.queries.any { it.place == Place.WEB } && listOf(KeyName.EXA, KeyName.TAVILY, KeyName.DEEPSEEK, KeyName.BRAVE).none { graph.keys.get(it) != null }
 
 private val PLACE_WORDS: Map<Place, String> = mapOf(
     Place.NEWS to "news", Place.PAPERS to "papers", Place.FORUMS to "discussions", Place.REPOS to "code", Place.APPS to "apps",

@@ -53,7 +53,7 @@ Must · covers C1-01, C1-05, C1-06, C1-07, C1-08, C1-09
 ### C1.2 · What was spent, and the knobs
 Must · covers C1-02, C1-03, C1-04
 
-**What happens.** Settings pages "AI and money" and "Services and keys"; changes are `ChangeSetting`. "AI and money" shows `ai.on`, `ai.model`, `ai.spareModels`, `ai.providersOff`, `money.monthLimitInr` and `money.askAboveInr`.
+**What happens.** Settings pages "AI and money" and "Keys for AI and search"; changes are `ChangeSetting`. "AI and money" shows `ai.on`, `ai.model`, `ai.spareModels`, `ai.providersOff`, `money.monthLimitInr` and `money.askAboveInr`.
 
 **What I see.** "AI and money": "₹148 of ₹2,000 this month". "By job": rows below. "By service": "AI (9 providers)", "Exa", "Tavily", "Brave", each "₹12 · 340 uses". "By day". "Earlier months": "December · ₹132". More than three rows of a kind fold behind "5 more". Empty: "Nothing spent this month." Each model has **Use** and **Keep as spare**; a spare has **Take off spares**. "Providers never to use" lists the known providers to tick. While money is short the page names what is off.
 
@@ -75,11 +75,12 @@ Must · covers C1-02, C1-03, C1-04
 | `study_cards` | Study questions |
 | `search` | Searches |
 
-"Services and keys", per service:
+"Keys for AI and search", per service:
 
 | Service (`KeyName`) | For and cost | Get a key at |
 | --- | --- | --- |
-| OpenRouter (`OPENROUTER`) | "The AI. About ₹100 a month. Set a monthly limit on the key, leave automatic top-up off, and switch zero data retention on." | openrouter.ai/settings/keys |
+| OpenRouter (`OPENROUTER`) | "The AI: DeepSeek, unless you pick another model. It takes a key from OpenRouter; a DeepSeek key goes below. About ₹100 a month. Set a monthly limit on the key, leave automatic top-up off, and switch zero data retention on." | openrouter.ai/settings/keys |
+| DeepSeek (`DEEPSEEK`) | "Web search only: the AI uses the OpenRouter key. About ₹90 per 1,000, none free." | platform.deepseek.com/api_keys |
 | Exa (`EXA`) | "Web search. 2,500 a month free, then about ₹460 per 1,000." | dashboard.exa.ai/api-keys |
 | Tavily (`TAVILY`) | "Web search. 1,000 a month free, then about ₹920 per 1,000." | app.tavily.com |
 | Brave (`BRAVE`) | "Web search. About 1,000 a month free, then about ₹575 per 1,000. It may ask for a card." | api-dashboard.search.brave.com |
@@ -90,7 +91,7 @@ Must · covers C1-02, C1-03, C1-04
 
 | **Test it** says | When |
 | --- | --- |
-| "Works. This test cost nothing." | OpenRouter `GET /api/v1/key`, GitHub `GET https://api.github.com/user` |
+| "Works. This test cost nothing." | OpenRouter `GET /api/v1/key`, DeepSeek `GET https://api.deepseek.com/user/balance`, GitHub `GET https://api.github.com/user` |
 | "Works. This test used 1 free search." | One search for "weather", 1 result |
 | "Works. This test counted as one paid search, under ₹1." | Brave, whose searches the app counts as paid: the same, booked in this month's money first |
 | "This month's money is used up, so I didn't test it." | Brave only: nothing is sent |
@@ -273,14 +274,14 @@ Must · covers C3-09, C3-10, C3-11, C3-12, C3-13, C3-14
 | To | What | Never |
 | --- | --- | --- |
 | OpenRouter and one provider | A job's input, my OpenRouter key | Keys of others, more than the job needs |
-| Exa, Tavily, Brave | A short query, country, language, dates | Names from my notes, profile figures, sensitive titles |
+| Exa, Tavily, DeepSeek, Brave | A short query, country, language, dates | Names from my notes, profile figures, sensitive titles |
 | Free search and feeds | The same kind of query, or a feed's address | The same |
 | A web page's site | Its address | Anything of mine |
 | GitHub | Encrypted batches; repository searches and names | Readable notes |
 | My mailbox | Sign-in, reading | Sending mail |
 | Rate services | Nothing of mine | |
 
-**What I see.** The table in plain words under "What leaves this phone", ending: "Search companies keep their own records of searches. OpenRouter sees each AI request and says it doesn't keep the words." "Services and keys" starts with "Everything works without keys. An AI key makes the cards read better and lets me answer in whole sentences. A search key finds more." Each service has three or four numbered steps, folded under "How to get one", and a link that opens; the three other fields have one line each.
+**What I see.** The table in plain words under "What leaves this phone", ending: "Search companies keep their own records of searches. OpenRouter sees each AI request and says it doesn't keep the words." "Keys for AI and search" starts with "Everything works without keys. An AI key makes the cards read better and lets me answer in whole sentences. A search key finds more." Each service has three or four numbered steps, folded under "How to get one", and a link that opens; the three other fields have one line each.
 
 **Limits.** A query `Outgoing.check` refuses isn't sent. Keys are in no database, backup, download, log, report or desktop copy.
 
@@ -402,11 +403,11 @@ M · after PK-M1, PK-M3 · covers C1.2
 - **Passes when:** C1.2, 1 and 3.
 - **Check:** `./gradlew :app:testDebugUnitTest --tests "dev.oneapp.app.ui.money.MoneyScreenTest"`
 
-### PK-M6 · Services and keys page
+### PK-M6 · Keys for AI and search page
 M · after PK-M2, PK-M5 · covers C1.2, C3.4
 - **Read:** this file C1.2, C3.4; `research/search-services.md` "Part 2"; `app/ui/notes/NotesScreen.kt`
 - **Write:** `data/.../KeyTest.kt` (`suspend fun testKey(name: KeyName): String`), `app/.../ui/money/KeysScreen.kt`, `KeysModel.kt`, `KeysScreenTest.kt`
-- **Do:** C1.2, C3.4, with the table "What leaves this phone"; it is the "Services and keys" group PK-AP18 places.
+- **Do:** C1.2, C3.4, with the table "What leaves this phone"; it is the "Keys for AI and search" group PK-AP18 places.
 - **Passes when:** C1.2, 2; no picture or state holds a key.
 - **Check:** `./gradlew :app:testDebugUnitTest --tests "dev.oneapp.app.ui.money.KeysScreenTest"`
 

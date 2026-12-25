@@ -50,7 +50,7 @@ class StatusScreenTest {
     private val allGood = StatusState(
         loading = false,
         folded = listOf(
-            HealthLine("search:exa", true, "Searched this morning.", "Services and keys"),
+            HealthLine("search:exa", true, "Searched this morning.", "Keys for AI and search"),
             HealthLine("digest", true, "Digest ready this morning.", "Phone"),
             HealthLine("backup", true, "Backed up this morning.", "Backup and desktop"),
         ),

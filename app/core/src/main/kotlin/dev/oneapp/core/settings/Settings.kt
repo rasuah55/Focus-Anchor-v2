@@ -88,7 +88,7 @@ object Settings {
     val feedMinutesPicked = int("feed.minutesPicked", 360, 60..1440, "Minutes between checks of sources I picked", Where.FINE)
     val feedMinutesMax = int("feed.minutesMax", 4320, 360..10080, "Longest gap between checks of a quiet feed, in minutes", Where.FINE)
     val trustHighlight = flag("trust.highlight", true, "Highlight less trusted sources", Where.FOLLOWING)
-    val searchServices = words("search.services", listOf("exa", "tavily", "brave"), "Paid search services, first one first", Where.STATUS)
+    val searchServices = words("search.services", listOf("exa", "tavily", "deepseek", "brave"), "Paid search services, first one first", Where.STATUS)
 
     // Money (C1, C2)
     val monthLimitInr = int("money.monthLimitInr", 2000, 0..2000, "Most the app may cost in a month, in rupees", Where.STATUS)

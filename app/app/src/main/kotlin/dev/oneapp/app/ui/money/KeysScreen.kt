@@ -38,7 +38,7 @@ import dev.oneapp.app.ui.theme.Look
 @Composable fun KeysScreen(state: KeysState, on: (KeysEvent) -> Unit) {
     Box(Modifier.fillMaxSize().background(Look.colors.bg).safeDrawingPadding()) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = Look.space.side, vertical = Look.space.xl), verticalArrangement = Arrangement.spacedBy(Look.space.l)) {
-            item { Text("Services and keys", Modifier.semantics { heading() }, style = Look.type.display, color = Look.colors.ink) }
+            item { Text("Keys for AI and search", Modifier.semantics { heading() }, style = Look.type.display, color = Look.colors.ink) }
             keysItems(state, on)
         }
     }
@@ -109,7 +109,7 @@ private const val WITHOUT =
 
 private val LEAVES = listOf(
     "To OpenRouter and one provider: a job's input and my OpenRouter key. Never: keys of others, or more than the job needs.",
-    "To Exa, Tavily and Brave: a short query, country, language, dates. Never: names from my notes, profile figures, sensitive titles.",
+    "To Exa, Tavily, DeepSeek and Brave: a short query, country, language, dates. Never: names from my notes, profile figures, sensitive titles.",
     "To free search and feeds: the same kind of query, or a feed's address. Never: the same.",
     "To a web page's site: its address. Never: anything of mine.",
     "To GitHub: encrypted batches, repository searches and names. Never: readable notes.",

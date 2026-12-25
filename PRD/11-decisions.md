@@ -41,7 +41,7 @@ My words left these open. Each was settled by the first of five questions that p
 | Fifteen fixed jobs with checked answers, no free prompts | Safe; simpler |
 | The job that may act on my line never sees text from outside; every job that sees outside text has no way to act | Safe: a web page can't make the app do anything |
 | A fact whose quote isn't in its source is dropped, even if it means a plainer card | Every fact has to be true |
-| Free searches first (news feeds, papers, code, forums), then the free allowance of paid services in the order Exa, Tavily, Brave, then money | Costs less |
+| Free searches first (news feeds, papers, code, forums), then the free allowance of paid services in the order Exa, Tavily, then DeepSeek and Brave, which cost money from the first search | Costs less. DeepSeek's Search API since 25 December 2026, asked for by the user, for searches only |
 | Reddit only through web searches, and nothing depends on it | It closed its feeds, and a block is never worked around |
 | On something sensitive, summaries and smaller steps come from rules, with **Use AI for this** beside them; that tap is my yes | My words: "the in-app AI asks before using it" |
 | A search carries the words of a plan I've seen, a country, and a city only for events | Safe |

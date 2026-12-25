@@ -14,6 +14,7 @@ import kotlinx.serialization.json.put
 import java.io.IOException
 import java.time.Instant
 import java.time.LocalDate
+import java.time.OffsetDateTime
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 
@@ -31,6 +32,9 @@ val TAVILY_BASIC = Paid("tavily", 0.008, KeyName.TAVILY) { http, key, q, since -
 
 /** Brave Search: $0.005 a call. */
 val BRAVE = Paid("brave", 0.005, KeyName.BRAVE) { http, key, q, since -> brave(http, key, q, since) }
+
+/** DeepSeek's own search, $0.00075 a call. Only searches go there: the AI's work goes through OpenRouter. */
+val DEEPSEEK = Paid("deepseek", 0.00075, KeyName.DEEPSEEK) { http, key, q, since -> deepseek(http, key, q, since) }
 
 private suspend fun exa(http: Http, key: String, q: PlanQuery, since: Long): List<Hit> {
     val body = buildJsonObject {
@@ -66,6 +70,16 @@ private suspend fun brave(http: Http, key: String, q: PlanQuery, since: Long): L
     return newest(braveItems(answered(BRAVE.name, got), q.language), since)
 }
 
+/** `after:` is DeepSeek's own word for a first day. */
+private suspend fun deepseek(http: Http, key: String, q: PlanQuery, since: Long): List<Hit> {
+    val body = buildJsonObject {
+        put("query", "${q.text} after:${utcDay(since)}")
+        put("count", 10)
+    }
+    val got = http.post("https://api.deepseek.com/v1/tools/search", body.toString(), mapOf("Authorization" to "Bearer $key"))
+    return newest(deepseekItems(answered(DEEPSEEK.name, got), q.language), since)
+}
+
 /** The text of a 2xx answer. Anything else is a ServiceDown, which the run turns into a skipped service. */
 private fun answered(name: String, got: Got): String =
     if (got.code in 200..299) got.text else throw ServiceDown(name, got.code)
@@ -86,6 +100,16 @@ private fun tavilyItems(text: String, language: String): List<Hit> = runCatching
             url = url, title = title, summary = r.field("content"), site = Urls.site(url),
             publishedAt = r.field("published_date")?.let(::whenMillis), language = language,
         )
+    }
+}.getOrDefault(emptyList())
+
+private fun deepseekItems(text: String, language: String): List<Hit> = runCatching {
+    objectsAt(text, "results").mapNotNull { r ->
+        val url = r.field("url") ?: return@mapNotNull null
+        val title = r.field("title") ?: return@mapNotNull null
+        // Its times carry China's offset.
+        val at = r.field("date")?.let { d -> runCatching { OffsetDateTime.parse(d).toInstant().toEpochMilli() }.getOrNull() ?: whenMillis(d) }
+        Hit(url = url, title = title, summary = r.field("summary") ?: r.field("snippet"), site = Urls.site(url), publishedAt = at, language = language)
     }
 }.getOrDefault(emptyList())
 
