@@ -299,7 +299,7 @@ class DigestBookTest {
             link(Kind.FINDING to "a", Kind.PROJECT to "p", LinkRole.HELPS, By.APP, LinkState.SUGGESTED)
         }
         book.build("2027-01-04")
-        assertEquals("One thing is urgent. One link is waiting for a yes.", digest("2027-01-04").standing)
+        assertEquals("One thing is urgent. One thing is worth a look. One link is waiting for a yes.", digest("2027-01-04").standing)
     }
 
     // An opened catch-up that was since replaced still says when I was last there.

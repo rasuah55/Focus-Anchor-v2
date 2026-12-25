@@ -55,7 +55,7 @@ class AssistantRig(dir: File) {
     private val http = Http(client, Pacer(RestStore(StatusBook(store.db, clock)), clock) {})
     private val money = MoneyBook(store, settings, Rates(http))
     private val keys = object : Keys { override fun get(name: KeyName) = key.takeIf { name == KeyName.OPENROUTER } }
-    private val desk = AiDesk(http, keys, money, settings, store, dir, { online })
+    val desk = AiDesk(http, keys, money, settings, store, dir, { online })
     val sensitivity = Sensitivity(store.db)
     val runner = ActionRunner(store, listOf(CommonActions(), NoteActions(), ProjectActions(), TaskActions(), TopicActions(desk)))
     val assistant = Assistant(store, settings, runner, desk, SearchBook(store.db, clock), sensitivity)

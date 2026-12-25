@@ -1,5 +1,6 @@
 package dev.oneapp.app.ui.projects
 
+import dev.oneapp.app.ui.parts.RemindAsk
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -32,6 +33,7 @@ import dev.oneapp.app.ui.parts.Age
 import dev.oneapp.app.ui.parts.Line
 import dev.oneapp.app.ui.parts.Sheet
 import dev.oneapp.app.ui.parts.UndoState
+import dev.oneapp.app.ui.posts.BestIdeasHome
 import dev.oneapp.app.ui.parts.Undoing
 import dev.oneapp.app.ui.tasks.CheckBackSheet
 import dev.oneapp.app.ui.theme.Look
@@ -78,7 +80,11 @@ data class MoreState(
     val planning: Boolean = false,
     val plans: Int = 0,
     val undo: UndoState? = null,
+    /** The ideas for posts "Ideas for posts" under More brought; null = none are up. */
+    val ideas: ProjectIdeas? = null,
 )
+
+data class ProjectIdeas(val ids: List<String> = emptyList(), val working: Boolean = false)
 
 sealed interface MoreEvent {
     data class Pause(val timerId: String) : MoreEvent
@@ -99,6 +105,8 @@ sealed interface MoreEvent {
     data object CancelDelete : MoreEvent
     data class Habits(val open: Boolean) : MoreEvent
     data object Undo : MoreEvent
+    data object Ideas : MoreEvent
+    data object CloseIdeas : MoreEvent
 }
 
 private const val TICK_MS = 30_000L
@@ -117,7 +125,7 @@ class MoreModel(private val graph: AppGraph, private val id: String) : ViewModel
     ).map { build() }
 
     val state: StateFlow<MoreState> = combine(stored, open, acts.line) { s, o, u ->
-        s.copy(delete = o.delete, habitsOpen = o.habitsOpen, planning = o.planning, plans = o.plans, undo = u ?: o.undo)
+        s.copy(delete = o.delete, habitsOpen = o.habitsOpen, planning = o.planning, plans = o.plans, undo = u ?: o.undo, ideas = o.ideas)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MoreState())
 
     fun on(event: MoreEvent) {
@@ -145,6 +153,8 @@ class MoreModel(private val graph: AppGraph, private val id: String) : ViewModel
             MoreEvent.ConfirmDelete -> delete()
             is MoreEvent.Habits -> open.update { it.copy(habitsOpen = event.open) }
             MoreEvent.Undo -> undo()
+            MoreEvent.Ideas -> askIdeas()
+            MoreEvent.CloseIdeas -> open.update { it.copy(ideas = null) }
         }
     }
 
@@ -178,6 +188,18 @@ class MoreModel(private val graph: AppGraph, private val id: String) : ViewModel
             if (sheet.deleteNotes) also = gone.logId to sheet.onlyHere.mapNotNull { graph.runner.run(Action.Delete(Kind.NOTE, it)).logId }
             // Said once everything is gone, so Undo never takes back only a part of it.
             say(UndoState(gone.line, gone.logId))
+        }
+    }
+
+    /** Ideas for posts about this project: their cards, or the line that says there is nothing to build on. */
+    private fun askIdeas() {
+        if (open.value.ideas?.working == true) return
+        open.update { it.copy(ideas = ProjectIdeas(working = true)) }
+        viewModelScope.launch {
+            val title = graph.store.get(Tables.project, id)?.title
+            val out = title?.let { acts.run(Action.SuggestPosts(it)) }
+            open.update { s -> if (s.ideas == null) s else s.copy(ideas = out?.ids?.takeIf { it.isNotEmpty() }?.let { ProjectIdeas(it) }) }
+            if (out != null && out.ids.isEmpty()) say(UndoState(out.line, null))
         }
     }
 
@@ -279,6 +301,7 @@ fun running(more: MoreState, on: (MoreEvent) -> Unit): (@Composable () -> Unit)?
         }
         OpenSheet.NEW_SUBJECT -> FieldSheet("New study subject", "Subject", "Add it", onDismiss = close) { onMore(MoreEvent.NewSubject(it)) }
         OpenSheet.CHECK_BACK -> CheckBackSheet(more.today, { onMore(MoreEvent.CheckBack(it)) }, close)
+        OpenSheet.REMIND -> RemindAsk(Kind.PROJECT, state.id, state.title, close)
         else -> Unit
     }
     ProjectDeleteSheet(more.delete) {
@@ -302,6 +325,7 @@ fun running(more: MoreState, on: (MoreEvent) -> Unit): (@Composable () -> Unit)?
     Line("Share", { pick(OpenSheet.SHARE) })
     Line("What it's for", { pick(OpenSheet.PURPOSE) })
     Line("Look for opportunities", { then(MoreEvent.LookForOpportunities) })
+    Line("Ideas for posts", { then(MoreEvent.Ideas) })
     if (state == ProjectState.ACTIVE) Line("Put to sleep", { on(ProjectEvent.PutToSleep); close() }, leads = false)
     if (open) Line("Finish", { pick(OpenSheet.FINISH) }, leads = false)
     if (open) Line("Drop", { pick(OpenSheet.DROP) }, leads = false)
@@ -312,13 +336,20 @@ fun running(more: MoreState, on: (MoreEvent) -> Unit): (@Composable () -> Unit)?
         Line("New goal", { pick(OpenSheet.NEW_GOAL) })
         Line("New habit", { pick(OpenSheet.NEW_HABIT) })
         Line("New study subject", { pick(OpenSheet.NEW_SUBJECT) })
+        Line("Remind me", { pick(OpenSheet.REMIND) })
         Line("Check back", { pick(OpenSheet.CHECK_BACK) })
     }
     Line("Settings of this project", { pick(OpenSheet.SETTINGS) })
 }
 
 /** What opens over a project's page and needs a model of its own: the plan of a search for opportunities, and the habits. */
-@Composable fun MoreExtras(graph: AppGraph, id: String, title: String, more: MoreState, on: (MoreEvent) -> Unit) {
+@Composable fun MoreExtras(graph: AppGraph, id: String, title: String, more: MoreState, go: (Route) -> Unit, on: (MoreEvent) -> Unit) {
+    more.ideas?.let { ideas ->
+        Sheet({ on(MoreEvent.CloseIdeas) }) {
+            if (ideas.working) Text("Looking through what you did.", style = Look.type.body, color = Look.colors.inkMuted)
+            else BestIdeasHome(graph, ideas.ids) { on(MoreEvent.CloseIdeas); go(it) }
+        }
+    }
     if (more.planning) {
         val plan = viewModel<PlanModel>(key = "project-plan:$id:${more.plans}") {
             PlanModel(graph, title) { Action.PlanTopic(it, TopicKind.OPPORTUNITY, forKind = Kind.PROJECT, forId = id) }

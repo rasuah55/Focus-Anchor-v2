@@ -41,6 +41,13 @@ private class Said(val month: String, val level: Level, val day: String) {
     }
 }
 
+/** What is off while money is short (C2), or null while nothing is. */
+fun offWords(level: Level): String? = when (level) {
+    Level.NORMAL -> null
+    Level.CAREFUL -> "Digs are off until the 1st."
+    Level.TIGHT, Level.NONE -> "Digs, paid searches and long reading are off until the 1st."
+}
+
 private val numberWords = listOf("", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten")
 
 /**
@@ -56,7 +63,7 @@ fun notice(f: NoticeFacts, now: Long): Notice? {
     val saidBefore = said != null && said.month == month && said.level == f.money && said.day != today.toString()
     if (f.money != Level.NORMAL && !saidBefore) {
         val text = if (f.money == Level.NONE) "This month's money is used up. The digest keeps coming, in plainer words."
-        else "Money is running low this month. Digs are off until the 1st."
+        else "Money is running low this month. ${offWords(f.money)}"
         return Notice(text, "money", "$month:${f.money.name}:$today")
     }
     val lastMonth = YearMonth.from(today).minusMonths(1).toString()

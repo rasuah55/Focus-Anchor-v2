@@ -244,13 +244,18 @@ class PostsStepTest {
         decision("d1")
         project("done", ProjectState.FINISHED, since = clock.now() - 3_600_000)
 
+        // The decision (its reason) and the finished project each make one idea.
+        val morning = setOf(
+            "You decided Printly instead of Inkhouse because matte paper is cheaper. Someone choosing between them would like to know.",
+            "You finished Photo book done. What it took, and what you'd do differently.",
+        )
         night("2027-01-04")
-        assertEquals(1, live().size)
+        assertEquals(morning, live().map { it.point }.toSet())
 
         // Old news by now: only what happened since the last run counts.
         decision("d2", choice = "Drip line")
         night("2027-01-06")
-        assertEquals(1, live().size)
+        assertEquals(morning, live().map { it.point }.toSet())
     }
 
     @Test fun aTickedMilestoneOrAShippedNoteCountsAndOtherNotesDont() = runBlocking<Unit> {

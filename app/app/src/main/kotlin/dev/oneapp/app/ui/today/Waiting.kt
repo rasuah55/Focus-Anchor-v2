@@ -1,5 +1,18 @@
 package dev.oneapp.app.ui.today
 
+import dev.oneapp.app.ui.parts.Line
+import dev.oneapp.app.ui.parts.Sheet
+import dev.oneapp.app.ui.tasks.RemindSheet
+import dev.oneapp.core.tasks.ReminderWords
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import java.time.ZoneId
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -17,8 +30,8 @@ import dev.oneapp.app.ui.routeTo
 import dev.oneapp.app.ui.theme.Look
 import dev.oneapp.core.model.Kind
 
-/** A reminder that rang: "This was for 14:00: Call the printer", with Done. */
-data class RungView(val timerId: String, val text: String)
+/** A reminder that rang: "This was for 14:00: Call the printer". old = more than a day ago. */
+data class RungView(val timerId: String, val text: String, val targetKind: Kind? = null, val targetId: String? = null, val old: Boolean = false)
 
 /** A work timer that has run four hours or more: asked once. */
 data class StillView(val timerId: String, val title: String)
@@ -26,12 +39,35 @@ data class StillView(val timerId: String, val title: String)
 /** A check-back that is due: "Check back: Balcony garden", with Open (its thing) and Done. */
 data class CheckBackView(val timerId: String, val label: String, val targetKind: Kind?, val targetId: String?)
 
-/** A rung reminder, in a card. Done ends it; every button is plain, so nothing on the screen is filled. */
-@Composable fun RungCard(r: RungView, on: (TodayEvent) -> Unit) {
+/** A rung reminder, in a card. Done ends it, Later sets it again, Open goes to its thing; every button is plain. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable fun RungCard(r: RungView, nowMs: Long, zone: ZoneId, on: (TodayEvent) -> Unit, go: (Route) -> Unit) {
+    var later by rememberSaveable(r.timerId) { mutableStateOf(false) }
+    var picking by rememberSaveable(r.timerId) { mutableStateOf(false) }
     WaitingCard {
         Text(r.text, style = Look.type.body, color = Look.colors.ink)
-        PlainButton("Done", { on(TodayEvent.Finish(r.timerId)) })
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.l)) {
+            PlainButton("Done", { on(TodayEvent.Finish(r.timerId)) })
+            PlainButton("Later", { later = true })
+            val kind = r.targetKind
+            val id = r.targetId
+            if (kind != null && id != null) PlainButton("Open", { go(routeTo(kind, id)) })
+        }
     }
+    if (later) Sheet({ later = false }) {
+        Text("Later", Modifier.semantics { heading() }, style = Look.type.title, color = Look.colors.ink)
+        ReminderWords.later(nowMs, zone).forEach { (words, at) -> Line(words, { later = false; on(TodayEvent.Later(r.timerId, at)) }, leads = false) }
+        Line("Pick a time", { later = false; picking = true })
+    }
+    if (picking) RemindSheet(nowMs, zone, onPick = { day, time -> on(TodayEvent.Later(r.timerId, day.atTime(time).atZone(zone).toInstant().toEpochMilli())) }) { picking = false }
+}
+
+/** In a catch-up, the reminders that rang more than a day ago: one folded line. */
+@Composable fun RangAway(rung: List<RungView>, card: @Composable (RungView) -> Unit) {
+    if (rung.isEmpty()) return
+    var open by rememberSaveable { mutableStateOf(false) }
+    Line(ReminderWords.rangAway(rung.size), { open = !open }, open = open)
+    if (open) rung.forEach { card(it) }
 }
 
 /** "Still working on Photo book?": Still on it records the answer and keeps the timer; Stop records it and stops the timer. */

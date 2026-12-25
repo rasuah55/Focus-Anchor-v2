@@ -94,7 +94,7 @@ class BuildDigestTest {
     // D3.1, passes when 3: no findings: a quiet line and no section.
     @Test fun noFindingsIsAQuietDay() {
         val digest = build(input(emptyList()))
-        assertEquals("Nothing urgent.", digest.standing)
+        assertEquals("Nothing urgent. A quiet day.", digest.standing)
         assertEquals(listOf("end"), keys(digest))
         assertEquals("A quiet day. Nothing new worth your time.", part(digest, "end").title)
     }

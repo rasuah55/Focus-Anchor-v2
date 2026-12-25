@@ -117,7 +117,7 @@ class OlderTest {
         val model = DigestsModel(graph)
         val s = await(model) { it.months.size == 2 }
         assertEquals(listOf("January", "December 2026"), s.months.map { it.name })
-        assertEquals(listOf("Saturday, 2 January · 2 things"), lines(s))
+        assertEquals(listOf("Catch-up · 3 January", "Saturday, 2 January · 2 things"), lines(s))
         model.on(DigestsEvent.Fold("2026-12"))
         assertEquals("Thursday, 31 December 2026 · 2 things", lines(await(model) { it.months.last().open }).last())
     }

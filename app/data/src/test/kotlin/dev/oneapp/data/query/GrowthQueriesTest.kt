@@ -246,4 +246,20 @@ class GrowthQueriesTest {
         val h = habit(goal = g)
         assertEquals(g, queries.habits("2026-11-19").first().single { it.id == h }.goalId)
     }
+
+    @Test fun whatHasEndedIsNotOfferedForAGoal() = runTest {
+        val g = runner.run(Action.AddGoal("Photo book")).ids.single()
+        seed("Projects and topics") {
+            ProjectState.entries.forEach { put(Tables.project, Project(id = "p$it", title = "p$it", state = it, stateSince = 0, lastWorkAt = 0, createdAt = 0, updatedAt = 0)) }
+            TopicState.entries.forEach { put(Tables.topic, Topic(id = "t$it", kind = TopicKind.INTEREST, title = "t$it", sentence = "s", state = it, stateSince = 0, createdAt = 0, updatedAt = 0)) }
+            OppState.entries.forEach {
+                put(Tables.finding, Finding(id = "o$it", kind = FindingKind.OPPORTUNITY, title = "o$it", what = "", foundAt = 0))
+                put(Tables.opportunity, Opportunity(id = "o$it", oppKind = OppKind.FUNDING, state = it))
+            }
+        }
+        assertEquals(
+            setOf("pACTIVE", "pASLEEP", "tPLANNED", "tACTIVE", "tPAUSED", "oNEW", "oINTERESTED", "oIN_PROGRESS"),
+            queries.forGoal(g).first().map { it.id }.toSet(),
+        )
+    }
 }

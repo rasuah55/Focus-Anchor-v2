@@ -49,13 +49,33 @@ import kotlinx.coroutines.flow.Flow
 
     /** How many cards one source brought, and how many of them another site had too (R4.2). */
     @Query("SELECT COUNT(*) AS cards, COALESCE(SUM(confirms > 1), 0) AS confirmed FROM finding WHERE deletedAt IS NULL " +
-        "AND id IN (SELECT findingId FROM finding_source WHERE sourceId = :sourceId AND deletedAt IS NULL)")
-    fun tallyOf(sourceId: String): Flow<SourceTally>
+        "AND id IN (SELECT findingId FROM finding_source WHERE (sourceId = :sourceId OR site = :site) AND deletedAt IS NULL)")
+    fun tallyOf(sourceId: String, site: String?): Flow<SourceTally>
 
-    /** The latest 20 of them that I haven't dismissed, newest first. */
+    /** 20 of them that I haven't dismissed: what is new with the best fit first, then the newest. site = a site known only by its name, else null. */
     @Query("SELECT id, title, publishedAt, foundAt FROM finding WHERE deletedAt IS NULL AND state != 'DISMISSED' " +
-        "AND id IN (SELECT findingId FROM finding_source WHERE sourceId = :sourceId AND deletedAt IS NULL) ORDER BY foundAt DESC, id LIMIT 20")
-    fun latestFrom(sourceId: String): Flow<List<FromSource>>
+        "AND id IN (SELECT findingId FROM finding_source WHERE (sourceId = :sourceId OR site = :site) AND deletedAt IS NULL) " +
+        "ORDER BY state = 'NEW' DESC, CASE WHEN state = 'NEW' THEN relevance ELSE 0 END DESC, foundAt DESC, id LIMIT 20")
+    fun latestFrom(sourceId: String, site: String?): Flow<List<FromSource>>
+
+    /** All of them by date, as many as [limit]. */
+    @Query("SELECT id, title, publishedAt, foundAt FROM finding WHERE deletedAt IS NULL AND state != 'DISMISSED' " +
+        "AND id IN (SELECT findingId FROM finding_source WHERE (sourceId = :sourceId OR site = :site) AND deletedAt IS NULL) " +
+        "ORDER BY COALESCE(publishedAt, foundAt) DESC, id LIMIT :limit")
+    fun allFrom(sourceId: String, site: String?, limit: Int): Flow<List<FromSource>>
+
+    /** The topics, projects and sources that have findings, so that a filter offers only what it can find: most first. */
+    @Query("""
+        SELECT type, id, name FROM (
+            SELECT 'TOPIC' AS type, t.id AS id, t.title AS name, COUNT(*) AS n FROM topic t JOIN finding f ON f.topicId = t.id
+                WHERE t.deletedAt IS NULL AND f.deletedAt IS NULL AND f.state != 'DISMISSED' GROUP BY t.id
+            UNION ALL SELECT 'PROJECT', p.id, p.title, COUNT(DISTINCT f.id) FROM project p JOIN link l ON l.toId = p.id JOIN finding f ON f.id = l.fromId
+                WHERE l.role IN ('HELPS', 'IN') AND l.state = 'ACTIVE' AND l.deletedAt IS NULL AND p.deletedAt IS NULL
+                    AND f.deletedAt IS NULL AND f.state != 'DISMISSED' GROUP BY p.id
+            UNION ALL SELECT 'SOURCE', s.id, s.title, COUNT(DISTINCT f.id) FROM source s JOIN finding_source fs ON fs.sourceId = s.id JOIN finding f ON f.id = fs.findingId
+                WHERE s.deletedAt IS NULL AND fs.deletedAt IS NULL AND f.deletedAt IS NULL AND f.state != 'DISMISSED' GROUP BY s.id
+        ) ORDER BY type, n DESC, name, id""")
+    fun places(): Flow<List<FindingPlace>>
 
     /** The findings a filter matches (see findingsQuery). */
     @RawQuery(observedEntities = [Finding::class, FindingSource::class, Link::class])
@@ -65,6 +85,9 @@ import kotlinx.coroutines.flow.Flow
     @RawQuery(observedEntities = [Digest::class, Finding::class, FindingSource::class, Link::class])
     fun filteredDigests(query: RoomRawQuery): Flow<List<Digest>>
 }
+
+/** type = "TOPIC", "PROJECT" or "SOURCE". */
+data class FindingPlace(val type: String, val id: String, val name: String)
 
 data class SourceTally(val cards: Int, val confirmed: Int)
 

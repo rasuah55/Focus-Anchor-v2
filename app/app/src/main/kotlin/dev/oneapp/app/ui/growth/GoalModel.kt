@@ -11,6 +11,8 @@ import dev.oneapp.core.action.Action
 import dev.oneapp.core.digest.Shorten
 import dev.oneapp.core.model.GoalState
 import dev.oneapp.core.model.Kind
+import dev.oneapp.core.text.ageWords
+import java.time.LocalDate
 import dev.oneapp.core.today
 import dev.oneapp.data.query.GoalRow
 import dev.oneapp.data.query.UnderRow
@@ -64,21 +66,27 @@ class GoalsModel(private val graph: AppGraph) : ViewModel() {
 }
 
 data class MilestoneItem(val id: String, val title: String, val done: Boolean)
-data class UnderItem(val id: String, val kind: Kind, val title: String)
+data class UnderItem(val id: String, val kind: Kind, val title: String, val under: String? = null)
 
 /** Everything the goal screen shows. gone = the goal was deleted: the screen goes back. */
 data class GoalScreenState(
-    val loading: Boolean = true, val gone: Boolean = false, val title: String = "", val why: String? = null, val targetLine: String? = null,
+    val loading: Boolean = true, val gone: Boolean = false, val id: String = "", val title: String = "", val why: String? = null, val targetLine: String? = null,
     val state: GoalState = GoalState.ACTIVE, val progress: String? = null, val milestones: List<MilestoneItem> = emptyList(),
     val projects: List<UnderItem> = emptyList(), val topics: List<UnderItem> = emptyList(), val habits: List<UnderItem> = emptyList(),
     val opportunities: List<UnderItem> = emptyList(), val askReached: Boolean = false, val undo: UndoState? = null,
-    val targetOn: String = "", val choices: List<UnderItem> = emptyList(), val planning: Boolean = false, val plans: Int = 0,
+    val targetOn: String = "", val choices: List<UnderItem> = emptyList(),
+    val searches: List<UnderItem> = emptyList(), val finds: List<UnderItem> = emptyList(),   // "Looking for it: …" and what it found
+    val planning: Boolean = false, val plans: Int = 0,
     val calendar: CalendarEvent? = null,     // for "Put it in my calendar"; null without a target day
 )
 
 sealed interface GoalEvent {
     data class AddMilestone(val title: String) : GoalEvent
     data class Tick(val milestoneId: String, val done: Boolean) : GoalEvent
+    data class RenameMilestone(val milestoneId: String, val title: String) : GoalEvent
+    data class DeleteMilestone(val milestoneId: String) : GoalEvent
+    /** "Take it out": no longer under this goal. */
+    data class TakeOut(val kind: Kind, val id: String) : GoalEvent
     data class Change(val title: String, val why: String, val targetOn: String) : GoalEvent
     /** "Keep it" on the question about the last milestone: it stays on the list. */
     data object KeepIt : GoalEvent
@@ -110,7 +118,7 @@ class GoalModel(private val graph: AppGraph, private val goalId: String) : ViewM
             val done = milestones.count { it.doneAt != null }
             val all = milestones.isNotEmpty() && done == milestones.size
             GoalScreenState(
-                loading = false, title = goal.title, why = goal.why, state = goal.state, targetOn = goal.targetOn.orEmpty(),
+                loading = false, id = goalId, title = goal.title, why = goal.why, state = goal.state, targetOn = goal.targetOn.orEmpty(),
                 calendar = calendarEvent(goal.title, goal.targetOn, null, graph.clock.zone()),
                 targetLine = goal.targetOn?.let { "By " + Shorten.dayWords(it, graph.clock.today()) },
                 progress = if (milestones.isEmpty()) null else "$done of ${milestones.size} done",
@@ -125,14 +133,21 @@ class GoalModel(private val graph: AppGraph, private val goalId: String) : ViewM
         }
     }
 
-    val state: StateFlow<GoalScreenState> = combine(screen, undoing.line, plan) { s, u, (plans, planning) ->
-        s.copy(undo = u, plans = plans, planning = planning)
+    private val looking = combine(graph.db.growthQueries().searches(goalId), graph.db.growthQueries().finds(goalId)) { searches, finds ->
+        searches.map(::unders) to finds.map(::unders)
+    }
+
+    val state: StateFlow<GoalScreenState> = combine(screen, looking, undoing.line, plan) { s, (searches, finds), u, (plans, planning) ->
+        s.copy(searches = searches, finds = finds, undo = u, plans = plans, planning = planning)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), GoalScreenState())
 
     fun on(event: GoalEvent) {
         when (event) {
             is GoalEvent.AddMilestone -> run(Action.AddMilestone(goalId, event.title))
             is GoalEvent.Tick -> run(Action.TickMilestone(event.milestoneId, event.done))
+            is GoalEvent.RenameMilestone -> run(Action.EditMilestone(event.milestoneId, event.title))
+            is GoalEvent.DeleteMilestone -> run(Action.Delete(Kind.MILESTONE, event.milestoneId))
+            is GoalEvent.TakeOut -> run(Action.PutUnderGoal(goalId, event.kind, event.id, on = false))
             is GoalEvent.Change -> run(Action.EditGoal(goalId, title = event.title, why = event.why, targetOn = event.targetOn))
             GoalEvent.KeepIt -> answered()
             GoalEvent.MarkReached -> { answered(); run(Action.EditGoal(goalId, state = GoalState.REACHED)) }
@@ -150,5 +165,16 @@ class GoalModel(private val graph: AppGraph, private val goalId: String) : ViewM
 
     private fun run(action: Action) { viewModelScope.launch { undoing.run(action) } }
 
-    private fun unders(u: UnderRow) = UnderItem(u.id, u.kind, u.title)
+    private fun unders(u: UnderRow) = UnderItem(u.id, u.kind, u.title, under(u))
+
+    /** A project says its next step, a topic when something last came, an opportunity when it closes. */
+    private fun under(u: UnderRow): String? {
+        val today = graph.clock.today()
+        return when (u.kind) {
+            Kind.PROJECT -> u.nextStep?.let { "Next: $it" }
+            Kind.TOPIC -> u.lastFoundAt?.let { "Something last came " + ageWords(it, graph.clock.now(), graph.clock.zone()) }
+            Kind.FINDING -> u.deadline?.takeIf { d -> runCatching { LocalDate.parse(d) >= today }.getOrDefault(false) }?.let { "Closes " + Shorten.dayWords(it, today) }
+            else -> null
+        }
+    }
 }

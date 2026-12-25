@@ -18,13 +18,18 @@ import kotlinx.serialization.Serializable
     @Serializable data object Import : Route { override val layer: Int get() = 1 }
     @Serializable data class FirstStart(val step: String? = null) : Route { override val layer: Int get() = 1 }
 
+    /** Notes at the chip "Ideas for posts": "See all" under the ideas the box or a project shows. */
+    @Serializable data object PostIdeas : Route { override val layer: Int get() = 2 }
     @Serializable data object Tasks : Route { override val layer: Int get() = 2 }
     @Serializable data class DigestOf(val day: String) : Route { override val layer: Int get() = 2 }
     @Serializable data object Digests : Route { override val layer: Int get() = 3 }
-    @Serializable data class ProjectOf(val id: String) : Route { override val layer: Int get() = 2 }
+    @Serializable data class ProjectOf(val id: String, val line: Boolean = false) : Route { override val layer: Int get() = 2 }
     @Serializable data class GoalOf(val id: String) : Route { override val layer: Int get() = 3 }
     @Serializable data class TopicOf(val id: String) : Route { override val layer: Int get() = 2 }
-    @Serializable data class SourceOf(val id: String) : Route { override val layer: Int get() = 3 }
+    /** site = made from a card, for a site that has no source yet. topicId = reached from that topic's page. */
+    @Serializable data class SourceOf(val id: String, val site: String? = null, val topicId: String? = null) : Route { override val layer: Int get() = 3 }
+    /** **Add many**: a list of things to follow. */
+    @Serializable data object AddMany : Route { override val layer: Int get() = 3 }
     @Serializable data class Findings(val topicId: String, val section: String = "") : Route { override val layer: Int get() = 3 }
     @Serializable data object Opportunities : Route { override val layer: Int get() = 2 }
     @Serializable data class NoteOf(val id: String) : Route { override val layer: Int get() = 2 }

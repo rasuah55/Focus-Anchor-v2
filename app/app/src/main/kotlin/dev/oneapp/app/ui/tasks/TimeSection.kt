@@ -57,7 +57,7 @@ import dev.oneapp.app.ui.theme.Look
         state.undo?.let { u -> UndoLine(u.line, u.logId?.let { { on(TimeEvent.Undo) } }) }
     }
     if (adding) AddTimeSheet(on) { adding = false }
-    changing?.let { e -> ChangeTimeSheet(e, on) { changing = null; selected = null } }
+    changing?.let { e -> ChangeTimeSheet(e, state.today, on) { changing = null; selected = null } }
 }
 
 /** The minutes by hand, 1 to 1440, for today or a day I pick. */
@@ -81,15 +81,23 @@ import dev.oneapp.app.ui.theme.Look
 }
 
 /** Change an entry's minutes: the same 1 to 1440, shown with the entry's own minutes to start with. */
-@Composable private fun ChangeTimeSheet(entry: TimeLine, on: (TimeEvent) -> Unit, onDone: () -> Unit) {
+@Composable private fun ChangeTimeSheet(entry: TimeLine, today: LocalDate?, on: (TimeEvent) -> Unit, onDone: () -> Unit) {
     var text by remember { mutableStateOf(entry.minutes.toString()) }
+    var day by remember { mutableStateOf<LocalDate?>(null) }    // null: the entry keeps its day
+    var picking by remember { mutableStateOf(false) }
     Sheet(onDone) {
         Text("Change time", style = Look.type.title, color = Look.colors.ink, modifier = Modifier.padding(vertical = Look.space.m))
         Text(entry.line, style = Look.type.caption, color = Look.colors.inkMuted)
         OutlinedTextField(text, { text = it.filter(Char::isDigit) }, Modifier.fillMaxWidth(), label = { Text("Minutes") })
+        val shown = day ?: entry.day
+        Row(horizontalArrangement = Arrangement.spacedBy(Look.space.l)) {
+            PlainButton(if (shown == today) "Today ✓" else "Today", { day = today })
+            PlainButton(shown?.takeIf { it != today }?.let { "${it.format(PICKED)} ✓" } ?: "Pick a day", { picking = true })
+        }
         MainButton("Save", onTap = {
-            text.toIntOrNull()?.takeIf { it in 1..1440 }?.let { on(TimeEvent.Change(entry.id, it)) }
+            text.toIntOrNull()?.takeIf { it in 1..1440 }?.let { on(TimeEvent.Change(entry.id, it, day)) }
             onDone()
         }, modifier = Modifier.padding(top = Look.space.m))
     }
+    if (picking) DayPickerDialog(onPick = { day = it }, onDismiss = { picking = false })
 }

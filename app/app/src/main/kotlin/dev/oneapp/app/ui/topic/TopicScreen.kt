@@ -1,5 +1,9 @@
 package dev.oneapp.app.ui.topic
 
+import dev.oneapp.app.ui.parts.SensitiveTag
+import dev.oneapp.app.ui.parts.Reminded
+import dev.oneapp.app.ui.parts.RemindAsk
+import dev.oneapp.core.model.Kind
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -45,7 +49,7 @@ import dev.oneapp.app.ui.theme.Look
 import dev.oneapp.core.model.TopicKind
 import dev.oneapp.core.model.TopicState as Following
 
-private enum class Over { NONE, MORE, CHECK_BACK, PAUSE, STOP, MOVE, NEW_AREA }
+private enum class Over { NONE, MORE, CHECK_BACK, REMIND, PAUSE, STOP, MOVE, NEW_AREA }
 
 /** A topic: what has it found? An area shows its topics instead. */
 @Composable fun TopicScreen(state: TopicState, on: (TopicEvent) -> Unit, go: (Route) -> Unit) {
@@ -57,6 +61,7 @@ private enum class Over { NONE, MORE, CHECK_BACK, PAUSE, STOP, MOVE, NEW_AREA }
             // Nothing until it is loaded: a list drawn empty first loses the place when the app opens again.
             if (state.loading || state.gone) return@LazyColumn
             item { Head(state, { over = Over.MORE }) }
+            state.marked?.let { m -> item(key = "sensitive") { SensitiveTag(m.from) } }
             if (state.kind == TopicKind.AREA) area(state, on, go)
             else {
                 item { Top(state, on, go) }
@@ -92,6 +97,7 @@ private enum class Over { NONE, MORE, CHECK_BACK, PAUSE, STOP, MOVE, NEW_AREA }
     if (state.needsKey) Line(WEB_NEEDS_KEY, { go(Route.LogStatus("search")) })
     state.digging?.let { Text(it, style = Look.type.body, color = Look.colors.ink) }
     state.digAsk?.let { Question(it, null, "Dig", "Not now", onYes = { on(TopicEvent.DigNow) }, onNo = { on(TopicEvent.NoDig) }) }
+    Reminded(Kind.TOPIC, state.id)
 }
 
 /** "Where things stand", on top: shown until I have opened it, then folded to one line with its date. */
@@ -134,7 +140,11 @@ private fun LazyListScope.plan(state: TopicState, on: (TopicEvent) -> Unit, go: 
         Column {
             Heading("Where it looks")
             Text(state.places, Modifier.padding(vertical = Look.space.s), style = Look.type.body, color = Look.colors.ink)
-            state.sources.forEach { s -> Line(s.title, { go(Route.SourceOf(s.id)) }) }
+            state.sources.forEach { s ->
+                Line(s.title, { go(Route.SourceOf(s.id, topicId = state.id)) })
+                s.quiet?.let { Age(it) }
+            }
+            if (state.state != Following.STOPPED) PlainButton("Add a source", { on(TopicEvent.AddSource) })
         }
     }
 }
@@ -161,6 +171,7 @@ private fun LazyListScope.area(state: TopicState, on: (TopicEvent) -> Unit, go: 
     when (over) {
         Over.NONE -> Unit
         Over.MORE -> More(state, show, on)
+        Over.REMIND -> RemindAsk(Kind.TOPIC, state.id, state.title, close)
         Over.CHECK_BACK -> CheckBackSheet(state.today, onPick = { on(TopicEvent.CheckBack(it)) }, onDismiss = close)
         Over.PAUSE -> Sheet(close) {
             PlainButton("Until I say", { on(TopicEvent.Pause(null)); close() })
@@ -189,6 +200,7 @@ private fun LazyListScope.area(state: TopicState, on: (TopicEvent) -> Unit, go: 
     val stopped = state.state == Following.STOPPED
     if (topic && !stopped) Line("Dig into this", { act(TopicEvent.Dig) }, end = if (state.online) null else "Needs a connection", leads = false)
     if (topic && !stopped) Line("Look for opportunities", { act(TopicEvent.Opportunities) })
+    Line("Remind me", { show(Over.REMIND) })
     Line("Check back", { show(Over.CHECK_BACK) })
     if (topic && state.state == Following.ACTIVE) Line("Pause", { show(Over.PAUSE) })
     if (topic && (state.state == Following.PAUSED || state.state == Following.ENDED)) Line("Follow again", { act(TopicEvent.Resume) }, leads = false)

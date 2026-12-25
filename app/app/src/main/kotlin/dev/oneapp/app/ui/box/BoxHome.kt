@@ -30,6 +30,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.oneapp.app.AppGraph
 import dev.oneapp.app.ui.Nav
 import dev.oneapp.app.ui.Route
+import dev.oneapp.app.ui.posts.BestIdeasHome
 import dev.oneapp.app.ui.following.PlanModel
 import dev.oneapp.app.ui.following.PlanSheet
 import dev.oneapp.app.ui.log.DeletedLine
@@ -89,8 +90,15 @@ import java.util.UUID
             is BoxEvent.Open -> nav.go(event.route)
             else -> model.on(event)
         }
-    }) { words -> Deleted(graph, words) }
+    }, ideas = { ids -> BestIdeasHome(graph, ids, nav.go) }) { words -> Deleted(graph, words) }
     Planned(graph, state, model::on)
+    val to = state.go
+    LaunchedEffect(to) {
+        if (to != null) {
+            model.on(BoxEvent.Went)
+            nav.go(to)
+        }
+    }
 }
 
 /** A new file the camera app may write to, in the app's cache. */

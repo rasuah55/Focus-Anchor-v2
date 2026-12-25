@@ -11,6 +11,8 @@ import dev.oneapp.core.notes.decisionFrom
 import dev.oneapp.core.notes.kindsOf
 import dev.oneapp.core.notes.looksFinished
 import dev.oneapp.core.projects.solves
+import dev.oneapp.core.settings.Settings
+import dev.oneapp.data.SettingsBook
 import dev.oneapp.data.Store
 
 /** What one note sets off. openProblems and looksFinished are shown on screen only; outcomes are the writes, one log line each. */
@@ -21,6 +23,7 @@ data class Effects(val openProblems: List<String>, val looksFinished: List<Task>
  * by me or by a sure rule. Open problems and finished tasks are only shown. Running it again adds nothing.
  */
 class UpdateEffects(private val store: Store, private val runner: ActionRunner, private val clock: AppClock) {
+    private val settings = SettingsBook(store)
 
     /** A filing and what the note sets off are one: cut off or refused between them, neither is kept. */
     suspend fun <T> together(block: suspend () -> T): T = store.together { block() }
@@ -33,9 +36,12 @@ class UpdateEffects(private val store: Store, private val runner: ActionRunner, 
         val parts = kindsOf(note.text)
         val projectId = singleProject(noteId)
         val writes = mutableListOf<Outcome>()
-        if (projectId != null && (note.filing == Filing.SURE || note.filing == Filing.BY_ME)) {
-            writes += decisionWrites(note, parts, ai?.takeIf { it.choice.isNotBlank() }, projectId)
-            nextStepWrite(note, parts, projectId)?.let { writes += it }
+        val mode = settings.get(Settings.aloneFromNotes)
+        if (mode != "off" && projectId != null && (note.filing == Filing.SURE || note.filing == Filing.BY_ME)) {
+            val found = ai?.takeIf { it.choice.isNotBlank() }
+            val actions = decisionActions(note, parts, found, projectId) + listOfNotNull(nextStepAction(note, parts, projectId))
+            if (mode == "ask") askFirst(note, actions, projectId, byAi = found != null)
+            else actions.forEach { writes += runner.run(it, By.APP) }
         }
         val tasks = read(Tables.task, "SELECT * FROM task WHERE projectId = ? AND deletedAt IS NULL", projectId.orEmpty())
         val about = read(Tables.note, "SELECT * FROM note WHERE aboutId = ? AND deletedAt IS NULL", noteId)
@@ -49,25 +55,51 @@ class UpdateEffects(private val store: Store, private val runner: ActionRunner, 
     /**
      * A decision is added once for a note, also when I undid it. What the AI found replaces what the rules wrote before it.
      */
-    private suspend fun decisionWrites(note: Note, parts: List<Pair<UpdateKind, String>>, ai: FoundDecision?, projectId: String): List<Outcome> {
+    private suspend fun decisionActions(note: Note, parts: List<Pair<UpdateKind, String>>, ai: FoundDecision?, projectId: String): List<Action> {
         val existing = read(Tables.decision, "SELECT * FROM decision WHERE noteId = ?", note.id)
         if (ai != null && existing.isNotEmpty()) {
             val old = existing.singleOrNull { it.deletedAt == null && it.state == DecisionState.STANDS && it.choice != ai.choice }
                 ?: return emptyList()
-            return listOf(runner.run(Action.EditDecision(old.id, ai.choice, ai.rejected, ai.reason), By.APP))
+            return listOf(Action.EditDecision(old.id, ai.choice, ai.rejected, ai.reason))
         }
         val found = ai?.let { listOf(it) } ?: parts.filter { it.first == UpdateKind.DECISION }.mapNotNull { decisionFrom(it.second) }
         return found.filterNot { d -> existing.any { it.choice == d.choice } }.map { d ->
-            runner.run(Action.AddDecision(projectId, d.choice, d.rejected, d.reason, noteId = note.id), By.APP)
+            Action.AddDecision(projectId, d.choice, d.rejected, d.reason, noteId = note.id)
         }
     }
 
     /** A step written since this note, or the same one, stays as it is; one I took back stays away. */
-    private suspend fun nextStepWrite(note: Note, parts: List<Pair<UpdateKind, String>>, projectId: String): Outcome? {
+    private suspend fun nextStepAction(note: Note, parts: List<Pair<UpdateKind, String>>, projectId: String): Action? {
         val text = parts.filter { it.first == UpdateKind.NEXT_STEP }.map { stripStep(it.second) }.firstOrNull { it.isNotEmpty() } ?: return null
         val project = store.get(Tables.project, projectId) ?: return null
         if (project.nextStep == text || (project.nextStepAt ?: 0L) > note.createdAt || takenBack(projectId, text, note.createdAt)) return null
-        return runner.run(Action.SetNextStep(projectId, text), By.APP)
+        return Action.SetNextStep(projectId, text)
+    }
+
+    /**
+     * "Ask first": each write waits for my yes. What the AI found takes the place of the rules' question about the decision,
+     * unless I have answered that one already.
+     */
+    private suspend fun askFirst(note: Note, actions: List<Action>, projectId: String, byAi: Boolean) {
+        val title = store.get(Tables.project, projectId)?.title ?: return
+        store.quiet {
+            val asked = many(Tables.ask, "SELECT * FROM ask WHERE kind = 'FROM_NOTE' AND aboutId = ? AND deletedAt IS NULL", note.id)
+                .filter { it.action.startsWith("{\"type\":\"add_decision\"") }
+            for (action in actions) {
+                val words = when (action) {
+                    is Action.AddDecision -> {
+                        if (byAi && asked.any { it.state == AskState.YES || it.state == AskState.NO }) continue
+                        if (byAi) asked.filter { it.state == AskState.WAITING || it.state == AskState.HELD }
+                            .filter { RowJson.decodeFromString(Action.serializer(), it.action) != action }
+                            .forEach { put(Tables.ask, it.copy(state = AskState.FADED)) }
+                        "Add this decision to $title: ${action.choice}?"
+                    }
+                    is Action.SetNextStep -> "Make this the next step of $title: ${action.text}?"
+                    else -> continue
+                }
+                ask(AskKind.FROM_NOTE, words, "From your note", action, about = Kind.NOTE to note.id, projectId = projectId)
+            }
+        }
     }
 
     /** I undid the app's writing of this very step since the note was written. */

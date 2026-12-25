@@ -29,5 +29,9 @@ object Section {
         return DigestPart("posts", "Ideas for posts", ordered.map { (idea, _) -> DigestEntry(Kind.POST_IDEA, idea.id, Form.FULL, idea.point, idea.whyNow) })
     }
 
+    /** The same order without the bar, for the few shown when I ask: NOW first, then the strongest. */
+    fun best(ideas: List<PostIdea>): List<PostIdea> =
+        ideas.sortedWith(compareBy<PostIdea> { it.urgency != Urgency.NOW }.thenByDescending { BASE[it.id.split(":").getOrNull(1)] ?: 0.0 })
+
     private const val EPSILON = 1e-9
 }

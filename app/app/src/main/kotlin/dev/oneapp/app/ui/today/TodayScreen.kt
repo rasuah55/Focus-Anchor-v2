@@ -1,5 +1,7 @@
 package dev.oneapp.app.ui.today
 
+import dev.oneapp.app.ui.parts.SettingRows
+import dev.oneapp.app.ui.parts.Few
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -27,6 +29,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.oneapp.app.ui.digest.CatchUpEvent
 import dev.oneapp.app.ui.digest.CatchUpState
 import dev.oneapp.app.ui.digest.CatchUpView
+import dev.oneapp.app.ui.digest.DAY_LINES
 import dev.oneapp.app.ui.projects.SuggestionsEvent
 import dev.oneapp.app.ui.projects.SuggestionsState
 import kotlinx.coroutines.delay
@@ -86,9 +89,12 @@ import dev.oneapp.core.model.Form
         state.look?.let { Text(it, style = Look.type.body, color = Look.colors.ink) }
         state.timers.forEach { TimerCard(it, on) }
         state.question?.let { QuestionCard(it, filled = questionFilled(state), on, go, links, onLinks) }
-        state.rung.forEach { RungCard(it, on) }
+        val (away, rung) = state.rung.partition { state.catchUp && it.old }
+        val card: @Composable (RungView) -> Unit = { RungCard(it, state.nowMs, state.zone, on, go) }
+        RangAway(away, card)
+        Few(rung) { card(it) }
         state.stillWorking?.let { StillWorkingCard(it, on) }
-        state.checkBacks.forEach { CheckBackCard(it, on, go) }
+        Few(state.checkBacks) { CheckBackCard(it, on, go) }
         if (state.catchUp) {
             state.digest?.let { d -> CatchUp(state.catchUpView ?: CatchUpState(d.id, end = CATCH_UP_END), on, go) }
         } else {
@@ -99,6 +105,7 @@ import dev.oneapp.core.model.Form
                     "digest" -> state.digest?.let { d ->
                         DigestBlock(d, state, on, openCard, { id -> openCard = if (openCard == id) null else id }, go, hold)
                     }
+                    "habits" -> HabitsAndStudy(state, go, habits)
                     "resume" -> state.resume?.let { r ->
                         BlockName("Pick up again", hold)
                         Card(r.title, open = null, onTap = { go(Route.ProjectOf(r.id)) }, line = r.leftOff?.let { "Left off: $it" }, muted = r.nextStep?.let { "Next: $it" })
@@ -106,15 +113,21 @@ import dev.oneapp.core.model.Form
                 }
             }
         }
-        habits()
-        state.study?.let { s -> Line(s.title, { go(Route.Study(s.subjectId)) }) }
+        if (state.hasTasks && (state.catchUp || "next" !in state.blocks)) AllTasks(go, hold)
+        if (state.catchUp && "habits" in state.blocks) HabitsAndStudy(state, go, habits)
     }
     Column(Modifier.align(Alignment.BottomCenter).padding(horizontal = Look.space.side)) {
-        state.undo?.let { u -> UndoLine(u.line, u.logId?.let { { on(TodayEvent.Undo) } }) }
+        state.undo?.let { u -> UndoLine(u.line, u.logId?.let { { on(TodayEvent.Undo) } }, onAddLine = u.project?.let { id -> { go(Route.ProjectOf(id, line = true)) } }) }
         said()
     }
     }
     if (sheet) BlocksSheet(state, on) { sheet = false }
+}
+
+/** The habits due today and the line for the study questions: one block. */
+@Composable private fun HabitsAndStudy(state: TodayState, go: (Route) -> Unit, habits: @Composable () -> Unit) {
+    habits()
+    state.study?.let { s -> Line(s.title, { go(Route.Study(s.subjectId)) }) }
 }
 
 /** The first day's button is the filled one; under a running timer nothing is. */
@@ -162,8 +175,12 @@ private fun cardOpen(state: TodayState): Boolean = state.open.any { it in state.
 
 /** Under Next, muted: All tasks. The Next card's slot sits above it, and is empty while a timer runs. */
 @Composable private fun NextBlock(state: TodayState, go: (Route) -> Unit, onHold: () -> Unit, next: @Composable (startFilled: Boolean) -> Unit) {
-    if (state.firstDay) return   // the first day has its one button, and no list yet
-    if (state.timers.isEmpty()) next(state.question == null && !cardOpen(state))
+    // The first day has its one button, and no list until there is a task.
+    if (!state.firstDay && state.timers.isEmpty()) next(state.question == null && !cardOpen(state))
+    if (!state.firstDay || state.hasTasks) AllTasks(go, onHold)
+}
+
+@Composable private fun AllTasks(go: (Route) -> Unit, onHold: () -> Unit) {
     Text(
         "All tasks", Modifier.fillMaxWidth().combinedClickable(role = Role.Button, onClick = { go(Route.Tasks) },
             onLongClickLabel = "Change what's shown", onLongClick = onHold).padding(vertical = Look.space.s),
@@ -203,8 +220,21 @@ private fun cardOpen(state: TodayState): Boolean = state.open.any { it in state.
         if (view == null) EntryCard(e, open = openCard == "${d.day}:${e.id}", onTap = { tapped(); onCard("${d.day}:${e.id}") }, go = go)
         else FoundCard(e, view, e.id in state.open, { tapped(); on(TodayEvent.Card(e.id, it)) }, { on(TodayEvent.Remind(e.id, it)) }, go)
     }
+    MyDay(d, tapped, go)
     d.parts.forEach { p -> Line(p.title, open, end = p.count.toString()) }
     Line("Open the digest", open)
+}
+
+/** "Your day", unfolded: at most five lines, then "3 more" (D5.2). */
+@Composable private fun MyDay(d: DigestView, tapped: () -> Unit, go: (Route) -> Unit) {
+    if (d.mine.isEmpty()) return
+    var all by rememberSaveable { mutableStateOf(false) }
+    Text("Your day", Modifier.semantics { heading() }, style = Look.type.label, color = Look.colors.inkMuted)
+    (if (all) d.mine else d.mine.take(DAY_LINES)).forEach { e ->
+        Text(e.line, Modifier.fillMaxWidth().clickable(role = Role.Button) { tapped(); go(routeTo(e.kind, e.id)) }.heightIn(min = Look.space.touch),
+            style = Look.type.body, color = Look.colors.ink)
+    }
+    if (!all && d.mine.size > DAY_LINES) Line("${d.mine.size - DAY_LINES} more", { tapped(); all = true })
 }
 
 /** After days away: the catch-up in place of blocks 1 to 4. Showing it or tapping in it opens it. */
@@ -253,6 +283,7 @@ private fun cardOpen(state: TodayState): Boolean = state.open.any { it in state.
                 if (i < rows.size - 1) PlainButton("Down", { on(TodayEvent.SetBlocks(visible(rows.swap(i, i + 1), state.blocks))) })
             }
         }
+        SettingRows(state.settings, { on(TodayEvent.Change(it)) })
     }
 }
 
@@ -260,9 +291,10 @@ private fun List<String>.toggled(key: String): List<String> = if (key in this) t
 
 private const val CATCH_UP_END = "That's all. Today's digest will be here tomorrow morning."
 
-private val BLOCK_NAMES = mapOf("next" to "Next", "digest" to "Today's digest", "resume" to "Pick up again")
+private val BLOCK_NAMES = mapOf("next" to "Next", "digest" to "Today's digest", "resume" to "Pick up again", "habits" to "Habits and study")
 
 private fun List<String>.swap(a: Int, b: Int): List<String> = toMutableList().also { it[a] = this[b]; it[b] = this[a] }
 
 /** The order to save: the rows in their order, kept to the blocks that are shown. */
-private fun visible(rows: List<String>, shown: List<String>): List<String> = rows.filter { it in shown }
+private fun visible(rows: List<String>, shown: List<String>): List<String> =
+    rows.filter { it in shown } + if ("habits" in shown) emptyList() else listOf(HABITS_HIDDEN)

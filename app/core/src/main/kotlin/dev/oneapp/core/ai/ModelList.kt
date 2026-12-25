@@ -25,6 +25,10 @@ object ModelList {
         }
     }
 
+    /** The names of the providers that could be asked at these prices: what I can tick as never to use. */
+    fun providerNames(zdr: String, maxInUsd: Double, maxOutUsd: Double): List<String> =
+        AiRequest.providers(zdr, models(zdr, maxInUsd, maxOutUsd).map { it.id }, maxInUsd, maxOutUsd, emptyList()).map { it.name }.distinct().sorted()
+
     /** The base: the AI rupees of the last 30 days, or NEW_BASE while there are under 7 days of AI spend. */
     fun base(aiRupees30: Double, daysWithSpend: Int): Double = if (daysWithSpend < 7) NEW_BASE else aiRupees30
 

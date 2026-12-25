@@ -77,7 +77,7 @@ Must · covers R1-02, R1-04, R1-07, R1-09
 
 **What happens.** **Quick look:** `search.quickQueries` of the plan's queries in turn (position: `status` `looked:<topicId>`). Due: `nextCheckAt` within 12 hours (night) or past (day). Never `AREA`, `QUESTION`, `OPPORTUNITY` (step `opps` looks at those, and **Look now** on one runs `OppHunt.look`) or the watch of a project that isn't `ACTIVE`. A `PAUSED` topic with no news has its `nextCheckAt` a month on, and gets that look. A look sets the next with `Rhythm.next` and topics' `TopicRules.openedShare`; once its items are judged and carded, `AfterLook.run(topicId)` (topics). **Dig:** `05-rules.md`, 8; by itself only as there, never `Depth.QUICK`. From a finding: longer `body` (`NEW`, `shown` 0); a topic: `ACCOUNT`; a chat turn: `ANSWER`. **Once:** `LookUpOnce` makes a `QUESTION` topic (`PlanByRules`), looks or digs now, gives `ANSWER`, goes `ENDED`; listed in Following under "Answers"; **Follow this** (`StartTopic`) makes it `INTEREST`. Recent findings come first. **Look now** (`CheckNow`) ends with `BuildDigest(today)` when there is no digest yet.
 
-**What I see.** Before a dig or one-off question, what `known()` gives (projects X3.1) shows under "Already found". **Dig deeper**; above `money.askAboveInr` first "Digging deeper will cost about ₹17." **Dig** / **Not now**. "Digging into gold. This takes a few minutes; you can leave." (first `must` word, else title; "your question"). Result: a card in the topic and next digest, no notification; or "I looked, and found nothing more." Offline: "Needs a connection"; a typed question: "Saved. I'll look it up when you're connected." A topic's **More** has **Dig into this**, with the price asked first as for **Dig deeper**. The newest account ("Where things stand") stands on top of the topic's page with its date, folded to one line once I have opened it.
+**What I see.** Before a dig or one-off question, what `known()` gives (projects X3.1) shows under "Already found"; a title there opens its card. **Dig deeper**; above `money.askAboveInr` first "Digging deeper will cost about ₹17." **Dig** / **Not now**. "Digging into gold. This takes a few minutes; you can leave." (first `must` word, else title; "your question"). Result: a card in the topic and next digest, no notification; or "I looked, and found nothing more." Offline: "Needs a connection"; a typed question: "Saved. I'll look it up when you're connected." A topic's **More** has **Dig into this**, with the price asked first as for **Dig deeper**. The newest account ("Where things stand") stands on top of the topic's page with its date, folded to one line once I have opened it.
 
 **Limits.** `search.digRounds`, 10 minutes, the agreed cost.
 
@@ -233,7 +233,8 @@ Must · covers R4-01, R4-02, R4-04, R4-06
 **It passes when**
 1. `rbi.org.in` 5, `asha.wordpress.com` 2, `example.com` 1;
 2. level 2 is highlighted at `confirms` 1, not 2;
-3. 20 findings, 12 confirmed: level 2 becomes 3.
+3. 20 findings, 12 confirmed: level 2 becomes 3;
+4. a video from a YouTube channel I trust says "You trust it", not "Not judged yet": one channel or author in a house of many goes by its own source.
 
 **For the builder.** `Trust.kt`: `of`; `First.kt`'s `Known(trust, why, stateRun, paidBy, name, rule)`; `highlighted(best: Int, confirms: Int, on: Boolean): Boolean`; `learned(s: Source, findings: Int, confirmed: Int, reported: Int): Source`. `known`: starter list, my sources. A site without a `Source` gets kind `SITE`, id from `"site|<site>"`.
 
@@ -443,7 +444,7 @@ S · after PK-R3, PK-R22, PK-M1 · covers R1.3
 S · after PK-D1, PK-R16, PK-CH6, PK-T8 · covers R2.1
 - **Read:** `ui/parts/FindingCard.kt`; `model/.../action/Action.kt`
 - **Write:** `app/.../ui/parts/FindingEvents.kt`, `FindingEventsTest.kt`
-- **Do:** one function every screen with cards uses. **Add a line** = `AddNote` about it; **Make it a task** = `AddTask` (title, from it); **Remind me** ("Tomorrow", "In a week", "Pick a day") = `CheckBack`; **Follow this** = `FollowSource` (main site); **Dig deeper** = `DigDeeper` (price by `Dig.roughInr`); report = `ReportFinding`; **Read it for me** = `LongReader.read`. **Link to a project** is in the card itself (PK-P13).
+- **Do:** one function every screen with cards uses. **Add a line** = `AddNote` about it; **Make it a task** = `AddTask` (title, from it); **Remind me** (day and time, it rings) = `SetReminder`; **Check back** ("Tomorrow", "In a week", "Pick a day") = `CheckBack`; **Follow this** = `FollowSource` (main site); **Dig deeper** = `DigDeeper` (price by `Dig.roughInr`); report = `ReportFinding`; **Read it for me** = `LongReader.read`. **Link to a project** is in the card itself (PK-P13).
 - **Passes when:** each tap sends its action.
 - **Check:** app `ui.parts.FindingEventsTest`
 

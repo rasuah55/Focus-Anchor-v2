@@ -2,6 +2,7 @@ package dev.oneapp.data.action
 
 import dev.oneapp.core.Ids
 import dev.oneapp.core.action.Action
+import dev.oneapp.core.feeds.SourceSuggest
 import dev.oneapp.core.model.*
 import dev.oneapp.core.research.LookWords
 import dev.oneapp.data.StatusBook
@@ -108,10 +109,13 @@ class ResearchActions(private val starter: ResearchStarter) : ActionHandler {
             if (a.rule == SourceRule.BLOCK) {
                 // What is unread from that site alone is set aside; what I already read, or another site also has, stays.
                 fun from(url: String) = Urls.site(url).let { it == domain || it.endsWith(".$domain") }
+                // Blocking one channel or author of a house of many sets aside only what that one brought.
+                val oneOfMany = s.kind != SourceKind.SITE && SourceSuggest.manyAuthors(domain)
                 for (f in many(Tables.finding, "SELECT * FROM finding WHERE deletedAt IS NULL AND state = 'NEW'")) {
-                    val urls = many(Tables.findingSource, "SELECT * FROM finding_source WHERE findingId = ? AND deletedAt IS NULL", f.id).map { it.url }
-                    val all = urls.ifEmpty { listOfNotNull(f.url) }
-                    if (all.isNotEmpty() && all.all(::from)) put(Tables.finding, f.copy(state = FindingState.DISMISSED))
+                    val rows = many(Tables.findingSource, "SELECT * FROM finding_source WHERE findingId = ? AND deletedAt IS NULL", f.id)
+                    val all = rows.map { it.url }.ifEmpty { listOfNotNull(f.url) }
+                    val theirs = if (oneOfMany) rows.isNotEmpty() && rows.all { it.sourceId == s.id } else all.isNotEmpty() && all.all(::from)
+                    if (theirs) put(Tables.finding, f.copy(state = FindingState.DISMISSED))
                 }
             }
         }

@@ -51,4 +51,12 @@ class FindingEventsTest {
     @Test fun aCardWithoutAnAddressHasNothingToFollow() {
         assertNull(cardTap(FindingEvent.FollowThis, card.copy(url = null), 0.0, 20))
     }
+
+    @Test fun followThisPassesTheCardsOwnAddressWhereManyWrite() {
+        val video = "https://www.youtube.com/watch?v=abcdefghijk"
+        assertEquals(CardTap.Run(Action.FollowSource(video)), cardTap(FindingEvent.FollowThis, card.copy(url = video), 0.0, 20))
+        val post = "https://medium.com/@ev/a-post"
+        assertEquals(CardTap.Run(Action.FollowSource(post)), cardTap(FindingEvent.FollowThis, card.copy(url = post), 0.0, 20))
+        assertNull(cardTap(FindingEvent.SourcePage(1), card, 0.0, 20))
+    }
 }

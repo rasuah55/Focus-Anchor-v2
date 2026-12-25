@@ -101,6 +101,7 @@ class NewsletterModel(
     fun on(event: NewsletterEvent) {
         when (event) {
             NewsletterEvent.Toggle -> block { it.copy(open = !it.open) }
+            is NewsletterEvent.Open -> Unit // the host moves there
             NewsletterEvent.Setup -> ui.update { it.copy(setup = MailSetupState(address = graph.keys.get(KeyName.MAIL_ADDRESS).orEmpty())) }
             is NewsletterEvent.Copy -> copy(event.address)
             is NewsletterEvent.Stop -> viewModelScope.launch { stop(event.action) }

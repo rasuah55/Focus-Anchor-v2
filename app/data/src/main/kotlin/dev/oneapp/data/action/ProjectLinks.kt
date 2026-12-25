@@ -19,7 +19,8 @@ internal suspend fun ProjectActions.linkFinding(a: Action.LinkFinding, ctx: Ctx)
         var added = false
         for (projectId in a.projectIds.distinct()) {
             if (isLinked(finding.id, projectId, LinkRole.HELPS)) continue
-            link(Kind.FINDING to finding.id, Kind.PROJECT to projectId, LinkRole.HELPS, ctx.by)
+            // What the offer said stays: the project's page shows why the finding helps.
+            link(Kind.FINDING to finding.id, Kind.PROJECT to projectId, LinkRole.HELPS, ctx.by, why = any(Tables.link, linkId(finding.id, projectId, LinkRole.HELPS))?.why)
             added = true
         }
         a.decisionId?.let { decisionId ->

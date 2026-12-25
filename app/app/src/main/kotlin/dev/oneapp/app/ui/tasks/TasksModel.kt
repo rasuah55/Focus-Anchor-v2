@@ -4,6 +4,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.oneapp.app.AppGraph
 import dev.oneapp.app.ui.parts.CalendarEvent
+import dev.oneapp.app.ui.parts.SettingItem
+import dev.oneapp.app.ui.parts.ProjectChoice
+import dev.oneapp.app.ui.parts.ReminderView
+import dev.oneapp.app.ui.parts.projectChoices
+import dev.oneapp.app.ui.parts.reminderViews
+import dev.oneapp.core.model.Tables
 import dev.oneapp.app.ui.parts.calendarEvent
 import dev.oneapp.data.query.Sensitivity
 import dev.oneapp.app.ui.today.TimerView
@@ -63,9 +69,6 @@ data class SlippingView(val askId: String, val taskId: String, val title: String
 /** The "Smaller steps" sheet: its steps as the rules or the AI gave them. sensitive = "Use AI for this" is offered. */
 data class SmallerView(val taskId: String, val title: String, val steps: List<String>, val sensitive: Boolean)
 
-/** A project as a choice in the project field. */
-data class NamedProject(val id: String, val title: String)
-
 /** The fields of a task that its chips change: each one is one EditTask. */
 enum class TaskField { TEXT, PROJECT, DAY, DEADLINE, LENGTH, ENERGY, REPEAT }
 
@@ -77,7 +80,12 @@ data class StepView(val id: String, val text: String, val done: Boolean)
 
 /** The opened task: its chips, its sub-steps, and whether it is itself a step (a small step cannot be made smaller). */
 data class TaskDetail(val taskId: String, val text: String, val isStep: Boolean, val chips: List<DetailChip>, val steps: List<StepView>,
-    val calendar: CalendarEvent? = null)     // for "Put it in my calendar"; null without a day
+    val calendar: CalendarEvent? = null,     // for "Put it in my calendar"; null without a day
+    val from: TaskLink? = null,              // "From your note of 2 June"
+    val project: TaskLink? = null)           // the project's name
+
+/** A muted line on an open task that opens what it names. */
+data class TaskLink(val text: String, val kind: Kind, val id: String)
 
 /** The sheet that is open over Tasks. Each one is closed by its own button or by swiping it away, and changes nothing by that. */
 sealed interface TaskSheet {
@@ -104,10 +112,12 @@ data class TasksState(
     val focus: TaskRow? = null,                 // OneThing: the one task, shown alone
     val smaller: SmallerView? = null,
     val sheet: TaskSheet? = null,
-    val projects: List<NamedProject> = emptyList(),
+    val projects: List<ProjectChoice> = emptyList(),
+    val reminders: List<ReminderView> = emptyList(),    // every reminder and check back that waits, soonest first
     val nowMs: Long = 0L,
     val zone: ZoneId = ZoneId.systemDefault(),
     val aiOn: Boolean = true,
+    val settings: List<SettingItem> = emptyList(),
 ) {
     val empty: Boolean get() = soon.isEmpty() && started.isEmpty() && next.isEmpty() && more == 0 && timers.isEmpty()
 }
@@ -144,6 +154,9 @@ sealed interface TasksEvent {
     data class Pause(val timerId: String) : TasksEvent
     data class Resume(val timerId: String) : TasksEvent
     data class Stop(val timerId: String) : TasksEvent
+    data class Change(val action: Action.ChangeSetting) : TasksEvent
+    data class MoveReminder(val timerId: String, val at: Long) : TasksEvent
+    data class TakeAway(val timerId: String) : TasksEvent
 }
 
 /** The fixed three steps for a task when the AI is off, or for a sensitive one before "Use AI for this". */
@@ -169,6 +182,22 @@ internal suspend fun addTyped(
         send(Action.SetReminder(day.atTime(LocalTime.parse(time)).atZone(graph.clock.zone()).toInstant().toEpochMilli(), label = text, targetKind = Kind.TASK, targetId = id))
     }
     return id
+}
+
+/** The words a typed line will set, shown as chips while it is typed: project, day, deadline, time, length, repeat. */
+internal fun quickChips(line: String, now: LocalDateTime, today: LocalDate, projects: List<ProjectName>): List<String> {
+    if (line.isBlank()) return emptyList()
+    val q: Quick = QuickLine.parse(line.trim(), now, projects)
+    return listOfNotNull(
+        q.projectId?.let { id -> projects.firstOrNull { it.id == id }?.title },
+        q.doOn?.let { dayWords(it, today) },
+        q.dueOn?.let { "Due ${dayWords(it, today)}" },
+        q.dueAt?.let { "at $it" },
+        q.minutes?.let(::minutesWords),
+        q.repeat.takeIf { it != Repeat.NONE }?.let(::repeatWords),
+        q.steps.size.takeIf { it in 2..5 }?.let { "$it steps" },
+        q.remindAt?.let { "Reminder" },
+    )
 }
 
 /** How much of a line the reader of typed tasks looks at. */
@@ -204,6 +233,7 @@ class TasksModel(
             db.waitingQueries().asks().map { },
             graph.settings.flow(Settings.aiOn).map { },
             graph.settings.flow(Settings.taskListShort).map { },
+            graph.settings.flow(Settings.countdownMinutes).map { },
             flow { while (true) { emit(Unit); delay(30_000) } },
             openRow.map { },
             showMore.map { },
@@ -243,6 +273,8 @@ class TasksModel(
         val moreRows = if (showMore) list.more.map { row(it, byId, today).row } else emptyList()
         val running = runningTimers(graph, timers, projects, now)
         val aiOn = graph.settings.get(Settings.aiOn)
+        val countdown = graph.settings.get(Settings.countdownMinutes)
+        val reminders = reminderViews(graph, timers)
         val cur = _state.value   // last, with nothing to wait for after it: a sheet I opened or closed meanwhile stays so
         return TasksState(
             loading = false,
@@ -258,10 +290,12 @@ class TasksModel(
             focus = focusRow,
             smaller = cur.smaller,
             sheet = cur.sheet,
-            projects = projects.map { NamedProject(it.id, it.title) },
+            projects = projectChoices(projects),
+            reminders = reminders,
             nowMs = now,
             zone = clock.zone(),
             aiOn = aiOn,
+            settings = listOf(SettingItem(Settings.taskListShort, short), SettingItem(Settings.countdownMinutes, countdown)),
         )
     }
 
@@ -269,6 +303,7 @@ class TasksModel(
         when (event) {
             TasksEvent.Undo -> viewModelScope.launch { undoing.line.value?.logId?.let { send(Action.UndoEntry(it)) } }
             is TasksEvent.Add -> viewModelScope.launch { addLine(event.line) }
+            is TasksEvent.Change -> viewModelScope.launch { send(event.action) }
             TasksEvent.CloseSmaller -> _state.value = _state.value.copy(smaller = null)
             TasksEvent.CloseSheet -> _state.value = _state.value.copy(sheet = null)
             TasksEvent.ShowMore -> showMore.value = !showMore.value
@@ -312,6 +347,8 @@ class TasksModel(
         is TasksEvent.Pause -> Action.PauseTimer(event.timerId)
         is TasksEvent.Resume -> Action.ResumeTimer(event.timerId)
         is TasksEvent.Stop -> Action.StopTimer(event.timerId)
+        is TasksEvent.MoveReminder -> Action.MoveReminder(event.timerId, event.at)
+        is TasksEvent.TakeAway -> Action.Delete(Kind.TIMER, event.timerId)
         else -> error("handled elsewhere: $event")
     }
 
@@ -336,20 +373,7 @@ class TasksModel(
     }
 
     /** The words a typed line will set, shown as chips while it is typed: project, day, deadline, time, length, repeat. */
-    fun chipsFor(line: String): List<String> {
-        if (line.isBlank()) return emptyList()
-        val q: Quick = QuickLine.parse(line.trim(), nowLocal(), projectList.map { ProjectName(it.id, it.title) })
-        return listOfNotNull(
-            q.projectId?.let { id -> projectList.firstOrNull { it.id == id }?.title },
-            q.doOn?.let { dayWords(it, graph.clock.today()) },
-            q.dueOn?.let { "Due ${dayWords(it, graph.clock.today())}" },
-            q.dueAt?.let { "at $it" },
-            q.minutes?.let(::minutesWords),
-            q.repeat.takeIf { it != Repeat.NONE }?.let(::repeatWords),
-            q.steps.size.takeIf { it in 2..5 }?.let { "$it steps" },
-            q.remindAt?.let { "Reminder" },
-        )
-    }
+    fun chipsFor(line: String): List<String> = quickChips(line, nowLocal(), graph.clock.today(), projectList.map { ProjectName(it.id, it.title) })
 
     private fun nowLocal(): LocalDateTime = LocalDateTime.ofInstant(Instant.ofEpochMilli(graph.clock.now()), graph.clock.zone())
 
@@ -398,7 +422,22 @@ class TasksModel(
         val day = t.dueOn ?: t.doOn
         val calendar = calendarEvent(t.text, day, t.dueAt.takeIf { t.dueOn != null }, graph.clock.zone(), sensitive = Sensitivity(graph.db).of(Kind.TASK, t.id))
         return TaskDetail(t.id, t.text, isStep = t.parentId != null, chips = chips, steps = steps.map { StepView(it.id, it.text, it.state == TaskState.DONE) },
-            calendar = calendar)
+            calendar = calendar, from = madeFrom(t), project = project?.let { TaskLink(it.title, Kind.PROJECT, it.id) })
+    }
+
+    /** "From your note of 2 June", or the finding or opportunity it was made from, while that is still there. */
+    private suspend fun madeFrom(t: Task): TaskLink? {
+        val kind = t.fromKind ?: return null
+        val id = t.fromId ?: return null
+        val (word, made) = when (kind) {
+            Kind.NOTE -> "your note" to graph.store.get(Tables.note, id)?.takeIf { it.deletedAt == null }?.createdAt
+            Kind.FINDING -> {
+                val opportunity = graph.store.get(Tables.opportunity, id) != null
+                (if (opportunity) "the opportunity" else "the finding") to graph.store.get(Tables.finding, id)?.takeIf { it.deletedAt == null }?.foundAt
+            }
+            else -> return null
+        }
+        return made?.let { TaskLink("From $word of ${graph.clock.dayOf(it).format(FROM_DAY)}", kind, id) }
     }
 
     private enum class Group { SOON, STARTED, NEXT }
@@ -421,6 +460,7 @@ class TasksModel(
     }
 }
 
+private val FROM_DAY: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMMM", Locale.ENGLISH)
 private val DAY_WORDS: DateTimeFormatter = DateTimeFormatter.ofPattern("EEE d MMM", Locale.ENGLISH)
 
 /** A day as the chips say it: Today, Tomorrow, or "Fri 26 Dec". */

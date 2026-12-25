@@ -10,6 +10,7 @@ import dev.oneapp.app.ui.parts.Undoing
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.dayOf
 import dev.oneapp.core.model.*
+import dev.oneapp.core.posts.Section
 import dev.oneapp.core.settings.Settings
 import dev.oneapp.core.today
 import dev.oneapp.data.action.seedPlaces
@@ -25,6 +26,9 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+
+/** How many cards the box and a project show when I ask. */
+private const val BEST = 3
 
 /** One "Based on" row: its title, then what it is and its date. */
 data class SourceItem(val kind: Kind, val id: String, val title: String, val muted: String)
@@ -68,15 +72,19 @@ sealed interface PostEvent {
     data object Undo : PostEvent
 }
 
-/** The open ideas, or with [focus] that one idea in whatever state it is. */
-class PostIdeasModel(private val graph: AppGraph, private val focus: String? = null) : ViewModel() {
+/** The open ideas; with [focus] that one idea in whatever state it is; with [only] the best three still open of those. */
+class PostIdeasModel(private val graph: AppGraph, private val focus: String? = null, private val only: List<String>? = null) : ViewModel() {
     private class Rows(val ideas: List<PostIdea>, val sources: List<IdeaSource>, val projects: List<IdeaProject>, val places: List<PostPlace>)
     private data class View(val filter: IdeaFilter = IdeaFilter(), val working: Boolean = false, val none: String? = null)
 
     private val queries = graph.db.postQueries()
     private val undoing = Undoing(viewModelScope) { graph.runner.run(it) }
     private val view = MutableStateFlow(View())
-    private val ideas = if (focus == null) queries.open() else queries.one(focus).map { listOfNotNull(it) }
+    private val ideas = when {
+        focus != null -> queries.one(focus).map { listOfNotNull(it) }
+        only != null -> queries.open().map { open -> Section.best(open.filter { it.id in only }).take(BEST) }
+        else -> queries.open()
+    }
     private val rows = combine(ideas, queries.sources(focus.orEmpty()), queries.projects(), queries.places(), ::Rows)
     private val settings = combine(graph.settings.flow(Settings.postsOpen), graph.settings.flow(Settings.postSubjectDays)) { open, days ->
         listOf(SettingItem(Settings.postsOpen, open), SettingItem(Settings.postSubjectDays, days))

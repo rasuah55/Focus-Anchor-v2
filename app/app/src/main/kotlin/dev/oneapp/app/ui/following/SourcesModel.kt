@@ -35,7 +35,8 @@ data class SourcesScreen(
     val loaded: Boolean = false,
 )
 
-class SourcesModel(private val graph: AppGraph) : ViewModel() {
+/** topicId = what is added here goes under this topic. */
+class SourcesModel(private val graph: AppGraph, private val topicId: String? = null) : ViewModel() {
     private val ui = MutableStateFlow(SourcesScreen())
     private var looking: Job? = null
     private var fading: Job? = null
@@ -56,7 +57,8 @@ class SourcesModel(private val graph: AppGraph) : ViewModel() {
         when (event) {
             is AddSourceEvent.Typed -> { looking?.cancel(); ui.update { it.copy(add = AddSourceState(field = event.text)) } }
             AddSourceEvent.Look -> look()
-            is AddSourceEvent.Follow -> follow(event.action)
+            is AddSourceEvent.Follow -> follow(event.action.copy(topicId = topicId))
+            AddSourceEvent.Many -> { looking?.cancel(); ui.update { it.copy(add = null) } } // the host moves there
             is AddSourceEvent.AsTopic -> { looking?.cancel(); ui.update { it.copy(add = null, planFor = event.action.sentence, plans = it.plans + 1) } }
             AddSourceEvent.Close -> { looking?.cancel(); ui.update { it.copy(add = null) } }
         }
@@ -76,6 +78,7 @@ class SourcesModel(private val graph: AppGraph) : ViewModel() {
     private fun look() {
         val typed = ui.value.add?.field?.takeIf { it.isNotBlank() } ?: return
         looking?.cancel()
+        ui.update { it.copy(add = it.add?.copy(looking = true)) }
         looking = viewModelScope.launch {
             val found = addSourceState(typed, graph.sourceFinder.find(typed), graph.clock)
             ui.update { if (it.add?.field == typed) it.copy(add = found) else it }
@@ -88,6 +91,7 @@ class SourcesModel(private val graph: AppGraph) : ViewModel() {
                 val out = graph.runner.run(action)
                 ui.update { it.copy(add = null) }
                 say(FollowingUndo(out.line, out.logId))
+                graph.readNew()
             } catch (e: CantDo) {
                 ui.update { it.copy(add = it.add?.copy(message = e.message)) }
             }
@@ -110,8 +114,8 @@ class SourcesModel(private val graph: AppGraph) : ViewModel() {
 }
 
 /** What lies over the block: the add-a-source sheet, and the plan sheet for a Reddit name. */
-@Composable fun SourcesSheets(graph: AppGraph, model: SourcesModel, state: SourcesScreen) {
-    state.add?.let { AddSourceSheet(it, model::on) }
+@Composable fun SourcesSheets(graph: AppGraph, model: SourcesModel, state: SourcesScreen, go: (Route) -> Unit) {
+    state.add?.let { add -> AddSourceSheet(add) { model.on(it); if (it == AddSourceEvent.Many) go(Route.AddMany) } }
     state.planFor?.let { sentence ->
         val plan = viewModel<PlanModel>(key = "source-plan:${state.plans}") { PlanModel(graph, sentence) }
         val planState by plan.state.collectAsStateWithLifecycle()

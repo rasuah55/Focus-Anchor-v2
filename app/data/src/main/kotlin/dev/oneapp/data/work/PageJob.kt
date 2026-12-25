@@ -23,7 +23,8 @@ import java.net.URLEncoder
  * Keeps the text of each saved page (N1.5). One page at a time: first try at once, then after 1, 6 and 24 hours.
  * Four tries that fail give FAILED; a missing page gives GONE at once. Being offline, or a host that rests, is not a try.
  */
-class PageJob(private val store: Store, private val http: Http, private val connected: () -> Boolean) {
+class PageJob(private val store: Store, private val http: Http, private val arrived: suspend (pageId: String) -> Unit = {},
+    private val connected: () -> Boolean) {
     private val clock: AppClock get() = store.clock
 
     /** Fetches every page that is due now. Returns when the next one is due, or null when no page waits. */
@@ -45,6 +46,8 @@ class PageJob(private val store: Store, private val http: Http, private val conn
             val done = after(page, got)
             // Looked up again: I may have binned it while it was being fetched, and this must not bring it back.
             store.quiet { if (get(Tables.page, page.id) != null) put(Tables.page, done) }
+            // Its words are here: a note that found no place may find one now.
+            if (!done.text.isNullOrBlank() && done.state != PageState.WAITING) arrived(page.id)
         }
         return if (later) clock.now() + OFFLINE_MS else waiting().minOfOrNull(::dueAt)
     }

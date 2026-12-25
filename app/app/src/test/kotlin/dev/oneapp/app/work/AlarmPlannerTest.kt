@@ -1,5 +1,6 @@
 package dev.oneapp.app.work
 
+import dev.oneapp.core.settings.Settings
 import android.app.AlarmManager
 import android.app.Application
 import android.app.Notification
@@ -243,6 +244,13 @@ class AlarmPlannerTest {
     }
 
     // ---- habits, study, a restart
+
+    @Test fun aHabitHiddenFromTodayIsStillReminded() = runTest {
+        run(Action.ChangeSetting(Settings.todayBlocks.key, Settings.todayBlocks.write(listOf("next", "-habits"))))
+        put { put(Tables.habit, Habit(id = "h", title = "Sketch", remindAt = "18:00", createdOn = "2027-01-01")) }
+        graph.alarmPlanner.plan()
+        assertEquals(ms("2027-01-04T18:00"), alarm(Moment.HABIT))
+    }
 
     @Test fun habitAndStudyRemindersComeAtTheirTime() = runTest {
         put {

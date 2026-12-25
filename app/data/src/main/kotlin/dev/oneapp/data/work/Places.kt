@@ -45,6 +45,16 @@ class Places(private val store: Store, private val sensitivity: Sensitivity) {
         }
     }
 
+    /** A goal's own search counts for the projects under that goal, as a project's watch does: project id to those topics. */
+    suspend fun goalSearches(): Map<String, List<String>> {
+        val goals = read(Tables.goal, "SELECT * FROM goal WHERE deletedAt IS NULL AND state = 'ACTIVE'").map { it.id }.toSet()
+        val links = read(Tables.link, "SELECT * FROM link WHERE role IN ('FOR', 'UNDER') AND toKind = 'GOAL' AND state = 'ACTIVE' AND deletedAt IS NULL")
+            .filter { it.toId in goals }
+        val searches = links.filter { it.role == LinkRole.FOR && it.fromKind == Kind.TOPIC }.groupBy({ it.toId }, { it.fromId })
+        return links.filter { it.role == LinkRole.UNDER && it.fromKind == Kind.PROJECT }
+            .groupBy({ it.fromId }, { it.toId }).mapValues { (_, under) -> under.flatMap { searches[it].orEmpty() } }
+    }
+
     private class Candidate(val kind: Kind, val id: String, val title: String, val names: List<String>, val purpose: String?, val texts: List<String>,
         val lastWorkAt: Long, val links: Set<String>, val sensitive: Boolean)
 

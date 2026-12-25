@@ -48,6 +48,7 @@ import dev.oneapp.app.ui.Route
 import dev.oneapp.app.ui.firststart.FirstStartModel
 import dev.oneapp.app.ui.parts.Line
 import dev.oneapp.app.ui.parts.PlainButton
+import dev.oneapp.app.ui.parts.Quiet
 import dev.oneapp.app.ui.parts.Section
 import dev.oneapp.app.ui.parts.SettingRows
 import dev.oneapp.app.ui.parts.UndoLine
@@ -101,7 +102,7 @@ class Blocks(
         if (!ready) return@LaunchedEffect
         val at = state.groups.indexOfFirst { it.name == jump }
         if (at >= 0) {
-            list.animateScrollToItem(BEFORE_GROUPS + state.open.size + at)
+            list.animateScrollToItem(BEFORE_GROUPS + (if (state.noKey) 1 else 0) + state.open.size + at)
             jump = null
         }
     }
@@ -116,6 +117,7 @@ class Blocks(
                         state.folded.forEach { line -> Line(line.text, { show(line.group) }) }
                     }
                 }
+                if (state.noKey) item { Quiet("What a key adds") { show(KEYS) } }
                 item {
                     Section("How it's going", null, openGoing, { openGoing = !openGoing }) {
                         state.going.forEach { Text(it, style = Look.type.body, color = Look.colors.ink) }
@@ -126,7 +128,7 @@ class Blocks(
                     item(key = group.name) {
                         Line(group.name, { openGroup = if (openGroup == group.name) null else group.name }, open = openGroup == group.name)
                     }
-                    if (openGroup == group.name) groupRows(group, state, on, go, blocks)
+                    if (openGroup == group.name) groupRows(group, state, on, go, blocks, show)
                 }
                 item { Line("Fine tuning", { go(Route.FineTuning) }) }
                 item { Line("My profile", { go(Route.Profile) }) }
@@ -161,14 +163,15 @@ class Blocks(
 }
 
 /** The rows of an open group. Money and keys bring their pages; backup and desktop their own rows above the last setting. */
-private fun LazyListScope.groupRows(group: SettingGroup, state: StatusState, on: (StatusEvent) -> Unit, go: (Route) -> Unit, blocks: Blocks) {
+private fun LazyListScope.groupRows(group: SettingGroup, state: StatusState, on: (StatusEvent) -> Unit, go: (Route) -> Unit, blocks: Blocks, open: (String) -> Unit) {
     val change: (Action.ChangeSetting) -> Unit = { on(StatusEvent.Change(it)) }
+    val toKeys = { open(KEYS) }
     if (group.name == MONEY && !blocks.money.loading) return moneyItems(blocks.money) { change((it as MoneyEvent.Change).action) }
     item(key = "rows:${group.name}") {
         Column(verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
             if (group.name == BACKUP) {
                 BackupRows(blocks.backup, blocks.onBackup, go)
-                DesktopRows(blocks.desktop, blocks.onDesktop)
+                DesktopRows(blocks.desktop, blocks.onDesktop, toKeys = toKeys)
             }
             SettingRows(group.items.filter { it.setting !in OWN_ROWS }, change)
             if (group.name == PHONE) PhoneRows(state, on, go)

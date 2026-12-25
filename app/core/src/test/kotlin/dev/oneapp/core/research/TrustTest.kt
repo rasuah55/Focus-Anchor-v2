@@ -32,6 +32,16 @@ class TrustTest {
         assertEquals(Trust(4, "You trust it"), Trust.of("example.com", null, mine))
     }
 
+    // R4.1, 4: youtube.com says nothing about a channel on it; the channel's own source does.
+    @Test fun aChannelGoesByItsOwnSource() {
+        val channel = Source(id = "c", kind = SourceKind.FEED, title = "Fireship", address = "https://www.youtube.com/feeds/videos.xml?channel_id=UCx", createdAt = 0)
+        assertEquals(Trust(4, "You trust it"), Trust.ofItsOwn(channel.copy(myRule = SourceRule.TRUST)))
+        assertEquals(Trust(3, "From your plan"), Trust.ofItsOwn(channel.copy(trust = 3, trustWhy = "From your plan")))
+        assertEquals(null, Trust.ofItsOwn(channel))
+        assertEquals(null, Trust.ofItsOwn(channel.copy(address = "https://asha.example/feed", trust = 3, trustWhy = "From your plan")))
+        assertEquals(null, Trust.ofItsOwn(null))
+    }
+
     // R4.1, 2: a card from a level 2 site with nothing to confirm it is highlighted; with a second site it isn't.
     @Test fun aLowSiteAloneIsHighlighted() {
         assertTrue(Trust.highlighted(best = 2, confirms = 1, on = true))

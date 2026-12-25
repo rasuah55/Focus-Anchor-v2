@@ -33,6 +33,7 @@ import dev.oneapp.app.ui.parts.Chip
 import dev.oneapp.app.ui.parts.Line
 import dev.oneapp.app.ui.parts.MainButton
 import dev.oneapp.app.ui.parts.PlainButton
+import dev.oneapp.app.ui.parts.Quiet
 import dev.oneapp.app.ui.parts.UndoLine
 import dev.oneapp.app.ui.parts.Question
 import dev.oneapp.app.ui.parts.Section
@@ -53,6 +54,7 @@ import dev.oneapp.app.ui.theme.Look
             contentPadding = PaddingValues(horizontal = Look.space.side, vertical = Look.space.xl), verticalArrangement = Arrangement.spacedBy(Look.space.m)) {
             item { Text("Following", Modifier.semantics { heading() }, style = Look.type.display, color = Look.colors.ink) }
             if (state.loading) return@LazyColumn
+            if (state.noKey) item(key = "keys") { Quiet("What a key adds") { on(FollowingEvent.Keys) } }
             state.look?.let { line -> item(key = "look") { Text(line, style = Look.type.body, color = Look.colors.ink) } }
             state.question?.let { q ->
                 item(key = "question") { Question(q.title, q.why, q.yes, q.no, onYes = { on(FollowingEvent.Answer(q.askId, true)) }, onNo = { on(FollowingEvent.Answer(q.askId, false)) }) }
@@ -61,6 +63,11 @@ import dev.oneapp.app.ui.theme.Look
             topics(state, on)
             if (state.ready.isNotEmpty()) item(key = "ready") { Ready(state, on) }
             radar(state, on)
+            if (state.readyLeft.isNotEmpty()) {
+                val open = FollowSection.READY in state.open
+                item(key = "readyLeft") { Line("${FollowSection.READY} · ${state.readyLeft.size}", { on(FollowingEvent.Fold(FollowSection.READY)) }, open = open) }
+                if (open) item(key = "readyChips") { ReadyLeft(state, on) }
+            }
             // Without blocks there is still a way to the newsletters' mailbox.
             if (!state.blocks) item(key = "mailbox") { mailbox() }
             if (state.blocks) {
@@ -76,6 +83,7 @@ import dev.oneapp.app.ui.theme.Look
                 item(key = "more") { Line("More", { on(FollowingEvent.More) }, open = state.moreOpen) }
                 if (state.moreOpen) item(key = "settings") { SettingRows(state.settings, { on(FollowingEvent.Change(it)) }) }
             }
+            item(key = "findings") { Line("All findings", { on(FollowingEvent.Findings) }) }
         }
         state.undo?.let { u ->
             UndoLine(u.line, u.logId?.let { { on(FollowingEvent.Undo) } }, Modifier.align(Alignment.BottomCenter).padding(horizontal = Look.space.side, vertical = Look.space.m))
@@ -166,6 +174,14 @@ private fun LazyListScope.radar(state: FollowingState, on: (FollowingEvent) -> U
         Chips { state.readyShown.forEach { plan -> Chip(plan.title, { on(FollowingEvent.Plan(plan.sentence)) }) } }
         if (state.readyMore > 0) Line("${state.readyMore} more", { on(FollowingEvent.MoreReady) })
         FollowAllButton(state.question == null && state.radar.isEmpty()) { on(FollowingEvent.FollowAllReady) }
+    }
+}
+
+/** What is still ready to follow, unfolded. */
+@Composable private fun ReadyLeft(state: FollowingState, on: (FollowingEvent) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(Look.space.m)) {
+        Chips { state.readyLeft.forEach { plan -> Chip(plan.title, { on(FollowingEvent.Plan(plan.sentence)) }) } }
+        PlainButton("Follow all of these", { on(FollowingEvent.FollowAllReady) })
     }
 }
 

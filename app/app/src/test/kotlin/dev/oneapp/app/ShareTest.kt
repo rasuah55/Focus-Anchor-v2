@@ -307,8 +307,11 @@ class ShareTest {
     @Test fun whichLinksCanBeFollowed() {
         listOf("https://www.youtube.com/@printers", "https://youtube.com/channel/UC123/videos", "https://youtube.com/playlist?list=PL1",
             "https://open.spotify.com/show/abc?si=x", "https://podcasts.apple.com/in/podcast/name/id123", "https://paper.substack.com",
-            "https://blog.example.com", "https://example.com/blog/", "https://example.com/feed.xml").forEach { assertTrue(canFollow(it), it) }
-        listOf("https://example.com/a", "https://youtube.com/watch?v=abcdefghijk", "https://youtu.be/abcdefghijk", "https://example.com/blog/one-post",
+            "https://blog.example.com", "https://example.com/blog/", "https://example.com/feed.xml",
+            // RO-S2: a video (its channel), a home page, a forum and a repository too.
+            "https://youtube.com/watch?v=abcdefghijk", "https://youtu.be/abcdefghijk", "https://www.example.com/", "https://news.ycombinator.com",
+            "https://lobste.rs", "https://forum.example.com/latest", "https://github.com/square/okio").forEach { assertTrue(canFollow(it), it) }
+        listOf("https://example.com/a", "https://news.ycombinator.com/item?id=1", "https://github.com/square", "https://example.com/blog/one-post",
             "https://paper.substack.com/p/one-post", "https://open.spotify.com/track/abc").forEach { assertFalse(canFollow(it), it) }
     }
 

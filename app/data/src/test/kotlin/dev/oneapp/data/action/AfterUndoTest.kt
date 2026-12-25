@@ -75,6 +75,20 @@ class AfterUndoTest {
         assertEquals(0, repeatedAsks().size)
     }
 
+    @Test fun undoingTwoNextStepsWrittenFromNotesMakesItAskFirst() = runTest {
+        suspend fun step(id: String): String {
+            note(id)
+            return store.write(By.APP, Action.SetNextStep("p1", "order clay")) {
+                did = "Set the next step"
+                put(Tables.note, get(Tables.note, id)!!.copy(filing = Filing.SURE))
+            }!!
+        }
+        undo(step("n1"))
+        undo(step("n2"))
+        assertEquals("ask", settings.get(Settings.aloneFromNotes))
+        assertEquals(1, repeatedAsks().size)
+    }
+
     @Test fun noGoOnByYourselfPutsAloneBack() = runTest {
         note("n1"); note("n2")
         undo(filed("n1"))

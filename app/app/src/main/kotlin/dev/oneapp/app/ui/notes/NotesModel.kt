@@ -39,6 +39,9 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import dev.oneapp.core.text.Urls
+import dev.oneapp.data.query.PageTitle
+import dev.oneapp.data.query.named
 import java.io.File
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -90,7 +93,7 @@ sealed interface NotesEvent {
 /** The example for every screen's model: one StateFlow out, one on(event) in. It never writes a note. */
 class NotesModel(private val graph: AppGraph, start: NotesChip = NotesChip.ALL) : ViewModel() {
     private data class Pick(val chip: NotesChip, val filter: Filter = Filter(), val pages: Int = 1)
-    private class Listed(val pick: Pick, val rows: List<NoteRow>)
+    private class Listed(val pick: Pick, val rows: List<NoteRow>, val pages: Map<String, List<PageTitle>>)
 
     private data class Chosen(val ids: Set<String> = emptySet(), val filing: Boolean = false, val another: Boolean = false, val query: String = "",
         val ticked: Set<PlaceChip> = emptySet(), val more: Boolean = false)
@@ -103,13 +106,14 @@ class NotesModel(private val graph: AppGraph, start: NotesChip = NotesChip.ALL) 
 
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     private val rows = pick.flatMapLatest { p ->
-        graph.db.noteQueries().list(p.chip.show, p.filter, graph.clock.today(), graph.clock.zone(), p.pages * PAGE).map { Listed(p, it) }
+        graph.db.noteQueries().list(p.chip.show, p.filter, graph.clock.today(), graph.clock.zone(), p.pages * PAGE)
+            .combine(graph.db.noteQueries().pageTitles()) { rows, titles -> Listed(p, rows, titles.groupBy { it.noteId }) }
     }
 
     private val listState = combine(rows, places, graph.status.all(), queries.tagLists(), queries.anyArchived()) { listed, places, statuses, tags, archived ->
         val p = listed.pick
         NotesState(
-            loading = false, months = groups(p.chip, listed.rows), chip = p.chip, more = listed.rows.size == p.pages * PAGE, filter = p.filter,
+            loading = false, months = groups(p.chip, listed.rows, listed.pages), chip = p.chip, more = listed.rows.size == p.pages * PAGE, filter = p.filter,
             places = filterPlaces(places).copy(labels = labels(tags)), use = useOf(statuses, graph.clock.today()), today = graph.clock.today(), archived = archived,
         )
     }
@@ -210,19 +214,23 @@ class NotesModel(private val graph: AppGraph, start: NotesChip = NotesChip.ALL) 
      * By month, "January", with the year only when it isn't this one; the kept notes stand under one heading. The pinned notes
      * stand above, under no heading: each says "Pinned".
      */
-    private fun groups(chip: NotesChip, rows: List<NoteRow>): List<NoteMonth> {
-        if (chip == NotesChip.IDEAS) return if (rows.isEmpty()) emptyList() else listOf(NoteMonth("Kept", rows.map(::item)))
+    private fun groups(chip: NotesChip, rows: List<NoteRow>, pages: Map<String, List<PageTitle>>): List<NoteMonth> {
+        if (chip == NotesChip.IDEAS) return if (rows.isEmpty()) emptyList() else listOf(NoteMonth("Kept", rows.map { item(it, pages) }))
         val (pinned, others) = rows.partition { it.pinned }
-        val top = if (pinned.isEmpty()) emptyList() else listOf(NoteMonth("", pinned.map(::item)))
+        val top = if (pinned.isEmpty()) emptyList() else listOf(NoteMonth("", pinned.map { item(it, pages) }))
         return top + others.groupBy {
             val day = graph.clock.dayOf(it.createdAt)
             day.format(if (day.year == graph.clock.today().year) MONTH else MONTH_YEAR)
-        }.map { (name, notes) -> NoteMonth(name, notes.map(::item)) }
+        }.map { (name, notes) -> NoteMonth(name, notes.map { item(it, pages) }) }
     }
 
-    private fun item(n: NoteRow) = NoteItem(n.id, line = (n.title ?: n.text.lineSequence().firstOrNull { it.isNotBlank() }?.trim()?.trimStart('#', ' ') ?: "A photo").take(140),
-        muted = listOfNotNull(n.places ?: "Not filed", ageWords(n.createdAt, graph.clock.now(), graph.clock.zone())).joinToString(" · "), unsure = n.filing == Filing.UNSURE,
-        photo = n.photo?.let { File(graph.context.filesDir, "photos/$it") }, pinned = n.pinned)
+    private fun item(n: NoteRow, pages: Map<String, List<PageTitle>>): NoteItem {
+        // A note that is only an address goes by its page's title, with the site beside where it is filed.
+        val page = if (n.title == null) pages[n.id]?.named(n.text) else null
+        val line = n.title ?: page?.title ?: n.text.lineSequence().firstOrNull { it.isNotBlank() }?.trim()?.trimStart('#', ' ') ?: "A photo"
+        val muted = listOfNotNull(page?.let { Urls.site(it.url) }, n.places ?: "Not filed", ageWords(n.createdAt, graph.clock.now(), graph.clock.zone()))
+        return NoteItem(n.id, line.take(140), muted.joinToString(" · "), unsure = n.filing == Filing.UNSURE, photo = n.photo?.let { File(graph.context.filesDir, "photos/$it") }, pinned = n.pinned)
+    }
 
     private companion object { const val PAGE = 50; val MONTH: DateTimeFormatter = DateTimeFormatter.ofPattern("MMMM", Locale.ENGLISH); val MONTH_YEAR: DateTimeFormatter = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH) }
 }

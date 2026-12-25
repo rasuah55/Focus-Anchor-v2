@@ -25,8 +25,14 @@ data class GoalDetail(val id: String, val title: String, val why: String?, val t
 
 data class MilestoneRow(val id: String, val title: String, val position: Int, val doneAt: Long?)
 
-/** A project, topic, habit or finding (an opportunity) put under a goal. topicKind is set for topics only. */
-data class UnderRow(val kind: Kind, val id: String, val title: String, val topicKind: TopicKind?)
+/**
+ * A project, topic, habit or finding (an opportunity) on a goal's page. topicKind and lastFoundAt are set for topics only,
+ * nextStep for projects, deadline (yyyy-mm-dd) for findings.
+ */
+data class UnderRow(
+    val kind: Kind, val id: String, val title: String, val topicKind: TopicKind?,
+    val nextStep: String? = null, val lastFoundAt: Long? = null, val deadline: String? = null,
+)
 
 /**
  * One habit with its ticked days and breaks from `since` on, as text: ticks = "2026-12-16,2026-12-17", breaks = "2026-12-18/2026-12-21".
@@ -102,26 +108,48 @@ private fun local(at: Long, zone: ZoneId): LocalDateTime = Instant.ofEpochMilli(
     fun milestones(goalId: String): Flow<List<MilestoneRow>>
 
     @Query("""
-        SELECT l.fromKind AS kind, l.fromId AS id, COALESCE(p.title, t.title, h.title, f.title) AS title, t.kind AS topicKind
+        SELECT l.fromKind AS kind, l.fromId AS id, COALESCE(p.title, t.title, h.title, f.title) AS title, t.kind AS topicKind,
+            p.nextStep AS nextStep, t.lastFoundAt AS lastFoundAt, COALESCE(o.deadline, f.deadline) AS deadline
         FROM link l
             LEFT JOIN project p ON p.id = l.fromId AND l.fromKind = 'PROJECT' AND p.deletedAt IS NULL
             LEFT JOIN topic t ON t.id = l.fromId AND l.fromKind = 'TOPIC' AND t.deletedAt IS NULL
             LEFT JOIN habit h ON h.id = l.fromId AND l.fromKind = 'HABIT' AND h.deletedAt IS NULL
             LEFT JOIN finding f ON f.id = l.fromId AND l.fromKind = 'FINDING' AND f.deletedAt IS NULL
+            LEFT JOIN opportunity o ON o.id = f.id AND o.deletedAt IS NULL
         WHERE l.toKind = 'GOAL' AND l.toId = :goalId AND l.role = 'UNDER' AND +l.state = 'ACTIVE' AND l.deletedAt IS NULL
             AND (p.id IS NOT NULL OR t.id IS NOT NULL OR h.id IS NOT NULL OR f.id IS NOT NULL)
         ORDER BY title, l.fromId""")
     fun under(goalId: String): Flow<List<UnderRow>>
 
-    /** Every project, topic and habit that could be put under this goal: those that aren't binned and aren't under it already. */
+    /** What could be put under this goal and isn't yet: projects, topics and habits that haven't ended, and open opportunities. */
     @Query("""
-        SELECT x.kind, x.id, x.title, x.topicKind FROM (
-            SELECT 'PROJECT' AS kind, id, title, NULL AS topicKind FROM project WHERE deletedAt IS NULL
-            UNION ALL SELECT 'TOPIC', id, title, kind FROM topic WHERE deletedAt IS NULL
+        SELECT x.kind, x.id, x.title, x.topicKind, NULL AS nextStep, NULL AS lastFoundAt, NULL AS deadline FROM (
+            SELECT 'PROJECT' AS kind, id, title, NULL AS topicKind FROM project WHERE deletedAt IS NULL AND state IN ('ACTIVE', 'ASLEEP')
+            UNION ALL SELECT 'TOPIC', id, title, kind FROM topic WHERE deletedAt IS NULL AND state NOT IN ('STOPPED', 'ENDED')
             UNION ALL SELECT 'HABIT', id, title, NULL FROM habit WHERE deletedAt IS NULL
+            UNION ALL SELECT 'FINDING', f.id, f.title, NULL FROM opportunity o JOIN finding f ON f.id = o.id AND f.deletedAt IS NULL AND f.state != 'DISMISSED'
+                WHERE o.deletedAt IS NULL AND o.state IN ('NEW', 'INTERESTED', 'IN_PROGRESS')
         ) x WHERE NOT EXISTS (SELECT 1 FROM link l WHERE l.fromId = x.id AND l.toId = :goalId AND l.role = 'UNDER' AND +l.state = 'ACTIVE' AND l.deletedAt IS NULL)
         ORDER BY x.title, x.id""")
     fun forGoal(goalId: String): Flow<List<UnderRow>>
+
+    /** The searches made for this goal ("Look for opportunities") that haven't ended, oldest first. */
+    @Query("""
+        SELECT 'TOPIC' AS kind, t.id, t.title, t.kind AS topicKind, NULL AS nextStep, t.lastFoundAt, NULL AS deadline
+        FROM link l JOIN topic t ON t.id = l.fromId AND t.deletedAt IS NULL AND t.state NOT IN ('STOPPED', 'ENDED')
+        WHERE l.toId = :goalId AND l.role = 'FOR' AND l.fromKind = 'TOPIC' AND +l.state = 'ACTIVE' AND l.deletedAt IS NULL
+        ORDER BY t.createdAt, t.id""")
+    fun searches(goalId: String): Flow<List<UnderRow>>
+
+    /** The open opportunities those searches found that aren't put under the goal already, best fit first. */
+    @Query("""
+        SELECT 'FINDING' AS kind, f.id, f.title, NULL AS topicKind, NULL AS nextStep, NULL AS lastFoundAt, COALESCE(o.deadline, f.deadline) AS deadline
+        FROM opportunity o JOIN finding f ON f.id = o.id AND f.deletedAt IS NULL AND f.state != 'DISMISSED'
+        WHERE o.deletedAt IS NULL AND o.state IN ('NEW', 'INTERESTED', 'IN_PROGRESS')
+            AND f.topicId IN (SELECT l.fromId FROM link l WHERE l.toId = :goalId AND l.role = 'FOR' AND l.fromKind = 'TOPIC' AND +l.state = 'ACTIVE' AND l.deletedAt IS NULL)
+            AND NOT EXISTS (SELECT 1 FROM link u WHERE u.fromId = f.id AND u.toId = :goalId AND u.role = 'UNDER' AND +u.state = 'ACTIVE' AND u.deletedAt IS NULL)
+        ORDER BY o.fit DESC, o.id""")
+    fun finds(goalId: String): Flow<List<UnderRow>>
 
     /** Every habit that isn't binned. Ticks and breaks from `since` on: pass the day 34 days before today (yyyy-mm-dd), which the sums need. */
     @Query("""

@@ -30,7 +30,8 @@ class ChecksTest {
     @Test fun everyActionIsEitherAllowedOrLeftOutOnPurpose() {
         val all = Action.serializer().descriptor.getElementDescriptor(1).elementDescriptors.map { it.serialName }.toSet()
         val never = setOf("open_finding", "build_digest", "bring_in", "answer_ask", "undo", "back_up", "send_to_desktop", "clear_digests", "edit_note",
-            "set_profile", "answer_card")
+            "set_profile", "answer_card",
+            "add_photos")
         assertEquals(all, AI_ACTIONS + never)
         assertTrue((AI_ACTIONS intersect never).isEmpty())
     }
