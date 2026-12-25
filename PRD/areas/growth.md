@@ -31,7 +31,7 @@ Must · covers H1-01, H1-02
 5. a renamed milestone keeps its tick; a deleted one no longer counts in "3 of 5 done";
 6. **Look for opportunities** on a goal, and a find that night: the goal's page shows both.
 
-**For the builder.** `link()`, `unlink()` from `Links.kt`; `id` may be a `PROJECT`, `TOPIC`, `HABIT` or `FINDING`. **Look for opportunities** runs `PlanTopic(title, TopicKind.OPPORTUNITY, forKind = GOAL, forId)`. "Asked" is `status` `asked:goal:<id>`.
+**For the builder.** `link()`, `unlink()` from `Links.kt`; `id` may be a `PROJECT`, `TOPIC`, `HABIT` or `FINDING`. **Look for opportunities** runs `PlanTopic(title, TopicKind.OPPORTUNITY, forKind = GOAL, forId)`. "Asked" is `status` `asked:goal:<id>`. **Change** on a milestone runs `EditMilestone` ("Changed a milestone", undoable; me and the in-app AI).
 
 ### H2.1 · Tracks habits so that one missed day breaks nothing
 Must · covers H2-01, H2-02
@@ -115,7 +115,6 @@ Must · covers H3-01, H3-02
 | `EditGoal` | title, why, date, state | "Changed a goal" | Yes |
 | `AddMilestone` | milestone, last place | "Added a milestone" | Yes |
 | `TickMilestone` | `doneAt` | "Done: X" / "Not done yet: X" | Yes |
-| `EditMilestone` | title | "Changed a milestone" | Yes |
 | `PutUnderGoal` | `UNDER` link | "Put X under Y" / "Took X out of Y" | Yes |
 | `AddHabit` | habit, links | "Added a habit: X" | Yes |
 | `EditHabit` | habit | "Changed a habit" | Yes |

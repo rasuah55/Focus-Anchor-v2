@@ -121,7 +121,6 @@ Everything that can be done to my data, one line each. The classes with their fi
 | `EditGoal` | title, why, date, state | "Changed a goal" | Yes | me, the in-app AI |
 | `AddMilestone` | milestone, last place | "Added a milestone" | Yes | me, the in-app AI |
 | `TickMilestone` | `doneAt` | "Done: X" / "Not done yet: X" | Yes | me, the in-app AI |
-| `EditMilestone` | title | "Changed a milestone" | Yes | me, the in-app AI |
 | `PutUnderGoal` | `UNDER` link | "Put X under Y" / "Took X out of Y" | Yes | me, the in-app AI |
 | `AddHabit` | habit, links | "Added a habit: X" | Yes | me, the in-app AI |
 | `EditHabit` | habit | "Changed a habit" | Yes | me, the in-app AI |
