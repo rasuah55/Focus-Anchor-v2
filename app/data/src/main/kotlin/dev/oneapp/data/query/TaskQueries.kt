@@ -2,6 +2,7 @@ package dev.oneapp.data.query
 
 import androidx.room.Dao
 import androidx.room.Query
+import dev.oneapp.core.model.Kind
 import dev.oneapp.core.model.Project
 import dev.oneapp.core.model.Task
 import dev.oneapp.core.model.TimeEntry
@@ -30,6 +31,10 @@ import kotlinx.coroutines.flow.Flow
     /** Timers that still have something to show: waiting, running, paused, or rung and not yet "Done". */
     @Query("SELECT * FROM timer WHERE deletedAt IS NULL AND state IN ('WAITING', 'RUNNING', 'PAUSED', 'RANG') ORDER BY fireAt, createdAt, id")
     fun timers(): Flow<List<Timer>>
+
+    /** The same, about one thing. */
+    @Query("SELECT * FROM timer WHERE targetKind = :kind AND targetId = :id AND deletedAt IS NULL AND state IN ('WAITING', 'RANG')")
+    suspend fun timersOf(kind: Kind, id: String): List<Timer>
 
     /** A project's time, newest first: all of it, since its "Time" part adds it up. */
     @Query("SELECT * FROM time_entry WHERE projectId = :projectId AND deletedAt IS NULL ORDER BY day DESC, createdAt DESC, id")

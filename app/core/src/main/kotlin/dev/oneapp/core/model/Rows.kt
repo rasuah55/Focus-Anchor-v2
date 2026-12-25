@@ -215,6 +215,7 @@ data class Opportunity(
     @PrimaryKey override val id: String, val oppKind: OppKind, val organiser: String? = null, val where: String? = null, val remote: Boolean? = null,
     val pay: String? = null, val payInr: String? = null, val cost: String? = null, val costInr: String? = null,   // as shown: "USD 500 a month", "about ₹42,000 a month"
     val deadline: String? = null, val deadlineWords: String? = null, val startsOn: String? = null, val endsOn: String? = null,
+    val startsAt: String? = null,                     // "HH:mm" of the start, in my own time
     val conditions: List<Condition> = emptyList(), val needs: List<Need> = emptyList(), val unknown: List<String> = emptyList(),
     val fit: Double = 0.0, val state: OppState = OppState.NEW, val checkedOpenAt: Long? = null, val outsideKey: String? = null,
     override val rev: Long = 0, override val deletedAt: Long? = null) : KeptRow

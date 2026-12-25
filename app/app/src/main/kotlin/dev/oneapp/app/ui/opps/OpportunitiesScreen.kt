@@ -45,7 +45,7 @@ import dev.oneapp.core.digest.Sort
     var doneOpen by rememberSaveable { mutableStateOf(false) }
     var declinedOpen by rememberSaveable { mutableStateOf(false) }
     val uri = LocalUriHandler.current
-    val send: (OppEvent) -> Unit = { e -> if (e is OppEvent.OpenPage) uri.openUri(e.url); on(e) }
+    val send: (OppEvent) -> Unit = { e -> if (e is OppEvent.OpenPage) runCatching { uri.openUri(e.url) }; on(e) }
     var sorting by rememberSaveable { mutableStateOf(false) }
     var asking by rememberSaveable { mutableStateOf(false) }
     fun tap(id: String) { open = if (open == id) null else id }
@@ -54,6 +54,9 @@ import dev.oneapp.core.digest.Sort
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = Look.space.side, vertical = Look.space.xl),
             verticalArrangement = Arrangement.spacedBy(Look.space.m)) {
             item { Text("Opportunities", Modifier.semantics { heading() }, style = Look.type.display, color = Look.colors.ink) }
+            item(key = "profile") {
+                Line(if (state.profileEmpty) "Add your city and skills, so I can tell what fits." else "My profile", { send(OppEvent.Profile) })
+            }
             item {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s)) {
                     OppChip.entries.forEach { c -> Chip(c.label, { send(OppEvent.Chip(if (state.chip == c) null else c)) }, selected = state.chip == c) }

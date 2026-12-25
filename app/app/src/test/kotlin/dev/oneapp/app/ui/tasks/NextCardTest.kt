@@ -83,7 +83,8 @@ class NextModelTest {
     @Before fun open() = mainInPlace()
     @After fun close() { endModels(); graph.db.close() }
 
-    private fun waitFor(what: (NextCardState) -> Boolean): NextCardState = runBlocking { withTimeout(30_000) { model.state.first { !it.loading && what(it) } } }
+    /** Longer than the 30 seconds after which the model looks again by itself: with the same 30, a busy computer lost the race. */
+    private fun waitFor(what: (NextCardState) -> Boolean): NextCardState = runBlocking { withTimeout(60_000) { model.state.first { !it.loading && what(it) } } }
     private fun run(a: Action) = runBlocking { graph.runner.run(a) }
 
     @Test fun aChipOfFifteenMinutesGivesTheStepThatFits() {

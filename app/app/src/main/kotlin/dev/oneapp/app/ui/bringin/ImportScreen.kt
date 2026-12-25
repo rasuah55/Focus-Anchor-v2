@@ -42,7 +42,7 @@ private class Pickers(val any: () -> Unit, val anchor: () -> Unit, val zips: () 
     ) {
         item { Text(if (notes) "Bring in my notes" else "Bring things in", Modifier.semantics { heading() }, style = Look.type.display, color = Look.colors.ink) }
         when (state) {
-            is ImportState.Start -> start(state, pick)
+            is ImportState.Start -> start(state, pick, on)
             is ImportState.Chosen -> chosen(state, pick, on)
             ImportState.Reading -> item { Words("Reading the file.") }
             ImportState.Running -> item { Words(RUNNING) }
@@ -61,11 +61,13 @@ private class Pickers(val any: () -> Unit, val anchor: () -> Unit, val zips: () 
 
 private const val RUNNING = "Bringing them in. You can leave this screen."
 
-private fun LazyListScope.start(state: ImportState.Start, pick: Pickers) {
+private fun LazyListScope.start(state: ImportState.Start, pick: Pickers, on: (ImportEvent) -> Unit) {
     state.problem?.let { item { Words(it) } }
     item { MainButton("Choose a file", pick.any) }
     item { PlainButton("FocusAnchor's file", pick.anchor) }
     item { PlainButton("Google Takeout zip", pick.zips) }
+    // Feeds and channels to follow, from a list of any kind.
+    item { PlainButton("Add many", { on(ImportEvent.Many) }) }
 }
 
 private fun LazyListScope.chosen(state: ImportState.Chosen, pick: Pickers, on: (ImportEvent) -> Unit) {
@@ -96,6 +98,9 @@ private fun LazyListScope.report(state: ImportState.Report, on: (ImportEvent) ->
     }
     if (!onlyWrong) item { Words(summary(state)) }
     items(state.missed) { Words(it) }
+    if (state.thrown == 1) item { Words("One you had thrown away in Keep is in Deleted.") }
+    if (state.thrown > 1) item { Words("${state.thrown} you had thrown away in Keep are in Deleted.") }
+    if (state.keep) item { Words("Reminders don't come along from Keep. Set the ones you still need with Remind me on the note.") }
     item { MainButton("Done", { on(ImportEvent.Done) }) }
 }
 

@@ -65,7 +65,8 @@ class StatusRulesTest {
 
     @Test fun lowMoneyAndTheOtherLines() {
         val now = at(2026, 12, 23, 9)
-        assertEquals("Money is running low this month. Digs are off until the 1st.", notice(facts(money = Level.TIGHT), now)!!.text)
+        assertEquals("Money is running low this month. Digs, paid searches and long reading are off until the 1st.", notice(facts(money = Level.TIGHT), now)!!.text)
+        assertEquals("Money is running low this month. Digs are off until the 1st.", notice(facts(money = Level.CAREFUL), now)!!.text)
         assertEquals("No internet. New results will come once you're connected.", notice(facts(offlineSince = now - 12 * hour), now)!!.text)
         assertEquals("AI isn't answering. Plain rules are doing its work.", notice(facts(aiOn = true, aiFailingSince = now - 25 * hour), now)!!.text)
         assertEquals("Searching hasn't worked for a week. Have a look.", notice(facts(lastSearchOkAt = now - 8 * 24 * hour), now)!!.text)

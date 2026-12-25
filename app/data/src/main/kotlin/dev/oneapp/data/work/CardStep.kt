@@ -190,9 +190,11 @@ class CardStep(private val store: Store, private val ai: AiDesk, private val mon
         val decisions = all(Tables.decision, "SELECT * FROM decision WHERE deletedAt IS NULL AND state = 'STANDS'").groupBy { it.projectId }
         val watches = all(Tables.topic, "SELECT * FROM topic WHERE deletedAt IS NULL AND parentId IS NOT NULL")
         val started = all(Tables.link, "SELECT * FROM link WHERE role = 'FOR' AND state = 'ACTIVE' AND deletedAt IS NULL")
-        val candidates = Places(store, sensitivity).all().filter { it.place.kind == Kind.PROJECT && it.place.id in projects }.map { row ->
+        val places = Places(store, sensitivity)
+        val goals = places.goalSearches()
+        val candidates = places.all().filter { it.place.kind == Kind.PROJECT && it.place.id in projects }.map { row ->
             val id = row.place.id
-            val topics = watches.filter { it.parentId == id }.map { it.id } + started.filter { it.toId == id }.map { it.fromId }
+            val topics = watches.filter { it.parentId == id }.map { it.id } + started.filter { it.toId == id }.map { it.fromId } + goals[id].orEmpty()
             LinkCandidate(row.place, decisions[id].orEmpty().flatMap { it.leansOn }, topics.toSet())
         }
         val links = all(Tables.link, "SELECT * FROM link WHERE role = 'HELPS'").groupBy { it.fromId }
@@ -205,6 +207,7 @@ class CardStep(private val store: Store, private val ai: AiDesk, private val mon
 }
 
 private const val OPENS_DAYS = 30L
+private const val MOST_LOOKS = 10                 // videos of a search whose channel is looked up in one night
 private const val ASK_EVERY_DAYS = 14L
 
 /** The night's step "sources": a source's level moves with what became of its cards (R4.1), and a site I keep reading is offered (I7.3). */
@@ -251,27 +254,50 @@ class SourcesStep(private val store: Store, private val finder: SourceFinder) {
         val asked = many(Tables.ask, "SELECT * FROM ask WHERE kind = 'FOLLOW_SOURCE'")
         if (asked.any { it.createdAt > now - ASK_EVERY_DAYS * DAY_MS }) return
         val opened = many(Tables.signal, "SELECT * FROM signal WHERE kind = 'OPENED' AND itemKind = 'FINDING' AND deletedAt IS NULL AND at >= ${now - OPENS_DAYS * DAY_MS}")
+        val sources = many(Tables.source, "SELECT * FROM source")
+        var looks = MOST_LOOKS
+        val pages = HashMap<String, String>()         // by key, one story of it that I opened
         val opens = opened.mapNotNull { signal ->
             val main = store.db.daoOf(Tables.findingSource).many(RoomRawQuery(
                 "SELECT * FROM finding_source WHERE findingId = ? AND deletedAt IS NULL ORDER BY position LIMIT 1") { it.bindText(1, signal.itemId) })
                 .firstOrNull() ?: return@mapNotNull null
-            main.site to (signal.topicId ?: store.any(Tables.finding, signal.itemId)?.topicId)
+            // From a source I follow already: its story says nothing about another.
+            if (SourceSuggest.manyAuthors(main.site) && sources.any { it.id == main.sourceId && it.picked }) return@mapNotNull null
+            var author: String? = null
+            if (main.site == "youtube.com" || main.site == "youtu.be") {
+                author = store.db.item().many(RoomRawQuery(
+                    "SELECT * FROM item WHERE findingId = ? AND author IS NOT NULL LIMIT 1") { it.bindText(1, signal.itemId) }).firstOrNull()?.author
+                    ?: status.get("channel:${main.canonicalUrl}")?.detail
+                // A search's video doesn't say whose it is: its page does, and it is asked only once.
+                if (author == null && looks > 0) {
+                    looks--
+                    author = finder.find(main.url).choices.firstOrNull()?.title?.also { status.ok("channel:${main.canonicalUrl}", it) }
+                }
+            }
+            val key = SourceSuggest.key(main.site, main.url, author) ?: return@mapNotNull null
+            pages.getOrPut(key) { main.url }
+            key to (signal.topicId ?: store.any(Tables.finding, signal.itemId)?.topicId)
         }
-        val followed = many(Tables.source, "SELECT * FROM source").flatMap { listOfNotNull(it.home, it.address) }.map { Trust.bare(it) }.toSet()
+        // A site whose page I only looked at, without ruling on it, can still be offered.
+        val followed = sources.filter { it.kind != SourceKind.SITE || it.myRule != SourceRule.NONE }
+            .flatMap { listOfNotNull(it.home, it.address) }.map { Trust.bare(it) }.toSet()
         val askedAbout = asked.mapNotNull { it.aboutId }.toSet()
-        val known = followed + opens.map { it.first }.filter { site ->
-            Ids.from("site|$site") in askedAbout || status.get("nofeed:$site")?.let { it.at > now - OPENS_DAYS * DAY_MS } == true
+        val known = followed + opens.map { it.first }.filter { key ->
+            Ids.from("site|$key") in askedAbout || status.get("nofeed:$key")?.let { it.at > now - OPENS_DAYS * DAY_MS } == true
         }
-        val site = SourceSuggest.pick(opens, known) ?: return
-        val feed = finder.find("https://$site").choices.firstOrNull()
-        if (feed == null) {
-            status.ok("nofeed:$site")
+        val key = SourceSuggest.pick(opens, known) ?: return
+        val house = key.substringBefore('/').substringBefore('|').let(SourceSuggest::manyAuthors)
+        val feed = finder.find(SourceSuggest.address(key, pages.getValue(key))).choices.firstOrNull()
+        // Nothing to follow there, or it is followed already under another spelling.
+        if (feed == null || house && sources.any { it.deletedAt == null && Urls.feed(it.address) == Urls.feed(feed.address) }) {
+            status.ok("nofeed:$key")
             return
         }
-        val stories = opens.count { it.first == site }
+        val name = if (house) feed.title else key
+        val stories = opens.count { it.first == key }
         store.quiet {
-            ask(AskKind.FOLLOW_SOURCE, "You read $site often. Follow it?", "You opened $stories of its stories in $OPENS_DAYS days.",
-                Action.FollowSource(feed.address), about = Kind.SOURCE to Ids.from("site|$site"))
+            ask(AskKind.FOLLOW_SOURCE, "You read $name often. Follow it?", "You opened $stories of its stories in $OPENS_DAYS days.",
+                Action.FollowSource(feed.address), about = Kind.SOURCE to Ids.from("site|$key"))
         }
     }
 

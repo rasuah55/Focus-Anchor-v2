@@ -42,20 +42,25 @@ object Similar {
     fun lessons(project: Place, past: List<Past>, now: Long, zone: ZoneId): List<Lesson> {
         val like = of(project, past.map { it.place }).associateBy { it.place.id }
         return past.filter { it.place.id in like }
-            .flatMap { p ->
-                val cosine = like.getValue(p.place.id).cosine
-                val decisions = p.decisions.filter { it.state == DecisionState.STANDS && it.deletedAt == null && !it.reason.isNullOrBlank() }
-                    .map { Lesson(p.project.title, it.decidedAt, "chose ${it.choice} because ${it.reason}", false, cosine) }
-                val ended = p.project.endReason?.takeIf { it.isNotBlank() }
-                    ?.let { listOf(Lesson(p.project.title, p.project.stateSince, it, false, cosine)) }.orEmpty()
-                val notes = p.notes.filter { it.deletedAt == null && it.origin !in NOT_MINE }.mapNotNull { n ->
-                    Words.sentences(n.text).firstOrNull { s -> MARKERS.any { s.contains(it, ignoreCase = true) } }
-                        ?.let { Lesson(p.project.title, n.createdAt, it, true, cosine) }
-                }
-                decisions + ended + notes
-            }
+            .flatMap { p -> taughtBy(p.project, p.decisions, p.notes, like.getValue(p.place.id).cosine) }
             .sortedWith(compareByDescending<Lesson> { it.cosine }.thenByDescending { it.at })
             .take(MAX_LESSONS)
+    }
+
+    /** What a project I learn from has to say, however alike the two still are: the newest three. */
+    fun from(project: Project, decisions: List<Decision>, notes: List<Note>): List<Lesson> =
+        taughtBy(project, decisions, notes, 1.0).sortedByDescending { it.at }.take(MAX_LESSONS)
+
+    private fun taughtBy(project: Project, standing: List<Decision>, mine: List<Note>, cosine: Double): List<Lesson> {
+        val decisions = standing.filter { it.state == DecisionState.STANDS && it.deletedAt == null && !it.reason.isNullOrBlank() }
+            .map { Lesson(project.title, it.decidedAt, "chose ${it.choice} because ${it.reason}", false, cosine) }
+        val ended = project.endReason?.takeIf { it.isNotBlank() }
+            ?.let { listOf(Lesson(project.title, project.stateSince, it, false, cosine)) }.orEmpty()
+        val notes = mine.filter { it.deletedAt == null && it.origin !in NOT_MINE }.mapNotNull { n ->
+            Words.sentences(n.text).firstOrNull { s -> MARKERS.any { s.contains(it, ignoreCase = true) } }
+                ?.let { Lesson(project.title, n.createdAt, it, true, cosine) }
+        }
+        return decisions + ended + notes
     }
 
     /** "Balcony garden, last spring: chose clay pots because plastic cracked." A note's sentence is quoted instead. */

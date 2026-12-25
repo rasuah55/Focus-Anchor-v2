@@ -7,6 +7,8 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.oneapp.app.AppGraph
+import dev.oneapp.app.ui.log.ProjectDelete
+import dev.oneapp.app.ui.routeTo
 import dev.oneapp.app.ui.parts.UndoState
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.assistant.LineKind
@@ -14,6 +16,8 @@ import dev.oneapp.core.dayOf
 import dev.oneapp.core.model.Kind
 import dev.oneapp.core.model.Tables
 import dev.oneapp.core.model.TopicState
+import dev.oneapp.core.search.spotOf
+import dev.oneapp.core.settings.Settings
 import dev.oneapp.core.text.ageWords
 import dev.oneapp.core.today
 import dev.oneapp.data.AnswerState
@@ -31,6 +35,9 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.json.Json
 import java.io.File
 import java.io.InputStream
 import java.time.LocalDate
@@ -61,6 +68,11 @@ class BoxModel(
     private var reading: Job? = null
     private var fading: Job? = null
     private val limit = MutableStateFlow(SHOWN_ANSWERS)
+    /** The answers the next line follows on from: the first of the thread and the last. */
+    private var thread = emptyList<String>()
+    /** The same, for a line that waits for "Go ahead". */
+    private var pending = emptyList<String>()
+    private var deleteSaid = ""
 
     init {
         viewModelScope.launch {
@@ -101,6 +113,7 @@ class BoxModel(
             is BoxEvent.Yes -> (_state.value.card as? BoxCard.Check)?.let { c -> busy { show(graph.assistant.confirm(c.id, event.yes), c.said) } }
             is BoxEvent.Pick -> (_state.value.card as? BoxCard.Which)?.let { c -> busy { show(graph.assistant.pick(c.asked, event.choice), c.asked.line) } }
             is BoxEvent.UndoResult -> busy { undoResult(event.logId) }
+            BoxEvent.MoreFound -> { wanted += FOUND_PAGE; find(0) }
             BoxEvent.Undo -> _state.value.undo?.logId?.let { id -> busy { say(graph.runner.run(Action.UndoEntry(id)).line, null) } }
             // A second tap while the first is being saved would make a second note.
             BoxEvent.SaveAsNote -> if (!_state.value.busy) busy { saveAsNote() }
@@ -116,7 +129,19 @@ class BoxModel(
                 say(out.line, out.logId)
             }
             is BoxEvent.LookUp -> busy { say(graph.runner.run(Action.LookUpOnce(event.question)).line, null) }
-            is BoxEvent.Allow -> (_state.value.card as? BoxCard.AskSensitive)?.let { c -> busy { answer(c.line, event.yes) } }
+            is BoxEvent.Allow -> (_state.value.card as? BoxCard.AskSensitive)?.let { c -> busy { answer(c.line, event.yes, pending) } }
+            BoxEvent.NewQuestion -> {
+                thread = emptyList()
+                _state.update { it.copy(card = null) }
+            }
+            is BoxEvent.Relieve -> if (!_state.value.busy) busy { relieve(event.relief) }
+            is BoxEvent.SetDeleteNotes -> _state.update { it.copy(delete = it.delete?.copy(deleteNotes = event.on)) }
+            BoxEvent.CancelDelete -> _state.update { it.copy(delete = null) }
+            BoxEvent.ConfirmDelete -> _state.value.delete?.let { sheet ->
+                _state.update { it.copy(delete = null) }
+                busy { delete(sheet) }
+            }
+            BoxEvent.Went -> _state.update { it.copy(go = null) }
             is BoxEvent.PlanClosed -> {
                 _state.update { it.copy(plan = null) }
                 event.undo?.let { say(it.line, it.logId) }
@@ -158,11 +183,23 @@ class BoxModel(
             val now = _state.value
             val photos = now.photos.isNotEmpty()
             val routed = if (photos || now.line.isBlank()) null else graph.assistant.preview(now.line, here, chosen)
-            val kind = if (photos) LineKind.NOTE else routed?.kind
+            // "more" under an answer is asked, not kept.
+            val more = now.card is BoxCard.Answer && chosen == null && MORE.matches(now.line.trim())
+            val kind = when {
+                photos -> LineKind.NOTE
+                more -> LineKind.QUESTION
+                else -> routed?.kind
+            }
             val day = routed?.actions?.filterIsInstance<Action.AddTask>()?.firstOrNull()?.let { t ->
                 t.dueOn?.let { "by ${dayWords(it)}" } ?: t.doOn?.let(::dayWords)
             }
-            val place = placeTitle.takeIf { kind == LineKind.NOTE || kind == LineKind.LINK || kind == LineKind.TASK }
+            val task = routed?.actions?.filterIsInstance<Action.AddTask>()?.firstOrNull()
+            // A task goes to a project: the one it names, else the one on screen. A topic holds no tasks.
+            val place = when (kind) {
+                LineKind.NOTE, LineKind.LINK -> placeTitle
+                LineKind.TASK -> task?.projectId?.let { id -> if (id == here?.second) placeTitle else placeTitle?.let { graph.store.get(Tables.project, id)?.title } }
+                else -> null
+            }
             _state.update {
                 it.copy(kind = kind, place = place, day = day?.replaceFirstChar(Char::uppercase), nothing = nothing(kind, it.line, it.found))
             }
@@ -176,12 +213,21 @@ class BoxModel(
             delay(pause)
             val line = _state.value.line.trim()
             val words = line.replace(SEARCH_START, "")
-            val found = if (words.isBlank()) emptyList() else foundGroups(graph, words, graph.searchBook.find(words))
+            // A new line starts at the first page again.
+            if (line != searched) wanted = FOUND_PAGE
+            val finds = if (words.isBlank()) null else graph.searchBook.page(words, wanted)
+            val things = if (finds == null) emptyList() else foundGroups(graph, words, finds.hits)
+            // The name of a screen or a setting: its row is on top.
+            val spot = spotOf(words)?.let { FoundGroup(GO_TO, listOf(FoundRow(it.title, null, null, routeOf(it, graph.clock.today())))) }
+            val found = listOfNotNull(spot) + things
             if (_state.value.line.trim() != line) return@launch
             searched = line
-            _state.update { it.copy(found = found, nothing = nothing(it.kind, it.line, found)) }
+            _state.update { it.copy(found = found, total = finds?.total ?: 0, nothing = nothing(it.kind, it.line, found)) }
         }
     }
+
+    /** How many finds the list shows at most; Show more raises it. */
+    private var wanted = FOUND_PAGE
 
     /** A search that has been run for this very line and found none. */
     private fun nothing(kind: LineKind?, line: String, found: List<FoundGroup>) =
@@ -192,12 +238,20 @@ class BoxModel(
         if (now.busy || (now.line.isBlank() && now.photos.isEmpty())) return
         leaveCheck()
         looking?.cancel()
+        val shown = (now.card as? BoxCard.Answer)?.takeIf { it.follows }
         busy {
             if (now.photos.isNotEmpty()) return@busy savePhotos()
+            if (shown != null && chosen == null && followsOn(now.line.trim())) {
+                return@busy answer(now.line.trim(), null, thread.takeIf { shown.turnId in it } ?: listOf(shown.turnId))
+            }
             val kept = now.sensitive && (now.kind == LineKind.NOTE || now.kind == LineKind.LINK)
             show(graph.assistant.submit(now.line, here, chosen, kept), now.line.trim())
         }
     }
+
+    /** A question under an answer is asked together with it. Anything else is what it always is. */
+    private suspend fun followsOn(line: String): Boolean =
+        MORE.matches(line) || graph.assistant.preview(line, here).let { it.kind == LineKind.QUESTION && it.about == null }
 
     private suspend fun show(reply: BoxReply, said: String) {
         when (reply) {
@@ -208,6 +262,26 @@ class BoxModel(
             is BoxReply.Did -> did(reply, said)
             is BoxReply.Confirm -> clear(BoxCard.Check(reply.id, reply.question, reply.yes, reply.no, reply.say, said))
             is BoxReply.Choose -> clear(BoxCard.Which(reply))
+            is BoxReply.Listed -> clear(BoxCard.Listed(reply.answer.title,
+                reply.answer.rows.map { FoundRow(it.title, it.line, null, opens(graph, it.kind, it.id)) }, reply.answer.empty))
+            is BoxReply.Help -> clear(BoxCard.Help(reply.groups))
+            is BoxReply.TooMuch -> clear(BoxCard.Less(listOfNotNull(
+                LessChoice(Relief.DIGEST, "Fewer things in the digest (top 3)"),
+                LessChoice(Relief.TODAY, "Only what's next on Today"),
+                reply.unread.takeIf { it.isNotEmpty() }?.let { LessChoice(Relief.PAUSE, "Pause what I haven't read for a month", it.joinToString(", ")) },
+            )))
+            is BoxReply.Go -> {
+                clear(null)
+                val to = reply.spot?.let { routeOf(it, graph.clock.today()) } ?: reply.thing?.let { routeTo(it.first, it.second) }
+                _state.update { it.copy(go = to) }
+            }
+            is BoxReply.DeleteProject -> {
+                clear(null)
+                deleteSaid = said
+                val notes = graph.db.projectQueries().notes(reply.projectId).map { it.id }
+                val only = notes.filter { graph.db.logQueries().otherPlaces(it, reply.projectId) == 0 }
+                _state.update { it.copy(delete = ProjectDelete(reply.projectId, reply.title, notes.size, only, deleteNotes = false)) }
+            }
             is BoxReply.Answer -> if (reply.kind == LineKind.QUESTION) answer(reply.line, null) else {
                 _state.update { it.copy(card = null) }
                 find(0)
@@ -216,7 +290,7 @@ class BoxModel(
                 // Without AI: what was found, and a way to keep the line after all.
                 val keep = reply.found.isNotEmpty() || reply.message.startsWith(NO_THOUGHT)
                 val found = foundGroups(graph, said, reply.found)
-                _state.update { it.copy(card = BoxCard.Cant(reply.message, said.takeIf { keep }), found = found) }
+                _state.update { it.copy(card = BoxCard.Cant(reply.message, said.takeIf { keep }), found = found, total = 0) }
             }
         }
     }
@@ -226,7 +300,10 @@ class BoxModel(
         val card = when {
             words != null -> BoxCard.Deleted(words)
             reply.results.isEmpty() && reply.say.isEmpty() -> null
-            else -> BoxCard.Done(reply.results.map { DoneLine(it.line, said, it.logId) }, reply.say)
+            else -> BoxCard.Done(
+                reply.results.map { DoneLine(it.line, said, it.logId) }, reply.say,
+                reply.results.flatMap { it.ids }.filter { it.startsWith("post:") },
+            )
         }
         clear(card)
         val planned = planned(reply.results)
@@ -247,19 +324,22 @@ class BoxModel(
         }
     }
 
-    private suspend fun answer(line: String, allow: Boolean?) {
-        when (val got = graph.answers.answer(line, here, allow)) {
+    private suspend fun answer(line: String, allow: Boolean?, after: List<String> = emptyList()) {
+        pending = after
+        when (val got = graph.answers.answer(line, here, allow, after)) {
             AnswerState.AskSensitive -> clear(BoxCard.AskSensitive(line))
             is AnswerState.Shown -> {
                 val turn = graph.store.get(Tables.chatTurn, got.turnId) ?: return
-                clear(answerCard(graph, turn, got).also { _state.update { it.copy(connected = graph.connected()) } })
+                thread = (after.take(1) + got.turnId).distinct()
+                clear(answerCard(graph, turn, got).copy(follows = true).also { _state.update { it.copy(connected = graph.connected()) } })
             }
         }
     }
 
     private suspend fun showAnswer(turnId: String) {
         val turn = graph.store.get(Tables.chatTurn, turnId) ?: return say("That answer is gone.", null)
-        val card = answerCard(graph, turn, null)
+        thread = listOf(turnId)
+        val card = answerCard(graph, turn, null).copy(follows = one == null)
         _state.update { it.copy(card = card, connected = graph.connected()) }
     }
 
@@ -282,19 +362,46 @@ class BoxModel(
     }
 
     private suspend fun undoResult(logId: String) {
+        val also = (_state.value.card as? BoxCard.Done)?.results?.firstOrNull { it.logId == logId }?.also.orEmpty()
         val out = graph.runner.run(Action.UndoEntry(logId))
+        also.asReversed().forEach { graph.runner.run(Action.UndoEntry(it)) }
+        fun undone(line: DoneLine) = if (line.logId == logId) line.copy(line = out.line, logId = null) else line
         _state.update { s ->
-            val card = s.card as? BoxCard.Done ?: return@update s
-            s.copy(card = card.copy(results = card.results.map { if (it.logId == logId) it.copy(line = out.line, logId = null) else it }))
+            when (val card = s.card) {
+                is BoxCard.Done -> s.copy(card = card.copy(results = card.results.map(::undone)))
+                is BoxCard.Less -> s.copy(card = card.copy(choices = card.choices.map { it.copy(done = it.done?.let(::undone)) }))
+                else -> s
+            }
         }
+    }
+
+    /** One tap, one change, with its own Undo under it. */
+    private suspend fun relieve(relief: Relief) {
+        val out = when (relief) {
+            Relief.DIGEST -> graph.runner.run(Action.ChangeSetting(Settings.digestTop.key, "3"))
+            Relief.TODAY -> graph.runner.run(Action.ChangeSetting(Settings.todayBlocks.key, Json.encodeToString(ListSerializer(String.serializer()), listOf("next"))))
+            Relief.PAUSE -> graph.assistant.pauseUnread()
+        }
+        _state.update { s ->
+            val card = s.card as? BoxCard.Less ?: return@update s
+            s.copy(card = card.copy(choices = card.choices.map { if (it.relief == relief) it.copy(done = DoneLine(out.line, "", out.logId)) else it }))
+        }
+    }
+
+    /** The sheet's yes: the project, and with the switch on its notes that are nowhere else. */
+    private suspend fun delete(sheet: ProjectDelete) {
+        val gone = graph.runner.run(Action.Delete(Kind.PROJECT, sheet.projectId))
+        val notes = if (sheet.deleteNotes) sheet.onlyHere.mapNotNull { graph.runner.run(Action.Delete(Kind.NOTE, it)).logId } else emptyList()
+        _state.update { it.copy(card = BoxCard.Done(listOf(DoneLine(gone.line, deleteSaid, gone.logId, notes)), emptyList())) }
     }
 
     /** A check I walk away from waits with the other questions; what a command said is over. */
     private fun leave() {
         leaveCheck()
         _state.update {
-            val over = it.card is BoxCard.Done || it.card is BoxCard.Cant || it.card is BoxCard.Which || it.card is BoxCard.Deleted
-            it.copy(card = it.card.takeUnless { over }, menu = false, kindsOpen = false, undo = null)
+            val over = it.card is BoxCard.Done || it.card is BoxCard.Cant || it.card is BoxCard.Which || it.card is BoxCard.Deleted ||
+                it.card is BoxCard.Listed || it.card is BoxCard.Help || it.card is BoxCard.Less
+            it.copy(card = it.card.takeUnless { over }, menu = false, kindsOpen = false, undo = null, delete = null, go = null)
         }
     }
 
@@ -376,8 +483,10 @@ class BoxModel(
         const val MOST_PHOTOS = 10
         const val THUMB_PIXELS = 300
         const val PAUSE_MS = 150L
+        const val FOUND_PAGE = 50
         const val UNDO_MS = 6_000L
         const val NO_THOUGHT = "I can't think that through right now"
+        val MORE = Regex("""^(?:more|tell me more|why|go on)[\s.!?]*$""", RegexOption.IGNORE_CASE)
         val SEARCH_START = Regex("""^(find|search|show me|look for)\s+""", RegexOption.IGNORE_CASE)
         val DAY: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMMM", Locale.ENGLISH)
         val DAY_YEAR: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.ENGLISH)

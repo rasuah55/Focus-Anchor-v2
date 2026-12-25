@@ -49,6 +49,7 @@ Everything that can be done to my data, one line each. The classes with their fi
 | `StartCountdown` | timer, task | "Started 25 minutes on X" | Yes | me, the in-app AI |
 | `StartWork` | timer | "Started timing Photo book" | Yes | me, the in-app AI |
 | `SetReminder` | timer | "Reminder set for Friday, 14:00" | Yes | me, the in-app AI |
+| `MoveReminder` | timer | "Reminder moved to Saturday, 10:00" | Yes | me, the in-app AI |
 | `CheckBack` | timer | "Check back on 18 January" | Yes | me, the in-app AI |
 | `PauseTimer` | timer | "Paused" | Yes | me, the in-app AI |
 | `ResumeTimer` | timer | "Going again" | Yes | me, the app, the in-app AI |

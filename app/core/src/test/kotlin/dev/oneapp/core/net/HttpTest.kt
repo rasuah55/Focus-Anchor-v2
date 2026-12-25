@@ -40,6 +40,15 @@ class HttpTest {
         })
     }
 
+    @Test fun aSearchPaidByTheCallGoesOutOnceWhenNoAnswerComes() {
+        runBlocking {
+            val rig = Rig()
+            rig.net.silent = true
+            assertFailsWith<IOException> { rig.http.get("https://api.search.brave.com/res/v1/web/search?q=gold", mapOf("X-Subscription-Token" to "k")) }
+            assertEquals(1, rig.net.asked.size)
+        }
+    }
+
     @Test fun retriesServerErrorsAfterTwoAndEightSeconds() {
         runBlocking {
             val rig = Rig()

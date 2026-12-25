@@ -23,7 +23,7 @@ import java.net.URLEncoder
 import java.time.Instant
 
 /** What a link or a name gives: the feeds to add, or, when there are none, the message to show instead. */
-class Found(val choices: List<Choice>, val message: String?)
+class Found(val choices: List<Choice>, val message: String?, val name: String? = null)
 
 /**
  * A feed that can be followed. address = the feed link; lastAt = its newest item, or null when not known. When the feed was read: landed =
@@ -81,7 +81,7 @@ class SourceFinder(private val http: Http, private val desk: SearchDesk, private
             host == "podcasts.apple.com" -> applePodcast(path)
             host == "reddit.com" || host.endsWith(".reddit.com") -> Found(emptyList(), REDDIT)
             host == "github.com" && segs.size >= 2 -> feed("https://github.com/${segs[0]}/${segs[1]}/releases.atom")
-            host == "medium.com" && segs.isNotEmpty() -> feed(if (segs[0] == "feed") link else "https://medium.com/feed" + path.trimEnd('/'))
+            host == "medium.com" && segs.isNotEmpty() -> feed(if (segs[0] == "feed") link else "https://medium.com/feed/" + segs[0])
             host == "bsky.app" && segs.size >= 2 && segs[0] == "profile" -> feed("https://bsky.app/profile/${segs[1]}/rss")
             host == "news.ycombinator.com" -> forum(HACKER_NEWS, "Hacker News")
             host == "lobste.rs" -> forum(if (segs.size >= 2 && segs[0] == "t") "https://lobste.rs/t/${segs[1]}.json" else "https://lobste.rs/hottest.json", "Lobsters")
@@ -117,7 +117,8 @@ class SourceFinder(private val http: Http, private val desk: SearchDesk, private
         val episodeTitle = oembedTitle(link) ?: return Found(emptyList(), SPOTIFY_NO_FEED)
         return if (kind == "show") {
             val name = showName(link) ?: return Found(emptyList(), SPOTIFY_NO_FEED)
-            matchingFeed(iTunes(name, "podcast"), episodeTitle, name)
+            // The name goes along, so that a show with no open feed can still be followed by searching for it.
+            matchingFeed(iTunes(name, "podcast"), episodeTitle, name).let { if (it.choices.isEmpty()) Found(it.choices, it.message, name) else it }
         } else {
             matchingFeed(iTunes(episodeTitle, "podcastEpisode"), episodeTitle, null)
         }

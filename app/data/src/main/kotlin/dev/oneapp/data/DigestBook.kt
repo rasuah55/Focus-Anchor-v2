@@ -136,13 +136,13 @@ class DigestBook(
         return parts.map { p -> p.copy(entries = p.entries.map { e -> before[e.id to e.groupIds]?.let { e.copy(line = it) } ?: e }) }
     }
 
-    /** Away: the catch-up stands in for the day's digest. The newer bins the older; one I opened today is left as it is. */
+    /** Away: the catch-up stands in for the day's digest. The newer bins the older, apart from those I opened: they stay in Older digests. */
     private suspend fun saveCatchUp(today: LocalDate, urgent: Set<String>, since: Long) {
         val items = settings.get(Settings.catchUpItems)
         store.quiet {
             val made = catchUp(catchUpInput(gather(today, urgent), since, items))
             if (get(Tables.digest, made.id)?.openedAt != null) return@quiet
-            many(Tables.digest, "SELECT * FROM digest WHERE kind = 'CATCH_UP' AND id != ? AND deletedAt IS NULL", made.id).forEach { bin(Tables.digest, it) }
+            many(Tables.digest, "SELECT * FROM digest WHERE kind = 'CATCH_UP' AND id != ? AND openedAt IS NULL AND deletedAt IS NULL", made.id).forEach { bin(Tables.digest, it) }
             put(Tables.digest, made)
         }
     }

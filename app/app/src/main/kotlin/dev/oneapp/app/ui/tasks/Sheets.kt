@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.semantics
 import dev.oneapp.app.ui.parts.Chip
 import dev.oneapp.app.ui.parts.MainButton
 import dev.oneapp.app.ui.parts.PlainButton
+import dev.oneapp.app.ui.parts.ProjectChoices
 import dev.oneapp.app.ui.parts.Sheet
 import dev.oneapp.app.ui.theme.Look
 import java.time.Instant
@@ -50,8 +51,8 @@ private fun today(state: TasksState): LocalDate = Instant.ofEpochMilli(state.now
 
 /** A calendar for one day. Save hands the day to the caller; Cancel or swiping away changes nothing. */
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable fun DayPickerDialog(onPick: (LocalDate) -> Unit, onDismiss: () -> Unit) {
-    val picker = rememberDatePickerState()
+@Composable fun DayPickerDialog(onPick: (LocalDate) -> Unit, onDismiss: () -> Unit, start: LocalDate? = null, onNone: (() -> Unit)? = null) {
+    val picker = rememberDatePickerState(initialSelectedDateMillis = start?.atStartOfDay(ZoneOffset.UTC)?.toInstant()?.toEpochMilli())
     DatePickerDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
@@ -60,6 +61,7 @@ private fun today(state: TasksState): LocalDate = Instant.ofEpochMilli(state.now
                 onDismiss()
             })
         },
+        dismissButton = onNone?.let { none -> { PlainButton("No day", { none(); onDismiss() }) } },
     ) { DatePicker(state = picker) }
 }
 
@@ -96,7 +98,7 @@ private fun today(state: TasksState): LocalDate = Instant.ofEpochMilli(state.now
                 MainButton("Save", onTap = { if (text.isNotBlank()) save(text.trim()) }, modifier = Modifier.padding(top = Look.space.m))
             }
             TaskField.PROJECT -> {
-                state.projects.forEach { p -> PlainButton(p.title, { save(p.id) }) }
+                ProjectChoices(state.projects) { some -> some.forEach { p -> PlainButton(p.title, { save(p.id) }) } }
                 PlainButton("No project", { save("") })
             }
             TaskField.DAY -> {
@@ -130,13 +132,14 @@ private fun today(state: TasksState): LocalDate = Instant.ofEpochMilli(state.now
 
 /** Remind me: a day (today, tomorrow or one picked) and a time (HH:mm). A time that has passed says so, and offers no button. */
 @OptIn(ExperimentalLayoutApi::class)
-@Composable fun RemindSheet(nowMs: Long, zone: ZoneId, onPick: (LocalDate, LocalTime) -> Unit, onDismiss: () -> Unit) {
+@Composable fun RemindSheet(nowMs: Long, zone: ZoneId, at: Long? = null, onPick: (LocalDate, LocalTime) -> Unit, onDismiss: () -> Unit) {
     val now = Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate()
-    var day by remember { mutableStateOf(now) }
-    var clock by remember { mutableStateOf("09:00") }
+    val set = at?.let { Instant.ofEpochMilli(it).atZone(zone) }     // moving one: its day and time to start with
+    var day by remember { mutableStateOf(set?.toLocalDate() ?: now) }
+    var clock by remember { mutableStateOf(set?.toLocalTime()?.format(CLOCK) ?: "09:00") }
     var picking by remember { mutableStateOf(false) }
     val time = runCatching { LocalTime.parse(clock) }.getOrNull()
-    val at = time?.let { day.atTime(it).atZone(zone).toInstant().toEpochMilli() }
+    val then = time?.let { day.atTime(it).atZone(zone).toInstant().toEpochMilli() }
     Sheet(onDismiss) {
         Text("Remind me", Modifier.padding(vertical = Look.space.m).semantics { heading() }, style = Look.type.title, color = Look.colors.ink)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.l)) {
@@ -147,7 +150,7 @@ private fun today(state: TasksState): LocalDate = Instant.ofEpochMilli(state.now
         OutlinedTextField(clock, { clock = it.take(5) }, Modifier.fillMaxWidth().padding(top = Look.space.s), label = { Text("Time, like 09:00") })
         when {
             time == null -> Text("Use a time like 09:00.", style = Look.type.caption, color = Look.colors.inkMuted)
-            at != null && at <= nowMs -> Text("That time has passed.", style = Look.type.caption, color = Look.colors.inkMuted)
+            then != null && then <= nowMs -> Text("That time has passed.", style = Look.type.caption, color = Look.colors.inkMuted)
             else -> MainButton("Remind me", onTap = { onPick(day, time); onDismiss() }, modifier = Modifier.padding(top = Look.space.m))
         }
     }
@@ -168,4 +171,5 @@ private fun today(state: TasksState): LocalDate = Instant.ofEpochMilli(state.now
     if (picking) DayPickerDialog(onPick = { back(it) }, onDismiss = { picking = false })
 }
 
+private val CLOCK: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm", Locale.ENGLISH)
 internal val PICKED: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMMM", Locale.ENGLISH)

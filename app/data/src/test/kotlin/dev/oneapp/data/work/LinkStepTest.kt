@@ -1,5 +1,6 @@
 package dev.oneapp.data.work
 
+import dev.oneapp.data.action.link
 import androidx.room.RoomRawQuery
 import dev.oneapp.core.TestClock
 import dev.oneapp.core.action.Action
@@ -86,5 +87,19 @@ class LinkStepTest {
         assertEquals(3, links(LinkRole.HELPS).size)
         clock.forward(days = 1); step.run()
         assertEquals(5, links(LinkRole.HELPS).size)
+    }
+
+    @Test fun aGoalsSearchCountsForTheProjectUnderIt() = runTest {
+        val project = project("Balcony garden")
+        store.write(By.ME, Action.AddGoal("seed")) {
+            did = "Added test rows"
+            put(Tables.goal, Goal(id = "g", title = "Grow food", createdAt = 0, updatedAt = 0))
+            put(Tables.topic, Topic(id = "t", kind = TopicKind.OPPORTUNITY, title = "Grants", sentence = "s", stateSince = 0, createdAt = 0, updatedAt = 0))
+            link(Kind.TOPIC to "t", Kind.GOAL to "g", LinkRole.FOR, By.ME)
+            link(Kind.PROJECT to project, Kind.GOAL to "g", LinkRole.UNDER, By.ME)
+            put(Tables.finding, Finding(id = "f1", kind = FindingKind.OPPORTUNITY, title = "A call opens", what = "Read it.", topicId = "t", foundAt = clock.now()))
+        }
+        step.run()
+        assertEquals(project, links(LinkRole.HELPS).single().toId)
     }
 }

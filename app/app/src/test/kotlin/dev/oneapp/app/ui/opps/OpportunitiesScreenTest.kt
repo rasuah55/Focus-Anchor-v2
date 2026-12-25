@@ -1,5 +1,9 @@
 package dev.oneapp.app.ui.opps
 
+import kotlin.test.assertTrue
+import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -135,5 +139,17 @@ class OpportunitiesScreenTest {
     @Test fun aGapAtLargeText() {
         compose.shot("opps-gap-200", textSize = 2f) { OpportunityScreen(gap, null) {} }
         compose.checkRules()
+    }
+
+    // A feed decides what a link says: one no app opens throws, and that must not end the app.
+    @Test fun aLinkNothingCanOpenDoesNotEndTheApp() {
+        val events = mutableListOf<OppEvent>()
+        val nothing = object : UriHandler { override fun openUri(uri: String): Unit = throw IllegalArgumentException("Can't open $uri.") }
+        compose.shot("opps-bad-link") {
+            CompositionLocalProvider(LocalUriHandler provides nothing) { OpportunityScreen(grant.copy(url = "javascript:void(0)"), null) { events += it } }
+        }
+        compose.onNodeWithText("Open the page").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertTrue(OppEvent.OpenPage("javascript:void(0)") in events)
     }
 }

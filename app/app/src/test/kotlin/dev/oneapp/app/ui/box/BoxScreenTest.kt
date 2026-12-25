@@ -31,9 +31,11 @@ import dev.oneapp.app.ui.theme.OneTheme
 import dev.oneapp.core.FakeNet
 import dev.oneapp.core.TestClock
 import dev.oneapp.core.action.Action
+import dev.oneapp.core.assistant.HelpGroup
 import dev.oneapp.core.assistant.LineKind
 import dev.oneapp.core.model.*
 import dev.oneapp.core.net.KeyName
+import dev.oneapp.core.settings.Settings
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -75,6 +77,63 @@ class BoxModelTest {
         on(BoxEvent.Go)
     }
 
+    @Test fun quietHoursGivesARowThatOpensItsSettings() = runBlocking {
+        val model = BoxModel(graph, null)
+        model.type("quiet hours")
+        val shown = model.shows { it.found.isNotEmpty() && it.kind == LineKind.SEARCH }
+        assertEquals(Route.LogStatus("Digest and notifications"), shown.found.first().rows.single().open)
+        model.type("open money limit")
+        model.shows { it.kind == LineKind.COMMAND }
+        model.on(BoxEvent.Go)
+        assertEquals(Route.LogStatus("AI and money"), model.shows { it.go != null }.go)
+    }
+
+    @Test fun deleteByTypingDeletesNothingBeforeTheSheetsYes() = runBlocking {
+        val id = project("Photo book")
+        val model = BoxModel(graph, null)
+        model.go("delete photo book", LineKind.COMMAND)
+        assertEquals("Photo book", model.shows { it.delete != null }.delete?.title)
+        model.on(BoxEvent.CancelDelete)
+        assertEquals(listOf(id), all(Tables.project).map { it.id })
+        model.go("delete photo book", LineKind.COMMAND)
+        model.shows { it.delete != null }
+        model.on(BoxEvent.ConfirmDelete)
+        val done = model.shows { it.card is BoxCard.Done && !it.busy }.card as BoxCard.Done
+        assertEquals(0, all(Tables.project).size)
+        model.on(BoxEvent.UndoResult(done.results.single().logId!!))
+        model.shows { (it.card as? BoxCard.Done)?.results?.single()?.logId == null }
+        assertEquals(1, all(Tables.project).size)
+    }
+
+    @Test fun whyFollowsOnUntilANewQuestion() = runBlocking {
+        graph.runner.run(Action.AddNote("Paper for the book should be 170 g matte."))
+        val model = BoxModel(graph, null)
+        model.go("how heavy is the paper?", LineKind.QUESTION)
+        model.shows { it.card is BoxCard.Answer && !it.busy }
+        model.go("more", LineKind.QUESTION)
+        val more = model.shows { (it.card as? BoxCard.Answer)?.question == "more" && !it.busy }.card as BoxCard.Answer
+        assertTrue("170 g" in more.answer, more.answer)
+        model.on(BoxEvent.NewQuestion)
+        model.go("why?", LineKind.QUESTION)
+        val fresh = model.shows { (it.card as? BoxCard.Answer)?.question == "why?" && !it.busy }.card as BoxCard.Answer
+        assertTrue("170 g" !in fresh.answer, fresh.answer)
+    }
+
+    @Test fun tooMuchOffersLessEachWithUndo() = runBlocking {
+        val model = BoxModel(graph, null)
+        model.go("this is too much", LineKind.QUESTION)
+        model.shows { it.card is BoxCard.Less && !it.busy }
+        model.on(BoxEvent.Relieve(Relief.DIGEST))
+        val card = model.shows { (it.card as? BoxCard.Less)?.choices?.first()?.done != null && !it.busy }.card as BoxCard.Less
+        assertEquals(3, graph.settings.get(Settings.digestTop))
+        model.on(BoxEvent.UndoResult(card.choices.first().done!!.logId!!))
+        model.shows { (it.card as? BoxCard.Less)?.choices?.first()?.done?.logId == null }
+        assertEquals(5, graph.settings.get(Settings.digestTop))
+        model.on(BoxEvent.Relieve(Relief.TODAY))
+        model.shows { (it.card as? BoxCard.Less)?.choices?.get(1)?.done != null && !it.busy }
+        assertEquals(listOf("next"), graph.settings.get(Settings.todayBlocks))
+    }
+
     @Test fun aNoteTypedOnAProjectIsSavedUnderItAndCanBeUndone() = runBlocking {
         val id = project("Photo book")
         val model = BoxModel(graph, Kind.PROJECT to id)
@@ -90,6 +149,23 @@ class BoxModelTest {
         model.on(BoxEvent.Undo)
         model.shows { it.undo?.logId == null && !it.busy }
         assertTrue(all(Tables.note).isEmpty())
+    }
+
+    // RO-N3, 4
+    @Test fun whatIsFoundSaysHowManyAndShowsFiftyMore() = runBlocking {
+        graph.store.write(By.ME, Action.AddNote("seed")) {
+            did = "Seeded"
+            for (i in 1..212) put(Tables.note, Note(id = "n$i", text = "Paper sample $i", createdAt = now - i, updatedAt = now))
+        }
+        val model = BoxModel(graph, null)
+        fun BoxState.rows() = found.sumOf { it.rows.size }
+        model.type("paper")
+        assertEquals(212, model.shows { it.rows() == 50 }.total)
+        model.on(BoxEvent.MoreFound)
+        assertEquals(212, model.shows { it.rows() == 100 }.total)
+        model.type("paper sample")
+        model.shows { it.rows() == 50 }
+        Unit
     }
 
     @Test fun aTaskShowsItsDayAndAKindIChangedIsRemembered() = runBlocking {
@@ -336,6 +412,25 @@ class BoxPicturesTest {
         compose.shot(name, dark, size) { BoxScreen(state, {}) }
         compose.checkRules()
     }
+
+    private val listed = BoxState(earlier = emptyList(), card = BoxCard.Listed("Due this week",
+        listOf(row("Pay the rent", "Today", null), row("Order paper", "Tomorrow", null), row("Post the form", "Saturday, 9 January", null)), "Nothing due this week."))
+    private val help = BoxState(earlier = emptyList(), card = BoxCard.Help(HelpGroup.entries))
+    private val less = BoxState(earlier = emptyList(), card = BoxCard.Less(listOf(
+        LessChoice(Relief.DIGEST, "Fewer things in the digest (top 3)", done = DoneLine("Changed a setting", "", "l")),
+        LessChoice(Relief.TODAY, "Only what's next on Today"),
+        LessChoice(Relief.PAUSE, "Pause what I haven't read for a month", "What moves gold, Small language models"),
+    )))
+    private val followed = BoxState(earlier = emptyList(), card = (answer.card as BoxCard.Answer).copy(follows = true))
+
+    @Test fun myDay() = draw("box-day", listed)
+    @Test fun myDayLarge() = draw("box-day-200", listed, size = 2f)
+    @Test fun helpPage() = draw("box-help", help)
+    @Test fun helpPageLarge() = draw("box-help-200", help, size = 2f)
+    @Test fun showLess() = draw("box-less", less)
+    @Test fun showLessLarge() = draw("box-less-200", less, size = 2f)
+    @Test fun followUp() = draw("box-follow", followed)
+    @Test fun followUpDark() = draw("box-follow-dark", followed, dark = true)
 
     @Test fun emptyBox() = draw("box-empty", empty)
     @Test fun emptyWithAnswers() = draw("box-earlier", earlier)

@@ -1,5 +1,9 @@
 package dev.oneapp.app.ui.following
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -30,6 +34,8 @@ data class NewsletterLine(val id: String, val title: String, val age: String, va
 
 sealed interface NewsletterEvent {
     data object Toggle : NewsletterEvent
+    /** A newsletter tapped: its page, with its issues. */
+    data class Open(val id: String) : NewsletterEvent
     data object Setup : NewsletterEvent
     /** Copy the address; the host puts it on the clipboard. */
     data class Copy(val address: String) : NewsletterEvent
@@ -56,7 +62,7 @@ sealed interface NewsletterEvent {
             if (address == null || state.refused != null) PlainButton("Set up the mailbox", { on(NewsletterEvent.Setup) })
             state.lines.forEach { line ->
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Look.space.m)) {
-                    Column(Modifier.weight(1f)) {
+                    Column(Modifier.weight(1f).clickable(role = Role.Button) { on(NewsletterEvent.Open(line.id)) }.semantics(mergeDescendants = true) {}.heightIn(min = Look.space.touch)) {
                         Text(line.title, style = Look.type.body, color = Look.colors.ink)
                         Age(line.age)
                     }

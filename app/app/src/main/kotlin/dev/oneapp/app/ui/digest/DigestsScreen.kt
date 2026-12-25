@@ -30,6 +30,8 @@ import dev.oneapp.app.ui.parts.Line
 import dev.oneapp.app.ui.parts.Question
 import dev.oneapp.app.ui.parts.Sheet
 import dev.oneapp.app.ui.parts.UndoLine
+import dev.oneapp.app.ui.routeTo
+import dev.oneapp.core.model.Kind
 import dev.oneapp.app.ui.theme.Look
 import dev.oneapp.core.digest.Listing
 
@@ -53,7 +55,12 @@ import dev.oneapp.core.digest.Listing
             if (state.months.isEmpty()) item { Empty("Nothing matches these filters.") }
             state.months.forEach { m ->
                 item(key = m.month) { Line(m.name, { on(DigestsEvent.Fold(m.month)) }, open = m.open) }
-                items(m.days, key = { it.day }) { d -> Line(d.line, { go(Route.DigestOf(d.day)) }) }
+                m.days.forEach { d ->
+                    item(key = d.id) { Line(d.line, { go(Route.DigestOf(d.id)) }) }
+                    items(d.found, key = { "${d.id}:${it.id}" }) { f ->
+                        Line(f.title, { go(routeTo(Kind.FINDING, f.id)) }, Modifier.padding(start = Look.space.l))
+                    }
+                }
             }
             item(key = "clear") { Line("Clear digests older than …", { clearing = true }) }   // a button clips these words at 200%
         }

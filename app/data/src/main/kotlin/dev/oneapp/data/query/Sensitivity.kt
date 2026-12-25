@@ -11,6 +11,31 @@ import dev.oneapp.data.AppDatabase
 class Sensitivity(private val db: AppDatabase) {
     suspend fun of(kind: Kind, id: String): Boolean = check(kind, id, mutableSetOf())
 
+    /** Why a thing counts as sensitive, or null when it doesn't. from = null when I tagged it itself. */
+    suspend fun why(kind: Kind, id: String): Why? {
+        if (!of(kind, id)) return null
+        val places: List<Pair<Kind, String>> = when (kind) {
+            Kind.NOTE -> row(Tables.note, id)?.takeIf { !it.sensitive }?.let { note ->
+                listOfNotNull(note.aboutKind?.let { k -> note.aboutId?.let { k to it } }) +
+                    links("SELECT * FROM link WHERE fromId = ? AND role = 'IN' AND state = 'ACTIVE' AND deletedAt IS NULL", id).map { it.toKind to it.toId }
+            }
+            Kind.TOPIC -> row(Tables.topic, id)?.takeIf { !it.sensitive }?.parentId?.let { listOf(Kind.TOPIC to it) }
+            else -> null
+        }.orEmpty()
+        return Why(places.firstOrNull { of(it.first, it.second) }?.let { name(it.first, it.second) })
+    }
+
+    data class Why(val from: String?)
+
+    private suspend fun name(kind: Kind, id: String): String? = when (kind) {
+        Kind.PROJECT -> row(Tables.project, id)?.title
+        Kind.TOPIC -> row(Tables.topic, id)?.title
+        Kind.FINDING -> row(Tables.finding, id)?.title
+        Kind.TASK -> row(Tables.task, id)?.text
+        Kind.NOTE -> row(Tables.note, id)?.text?.lineSequence()?.firstOrNull { it.isNotBlank() }?.trim()
+        else -> null
+    }
+
     private suspend fun check(kind: Kind, id: String, seen: MutableSet<Pair<Kind, String>>): Boolean {
         if (!seen.add(kind to id)) return false
         return when (kind) {
@@ -28,6 +53,12 @@ class Sensitivity(private val db: AppDatabase) {
             } == true
             Kind.TIME_ENTRY -> row(Tables.timeEntry, id)?.let { check(Kind.PROJECT, it.projectId, seen) } == true
             Kind.CHAT_TURN -> answer(id, seen)
+            Kind.GOAL -> madeFrom(id, seen)
+            Kind.MILESTONE -> row(Tables.milestone, id)?.let { check(Kind.GOAL, it.goalId, seen) } == true
+            Kind.POST_IDEA -> idea(id, seen)
+            Kind.HABIT -> links("SELECT * FROM link WHERE fromId = ? AND role = 'UNDER' AND state = 'ACTIVE' AND deletedAt IS NULL", id)
+                .any { check(it.toKind, it.toId, seen) }
+            Kind.STUDY_SUBJECT -> row(Tables.studySubject, id)?.let { other(it.forKind, it.forId, seen) } == true
             else -> false
         }
     }
@@ -38,8 +69,12 @@ class Sensitivity(private val db: AppDatabase) {
     private suspend fun task(id: String, seen: MutableSet<Pair<Kind, String>>): Boolean {
         val task = row(Tables.task, id) ?: return false
         return task.projectId?.let { check(Kind.PROJECT, it, seen) } == true || other(task.fromKind, task.fromId, seen) ||
-            task.parentId?.let { check(Kind.TASK, it, seen) } == true || task.fromKind == Kind.POST_IDEA && task.fromId?.let { idea(it, seen) } == true
+            task.parentId?.let { check(Kind.TASK, it, seen) } == true
     }
+
+    /** A goal has no tag of its own: it is what it was made from. */
+    private suspend fun madeFrom(id: String, seen: MutableSet<Pair<Kind, String>>): Boolean =
+        links("SELECT * FROM link WHERE fromId = ? AND role = 'MADE_FROM' AND deletedAt IS NULL", id).any { check(it.toKind, it.toId, seen) }
 
     /**
      * What was made from an idea for a post says what its sources said, and a source may be tagged afterwards. The idea itself

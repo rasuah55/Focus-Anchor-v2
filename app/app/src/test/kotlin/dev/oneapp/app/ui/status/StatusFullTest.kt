@@ -395,6 +395,15 @@ class StatusFullTest {
         assertTrue(!graph.searchMeter.freeUsedUp("brave"))
     }
 
+    /** Brave's test is a paid search: it is booked, and at the limit it isn't sent. */
+    @Test fun testingBraveIsCountedAndStopsAtTheLimit() = run {
+        graph.keys.set(KeyName.BRAVE, "made-up")
+        graph.keyTest.testKey(KeyName.BRAVE)
+        assertTrue(graph.moneyBook.now().spent > 0.0)
+        graph.runner.run(Action.ChangeSetting(Settings.monthLimitInr.key, "0"))
+        assertEquals("This month's money is used up, so I didn't test it.", graph.keyTest.testKey(KeyName.BRAVE))
+    }
+
     @Test fun aShareShowsAsAPercent() {
         assertEquals("40%", shown(Settings.topicShareMax, 0.4))
         assertEquals("40%", shown(Settings.digestReserve, 0.4))

@@ -45,11 +45,15 @@ import androidx.compose.ui.unit.dp
 import dev.oneapp.app.ui.parts.Chip
 import dev.oneapp.app.ui.parts.MainButton
 import dev.oneapp.app.ui.parts.UndoLine
+import dev.oneapp.app.ui.log.LogEvent
+import dev.oneapp.app.ui.log.ProjectDeleteSheet
 import dev.oneapp.app.ui.theme.Look
 import dev.oneapp.core.assistant.LineKind
 
 /** The box: what came of my line above, the line itself at the bottom with the keyboard up. deleted = "Recently deleted", for "bring back …". */
-@Composable fun BoxScreen(state: BoxState, on: (BoxEvent) -> Unit, deleted: @Composable (String) -> Unit = {}) {
+@Composable fun BoxScreen(
+    state: BoxState, on: (BoxEvent) -> Unit, ideas: @Composable (List<String>) -> Unit = {}, deleted: @Composable (String) -> Unit = {},
+) {
     Column(Modifier.fillMaxSize().background(Look.colors.bg).padding(horizontal = Look.space.side)) {
         val scroll = rememberScrollState()
         // Results and checks start at the thumb; an answer starts with its first line.
@@ -57,19 +61,30 @@ import dev.oneapp.core.assistant.LineKind
         LaunchedEffect(state.found, state.card) { scroll.scrollTo(0) }
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.BottomStart) {
             Column(Modifier.fillMaxWidth().verticalScroll(scroll, reverseScrolling = fromBottom).padding(vertical = Look.space.s),
-                verticalArrangement = Arrangement.spacedBy(Look.space.m)) { Above(state, on, deleted) }
+                verticalArrangement = Arrangement.spacedBy(Look.space.m)) { Above(state, on, deleted, ideas) }
         }
         Below(state, on)
     }
+    // "delete photo book": the sheet its own page has. Nothing is gone before its "Delete".
+    ProjectDeleteSheet(state.delete) {
+        when (it) {
+            is LogEvent.SetDeleteNotes -> on(BoxEvent.SetDeleteNotes(it.on))
+            LogEvent.ConfirmDeleteProject -> on(BoxEvent.ConfirmDelete)
+            LogEvent.CancelDeleteProject -> on(BoxEvent.CancelDelete)
+            else -> Unit
+        }
+    }
 }
 
-@Composable private fun Above(state: BoxState, on: (BoxEvent) -> Unit, deleted: @Composable (String) -> Unit) {
+@Composable private fun Above(
+    state: BoxState, on: (BoxEvent) -> Unit, deleted: @Composable (String) -> Unit, ideas: @Composable (List<String>) -> Unit,
+) {
     val card = state.card
     val empty = state.line.isBlank() && state.photos.isEmpty()
-    if (!empty || card is BoxCard.Cant) FoundList(state.found, on)
+    if (!empty || card is BoxCard.Cant) FoundList(state.found, on, state.total)
     if (state.nothing) NothingFound(on)
     when {
-        card != null && (empty || card is BoxCard.Cant) -> CardOf(card, state.connected, on, deleted)
+        card != null && (empty || card is BoxCard.Cant) -> CardOf(card, state.connected, on, deleted, ideas)
         empty && state.earlier != null && !state.menu -> EarlierList(state.earlier, state.moreEarlier, on)
     }
 }

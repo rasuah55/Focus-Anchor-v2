@@ -83,13 +83,15 @@ class Http(client: OkHttpClient, private val pacer: Pacer) {
         var redirects = 0
         var pauses = 0
         var retriedTooMany = false
+        // Brave is read with a GET and paid by the call, and the caller books one: like a POST it goes again only if it never arrived.
+        val paid = headers.keys.any { it.lowercase() == "x-subscription-token" }
         while (true) {
             val host = at.host
             pacer.wait(host, laneOf(at))
             val got = try {
                 exchange(call, verb, at, content, type, sent, maxBytes)
             } catch (e: IOException) {
-                if (pauses < RETRY_MS.size && (verb != "POST" || e.neverSent)) {
+                if (pauses < RETRY_MS.size && ((verb != "POST" && !paid) || e.neverSent)) {
                     pacer.pause(RETRY_MS[pauses++])
                     continue
                 }
@@ -124,7 +126,7 @@ class Http(client: OkHttpClient, private val pacer: Pacer) {
                 at = next
                 continue
             }
-            if (got.code in 500..504 && verb != "POST" && pauses < RETRY_MS.size) {
+            if (got.code in 500..504 && verb != "POST" && !paid && pauses < RETRY_MS.size) {
                 pacer.pause(RETRY_MS[pauses++])
                 continue
             }

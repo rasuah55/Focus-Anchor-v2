@@ -1,5 +1,7 @@
 package dev.oneapp.app.ui.growth
 
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -121,5 +123,16 @@ class HabitsSheetTest {
         habit("mid", listOf(17, 19, 21))
         val state = HabitsModel(graph).state.first { !it.loading }
         assertEquals(listOf("weak", "mid"), state.due.map { it.id })
+    }
+
+    @Test fun aBreakIsPickedInTheCalendarAndRunsFromTodayToThreeDaysOn() {
+        val events = mutableListOf<HabitsEvent>()
+        compose.setContent { OneTheme { HabitsSheet(two, { events += it }, {}) } }
+        compose.onAllNodesWithText("Take a break").onFirst().performClick()
+        compose.onNodeWithText("From").assertExists()
+        compose.onNodeWithText("Until").performClick()
+        compose.onNodeWithText("Save").performClick()   // the calendar opens on the day already there
+        compose.onAllNodesWithText("Take a break").onLast().performClick()
+        assertEquals(listOf<HabitsEvent>(HabitsEvent.Break("a", today.toString(), today.plusDays(3).toString())), events)
     }
 }

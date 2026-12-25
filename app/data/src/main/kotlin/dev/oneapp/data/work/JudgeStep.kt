@@ -4,6 +4,7 @@ import androidx.room.RoomRawQuery
 import dev.oneapp.core.DAY_MS
 import dev.oneapp.core.Ids
 import dev.oneapp.core.dayOf
+import dev.oneapp.core.feeds.SourceSuggest
 import dev.oneapp.core.model.*
 import dev.oneapp.core.research.Candidate
 import dev.oneapp.core.research.CardRules
@@ -31,7 +32,7 @@ class JudgeStep(private val store: Store) {
         if (items.isEmpty()) return
         val sources = many(Tables.source, "SELECT * FROM source WHERE deletedAt IS NULL")
         val byId = sources.associateBy { it.id }
-        val blocked = sources.filter { it.myRule == SourceRule.BLOCK }.map { domain(it) to it }
+        val blocked = sources.filter { it.myRule == SourceRule.BLOCK && !oneOfMany(it) }.map { domain(it) to it }
         val topics = many(Tables.topic, "SELECT * FROM topic WHERE deletedAt IS NULL AND state IN ('ACTIVE', 'PAUSED')").associateBy { it.id }
         val looks = many(Tables.link, "SELECT * FROM link WHERE role = 'LOOKS_IN' AND state = 'ACTIVE' AND deletedAt IS NULL").groupBy({ it.toId }, { it.fromId })
         // The same page found for two topics is one story, so the best topic gets it and the others are named on its card.
@@ -59,8 +60,8 @@ class JudgeStep(private val store: Store) {
         if (item.title.isBlank()) return null
         val sources = many(Tables.source, "SELECT * FROM source WHERE deletedAt IS NULL")
         val site = Urls.site(item.url)
-        if (sources.any { it.myRule == SourceRule.BLOCK && (site == domain(it) || site.endsWith(".${domain(it)}")) }) return null
-        val trust = trustBy(sources)(site, null)
+        if (sources.any { it.myRule == SourceRule.BLOCK && !oneOfMany(it) && (site == domain(it) || site.endsWith(".${domain(it)}")) }) return null
+        val trust = Trust.ofItsOwn(sources.firstOrNull { it.id == item.sourceId }) ?: trustBy(sources)(site, null)
         val now = clock.now()
         val base = Finding(id = id, kind = FindingKind.NEWS, title = item.title, what = "", url = item.url, publishedAt = item.publishedAt, foundAt = now,
             language = item.language, trust = trust.level, relevance = 1.0)
@@ -86,7 +87,7 @@ class JudgeStep(private val store: Store) {
     /** The starter list, with what I ruled and what was learned about my sources laid over it. */
     private fun trustBy(sources: List<Source>): (String, SourceKind?) -> Trust {
         val known = First.known.toMutableMap()
-        for (s in sources.filter { it.kind != SourceKind.FORUM && it.kind != SourceKind.NEWSLETTER }) {
+        for (s in sources.filter { it.kind != SourceKind.FORUM && it.kind != SourceKind.NEWSLETTER && !oneOfMany(it) }) {
             val domain = domain(s)
             if (s.myRule != SourceRule.NONE || domain !in known || s.trustBy == By.APP && s.trust > (known[domain]?.trust ?: 0)) {
                 if (s.myRule == SourceRule.NONE && s.trust <= 1 && domain !in known) continue
@@ -130,6 +131,9 @@ class JudgeStep(private val store: Store) {
     }
 
     private fun domain(s: Source): String = Trust.bare(s.home ?: s.address)
+
+    /** One channel or author in a house of many: what I rule about it says nothing about the house. */
+    private fun oneOfMany(s: Source): Boolean = s.kind != SourceKind.SITE && SourceSuggest.manyAuthors(domain(s))
 
     private suspend fun <T : KeptRow> many(table: Table<T>, sql: String): List<T> = store.db.daoOf(table).many(RoomRawQuery(sql))
 }

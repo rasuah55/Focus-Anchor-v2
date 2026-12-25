@@ -2,7 +2,9 @@ package dev.oneapp.app.ui.box
 
 import androidx.compose.ui.graphics.ImageBitmap
 import dev.oneapp.app.ui.Route
+import dev.oneapp.app.ui.log.ProjectDelete
 import dev.oneapp.app.ui.parts.UndoState
+import dev.oneapp.core.assistant.HelpGroup
 import dev.oneapp.core.assistant.LineKind
 import dev.oneapp.core.assistant.Named
 import dev.oneapp.core.model.Topic
@@ -25,6 +27,8 @@ data class BoxState(
     val photos: List<BoxPhoto> = emptyList(),
     val busy: Boolean = false,
     val found: List<FoundGroup> = emptyList(),
+    /** How many things match in all, of which [found] holds the first. */
+    val total: Int = 0,
     val nothing: Boolean = false,
     val card: BoxCard? = null,
     val earlier: List<Earlier>? = null,
@@ -34,6 +38,10 @@ data class BoxState(
     /** A topic just planned, whose plan sheet is up; plans makes each sheet a new one. */
     val plan: Topic? = null,
     val plans: Int = 0,
+    /** A project my line asked to delete, whose sheet is up. */
+    val delete: ProjectDelete? = null,
+    /** A screen my line asked for; the host goes there and says so. */
+    val go: Route? = null,
 )
 
 /** A picture waiting to be saved. name = the file in the phone's photo folder; picture = null when it can't be drawn. */
@@ -46,11 +54,18 @@ data class FoundRow(val title: String, val line: String?, val age: String?, val 
 
 data class Earlier(val turnId: String, val question: String, val age: String)
 
-data class DoneLine(val line: String, val said: String, val logId: String?)
+/** also = entries that its Undo takes back with it. */
+data class DoneLine(val line: String, val said: String, val logId: String?, val also: List<String> = emptyList())
+
+/** The ways to be shown less. */
+enum class Relief { DIGEST, TODAY, PAUSE }
+
+/** done = what the tap on it did. */
+data class LessChoice(val relief: Relief, val label: String, val note: String? = null, val done: DoneLine? = null)
 
 sealed interface BoxCard {
     /** What a command did, each with its own Undo. */
-    data class Done(val results: List<DoneLine>, val say: List<String>) : BoxCard
+    data class Done(val results: List<DoneLine>, val say: List<String>, val ideas: List<String> = emptyList()) : BoxCard
     /** Nothing has run: only a tap on the first button runs it. */
     data class Check(val id: String, val question: String, val yes: String, val no: String, val say: List<String>, val said: String) : BoxCard
     data class Which(val asked: BoxReply.Choose) : BoxCard
@@ -60,7 +75,13 @@ sealed interface BoxCard {
     data class Answer(
         val turnId: String, val question: String, val answer: String, val from: List<FoundRow>,
         val findMore: String? = null, val known: List<FoundRow> = emptyList(), val alsoYours: List<FoundRow> = emptyList(),
+        /** The next line may follow on from it, until "New question". */
+        val follows: Boolean = false,
     ) : BoxCard
+    /** An answer about my day. empty = what stands there when there is no row. */
+    data class Listed(val title: String, val rows: List<FoundRow>, val empty: String) : BoxCard
+    data class Help(val groups: List<HelpGroup>) : BoxCard
+    data class Less(val choices: List<LessChoice>) : BoxCard
     /** "bring back …": the words to narrow "Recently deleted" by. */
     data class Deleted(val words: String) : BoxCard
 }
@@ -80,6 +101,8 @@ sealed interface BoxEvent {
     data class Pick(val choice: Named) : BoxEvent
     data class UndoResult(val logId: String) : BoxEvent
     data object Undo : BoxEvent
+    /** Show more, under what was found. */
+    data object MoreFound : BoxEvent
     data object SaveAsNote : BoxEvent
     data class Open(val route: Route) : BoxEvent
     data class ShowAnswer(val turnId: String) : BoxEvent
@@ -89,6 +112,12 @@ sealed interface BoxEvent {
     data class LookUp(val question: String) : BoxEvent
     data class Allow(val yes: Boolean) : BoxEvent
     data class PlanClosed(val undo: UndoState?) : BoxEvent
+    data object NewQuestion : BoxEvent
+    data class Relieve(val relief: Relief) : BoxEvent
+    data class SetDeleteNotes(val on: Boolean) : BoxEvent
+    data object ConfirmDelete : BoxEvent
+    data object CancelDelete : BoxEvent
+    data object Went : BoxEvent
     /** I left the box. */
     data object Leave : BoxEvent
 }

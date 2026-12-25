@@ -26,7 +26,7 @@ import dev.oneapp.app.ui.theme.Look
     val uri = LocalUriHandler.current
     Box(Modifier.fillMaxSize().background(Look.colors.bg).safeDrawingPadding()) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Look.space.side, vertical = Look.space.xl)) {
-            OppCard(item, open, { open = !open }) { e -> if (e is OppEvent.OpenPage) uri.openUri(e.url); on(e) }
+            OppCard(item, open, { open = !open }, { e -> if (e is OppEvent.OpenPage) runCatching { uri.openUri(e.url) }; on(e) })
         }
         Column(Modifier.align(Alignment.BottomCenter).padding(Look.space.side)) {
             undo?.let { u -> UndoLine(u.line, u.logId?.let { { on(OppEvent.Undo) } }) }

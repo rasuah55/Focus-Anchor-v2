@@ -75,7 +75,7 @@ class FindingsModel(
 
     init {
         val changes: List<Flow<Any>> = listOf(
-            graph.db.invalidationTracker.createFlow("finding", "finding_source", "link", "note", "source", "topic", "project", "status"),
+            graph.db.invalidationTracker.createFlow("finding", "finding_source", "link", "note", "opportunity", "source", "topic", "project", "status"),
             graph.researchStarter.running(), deck.marks, view,
         )
         viewModelScope.launch { merge(*changes.toTypedArray()).conflate().collect { _state.value = build().copy(undo = undoing.line.value) } }
@@ -127,7 +127,7 @@ class FindingsModel(
             section == "other" -> "Everything else"
             else -> "All findings"
         }
-        val places = graph.db.opportunityQueries().places().first()
+        val places = graph.db.findingQueries().places().first()
         fun of(type: String) = places.filter { it.type == type }.map { FilterPlace(it.id, it.name) }
         return FindingsState(
             loading = false, title = title, today = today, filter = now.filter, sort = now.sort,

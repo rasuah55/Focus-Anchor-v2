@@ -77,7 +77,7 @@ Must · covers R1-02, R1-04, R1-07, R1-09
 
 **What happens.** **Quick look:** `search.quickQueries` of the plan's queries in turn (position: `status` `looked:<topicId>`). Due: `nextCheckAt` within 12 hours (night) or past (day). Never `AREA`, `QUESTION`, `OPPORTUNITY` (step `opps` looks at those, and **Look now** on one runs `OppHunt.look`) or the watch of a project that isn't `ACTIVE`. A `PAUSED` topic with no news has its `nextCheckAt` a month on, and gets that look. A look sets the next with `Rhythm.next` and topics' `TopicRules.openedShare`; once its items are judged and carded, `AfterLook.run(topicId)` (topics). **Dig:** `05-rules.md`, 8; by itself only as there, never `Depth.QUICK`. From a finding: longer `body` (`NEW`, `shown` 0); a topic: `ACCOUNT`; a chat turn: `ANSWER`. **Once:** `LookUpOnce` makes a `QUESTION` topic (`PlanByRules`), looks or digs now, gives `ANSWER`, goes `ENDED`; listed in Following under "Answers"; **Follow this** (`StartTopic`) makes it `INTEREST`. Recent findings come first. **Look now** (`CheckNow`) ends with `BuildDigest(today)` when there is no digest yet.
 
-**What I see.** Before a dig or one-off question, what `known()` gives (projects X3.1) shows under "Already found". **Dig deeper**; above `money.askAboveInr` first "Digging deeper will cost about ₹17." **Dig** / **Not now**. "Digging into gold. This takes a few minutes; you can leave." (first `must` word, else title; "your question"). Result: a card in the topic and next digest, no notification; or "I looked, and found nothing more." Offline: "Needs a connection"; a typed question: "Saved. I'll look it up when you're connected."
+**What I see.** Before a dig or one-off question, what `known()` gives (projects X3.1) shows under "Already found"; a title there opens its card. **Dig deeper**; above `money.askAboveInr` first "Digging deeper will cost about ₹17." **Dig** / **Not now**. "Digging into gold. This takes a few minutes; you can leave." (first `must` word, else title; "your question"). Result: a card in the topic and next digest, no notification; or "I looked, and found nothing more." Offline: "Needs a connection"; a typed question: "Saved. I'll look it up when you're connected." A topic's **More** has **Dig into this**, with the price asked first as for **Dig deeper**. The newest account ("Where things stand") stands on top of the topic's page with its date, folded to one line once I have opened it.
 
 **Limits.** `search.digRounds`, 10 minutes, the agreed cost.
 
@@ -94,6 +94,7 @@ Must · covers R1-02, R1-04, R1-07, R1-09
 2. a `QUESTION` topic isn't due 30 days later;
 3. importance 0.7 with `unclear` is dug if the topic's last dig was 8 days ago, not 6;
 4. `Dig.roughInr(0, 5, 95.0, 5.5, 18.0)` is 16.56.
+5. three months of cards later the account is still on top.
 
 **For the builder.** `Planner.kt`: `night(now: Long, readyAt: LocalTime, lead: Int, zone: ZoneId): LocalDate`, `due(topics: List<Topic>, likes: Map<String, Double>, until: Long, idleWatches: Set<String>): List<Topic>`, `turn(queries: List<PlanQuery>, from: Int, n: Int): List<PlanQuery>`. `Dig.kt`: `roundOne(subject: String, heavy: List<String>, question: Boolean): List<String>`, `nextQueries(pages: List<String>, asked: List<String>): List<String>`, `worthAnotherRound(seen: Set<String>, round: Set<String>): Boolean`, `roughInr(freeLeft: Int, rounds: Int, rate: Double, fee: Double, tax: Double): Double` = `inrOf(max(0, 3 × rounds − freeLeft) × 0.008 + 0.02, …)`.
 
@@ -112,7 +113,7 @@ Should · covers R1-05
 
 Success resets. Offline counts nothing; 304 is success. `CheckNow`: one topic or all.
 
-**What I see.** After 7 days only, Today's line (`notice()`, areas/app.md S4.1): "Three sources have been quiet for a week. Have a look." or "Searching hasn't worked for a week. Have a look." **Look now**: "Looking now. You can leave.", then "Found 3 new things about gold.", "Nothing new about gold." or "Couldn't look just now. I'll try again tonight." Offline, the button reads "Needs a connection"; a typed "look now": "I'll look when you're connected."
+**What I see.** After 7 days only, Today's line (`notice()`, areas/app.md S4.1): "Three sources have been quiet for a week. Have a look." or "Searching hasn't worked for a week. Have a look." **Look now**: "Looking now. You can leave.", then "Found 3 new things about gold.", "Nothing new about gold." or "Couldn't look just now. I'll try again tonight." Offline, the button reads "Needs a connection"; a typed "look now": "I'll look when you're connected." The line stands on the topic's page, on Following and on the first day's Today, in place of the button while it looks. Without a key for a paid search, searches of web pages go to the free news search, and the plan and the topic's page say "Web pages need a search key. Until then I look in the news."; a tap opens Services and keys.
 
 **Limits.** No notification. In Services: "Exa didn't accept the key."
 
@@ -128,6 +129,8 @@ Success resets. Offline counts nothing; 304 is success. `CheckNow`: one topic or
 1. 500, 500, 200 gives `ok` after 2 s and 8 s;
 2. hourly failures: `ACTIVE` on day 6, `BROKEN` on day 8;
 3. Exa 429: Tavily asked, Exa not again that run.
+4. **Look now** with no network ends in "Couldn't look just now. I'll try again tonight.", and the topic is due tonight.
+5. without a key a `WEB` query reaches the news search and nothing else.
 
 **For the builder.** `Planner.kt`: `sourceAfter(s: Source, ok: Boolean, now: Long): Source`. Today's line gets its facts from the `BROKEN` sources and the `search:<name>` rows.
 
@@ -159,7 +162,7 @@ Must · covers R3-01, R3-02, R3-03, R3-04, R3-05, R3-07, R3-08, R3-09
 
 **What happens.** `05-rules.md`, 6. **Since last time:** an item only joins a finding of 30 days (a source, no card) when 3+ title words match and its numbers, dates, names (at least one) are all in those findings' `keep`. Else it is new and `what` leads with the first untold fact. Rules' card, then `write_card`, adding "Already told:" and up to 10 facts to `TOPIC`. A new topic (`startAccount`) gets one `ACCOUNT` of its best 8 findings, by `AfterLook` (areas/topics.md). `sitesOnly` and `sitesNot` of the plan are applied when judging; a `mail:` item is never fetched. Cards end `what` with `KindLines`' line by kind, and money topics go through `noAdvice`.
 
-**What I see.** What happened; why ("Fits What moves gold: central bank, gold price."); what's unclear ("Only one source so far."). "Where things stand: What moves gold". Else "Nothing new since Thursday." or "Nothing yet. Checked this morning." No filler.
+**What I see.** What happened; why ("Fits What moves gold: central bank, gold price."); what's unclear ("Only one source so far."). "Where things stand: What moves gold". Else "Nothing new since Thursday." or "Nothing yet. Checked this morning." No filler. A topic's page shows the "Nothing …" line; "The first look is tonight." only before the first look.
 
 **Limits.** 1,500 words a source. Sensitive: one per request, no `PROJECTS`. AI cards: best 15 at `CAREFUL`; 5 plus deadlines at `TIGHT`.
 
@@ -176,6 +179,7 @@ Must · covers R3-01, R3-02, R3-03, R3-04, R3-05, R3-07, R3-08, R3-09
 2. with only "3.2%", 6 days later, it joins;
 3. found Thursday, checked Friday: "Nothing new since Thursday.";
 4. an AI number in no source keeps the rules' `what`.
+5. a topic looked at for two weeks without a find never says "The first look is tonight.".
 
 **For the builder.** `Judge.kt`, pure:
 `Candidate(item: Item, source: Source?, topics: List<Topic>, ownSearch: Set<String>)` (ids of topics that searched it)
@@ -229,7 +233,8 @@ Must · covers R4-01, R4-02, R4-04, R4-06
 **It passes when**
 1. `rbi.org.in` 5, `asha.wordpress.com` 2, `example.com` 1;
 2. level 2 is highlighted at `confirms` 1, not 2;
-3. 20 findings, 12 confirmed: level 2 becomes 3.
+3. 20 findings, 12 confirmed: level 2 becomes 3;
+4. a video from a YouTube channel I trust says "You trust it", not "Not judged yet": one channel or author in a house of many goes by its own source.
 
 **For the builder.** `Trust.kt`: `of`; `First.kt`'s `Known(trust, why, stateRun, paidBy, name, rule)`; `highlighted(best: Int, confirms: Int, on: Boolean): Boolean`; `learned(s: Source, findings: Int, confirmed: Int, reported: Int): Source`. `known`: starter list, my sources. A site without a `Source` gets kind `SITE`, id from `"site|<site>"`.
 
@@ -439,7 +444,7 @@ S · after PK-R3, PK-R22, PK-M1 · covers R1.3
 S · after PK-D1, PK-R16, PK-CH6, PK-T8 · covers R2.1
 - **Read:** `ui/parts/FindingCard.kt`; `model/.../action/Action.kt`
 - **Write:** `app/.../ui/parts/FindingEvents.kt`, `FindingEventsTest.kt`
-- **Do:** one function every screen with cards uses. **Add a line** = `AddNote` about it; **Make it a task** = `AddTask` (title, from it); **Remind me** ("Tomorrow", "In a week", "Pick a day") = `CheckBack`; **Follow this** = `FollowSource` (main site); **Dig deeper** = `DigDeeper` (price by `Dig.roughInr`); report = `ReportFinding`; **Read it for me** = `LongReader.read`. **Link to a project** is in the card itself (PK-P13).
+- **Do:** one function every screen with cards uses. **Add a line** = `AddNote` about it; **Make it a task** = `AddTask` (title, from it); **Remind me** (day and time, it rings) = `SetReminder`; **Check back** ("Tomorrow", "In a week", "Pick a day") = `CheckBack`; **Follow this** = `FollowSource` (main site); **Dig deeper** = `DigDeeper` (price by `Dig.roughInr`); report = `ReportFinding`; **Read it for me** = `LongReader.read`. **Link to a project** is in the card itself (PK-P13).
 - **Passes when:** each tap sends its action.
 - **Check:** app `ui.parts.FindingEventsTest`
 

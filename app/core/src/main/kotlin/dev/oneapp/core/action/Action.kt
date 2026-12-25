@@ -19,11 +19,23 @@ import kotlinx.serialization.Serializable
         val sensitive: Boolean = false, val origin: NoteOrigin = NoteOrigin.TYPED, val id: String? = null,
         val outsideKey: String? = null) : Action   // outsideKey: "keep:<id>", "desk:<sha>"; the same thing twice adds nothing
     @Serializable @SerialName("edit_note") data class EditNote(val noteId: String, val text: String) : Action
+    /** Puts photos, already copied into the photo folder as "sha.ext", after the ones the note has. */
+    @Serializable @SerialName("add_photos") data class AddPhotos(val noteId: String, val shas: List<String>) : Action
     /** Puts a note under these projects and topics, and takes it out of all others. */
     @Serializable @SerialName("file_note") data class FileNote(val noteId: String, val projectIds: List<String> = emptyList(), val topicIds: List<String> = emptyList(),
         val filing: Filing = Filing.BY_ME, val updateKind: UpdateKind? = null) : Action
+    /** Pins, archives or marks several notes, or one. Null = leave it as it is. */
+    @Serializable @SerialName("mark_notes") data class MarkNotes(val noteIds: List<String>, val pinned: Boolean? = null, val archived: Boolean? = null,
+        val sensitive: Boolean? = null) : Action
+    /**
+     * What FileNote does, for several notes, filed BY_ME: each is put under these projects and topics and taken out of all
+     * others, as the filing sheet does it. Both lists empty = under nothing. One line in the log, one Undo.
+     */
+    @Serializable @SerialName("file_notes") data class FileNotes(val noteIds: List<String>, val projectIds: List<String> = emptyList(),
+        val topicIds: List<String> = emptyList()) : Action
+    @Serializable @SerialName("delete_notes") data class DeleteNotes(val noteIds: List<String>) : Action
     @Serializable @SerialName("tag_sensitive") data class TagSensitive(val kind: Kind, val id: String, val on: Boolean) : Action   // NOTE, TOPIC or PROJECT
-    /** Works for NOTE, PROJECT, TOPIC, TASK, DECISION, GOAL, MILESTONE, HABIT, STUDY_SUBJECT, STUDY_CARD, TIMER, TIME_ENTRY, POST_PLACE, PROFILE_FACT, CHAT_TURN. */
+    /** Works for NOTE, PHOTO, PROJECT, TOPIC, TASK, DECISION, GOAL, MILESTONE, HABIT, STUDY_SUBJECT, STUDY_CARD, TIMER, TIME_ENTRY, POST_PLACE, PROFILE_FACT, CHAT_TURN. */
     @Serializable @SerialName("delete") data class Delete(val kind: Kind, val id: String) : Action
     @Serializable @SerialName("bring_back") data class BringBack(val kind: Kind, val id: String) : Action
 
@@ -56,6 +68,8 @@ import kotlinx.serialization.Serializable
     @Serializable @SerialName("start_work") data class StartWork(val projectId: String) : Action
     @Serializable @SerialName("set_reminder") data class SetReminder(val at: Long, val label: String, val targetKind: Kind? = null, val targetId: String? = null) : Action
     @Serializable @SerialName("check_back") data class CheckBack(val day: String, val targetKind: Kind, val targetId: String, val label: String? = null) : Action
+    /** A reminder or check back to another time. A rung one waits again: that is **Later**. */
+    @Serializable @SerialName("move_reminder") data class MoveReminder(val timerId: String, val at: Long) : Action
     @Serializable @SerialName("pause_timer") data class PauseTimer(val timerId: String) : Action
     @Serializable @SerialName("resume_timer") data class ResumeTimer(val timerId: String) : Action
     /** Ends a timer. For COUNTDOWN and WORK the time so far is added to the project. */
@@ -76,6 +90,8 @@ import kotlinx.serialization.Serializable
     /** address: a link or a name of a channel, podcast, blog or forum. */
     @Serializable @SerialName("follow_source") data class FollowSource(val address: String, val topicId: String? = null) : Action
     @Serializable @SerialName("stop_source") data class StopSource(val sourceId: String) : Action
+    /** on = what the source brings stands under the topic; off = not for this topic, and the source stays followed. */
+    @Serializable @SerialName("source_in_topic") data class SourceInTopic(val sourceId: String, val topicId: String, val on: Boolean) : Action
     @Serializable @SerialName("judge_source") data class JudgeSource(val sourceId: String, val rule: SourceRule) : Action
     @Serializable @SerialName("look_up_once") data class LookUpOnce(val question: String, val dig: Boolean = false) : Action
     @Serializable @SerialName("dig_deeper") data class DigDeeper(val kind: Kind, val id: String) : Action   // FINDING, TOPIC or CHAT_TURN
@@ -109,6 +125,7 @@ import kotlinx.serialization.Serializable
     @Serializable @SerialName("edit_goal") data class EditGoal(val goalId: String, val title: String? = null, val why: String? = null, val targetOn: String? = null, val state: GoalState? = null) : Action
     @Serializable @SerialName("add_milestone") data class AddMilestone(val goalId: String, val title: String) : Action
     @Serializable @SerialName("tick_milestone") data class TickMilestone(val milestoneId: String, val done: Boolean) : Action
+    @Serializable @SerialName("edit_milestone") data class EditMilestone(val milestoneId: String, val title: String) : Action
     @Serializable @SerialName("put_under_goal") data class PutUnderGoal(val goalId: String, val kind: Kind, val id: String, val on: Boolean = true) : Action
     @Serializable @SerialName("add_habit") data class AddHabit(val title: String, val times: Int = 4, val windowDays: Int = 7, val remindAt: String? = null, val goalId: String? = null, val projectId: String? = null) : Action
     @Serializable @SerialName("edit_habit") data class EditHabit(val habitId: String, val title: String? = null, val times: Int? = null, val windowDays: Int? = null, val remindAt: String? = null) : Action

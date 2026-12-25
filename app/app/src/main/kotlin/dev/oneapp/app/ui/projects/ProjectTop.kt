@@ -46,7 +46,11 @@ import dev.oneapp.data.work.InShort
         }
         return
     }
+    var opened by rememberSaveable { mutableStateOf("") }
+    var before = ""
     state.lines.forEach { line ->
+        val changes = before.startsWith("Changed since:")
+        before = line
         val next = state.next
         val problem = state.problems.firstOrNull { stands(line, "Open problem: ${it.part}") }
         when {
@@ -55,6 +59,19 @@ import dev.oneapp.data.work.InShort
             problem != null -> Framed {
                 Said(line, state.whole[line])
                 PlainButton("Solved", { on(ProjectEvent.Solved(problem)) })
+            }
+            MORE.matches(line) && (if (changes) state.moreChanges.isNotEmpty() else state.moreProblems.isNotEmpty()) -> {
+                val which = if (changes) "changes" else "problems"
+                when {
+                    which !in opened -> PlainButton(line, { opened += which })
+                    changes -> state.moreChanges.forEach { Said(it, null) }
+                    else -> state.moreProblems.forEach { p ->
+                        Framed {
+                            Said("Open problem: ${p.part}", null)
+                            PlainButton("Solved", { on(ProjectEvent.Solved(p)) })
+                        }
+                    }
+                }
             }
             line == NO_STEP -> {
                 Text(line, style = Look.type.body, color = Look.colors.ink)
@@ -100,6 +117,7 @@ import dev.oneapp.data.work.InShort
 }
 
 private const val NO_STEP = "No next step written."
+private val MORE = Regex("\\d+ more")
 
 /** Whether this top line is that one; a long one is cut at a word and ends in "…". */
 private fun stands(line: String, full: String) = line == full || (line.endsWith("…") && full.startsWith(line.dropLast(1)))

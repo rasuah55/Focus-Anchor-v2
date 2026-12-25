@@ -14,6 +14,15 @@ import org.jsoup.nodes.Element
 import org.jsoup.nodes.Node
 import org.jsoup.nodes.TextNode
 
+/** What Keep knows of a note besides its words. It is kept in tags that start with "keep/", which are never shown as labels. */
+object NoteTags {
+    const val TRASHED = "keep/trashed"
+    const val ARCHIVED = "keep/archived"
+    const val PINNED = "keep/pinned"
+
+    fun labels(tags: List<String>): List<String> = tags.filterNot { it.startsWith("keep/") }
+}
+
 /** Reads one note of a Google Keep export. Anything else, or anything broken, gives null. */
 object KeepReader {
     private val IMAGE_EXT = setOf("jpg", "jpeg", "png", "gif", "webp", "heic")
@@ -93,15 +102,15 @@ object KeepReader {
         return Incoming(
             key = "keep:$created", title = title, text = text,
             createdAt = created / 1000, updatedAt = edited / 1000,
-            tags = (labels + flagTags(trashed = o.bool("isTrashed"), archived = o.bool("isArchived"))).distinct(),
+            tags = (labels + flagTags(trashed = o.bool("isTrashed"), archived = o.bool("isArchived"), pinned = o.bool("isPinned"))).distinct(),
             summary = null,
             photos = o.array("attachments").mapNotNull { (it as? JsonObject)?.str("filePath")?.takeIf { p -> p.isNotBlank() } },
             projectId = null,
             origin = NoteOrigin.KEEP)
     }
 
-    internal fun flagTags(trashed: Boolean, archived: Boolean): List<String> =
-        listOfNotNull("keep/trashed".takeIf { trashed }, "keep/archived".takeIf { archived })
+    internal fun flagTags(trashed: Boolean, archived: Boolean, pinned: Boolean = false): List<String> =
+        listOfNotNull(NoteTags.TRASHED.takeIf { trashed }, NoteTags.ARCHIVED.takeIf { archived }, NoteTags.PINNED.takeIf { pinned })
 
     private fun linksBlock(links: List<Link>): String {
         if (links.isEmpty()) return ""

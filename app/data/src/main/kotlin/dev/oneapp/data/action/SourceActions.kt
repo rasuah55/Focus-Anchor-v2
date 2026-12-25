@@ -13,6 +13,7 @@ class SourceActions(private val finder: SourceFinder) : ActionHandler {
     override suspend fun run(action: Action, ctx: Ctx): Outcome? = when (action) {
         is Action.FollowSource -> follow(action, ctx)
         is Action.StopSource -> stop(action, ctx)
+        is Action.SourceInTopic -> inTopic(action, ctx)
         else -> null
     }
 
@@ -64,6 +65,26 @@ class SourceActions(private val finder: SourceFinder) : ActionHandler {
             val theirs = finder.feedOf(s.address)?.items.orEmpty()
             theirs.intersect(choice.items).size * 2 > minOf(theirs.size, choice.items.size)
         }?.id
+    }
+
+    /** Puts a source under a topic, or takes it from there. It stays followed either way. */
+    private suspend fun inTopic(a: Action.SourceInTopic, ctx: Ctx): Outcome {
+        var line = ""
+        val log = ctx.store.write(ctx.by, a, ctx.why) {
+            val source = get(Tables.source, a.sourceId) ?: throw CantDo("That source is gone.")
+            val topic = get(Tables.topic, a.topicId)?.takeIf { it.kind != TopicKind.AREA } ?: throw CantDo("That topic is gone.")
+            val there = get(Tables.link, linkId(topic.id, source.id, LinkRole.LOOKS_IN))?.state == LinkState.ACTIVE
+            line = when {
+                a.on && there -> "${source.title} is under ${topic.title} already."
+                a.on -> "Added ${source.title} to ${topic.title}"
+                !there -> "${source.title} isn't under ${topic.title}."
+                else -> "${source.title} is not for ${topic.title}"
+            }
+            if (a.on == there) return@write
+            did = line; about = Kind.SOURCE to source.id
+            if (a.on) link(Kind.TOPIC to topic.id, Kind.SOURCE to source.id, LinkRole.LOOKS_IN, ctx.by) else unlink(topic.id, source.id, LinkRole.LOOKS_IN)
+        }
+        return Outcome(line, log, listOf(a.sourceId))
     }
 
     private suspend fun stop(a: Action.StopSource, ctx: Ctx): Outcome {

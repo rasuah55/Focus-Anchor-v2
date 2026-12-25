@@ -6,6 +6,11 @@ import dev.oneapp.core.model.LogEntry
 import dev.oneapp.core.model.Page
 
 @Dao interface TidyQueries {
+    /** A topic that goes for good: its findings lose it, and those I didn't link to anything stay out of new digests. */
+    @Query("""UPDATE finding SET topicId = NULL, reportedAt = CASE WHEN reportedAt IS NULL AND id NOT IN
+        (SELECT fromId FROM link WHERE role IN ('HELPS', 'CHANGES') AND state = 'ACTIVE' AND deletedAt IS NULL) THEN :at ELSE reportedAt END
+        WHERE topicId = :topicId""")
+    suspend fun letGoOfTopic(topicId: String, at: Long)
     @Query("DELETE FROM item WHERE seenAt < :before") suspend fun items(before: Long)
     @Query("DELETE FROM run WHERE startedAt < :before") suspend fun runs(before: Long)
     /** Log entries that can still be undone and touched this row. */

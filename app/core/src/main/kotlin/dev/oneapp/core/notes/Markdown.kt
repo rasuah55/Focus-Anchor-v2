@@ -1,5 +1,7 @@
 package dev.oneapp.core.notes
 
+import dev.oneapp.core.text.Urls
+
 /** A note's simple Markdown: bold, italic, headings, lists, numbered lists, checkboxes and links. Anything else stays plain text. */
 
 sealed interface Span
@@ -30,7 +32,8 @@ private val BULLET = Regex("- (.*)")
 private val NUMBERED = Regex("(\\d+)\\. (.*)")
 private val BOX = Regex("(\\s*- \\[)([ xX])(\\].*)")
 private val BOX_PREFIX = Regex("- \\[[ xX]\\] ")
-private val INLINE = Regex("""\[([^\]]+)\]\(([^)\s]+)\)|\*\*(?=\S)(.+?)(?<=\S)\*\*|\*(?=\S)(.+?)(?<=\S)\*""")
+private val INLINE = Regex("""\[([^\]]+)\]\(([^)\s]+)\)|\*\*(?=\S)(.+?)(?<=\S)\*\*|\*(?=\S)(.+?)(?<=\S)\*|(https?://[^\s<>"'\\]+)""")
+private val ADDRESS = Regex("""https?://[^\s<>"'\\]+""")
 
 private fun block(line: Int, text: String): Block {
     HEADING.matchEntire(text)?.let { return Heading(line, it.groupValues[1].length, spans(it.groupValues[2])) }
@@ -40,21 +43,74 @@ private fun block(line: Int, text: String): Block {
     return Para(line, spans(text))
 }
 
-/** Bold, italic and links; a star with a space beside it is a plain star. */
+/** Bold, italic and links, a bare address too; a star with a space beside it is a plain star. */
 private fun spans(text: String): List<Span> {
     val out = mutableListOf<Span>()
     var at = 0
     for (m in INLINE.findAll(text)) {
+        // What is left of a bare address, such as its full stop, was already taken as plain text.
+        if (m.range.first < at) continue
         if (m.range.first > at) out += Plain(text.substring(at, m.range.first))
-        out += when {
-            m.groups[1] != null -> Hyperlink(m.groupValues[1], m.groupValues[2])
-            m.groups[3] != null -> Bold(m.groupValues[3])
-            else -> Italic(m.groupValues[4])
+        val bare = m.groups[5]?.let { Urls.inText(m.value).firstOrNull() }
+        when {
+            bare != null -> out += Hyperlink(bare, bare)
+            m.groups[1] != null -> out += Hyperlink(m.groupValues[1], m.groupValues[2])
+            m.groups[3] != null -> out += linked(m.groupValues[3], ::Bold)
+            m.groups[4] != null -> out += linked(m.groupValues[4], ::Italic)
+            else -> out += Plain(m.value)
         }
-        at = m.range.last + 1
+        at = if (bare != null) m.range.first + bare.length else m.range.last + 1
     }
     if (at < text.length) out += Plain(text.substring(at))
     return out
+}
+
+/** Bold or italic words, with any address among them still a link. */
+private fun linked(text: String, style: (String) -> Span): List<Span> {
+    val out = mutableListOf<Span>()
+    var at = 0
+    for (m in ADDRESS.findAll(text)) {
+        val link = Urls.inText(m.value).firstOrNull() ?: continue
+        if (m.range.first > at) out += style(text.substring(at, m.range.first))
+        out += Hyperlink(link, link)
+        at = m.range.first + link.length
+    }
+    if (at < text.length) out += style(text.substring(at))
+    return out
+}
+
+/** Where line [line] (0-based) of [text] ends: the cursor's place after a tap on it. */
+fun lineEnd(text: String, line: Int): Int {
+    var end = -1
+    repeat(line + 1) {
+        end = text.indexOf('\n', end + 1)
+        if (end < 0) return text.length
+    }
+    return end
+}
+
+private val MARK = Regex("""^(- \[[ xX]\] |- |(\d{1,9})\. )""")
+
+/**
+ * What Enter does in a list. [new] is [old] with a line break just typed before [cursor]. After a list, number or checkbox line
+ * the next line gets its mark; on an empty one the mark goes away and the list ends. Null = only the line break, as typed.
+ */
+fun entered(old: String, new: String, cursor: Int): Pair<String, Int>? {
+    if (new.length != old.length + 1 || cursor !in 1..new.length || new[cursor - 1] != '\n') return null
+    if (new.removeRange(cursor - 1, cursor) != old) return null
+    val start = new.lastIndexOf('\n', cursor - 2).let { if (cursor < 2 || it < 0) 0 else it + 1 }
+    val line = new.substring(start, cursor - 1)
+    val mark = MARK.find(line) ?: return null
+    val rest = new.substring(cursor)
+    if (line.substring(mark.value.length).isBlank() && rest.substringBefore('\n').isBlank()) {
+        return (new.substring(0, start) + rest.substring(rest.substringBefore('\n').length)) to start
+    }
+    val next = when {
+        mark.groups[2] != null -> "${mark.groupValues[2].toInt() + 1}. "
+        mark.value.startsWith("- [") -> "- [ ] "
+        else -> "- "
+    }
+    return (new.substring(0, cursor) + next + rest) to cursor + next.length
 }
 
 /** Flips the checkbox on one line; any other text, or a line that is no checkbox, comes back as it was. */

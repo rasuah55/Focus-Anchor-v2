@@ -1,5 +1,9 @@
 package dev.oneapp.app.ui.topic
 
+import dev.oneapp.app.ui.parts.SensitiveTag
+import dev.oneapp.app.ui.parts.Reminded
+import dev.oneapp.app.ui.parts.RemindAsk
+import dev.oneapp.core.model.Kind
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,6 +34,9 @@ import dev.oneapp.app.ui.parts.Age
 import dev.oneapp.app.ui.parts.Chip
 import dev.oneapp.app.ui.parts.DeckCard
 import dev.oneapp.app.ui.parts.Empty
+import dev.oneapp.app.ui.parts.FindingEvent
+import dev.oneapp.app.ui.parts.Question
+import dev.oneapp.app.ui.following.WEB_NEEDS_KEY
 import dev.oneapp.app.ui.parts.Line
 import dev.oneapp.app.ui.parts.MainButton
 import dev.oneapp.app.ui.parts.PlainButton
@@ -42,7 +49,7 @@ import dev.oneapp.app.ui.theme.Look
 import dev.oneapp.core.model.TopicKind
 import dev.oneapp.core.model.TopicState as Following
 
-private enum class Over { NONE, MORE, CHECK_BACK, PAUSE, STOP, MOVE, NEW_AREA }
+private enum class Over { NONE, MORE, CHECK_BACK, REMIND, PAUSE, STOP, MOVE, NEW_AREA }
 
 /** A topic: what has it found? An area shows its topics instead. */
 @Composable fun TopicScreen(state: TopicState, on: (TopicEvent) -> Unit, go: (Route) -> Unit) {
@@ -54,9 +61,11 @@ private enum class Over { NONE, MORE, CHECK_BACK, PAUSE, STOP, MOVE, NEW_AREA }
             // Nothing until it is loaded: a list drawn empty first loses the place when the app opens again.
             if (state.loading || state.gone) return@LazyColumn
             item { Head(state, { over = Over.MORE }) }
+            state.marked?.let { m -> item(key = "sensitive") { SensitiveTag(m.from) } }
             if (state.kind == TopicKind.AREA) area(state, on, go)
             else {
-                item { Top(state, on) }
+                item { Top(state, on, go) }
+                state.account?.let { a -> item(key = a.card.id) { Account(a, on, go) } }
                 found(state, on, go)
                 plan(state, on, go, leftOpen) { leftOpen = !leftOpen }
             }
@@ -76,18 +85,34 @@ private enum class Over { NONE, MORE, CHECK_BACK, PAUSE, STOP, MOVE, NEW_AREA }
 
 /** How old it is, where it stands, and the two buttons. */
 @OptIn(ExperimentalLayoutApi::class)
-@Composable private fun Top(state: TopicState, on: (TopicEvent) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
+@Composable private fun Top(state: TopicState, on: (TopicEvent) -> Unit, go: (Route) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
     Age(state.age)
     state.stateLine?.let { Text(it, style = Look.type.body, color = Look.colors.ink) }
+    state.decision?.let { Text(it, style = Look.type.body, color = Look.colors.ink) }
+    state.look?.let { Text(it, style = Look.type.body, color = Look.colors.ink) }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.l)) {
-        if (state.state == Following.ACTIVE) PlainButton(if (state.online) "Look now" else "Needs a connection", { on(TopicEvent.LookNow) })
+        if (state.state == Following.ACTIVE && !state.looking) PlainButton(if (state.online) "Look now" else "Needs a connection", { on(TopicEvent.LookNow) })
         if (state.state != Following.STOPPED) PlainButton("Change", { on(TopicEvent.Change) })
+    }
+    if (state.needsKey) Line(WEB_NEEDS_KEY, { go(Route.LogStatus("search")) })
+    state.digging?.let { Text(it, style = Look.type.body, color = Look.colors.ink) }
+    state.digAsk?.let { Question(it, null, "Dig", "Not now", onYes = { on(TopicEvent.DigNow) }, onNo = { on(TopicEvent.NoDig) }) }
+    Reminded(Kind.TOPIC, state.id)
+}
+
+/** "Where things stand", on top: shown until I have opened it, then folded to one line with its date. */
+@Composable private fun Account(a: Standing, on: (TopicEvent) -> Unit, go: (Route) -> Unit) {
+    val card = a.card
+    if (a.opened && !card.open) Line("Where things stand", { on(TopicEvent.Card(card.id, FindingEvent.Tap)) }, end = a.day, open = false)
+    else Column(verticalArrangement = Arrangement.spacedBy(Look.space.xs)) {
+        Text(a.day, style = Look.type.caption, color = Look.colors.inkMuted)
+        DeckCard(card.view, card.open, { on(TopicEvent.Card(card.id, it)) }, { on(TopicEvent.Remind(card.id, it)) }, go)
     }
 }
 
 private fun LazyListScope.found(state: TopicState, on: (TopicEvent) -> Unit, go: (Route) -> Unit) {
-    state.quiet?.let { item { Text(it, style = Look.type.body, color = Look.colors.ink) } }
-    if (state.cards.isEmpty()) item { Empty("Nothing yet. The first look is tonight.") }
+    (state.quiet ?: state.news)?.let { item { Text(it, style = Look.type.body, color = Look.colors.ink) } }
+    if (state.cards.isEmpty() && state.account == null && !state.looked) item { Empty("Nothing yet. The first look is tonight.") }
     items(state.cards, key = { it.id }) { c ->
         DeckCard(c.view, c.open, { on(TopicEvent.Card(c.id, it)) }, { on(TopicEvent.Remind(c.id, it)) }, go)
     }
@@ -115,7 +140,11 @@ private fun LazyListScope.plan(state: TopicState, on: (TopicEvent) -> Unit, go: 
         Column {
             Heading("Where it looks")
             Text(state.places, Modifier.padding(vertical = Look.space.s), style = Look.type.body, color = Look.colors.ink)
-            state.sources.forEach { s -> Line(s.title, { go(Route.SourceOf(s.id)) }) }
+            state.sources.forEach { s ->
+                Line(s.title, { go(Route.SourceOf(s.id, topicId = state.id)) })
+                s.quiet?.let { Age(it) }
+            }
+            if (state.state != Following.STOPPED) PlainButton("Add a source", { on(TopicEvent.AddSource) })
         }
     }
 }
@@ -142,6 +171,7 @@ private fun LazyListScope.area(state: TopicState, on: (TopicEvent) -> Unit, go: 
     when (over) {
         Over.NONE -> Unit
         Over.MORE -> More(state, show, on)
+        Over.REMIND -> RemindAsk(Kind.TOPIC, state.id, state.title, close)
         Over.CHECK_BACK -> CheckBackSheet(state.today, onPick = { on(TopicEvent.CheckBack(it)) }, onDismiss = close)
         Over.PAUSE -> Sheet(close) {
             PlainButton("Until I say", { on(TopicEvent.Pause(null)); close() })
@@ -168,7 +198,9 @@ private fun LazyListScope.area(state: TopicState, on: (TopicEvent) -> Unit, go: 
     }
     val topic = state.kind != TopicKind.AREA
     val stopped = state.state == Following.STOPPED
+    if (topic && !stopped) Line("Dig into this", { act(TopicEvent.Dig) }, end = if (state.online) null else "Needs a connection", leads = false)
     if (topic && !stopped) Line("Look for opportunities", { act(TopicEvent.Opportunities) })
+    Line("Remind me", { show(Over.REMIND) })
     Line("Check back", { show(Over.CHECK_BACK) })
     if (topic && state.state == Following.ACTIVE) Line("Pause", { show(Over.PAUSE) })
     if (topic && (state.state == Following.PAUSED || state.state == Following.ENDED)) Line("Follow again", { act(TopicEvent.Resume) }, leads = false)

@@ -122,7 +122,7 @@ class PostMaker(
                 m.rejected?.let { "; instead of: $it" }.orEmpty() + project
             MaterialType.NOTE_PROGRESS -> "$n. Progress: ${m.text}$project"
             MaterialType.NOTE_PROBLEM -> "$n. Problem: ${m.text}$project"
-            MaterialType.TASK_DONE -> "$n. Finished task: ${m.text}$project"
+            MaterialType.TASK_DONE -> "$n. Finished ${m.kind.name.lowercase()}: ${m.text}$project"
             MaterialType.OLD_IDEA -> "$n. Old note: ${m.text}"
         }
     }

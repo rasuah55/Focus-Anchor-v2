@@ -33,7 +33,7 @@ class NewNoteTile : TileService() {
         }
     }
 
-    @SuppressLint("StartActivityAndCollapseDeprecated")
+    @SuppressLint("StartActivityAndCollapseDeprecated", "NewApi")   // tileTap asks for the version first
     @Suppress("DEPRECATION")
     override fun onClick() {
         if ((application as OneApp).updateFailed) return

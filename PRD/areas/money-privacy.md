@@ -55,9 +55,9 @@ Must · covers C1-02, C1-03, C1-04
 
 **What happens.** Settings pages "AI and money" and "Services and keys"; changes are `ChangeSetting`. "AI and money" shows `ai.on`, `ai.model`, `ai.spareModels`, `ai.providersOff`, `money.monthLimitInr` and `money.askAboveInr`.
 
-**What I see.** "AI and money": "₹148 of ₹2,000 this month". "By job": rows below. "By service": "AI (9 providers)", "Exa", "Tavily", "Brave", each "₹12 · 340 uses". "By day". "Earlier months": "December · ₹132". More than three rows of a kind fold behind "5 more". Empty: "Nothing spent this month."
+**What I see.** "AI and money": "₹148 of ₹2,000 this month". "By job": rows below. "By service": "AI (9 providers)", "Exa", "Tavily", "Brave", each "₹12 · 340 uses". "By day". "Earlier months": "December · ₹132". More than three rows of a kind fold behind "5 more". Empty: "Nothing spent this month." Each model has **Use** and **Keep as spare**; a spare has **Take off spares**. "Providers never to use" lists the known providers to tick. While money is short the page names what is off.
 
-"Use AI" switch. "Model": name, "about ₹75 a month at your pace", **Change**; the list shows each model with that line. "Spare models". "Providers never to use". "Most the app may cost in a month, in rupees". "Ask before one thing costs more than this, in rupees". Over 2000 typed: "₹2,000 is the most."
+"Use AI" switch. "Model": name, "about ₹75 a month at your pace", **Use**; the list shows each model with that line. "Spare models". "Providers never to use". "Most the app may cost in a month, in rupees". "Ask before one thing costs more than this, in rupees". Over 2000 typed: "₹2,000 is the most."
 
 | `job` | Words |
 | --- | --- |
@@ -92,6 +92,8 @@ Must · covers C1-02, C1-03, C1-04
 | --- | --- |
 | "Works. This test cost nothing." | OpenRouter `GET /api/v1/key`, GitHub `GET https://api.github.com/user` |
 | "Works. This test used 1 free search." | One search for "weather", 1 result |
+| "Works. This test counted as one paid search, under ₹1." | Brave, whose searches the app counts as paid: the same, booked in this month's money first |
+| "This month's money is used up, so I didn't test it." | Brave only: nothing is sent |
 | "That key wasn't accepted." | 401, 403 |
 | "That account has nothing left this month." | 402, 429 |
 | "Needs a connection" | No network |
@@ -110,7 +112,8 @@ Must · covers C1-02, C1-03, C1-04
 **It passes when**
 1. rows of ₹100 `write_card` and ₹48 `search` show "₹148 of ₹2,000 this month" and those two job lines;
 2. a fake 401 shows "That key wasn't accepted.";
-3. a model at twice the price per 9 read + 2 written shows twice the monthly figure.
+3. a model at twice the price per 9 read + 2 written shows twice the monthly figure;
+4. a provider ticked off is in no request.
 
 **For the builder.** `query/MoneyPage.kt`: `fun month(month: String): Flow<MoneyMonth(total, byJob, byService, byDay, earlier)>`. `ai/ModelList.kt`: `fun models(zdr: String, maxInUsd: Double, maxOutUsd: Double): List<ModelRow(id, inUsd, outUsd)>`, cheapest provider of each. Month at my pace = AI rupees of the last 30 days × (9×in + 2×out of that model) ÷ the same of `ai.model`; with under 7 days of spend, ₹100 × (9×in + 2×out) ÷ that of `ai.model`. Price caps come from `ai.maxInUsd`, `ai.maxOutUsd`.
 
@@ -129,7 +132,7 @@ Must · covers C2-01, C2-02, C2-03, C2-04
 | Long texts, grouped lines, study questions, post ideas by itself | Yes | Yes | No | No |
 | What I ask for (question, dig, plan) | Yes | Yes | Yes | By rules |
 
-**What I see.** Today's line, made by `notice()` (areas/app.md S4.1). `CAREFUL` or `TIGHT`: "Money is running low this month. Digs are off until the 1st." `NONE`: "This month's money is used up. The digest keeps coming, in plainer words." A limit of 0 says the same.
+**What I see.** Today's line, made by `notice()` (areas/app.md S4.1). `CAREFUL`: "Money is running low this month. Digs are off until the 1st." `TIGHT`: "Money is running low this month. Digs, paid searches and long reading are off until the 1st." "AI and money" names what is off too. `NONE`: "This month's money is used up. The digest keeps coming, in plainer words." A limit of 0 says the same.
 
 **Limits.** Each line on one day per month and level. Free search allowances go on at every level.
 
@@ -204,7 +207,7 @@ Must · covers C3-02, C3-04, C3-05, C3-06, C3-07, C3-08
 
 **What happens.** `Sensitivity.of` is asked before anything leaves the app. Nothing is guessed. No app lock.
 
-**What I see.** A chip **Sensitive** in the box while adding (`AddNote.sensitive`). Under **More** on a note, project and topic: a switch "Sensitive". A tag "Sensitive" on tagged things, tap: "Sent to AI only alone, and kept out of notifications." On something tagged through its project: "Sensitive, because Tax papers is."
+**What I see.** A chip **Sensitive** in the box while adding (`AddNote.sensitive`). Under **More** on a note, project and topic: a switch "Sensitive". A tag "Sensitive" on tagged things, tap: "Sent to AI only alone, and kept out of notifications." On something tagged through its project: "Sensitive, because Tax papers is." The tag stands on the page of a note, project and topic.
 
 | Where | What changes |
 | --- | --- |
@@ -234,9 +237,10 @@ Must · covers C3-02, C3-04, C3-05, C3-06, C3-07, C3-08
 1. a note filed in tagged "Tax papers" is sensitive, and not after **No longer sensitive** on the project;
 2. a long note that rules file in "Tax papers" makes no request;
 3. no search made for a tagged project contains "Tax papers";
-4. a finding of a topic under a tagged area is sensitive.
+4. a finding of a topic under a tagged area is sensitive;
+5. a note in a sensitive project shows the tag and the reason, its own switch still off.
 
-**For the builder.** `class Sensitivity(db: AppDatabase) { suspend fun of(kind: Kind, id: String): Boolean }`. `NOTE`: own tag, an `ACTIVE` `IN` link, or `aboutId`. A binned project or topic still counts. `CHAT_TURN`: if what it was about or used is. `POST_IDEA`, `GOAL`, `SOURCE`, anything else: false. Follow `parentId` with a seen-set. File a note by rules before any AI job looks at it. `TagSensitive` is finished in `CommonActions`.
+**For the builder.** `class Sensitivity(db: AppDatabase) { suspend fun of(kind: Kind, id: String): Boolean }`. `NOTE`: own tag, an `ACTIVE` `IN` link, or `aboutId`. A binned project or topic still counts. `CHAT_TURN`: if what it was about or used is. `GOAL`: what it was `MADE_FROM` is (a `MILESTONE`: its goal). `POST_IDEA`: what it is `BASED_ON` is. `HABIT`: what it is `UNDER` is. `STUDY_SUBJECT`: what it is for is. `SOURCE`, anything else: false. A project made from something sensitive is tagged in the same write: "Started Tax papers. Sensitive, like the note." Follow `parentId` with a seen-set. File a note by rules before any AI job looks at it. `TagSensitive` is finished in `CommonActions`.
 
 ### C3.3 · Similar queries to one provider
 Bonus · covers C3-03, C3-16
@@ -276,7 +280,7 @@ Must · covers C3-09, C3-10, C3-11, C3-12, C3-13, C3-14
 | My mailbox | Sign-in, reading | Sending mail |
 | Rate services | Nothing of mine | |
 
-**What I see.** The table in plain words under "What leaves this phone", ending: "Search companies keep their own records of searches. OpenRouter sees each AI request and says it doesn't keep the words."
+**What I see.** The table in plain words under "What leaves this phone", ending: "Search companies keep their own records of searches. OpenRouter sees each AI request and says it doesn't keep the words." "Services and keys" starts with "Everything works without keys. An AI key makes the cards read better and lets me answer in whole sentences. A search key finds more." Each service has three or four numbered steps, folded under "How to get one", and a link that opens; the three other fields have one line each.
 
 **Limits.** A query `Outgoing.check` refuses isn't sent. Keys are in no database, backup, download, log, report or desktop copy.
 
@@ -291,7 +295,8 @@ Must · covers C3-09, C3-10, C3-11, C3-12, C3-13, C3-14
 **It passes when**
 1. `check` gives null for 13 words, "a@b.co prices", "call +91 98765 43210", "see https://x.org"; it passes "gold prices India 2026-2027";
 2. with every key set to "SECRET-9f3k-<name>", no byte of the database, a backup zip and its contents, the readable copy, a desktop batch, the log or a report holds "SECRET-9f3k";
-3. by hand on the phone: (1) save a key, (2) restart, **Test it** says "Works", (3) restore a backup on another phone: the field is empty.
+3. by hand on the phone: (1) save a key, (2) restart, **Test it** says "Works", (3) restore a backup on another phone: the field is empty;
+4. each service has its steps, and every link opens the address shown.
 
 **For the builder.** `net/Outgoing.kt`: `object Outgoing { fun check(query: String): String? }`: trimmed, or null if over 12 words (a run of Japanese letters counts one word per 4), an e-mail address, a link (`Urls.inText`), or 10 or more digits joined only by spaces, "-", "+", brackets. `net/Keys.kt` as in `02-architecture.md`. `phone/KeyVault.kt`: `class KeyVault(dir: File, box: SecretBox = KeystoreBox()) : Keys { fun set(name: KeyName, value: String); fun remove(name: KeyName) }`, `interface SecretBox { fun seal(plain: ByteArray): ByteArray; fun open(sealed: ByteArray): ByteArray }`, AES-GCM with an Android Keystore key; `dir` = `no_backup/keys`. A file that won't open gives null, and the field says "Type it again." Trim pasted keys; save by `.part` and rename.
 

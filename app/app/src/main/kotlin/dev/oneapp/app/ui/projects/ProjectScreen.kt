@@ -1,5 +1,12 @@
 package dev.oneapp.app.ui.projects
 
+import dev.oneapp.app.ui.parts.SensitiveTag
+import dev.oneapp.app.ui.parts.Reminded
+import dev.oneapp.app.ui.tasks.TasksEvent
+import dev.oneapp.app.ui.tasks.TaskRow
+import dev.oneapp.app.ui.tasks.TaskCard
+import dev.oneapp.app.ui.parts.Sheet
+import dev.oneapp.app.ui.parts.Chip
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -46,16 +53,20 @@ import dev.oneapp.core.model.ProjectState
     state: ProjectPage, go: (Route) -> Unit = {},
     /** Suggestions, then offers: they stand between the top lines and the sections. */
     offered: @Composable () -> Unit = {},
-    /** Their lines with Undo, above the box. */
-    said: @Composable () -> Unit = {},
+    /** Their lines with Undo, above the box; addLine opens the sheet for where it stands. */
+    said: @Composable (addLine: () -> Unit) -> Unit = {},
     /** The running timer, growth's lines, and what the sheets under More need. */
     more: MoreState = MoreState(loading = false),
     onMore: (MoreEvent) -> Unit = {},
     /** What the folded Time section holds. */
     time: @Composable () -> Unit = {},
+    /** The words a typed task will set. */
+    readLine: (String) -> List<String> = { emptyList() },
+    /** Opened by **Add a line** on a stopped timer: the sheet for it is up. */
+    addLine: Boolean = false,
     on: (ProjectEvent) -> Unit,
 ) {
-    var sheet by rememberSaveable { mutableStateOf(OpenSheet.NONE) }
+    var sheet by rememberSaveable { mutableStateOf(if (addLine) OpenSheet.ADD_LINE else OpenSheet.NONE) }
     var target by rememberSaveable { mutableStateOf("") }
     val open = { which: OpenSheet -> sheet = which }
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri -> uri?.let { onMore(MoreEvent.Download(it)) } }
@@ -76,7 +87,8 @@ import dev.oneapp.core.model.ProjectState
                     PlainButton("More", { sheet = OpenSheet.MORE })
                 }
             }
-            item { Column(verticalArrangement = Arrangement.spacedBy(Look.space.m)) { Top(state, go, running(more, onMore), on, open) } }
+            state.marked?.let { m -> item(key = "sensitive") { SensitiveTag(m.from) } }
+            item { Column(verticalArrangement = Arrangement.spacedBy(Look.space.m)) { Top(state, go, running(more, onMore), on, open); Reminded(Kind.PROJECT, state.id) } }
             item(key = "offered") { Column(verticalArrangement = Arrangement.spacedBy(Look.space.m)) { offered() } }
             item(key = "sections") { Sections(state, go, on, time) { which, id -> target = id; sheet = which } }
             item(key = "growth") { Growth(more, go, onMore) }
@@ -84,10 +96,10 @@ import dev.oneapp.core.model.ProjectState
         }
         Column(Modifier.align(Alignment.BottomCenter).padding(Look.space.side)) {
             state.undo?.let { u -> UndoLine(u.line, u.logId?.let { { on(ProjectEvent.Undo) } }) }
-            said()
+            said { sheet = OpenSheet.ADD_LINE }
         }
     }
-    Sheets(state, sheet, target, on, open)
+    Sheets(state, sheet, target, on, open, readLine)
     MoreSheets(state, more, sheet, on, onMore, open) { save.launch(downloadName(state.title, more.today)) }
 }
 
@@ -132,7 +144,17 @@ import dev.oneapp.core.model.ProjectState
     @Composable fun decision(d: DecisionItem) = DecisionCard(
         d, open = openDecision == d.id, onTap = { openDecision = if (openDecision == d.id) "" else d.id }, on = on,
         onChange = { open(OpenSheet.CHANGE_DECISION, d.id) }, onReplace = { open(OpenSheet.REPLACE_DECISION, d.id) }, sensitive = state.sensitive,
+        onNote = { go(Route.NoteOf(it)) },
     )
+    @Composable fun task(t: TaskItem, isDone: Boolean) = TaskCard(
+        TaskRow(t.id, t.id, state.id, t.text, t.muted, t.minutes, step = false, red = false), open = false, detail = null,
+        on = { e -> if (e is TasksEvent.Tick) on(if (isDone) ProjectEvent.Untick(e.taskId) else ProjectEvent.TickOff(e.taskId)) },
+        onTap = { go(Route.OneThing(Kind.TASK, t.id)) }, startFilled = false, done = isDone,
+    )
+    var held by rememberSaveable { mutableStateOf("") }
+    if (held.isNotEmpty()) Sheet({ held = "" }) {
+        Line(NOT_FOR, { on(ProjectEvent.NotFor(held)); held = "" }, leads = false)
+    }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Look.space.m)) {
         part(Part.DECISIONS, "Decisions", counts?.let { it.decisions + it.oldDecisions }, state.decisions.size) {
             val (standing, past) = state.decisions.partition { it.standing }
@@ -145,12 +167,12 @@ import dev.oneapp.core.model.ProjectState
             }
         }
         part(Part.TASKS, "Tasks", counts?.let { it.openTasks + it.doneTasks }, state.tasks.size + state.doneTasks.size) {
-            state.tasks.forEach { Row2(it.text, it.muted) }
+            state.tasks.forEach { task(it, false) }
             if (state.tasks.isEmpty()) Said("No tasks here.")
             PlainButton("Add a task", { open(OpenSheet.ADD_TASK, "") })
             if (state.doneTasks.isNotEmpty()) {
                 Line("Done · ${counts?.doneTasks ?: state.doneTasks.size}", { done = !done }, open = done)
-                if (done) state.doneTasks.forEach { Row2(it.text, it.muted) }
+                if (done) state.doneTasks.forEach { task(it, true) }
             }
         }
         part(Part.NOTES, "Notes", counts?.notes, state.notes.size) {
@@ -158,7 +180,10 @@ import dev.oneapp.core.model.ProjectState
             if (state.notes.isEmpty()) Said("No notes here yet.")
         }
         part(Part.FINDINGS, "Findings", counts?.findings, state.findings.size) {
-            state.findings.forEach { f -> Row2(f.title, f.muted) { go(Route.OneThing(Kind.FINDING, f.id)) } }
+            state.findings.forEach { f ->
+                Line(f.title, { go(Route.OneThing(Kind.FINDING, f.id)) }, end = f.muted.ifEmpty { null }, under = f.why.ifEmpty { null },
+                    onHold = { held = f.id }, holdLabel = NOT_FOR)
+            }
             if (state.findings.isEmpty()) Said("Nothing linked yet.")
         }
         part(Part.TIME, "Time", null, 0) { time() }
@@ -167,20 +192,20 @@ import dev.oneapp.core.model.ProjectState
 
 @Composable private fun Said(text: String) = Text(text, style = Look.type.body, color = Look.colors.inkMuted)
 
-@Composable private fun Row2(text: String, muted: String, onTap: (() -> Unit)? = null) {
-    if (onTap != null) Line(text, onTap, end = muted.ifEmpty { null }) else Column(Modifier.fillMaxWidth()) {
-        Text(text, style = Look.type.body, color = Look.colors.ink)
-        if (muted.isNotEmpty()) Text(muted, style = Look.type.caption, color = Look.colors.inkMuted)
-    }
-}
+private const val NOT_FOR = "Not for this project"
 
-@Composable private fun Sheets(state: ProjectPage, sheet: OpenSheet, target: String, on: (ProjectEvent) -> Unit, open: (OpenSheet) -> Unit) {
+@Composable private fun Row2(text: String, muted: String, onTap: () -> Unit) = Line(text, onTap, end = muted.ifEmpty { null })
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable private fun Sheets(state: ProjectPage, sheet: OpenSheet, target: String, on: (ProjectEvent) -> Unit, open: (OpenSheet) -> Unit, readLine: (String) -> List<String>) {
     val close = { open(OpenSheet.NONE) }
     val project = state.project
     when (sheet) {
         OpenSheet.NONE -> Unit
         OpenSheet.ADD_LINE -> FieldSheet("Add a line", "Where it stands", "Save", onDismiss = close) { on(ProjectEvent.AddLine(it)) }
-        OpenSheet.ADD_TASK -> FieldSheet("Add a task", "Task", "Add it", onDismiss = close) { on(ProjectEvent.AddTask(it)) }
+        OpenSheet.ADD_TASK -> FieldSheet("Add a task", "Task", "Add it", onDismiss = close, below = { line ->
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s)) { readLine(line).forEach { words -> Chip(words, {}) } }
+        }) { on(ProjectEvent.AddTask(it)) }
         OpenSheet.CHANGE_NEXT -> FieldSheet("Next step", "Next step", "Set next step", state.next?.text.orEmpty(), onDismiss = close) { on(ProjectEvent.SetNext(it)) }
         OpenSheet.ADD_DECISION, OpenSheet.CHANGE_DECISION, OpenSheet.REPLACE_DECISION -> DecisionSheets(state, sheet, target, on, close)
         OpenSheet.PURPOSE -> PurposeSheet(project?.purpose, close) { text, reason -> on(ProjectEvent.SetPurpose(text, reason)) }
@@ -197,9 +222,9 @@ import dev.oneapp.core.model.ProjectState
 @Composable fun DecisionSheets(state: ProjectPage, sheet: OpenSheet, target: String, on: (ProjectEvent) -> Unit, close: () -> Unit) {
     when (sheet) {
         OpenSheet.ADD_DECISION -> DecisionSheet("Add a decision", "Save decision", onDismiss = close) { on(ProjectEvent.AddDecision(it)) }
-        OpenSheet.CHANGE_DECISION -> DecisionSheet("Change the decision", "Change it", state.decisions.firstOrNull { it.id == target }?.choice.orEmpty(), close) {
-            on(ProjectEvent.ChangeDecision(target, it))
-        }
+        OpenSheet.CHANGE_DECISION -> state.decisions.firstOrNull { it.id == target }?.let { d ->
+            ChangeDecisionSheet(d, close) { choice, rejected, reason -> on(ProjectEvent.ChangeDecision(target, choice, rejected, reason)) }
+        } ?: Unit
         OpenSheet.REPLACE_DECISION -> DecisionSheet("Replace it", "Replace it", onDismiss = close) { on(ProjectEvent.ReplaceDecision(target, it)) }
         else -> Unit
     }

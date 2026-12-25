@@ -1,5 +1,7 @@
 package dev.oneapp.app.ui.note
 
+import android.database.sqlite.SQLiteFullException
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.room.RoomRawQuery
@@ -11,6 +13,7 @@ import dev.oneapp.core.model.Filing
 import dev.oneapp.core.model.Kind
 import dev.oneapp.core.model.LogChange
 import dev.oneapp.core.model.LogEntry
+import dev.oneapp.core.model.PageState
 import dev.oneapp.core.model.Tables
 import dev.oneapp.core.notes.scores
 import dev.oneapp.core.notes.tick
@@ -26,7 +29,10 @@ import dev.oneapp.data.query.PlaceChoice
 import dev.oneapp.data.query.PlaceLink
 import dev.oneapp.data.query.PhotoRow
 import java.time.LocalDate
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.withContext
 import dev.oneapp.data.query.Sensitivity
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -42,7 +48,9 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import dev.oneapp.core.notes.NoteTags
 import java.io.File
+import java.io.InputStream
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -51,28 +59,34 @@ data class PlaceChip(val kind: Kind, val id: String, val title: String)
 
 data class TaskAsk(val id: String, val title: String, val why: String)
 data class LineItem(val id: String, val text: String, val muted: String)
-data class PageView(val title: String?, val text: String?, val why: String?)
+data class PageView(val id: String, val title: String?, val url: String, val text: String?, val state: PageState)
+/** words = what was read in the photo, if anything was. */
+data class PhotoView(val id: String, val file: File, val words: String? = null)
 data class NoteUndo(val line: String, val logId: String?)
 
 /** One earlier wording of the note: its text, its first line and how long ago it was. */
 data class EarlierItem(val text: String, val firstLine: String, val muted: String)
 
 /** The filing sheet: three guesses, then every place, folded under "Another place, or several". */
-data class FilingState(val guesses: List<PlaceChip>, val places: List<PlaceChip>, val query: String, val another: Boolean, val ticked: Set<PlaceChip>)
+data class FilingState(val guesses: List<PlaceChip>, val places: List<PlaceChip>, val query: String, val another: Boolean, val ticked: Set<PlaceChip>,
+    val open: List<PlaceChip> = emptyList())   // where the note is filed, to go there
 
 /** The plan sheet over the note. sentence = null: the note is sensitive, so I'm asked for words of my own first. */
 data class NotePlan(val sentence: String?, val opportunities: Boolean, val ownWords: Boolean = false)
 
 /** Everything the note screen shows, ready to draw. */
 data class NoteState(
-    val loading: Boolean = true, val gone: Boolean = false, val deleted: Boolean = false,
+    val loading: Boolean = true, val gone: Boolean = false, val deleted: Boolean = false, val id: String = "",
     val day: String = "", val text: String = "", val sensitive: Boolean = false, val unsure: Boolean = false,
-    val filed: List<PlaceChip> = emptyList(), val nearby: List<PlaceChip> = emptyList(), val photos: List<File> = emptyList(),
-    val page: PageView? = null, val summary: String? = null, val asks: List<TaskAsk> = emptyList(), val lines: List<LineItem> = emptyList(),
+    /** Not null when the note counts as sensitive, by its own switch or by where it is filed. */
+    val marked: Sensitivity.Why? = null,
+    val filed: List<PlaceChip> = emptyList(), val nearby: List<PlaceChip> = emptyList(), val photos: List<PhotoView> = emptyList(),
+    val pages: List<PageView> = emptyList(), val online: Boolean = true, val summary: String? = null, val asks: List<TaskAsk> = emptyList(), val lines: List<LineItem> = emptyList(),
     val filing: FilingState? = null, val more: Boolean = false, val earlier: List<EarlierItem>? = null, val undo: NoteUndo? = null,
     val checkBackFrom: LocalDate? = null,   // the Check back sheet is open, counting from this day
     val askFirst: Boolean = false,          // tagged itself, or filed under something that is: Share asks first
     val idea: String? = null,               // the idea for a post this note was kept from
+    val labels: List<String> = emptyList(), val pinned: Boolean = false, val archived: Boolean = false,
     val plan: NotePlan? = null, val plans: Int = 0,
 )
 
@@ -93,11 +107,20 @@ sealed interface NoteEvent {
     /** Done in the list of every place: files the note under all ticked ones. */
     data object FileTicked : NoteEvent
     data class Answer(val askId: String, val yes: Boolean) : NoteEvent
+    /** "Open Photo book": the screen's host goes there. */
+    data class OpenPlace(val place: PlaceChip) : NoteEvent
+    /** Try again on a page that couldn't be read. */
+    data class RetryPage(val pageId: String) : NoteEvent
+    /** The photos I picked, to go after the ones the note has. */
+    data class AddPhotos(val uris: List<Uri>) : NoteEvent
+    data class RemovePhoto(val photoId: String) : NoteEvent
     data class More(val on: Boolean) : NoteEvent
     data class ShowEarlier(val on: Boolean) : NoteEvent
     /** Bring this back: that earlier text becomes the note's text. */
     data class BringBack(val text: String) : NoteEvent
     data class Sensitive(val on: Boolean) : NoteEvent
+    data class Pin(val on: Boolean) : NoteEvent
+    data class Archive(val on: Boolean) : NoteEvent
     data object MakeTask : NoteEvent
     data object MakeProject : NoteEvent
     data object MakeGoal : NoteEvent
@@ -119,12 +142,15 @@ sealed interface NoteEvent {
 }
 
 /** The note screen's model: one StateFlow out, one on(event) in. It runs actions and holds no logic of the screen. */
-class NoteModel(private val graph: AppGraph, private val noteId: String) : ViewModel() {
+class NoteModel(
+    private val graph: AppGraph, private val noteId: String,
+    private val open: (Uri) -> InputStream? = { graph.context.contentResolver.openInputStream(it) },
+) : ViewModel() {
     private data class Ui(val draft: String? = null, val filing: Boolean = false, val another: Boolean = false, val query: String = "",
         val ticked: Set<PlaceChip> = emptySet(), val more: Boolean = false, val earlier: List<EarlierItem>? = null, val undo: NoteUndo? = null, val deletedBy: String? = null, val checkBackFrom: LocalDate? = null,
         val plan: NotePlan? = null, val plans: Int = 0)
     private data class Core(val detail: NoteDetail?, val filed: List<PlaceLink>, val guesses: List<PlaceChip>, val ui: Ui)
-    private data class Extra(val photos: List<PhotoRow>, val page: PageLine?, val asks: List<NoteAsk>, val lines: List<NoteLine>, val places: List<PlaceChoice>, val idea: String? = null)
+    private data class Extra(val photos: List<PhotoRow>, val pages: List<PageLine>, val asks: List<NoteAsk>, val lines: List<NoteLine>, val places: List<PlaceChoice>, val idea: String? = null)
 
     private val ui = MutableStateFlow(Ui())
     private var fading: Job? = null
@@ -135,7 +161,7 @@ class NoteModel(private val graph: AppGraph, private val noteId: String) : ViewM
     private val detail = queries.detail(noteId)
     private val guesses = detail.map { d -> d?.let { guessesFor(graph, it.text) }.orEmpty() }
     private val core = combine(detail, queries.filedUnder(noteId), guesses, ui) { d, filed, g, u -> Core(d, filed, g, u) }
-    private val extra = combine(queries.photos(noteId), queries.page(noteId), queries.asks(noteId), queries.linesAbout(noteId), queries.places()) { p, pg, a, l, pl ->
+    private val extra = combine(queries.photos(noteId), queries.pages(noteId), queries.asks(noteId), queries.linesAbout(noteId), queries.places()) { p, pg, a, l, pl ->
         Extra(p, pg, a, l, pl)
     }.combine(queries.ideaOf(noteId)) { e, idea -> e.copy(idea = idea) }
 
@@ -173,6 +199,8 @@ class NoteModel(private val graph: AppGraph, private val noteId: String) : ViewM
                 viewModelScope.launch { saveDraft(event.text) }
             }
             is NoteEvent.Sensitive -> run(Action.TagSensitive(Kind.NOTE, noteId, event.on))
+            is NoteEvent.Pin -> run(Action.MarkNotes(listOf(noteId), pinned = event.on))
+            is NoteEvent.Archive -> run(Action.MarkNotes(listOf(noteId), archived = event.on))
             NoteEvent.MakeTask -> run(Action.AddTask(firstLine(state.value.text), fromKind = Kind.NOTE, fromId = noteId))
             NoteEvent.MakeProject -> run(Action.AddProject(firstLine(state.value.text), madeFromKind = Kind.NOTE, madeFromId = noteId))
             NoteEvent.MakeGoal -> run(Action.AddGoal(firstLine(state.value.text), madeFromKind = Kind.NOTE, madeFromId = noteId))
@@ -187,7 +215,13 @@ class NoteModel(private val graph: AppGraph, private val noteId: String) : ViewM
                 ui.update { it.copy(plan = null, undo = event.undo ?: it.undo) }
                 if (event.undo != null) showUndo()
             }
-            is NoteEvent.OpenIdea -> Unit
+            is NoteEvent.OpenIdea, is NoteEvent.OpenPlace -> Unit
+            // Back to waiting, as never tried: the page work starts when the table changes.
+            is NoteEvent.RetryPage -> viewModelScope.launch {
+                graph.store.quiet { get(Tables.page, event.pageId)?.let { put(Tables.page, it.copy(state = PageState.WAITING, why = null, fetchedAt = null)) } }
+            }
+            is NoteEvent.AddPhotos -> addPhotos(event.uris)
+            is NoteEvent.RemovePhoto -> removePhoto(event.photoId)
             NoteEvent.CheckBack -> ui.update { it.copy(checkBackFrom = graph.clock.today(), more = false) }
             is NoteEvent.CheckBackOn -> run(Action.CheckBack(event.day.toString(), Kind.NOTE, noteId, label = firstLine(state.value.text)))
             NoteEvent.CloseCheckBack -> ui.update { it.copy(checkBackFrom = null) }
@@ -205,6 +239,57 @@ class NoteModel(private val graph: AppGraph, private val noteId: String) : ViewM
                 ui.update { it.copy(deletedBy = log, undo = null, more = false) }
             } catch (e: CantDo) {
                 ui.update { it.copy(undo = NoteUndo(e.message!!, null), more = false) }
+                showUndo()
+            }
+        }
+    }
+
+    /** Copies the picked photos in, then adds those that could be read as one change. */
+    private fun addPhotos(uris: List<Uri>) {
+        ui.update { it.copy(more = false) }
+        viewModelScope.launch {
+            val shas = mutableListOf<String>()
+            var trouble: String? = null
+            for (uri in uris) {
+                try {
+                    // Only what Android hands over properly: a file address could point at this app's own files.
+                    val kept = withContext(Dispatchers.IO) { if (uri.scheme == "content") open(uri)?.let { graph.photoFiles.keep(it) } else null }
+                    if (kept == null) trouble = UNREAD else shas += "${kept.sha}.${kept.ext}"
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    trouble = if (phoneFull(e)) "Not saved. The phone is full." else UNREAD
+                }
+            }
+            val line = try {
+                if (shas.isEmpty()) NoteUndo(trouble ?: return@launch, null)
+                else graph.runner.run(Action.AddPhotos(noteId, shas)).let { NoteUndo(trouble ?: it.line, it.logId) }
+            } catch (e: CantDo) {
+                NoteUndo(e.message!!, null)
+            }
+            ui.update { it.copy(undo = line) }
+            showUndo()
+        }
+    }
+
+    private fun phoneFull(fault: Throwable) = generateSequence(fault) { it.cause }.any { e ->
+        e is SQLiteFullException || listOf("ENOSPC", "No space left", "disk is full").any { e.message?.contains(it) == true }
+    }
+
+    /** A note that had nothing else goes with its photo, and the screen then says it was deleted. */
+    private fun removePhoto(photoId: String) {
+        viewModelScope.launch {
+            try {
+                val done = graph.runner.run(Action.Delete(Kind.PHOTO, photoId))
+                if (graph.store.get(Tables.note, noteId) == null) {
+                    fading?.cancel()
+                    ui.update { it.copy(deletedBy = done.logId, undo = null) }
+                } else {
+                    ui.update { it.copy(undo = NoteUndo(done.line, done.logId)) }
+                    showUndo()
+                }
+            } catch (e: CantDo) {
+                ui.update { it.copy(undo = NoteUndo(e.message!!, null)) }
                 showUndo()
             }
         }
@@ -293,13 +378,15 @@ class NoteModel(private val graph: AppGraph, private val noteId: String) : ViewM
         val query = u.query.trim()
         val shown = e.places.map { PlaceChip(it.kind, it.id, it.title) }.filter { query.isEmpty() || it.title.contains(query, ignoreCase = true) }
         return NoteState(
-            loading = false, day = day(d.createdAt), text = u.draft ?: d.text, sensitive = d.sensitive, unsure = unsure,
-            filed = filed, nearby = if (unsure) c.guesses.filterNot { it in filed }.take(NEARBY) else emptyList(), photos = e.photos.map { File(graph.context.filesDir, "photos/${it.sha}.${it.ext}") },
-            page = e.page?.let { PageView(it.title, it.text, it.why) }, summary = d.summary?.takeIf { it.isNotBlank() },
+            loading = false, id = noteId, day = day(d.createdAt), text = u.draft ?: d.text, sensitive = d.sensitive, unsure = unsure,
+            filed = filed, nearby = if (unsure) c.guesses.filterNot { it in filed }.take(NEARBY) else emptyList(), photos = e.photos.map { PhotoView(it.id, File(graph.context.filesDir, "photos/${it.sha}.${it.ext}"), it.words?.takeIf(String::isNotBlank)) },
+            pages = Urls.inOrder(e.pages, d.text) { it.url }.map { PageView(it.id, it.title?.takeIf(String::isNotBlank), it.url, it.text?.takeIf(String::isNotBlank), it.state) },
+            online = graph.connected(), summary = d.summary?.takeIf { it.isNotBlank() },
             asks = e.asks.map { TaskAsk(it.id, it.title, it.why) },
             lines = e.lines.map { LineItem(it.id, firstLine(it.text), ageWords(it.createdAt, graph.clock.now(), graph.clock.zone())) },
-            filing = if (u.filing) FilingState(c.guesses.take(GUESSES), shown, u.query, u.another, u.ticked) else null,
-            more = u.more, earlier = u.earlier, undo = u.undo, checkBackFrom = u.checkBackFrom, askFirst = Sensitivity(graph.db).of(Kind.NOTE, noteId),
+            filing = if (u.filing) FilingState(c.guesses.take(GUESSES), shown, u.query, u.another, u.ticked, filed) else null,
+            more = u.more, earlier = u.earlier, undo = u.undo, checkBackFrom = u.checkBackFrom, askFirst = Sensitivity(graph.db).of(Kind.NOTE, noteId), marked = Sensitivity(graph.db).why(Kind.NOTE, noteId),
+            labels = NoteTags.labels(d.tags), pinned = NoteTags.PINNED in d.tags, archived = NoteTags.ARCHIVED in d.tags,
             idea = e.idea, plan = u.plan, plans = u.plans,
         )
     }
@@ -317,6 +404,7 @@ class NoteModel(private val graph: AppGraph, private val noteId: String) : ViewM
         const val UNDO_MS = 6_000L
         const val DRAFT_MS = 800L
         const val EARLIER_DAYS = 30L
+        const val UNREAD = "Couldn't read that photo. The rest is saved."
         val DAY: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMMM", Locale.ENGLISH)
         val DAY_YEAR: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.ENGLISH)
     }

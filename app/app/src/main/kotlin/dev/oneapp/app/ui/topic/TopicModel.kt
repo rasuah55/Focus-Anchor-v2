@@ -9,6 +9,10 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.room.RoomRawQuery
 import dev.oneapp.app.AppGraph
+import dev.oneapp.app.ui.following.SourcesEvent
+import dev.oneapp.app.ui.following.SourcesModel
+import dev.oneapp.app.ui.following.SourcesSheets
+import dev.oneapp.app.ui.following.noAnswer
 import dev.oneapp.app.ui.Nav
 import dev.oneapp.app.ui.digest.Shown
 import dev.oneapp.app.ui.following.PlanModel
@@ -25,6 +29,13 @@ import dev.oneapp.core.digest.Shorten
 import dev.oneapp.core.model.*
 import dev.oneapp.core.research.Account
 import dev.oneapp.core.research.First
+import dev.oneapp.core.research.Judge
+import dev.oneapp.core.research.LookWords
+import dev.oneapp.core.research.TopicRules
+import dev.oneapp.core.settings.Settings
+import dev.oneapp.app.ui.following.needsSearchKey
+import dev.oneapp.app.ui.parts.digInr
+import kotlin.math.roundToInt
 import dev.oneapp.core.text.Words
 import dev.oneapp.core.text.ageWords
 import dev.oneapp.core.today
@@ -54,7 +65,10 @@ sealed interface Planning {
 data class LeftOut(val id: String, val title: String, val why: String)
 
 /** A topic or a source as one line: what a tap opens and what it says. */
-data class Named(val id: String, val title: String)
+data class Named(val id: String, val title: String, val quiet: String? = null)
+
+/** The newest account of a topic. opened = I have read it, so it folds. */
+data class Standing(val card: Shown, val day: String, val opened: Boolean)
 
 data class TopicState(
     val loading: Boolean = true, val gone: Boolean = false, val id: String = "", val title: String = "", val kind: TopicKind = TopicKind.INTEREST,
@@ -66,9 +80,17 @@ data class TopicState(
     val places: String = "", val sources: List<Named> = emptyList(),
     val own: List<Named> = emptyList(), val also: List<ReadyChip> = emptyList(),    // of an area
     val areas: List<Named> = emptyList(), val sensitive: Boolean = false, val online: Boolean = true,
+    val marked: Sensitivity.Why? = null,
     val today: LocalDate = LocalDate.of(1970, 1, 1),
     val planning: Planning? = null, val plans: Int = 0, val undo: UndoState? = null,
     val askWords: Boolean = false,                          // a sensitive topic: what to look for is mine to say
+    val news: String? = null,                               // "Nothing new since 3 March."
+    val looked: Boolean = false,                            // at least once
+    val look: String? = null, val looking: Boolean = false, // what **Look now** says, and whether it is still at it
+    val decision: String? = null,                           // "Next decision: 27 January"
+    val needsKey: Boolean = false,
+    val account: Standing? = null,
+    val digAsk: String? = null, val digging: String? = null,
 )
 
 sealed interface TopicEvent {
@@ -93,11 +115,17 @@ sealed interface TopicEvent {
     data class Ready(val sentence: String) : TopicEvent
     data class Planned(val undo: UndoState?) : TopicEvent
     data object Undo : TopicEvent
+    /** **Add a source**: the host opens the sheet. */
+    data object AddSource : TopicEvent
+    /** **Dig into this**, the yes to its price, and the no. */
+    data object Dig : TopicEvent
+    data object DigNow : TopicEvent
+    data object NoDig : TopicEvent
 }
 
 /** One topic's page, or an area's: its topics and the ready plans not started. */
 class TopicModel(private val graph: AppGraph, private val id: String, run: suspend (Action) -> Outcome = { graph.runner.run(it) }) : ViewModel() {
-    private data class Ui(val planning: Planning? = null, val plans: Int = 0, val askWords: Boolean = false)
+    private data class Ui(val planning: Planning? = null, val plans: Int = 0, val askWords: Boolean = false, val digAsk: String? = null)
 
     private val undoing = Undoing(viewModelScope, run)
     private val deck = FindingDeck(graph, viewModelScope, undoing)
@@ -107,13 +135,13 @@ class TopicModel(private val graph: AppGraph, private val id: String, run: suspe
 
     init {
         val changes: List<Flow<Any>> = listOf(
-            graph.db.invalidationTracker.createFlow("topic", "finding", "finding_source", "item", "link", "source", "log", "note", "project", "status"),
-            graph.researchStarter.running(), deck.marks, ui,
+            graph.db.invalidationTracker.createFlow("topic", "finding", "finding_source", "item", "link", "source", "log", "note", "opportunity", "project", "status"),
+            graph.researchStarter.running(), graph.digging, deck.marks, ui,
         )
         viewModelScope.launch {
             merge(*changes.toTypedArray()).conflate().collect {
                 val u = ui.value
-                _state.value = build().copy(planning = u.planning, plans = u.plans, undo = undoing.line.value, askWords = u.askWords)
+                _state.value = build().copy(planning = u.planning, plans = u.plans, undo = undoing.line.value, askWords = u.askWords, digAsk = u.digAsk)
             }
         }
         viewModelScope.launch { undoing.line.collect { _state.value = _state.value.copy(undo = it) } }
@@ -142,6 +170,23 @@ class TopicModel(private val graph: AppGraph, private val id: String, run: suspe
                 event.undo?.let { undoing.line.value = it }
             }
             TopicEvent.Undo -> undoing.line.value?.logId?.let { send(Action.UndoEntry(it)) }
+            TopicEvent.AddSource -> Unit
+            TopicEvent.Dig -> askDig()
+            TopicEvent.DigNow -> if (graph.connected()) {
+                ui.update { it.copy(digAsk = null) }
+                send(Action.DigDeeper(Kind.TOPIC, id))
+            }
+            TopicEvent.NoDig -> ui.update { it.copy(digAsk = null) }
+        }
+    }
+
+    /** The price is asked first when it is above `money.askAboveInr`. */
+    private fun askDig() {
+        if (!graph.connected()) return
+        viewModelScope.launch {
+            val inr = digInr(graph)
+            if (inr > graph.settings.get(Settings.askAboveInr)) ui.update { it.copy(digAsk = "Digging deeper will cost about ₹${inr.roundToInt()}.") }
+            else undoing.run(Action.DigDeeper(Kind.TOPIC, id))
         }
     }
 
@@ -199,16 +244,36 @@ class TopicModel(private val graph: AppGraph, private val id: String, run: suspe
         val areas = all.filter { it.kind == TopicKind.AREA && it.id != id }.map { Named(it.id, it.title) }
         val base = TopicState(
             loading = false, id = t.id, title = t.title, kind = t.kind, state = t.state, sensitive = t.sensitive, areas = areas, today = today,
-            online = graph.connected(),
+            online = graph.connected(), marked = Sensitivity(graph.db).why(Kind.TOPIC, t.id),
         )
         if (t.kind == TopicKind.AREA) return area(t, all, base)
+        val account = graph.db.daoOf(Tables.finding).many(RoomRawQuery(
+            "SELECT * FROM finding WHERE topicId = ? AND deletedAt IS NULL AND state != 'DISMISSED' AND kind = 'ACCOUNT' ORDER BY foundAt DESC, id LIMIT 1",
+        ) { it.bindText(1, id) }).firstOrNull()
         val found = graph.db.daoOf(Tables.finding).many(RoomRawQuery(
-            "SELECT * FROM finding WHERE topicId = ? AND deletedAt IS NULL AND state != 'DISMISSED' ORDER BY foundAt DESC, id LIMIT ${NEWEST + 1}",
-        ) { it.bindText(1, id) })
+            "SELECT * FROM finding WHERE topicId = ? AND id != ? AND deletedAt IS NULL AND state != 'DISMISSED' ORDER BY foundAt DESC, id LIMIT ${NEWEST + 1}",
+        ) { it.bindText(1, id); it.bindText(2, account?.id.orEmpty()) })
+        val newest = graph.db.daoOf(Tables.finding).many(RoomRawQuery(
+            "SELECT * FROM finding WHERE topicId = ? AND deletedAt IS NULL AND kind NOT IN ('ACCOUNT', 'SHIFT') ORDER BY foundAt DESC LIMIT 1",
+        ) { it.bindText(1, id) }).firstOrNull()?.foundAt
+        val quiet = quiet(t)
+        val row = graph.status.get(LookWords.ID)
+        val look = row?.let { LookWords.shown(it.detail, it.at, now) }?.takeIf { it.first == id || it.first == "" }?.second
+        val running = look == LookWords.RUNNING
         return base.copy(
             age = t.lastCheckedAt?.let { "Checked " + ageWords(it, now, graph.clock.zone()) } ?: "Not checked yet",
             stateLine = stateLine(t, today),
-            quiet = quiet(t),
+            quiet = quiet,
+            news = if (quiet == null) Judge.newsLine(newest, t.lastCheckedAt, now, graph.clock.zone()) else null,
+            looked = t.lastCheckedAt != null,
+            look = look?.takeIf { !running || base.online },
+            looking = running && base.online,
+            decision = TopicRules.nextDecision(t.plan.knownDates, today),
+            needsKey = needsSearchKey(graph, t.plan),
+            account = account?.let {
+                Standing(Shown(it.id, deck.view(it), it.id in deck.marks.value.open), TopicRules.dayWords(graph.clock.dayOf(it.foundAt), today), it.openedAt != null)
+            },
+            digging = if (id in graph.digging.value) "Digging into ${t.plan.must.firstOrNull() ?: t.title}. This takes a few minutes; you can leave." else null,
             cards = found.take(NEWEST).map { Shown(it.id, deck.view(it), it.id in deck.marks.value.open) },
             older = found.size > NEWEST,
             lookFor = t.plan.lookFor,
@@ -233,7 +298,9 @@ class TopicModel(private val graph: AppGraph, private val id: String, run: suspe
         dev.oneapp.core.model.TopicState.STOPPED -> "Stopped"
         dev.oneapp.core.model.TopicState.ENDED -> "Ended"
         dev.oneapp.core.model.TopicState.PLANNED -> "Not started yet"
-        dev.oneapp.core.model.TopicState.ACTIVE -> null
+        dev.oneapp.core.model.TopicState.ACTIVE -> t.plan.untilDate?.let { iso ->
+            runCatching { LocalDate.parse(iso) }.getOrNull()?.let { "Until " + TopicRules.dayWords(it, today) }
+        }
     }
 
     /**
@@ -275,7 +342,7 @@ class TopicModel(private val graph: AppGraph, private val id: String, run: suspe
     private suspend fun sources(): List<Named> = graph.db.daoOf(Tables.source).many(RoomRawQuery(
         "SELECT * FROM source WHERE deletedAt IS NULL AND id IN " +
             "(SELECT toId FROM link WHERE fromId = ? AND role = 'LOOKS_IN' AND state = 'ACTIVE' AND deletedAt IS NULL) ORDER BY title, id",
-    ) { it.bindText(1, id) }).map { Named(it.id, it.title) }
+    ) { it.bindText(1, id) }).map { Named(it.id, it.title, if (it.state == dev.oneapp.core.model.SourceState.BROKEN) noAnswer(it.lastOkAt ?: it.createdAt, graph.clock) else null) }
 }
 
 /** A topic's page as the shell places it, with the plan sheet over it. A topic that was deleted goes back. */
@@ -283,7 +350,12 @@ class TopicModel(private val graph: AppGraph, private val id: String, run: suspe
     val model = viewModel<TopicModel>(key = "topic:$id") { TopicModel(graph, id) }
     val state by model.state.collectAsStateWithLifecycle()
     LaunchedEffect(state.gone) { if (state.gone) nav.back() }
-    TopicScreen(state, model::on, nav.go)
+    val sources = viewModel<SourcesModel>(key = "topic-sources:$id") { SourcesModel(graph, id) }
+    val sourcesState by sources.state.collectAsStateWithLifecycle()
+    TopicScreen(state, { if (it == TopicEvent.AddSource) sources.on(SourcesEvent.Add) else model.on(it) }, nav.go)
+    SourcesSheets(graph, sources, sourcesState, nav.go)
+    // What the sheet did shows on the topic's own line, with its Undo.
+    LaunchedEffect(sourcesState.undo) { sourcesState.undo?.let { model.on(TopicEvent.Planned(UndoState(it.line, it.logId))) } }
     val planning = state.planning ?: return
     val plan = viewModel<PlanModel>(key = "topic-plan:$id:${state.plans}") {
         when (planning) {

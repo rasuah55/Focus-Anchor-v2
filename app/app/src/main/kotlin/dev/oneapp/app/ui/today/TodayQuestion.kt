@@ -1,5 +1,6 @@
 package dev.oneapp.app.ui.today
 
+import dev.oneapp.app.ui.parts.Few
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -66,7 +67,7 @@ private fun open(q: QuestionView, go: (Route) -> Unit) { q.taskId?.let { go(Rout
     ) {
         Line(q.title, { open = !open }, open = open)
         if (!open) return@Column
-        q.items.forEach { item ->
+        Few(q.items, most = 5) { item ->
             Text(item.title, style = Look.type.body, color = Look.colors.ink)
             Text(item.why, style = Look.type.caption, color = Look.colors.inkMuted)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.l)) {

@@ -10,6 +10,8 @@ import dev.oneapp.core.model.Tables
 import dev.oneapp.core.model.Topic
 import dev.oneapp.core.model.TopicPlan
 import dev.oneapp.core.model.TopicState
+import dev.oneapp.core.net.KeyName
+import dev.oneapp.core.research.LookLines
 import dev.oneapp.core.research.First
 import dev.oneapp.core.research.PlanByRules
 import dev.oneapp.core.today
@@ -32,6 +34,8 @@ data class PlanState(
     val title: String = "", val question: PlanQuestion? = null, val lookFor: List<String> = emptyList(), val where: String = "",
     val howOften: Choice = Choice("", emptyList(), -1), val howDeep: Choice = Choice("", emptyList(), -1), val forHowLong: Choice = Choice("", emptyList(), -1),
     val closed: Boolean = false, val undo: PlanUndo? = null, val problem: String? = null, val follow: String = "Follow this",
+    val needsKey: Boolean = false,                          // it searches web pages and no paid search has a key
+    val say: Boolean = false, val said: String? = null,     // "Say what to change" on a topic that runs, and the line it answers
 )
 /** One choice to me, with its two buttons; the first is the one filled in. */
 data class PlanQuestion(val text: String, val answers: List<String>)
@@ -49,6 +53,10 @@ sealed interface PlanEvent {
     data object Follow : PlanEvent
     data object NotNow : PlanEvent
     data object Undo : PlanEvent
+    /** "Until a date", with the day. */
+    data class Until(val day: LocalDate) : PlanEvent
+    /** A sentence of "Say what to change". */
+    data class Say(val text: String) : PlanEvent
 }
 
 /**
@@ -77,6 +85,7 @@ class PlanModel(
     private val running = planned?.state == TopicState.ACTIVE || planned?.state == TopicState.PAUSED
     /** How often the app looks at first, while it decides that itself. */
     private var every = 2.0
+    private var said: String? = null
 
     init {
         if (planned == null) {
@@ -97,6 +106,12 @@ class PlanModel(
             is PlanEvent.LookFor -> lookFor(event.index, event.text)
             PlanEvent.NotNow -> notNow()
             PlanEvent.Undo -> _state.value.undo?.logId?.let { id -> viewModelScope.launch { graph.runner.run(Action.UndoEntry(id)) } }
+            is PlanEvent.Until -> {
+                touched = true
+                plan = plan.copy(untilDate = event.day.toString(), untilEvent = null)
+                show()
+            }
+            is PlanEvent.Say -> say(event.text.trim())
         }
     }
 
@@ -143,11 +158,31 @@ class PlanModel(
     }
 
     private fun lookFor(index: Int, text: String) {
-        if (index !in plan.lookFor.indices) return
+        val next = LookLines.change(plan, title, index, text, country(), graph.clock.today())
+        if (next == plan) return
         touched = true
-        val words = text.trim()
-        plan = plan.copy(lookFor = plan.lookFor.toMutableList().also { if (words.isEmpty()) it.removeAt(index) else it[index] = words })
+        plan = next
         show()
+    }
+
+    /** The same as the sentence typed on the topic's page: what I changed here is saved first, so that both stand. */
+    private fun say(text: String) {
+        if (text.isEmpty()) return
+        val job = saved ?: return
+        viewModelScope.launch {
+            val id = job.await() ?: return@launch
+            said = try {
+                if (touched) graph.runner.run(Action.EditTopic(id, plan = plan))
+                graph.runner.run(Action.CorrectTopic(id, text)).line
+            } catch (e: CantDo) {
+                e.message
+            }
+            touched = false
+            graph.store.get(Tables.topic, id)?.let {
+                every = it.everyDays
+                answered(it.title, it.plan)
+            }
+        }
     }
 
     private fun choose(field: PlanField, index: Int) {
@@ -155,7 +190,11 @@ class PlanModel(
         plan = when (field) {
             PlanField.HOW_OFTEN -> if (index in EVERY.indices) plan.copy(everyDays = EVERY[index]) else plan
             PlanField.HOW_DEEP -> if (index in DEPTHS.indices) plan.copy(depth = DEPTHS[index]) else plan
-            PlanField.FOR_HOW_LONG -> plan.copy(untilDate = null, untilEvent = null)
+            PlanField.FOR_HOW_LONG -> when (index) {
+                0 -> plan.copy(untilDate = null, untilEvent = null)
+                1 -> plan.copy(untilDate = graph.clock.today().plusMonths(1).toString(), untilEvent = null)
+                else -> plan                                // a date comes with PlanEvent.Until
+            }
         }
         show()
     }
@@ -192,6 +231,7 @@ class PlanModel(
                 title = title, question = question, lookFor = plan.lookFor, where = placeWords(plan),
                 howOften = howOften(), howDeep = howDeep(), forHowLong = forHowLong(),
                 closed = it.closed, undo = it.undo, problem = it.problem, follow = if (running) "Save changes" else "Follow this",
+                needsKey = needsSearchKey(graph, plan), say = running, said = said,
             )
         }
     }
@@ -221,7 +261,13 @@ class PlanModel(
             else -> "Until you stop it"
         }
         val open = date == null && plan.untilEvent == null
-        return Choice(now, listOf("Until you stop it"), if (open) 0 else -1)
+        val chosen = when {
+            open -> 0
+            date == null -> -1
+            date == graph.clock.today().plusMonths(1).toString() -> 1
+            else -> 2
+        }
+        return Choice(now, listOf("Until you stop it", "For a month", "Until a date"), chosen)
     }
 
     private fun country(): String = Locale.getDefault().country
@@ -241,6 +287,12 @@ class PlanModel(
         val DAY_YEAR: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.ENGLISH)
     }
 }
+
+internal const val WEB_NEEDS_KEY = "Web pages need a search key. Until then I look in the news."
+
+/** True when the plan searches web pages and there is no key for any paid search. */
+internal fun needsSearchKey(graph: AppGraph, plan: TopicPlan): Boolean =
+    plan.queries.any { it.place == Place.WEB } && listOf(KeyName.EXA, KeyName.TAVILY, KeyName.BRAVE).none { graph.keys.get(it) != null }
 
 private val PLACE_WORDS: Map<Place, String> = mapOf(
     Place.NEWS to "news", Place.PAPERS to "papers", Place.FORUMS to "discussions", Place.REPOS to "code", Place.APPS to "apps",

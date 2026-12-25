@@ -96,7 +96,17 @@ class DigestScreenTest {
     private fun day(vararg lines: String) = DigestPart("today", "Your day", lines.mapIndexed { i, l -> DigestEntry(Kind.TASK, "task$i", Form.ONE_LINE, l) }, folded = false)
     private fun end(text: String = "That's everything for today.") = DigestPart("end", text, emptyList(), folded = false)
 
+    /** The project "Photo book" with its task "Order paper", which gives "Next: Order paper · Photo book". */
+    private fun photoBook() = runBlocking {
+        graph.store.write(By.ME, Action.AddNote("x")) {
+            did = "x"
+            put(Tables.project, Project(id = "book", title = "Photo book", stateSince = 0, lastWorkAt = 0, createdAt = 0, updatedAt = 0))
+            put(Tables.task, Task(id = "task0", text = "Order paper", projectId = "book", createdAt = 0, updatedAt = 0))
+        }
+    }
+
     private fun ordinary() {
+        photoBook()      // "Your day" on today's digest is read live
         val fellowship = finding("f1", "Print fellowship closes on Friday", "A six-month writing fellowship. It pays ₹60,000 a month.", deadline = "2027-01-08")
         val gold = finding("f2", "India’s central bank bought more gold", "It bought 12 tonnes in December, twice what traders expected.")
         val three = listOf("llama.cpp 4.0", "Gold held near a two-week high", "Bank of Japan meets on 22 January").mapIndexed { i, t -> finding("f${i + 3}", t) }
@@ -354,9 +364,7 @@ class DigestScreenTest {
     }
 
     @Test fun aTaskOfMyDayPulledRightIsDone() {
-        runBlocking {
-            graph.store.write(By.ME, Action.AddNote("x")) { did = "x"; put(Tables.task, Task(id = "task0", text = "Order paper", createdAt = 0, updatedAt = 0)) }
-        }
+        photoBook()
         digest("Nothing urgent.", day("Next: Order paper · Photo book"), end())
         draw()
         compose.onNodeWithText("Next: Order paper · Photo book").performTouchInput { swipeRight() }

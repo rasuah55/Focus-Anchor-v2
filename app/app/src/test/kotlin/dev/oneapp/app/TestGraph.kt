@@ -15,7 +15,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.Runnable
-import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -52,7 +51,9 @@ fun mainInPlace() = Dispatchers.setMain(object : CoroutineDispatcher() {
 /** First thing in @After: ends the work of the test's models and waits for it. Left running, it fails on the closed database, and a later test gets the blame. */
 @OptIn(ExperimentalCoroutinesApi::class)
 fun endModels() {
-    runBlocking { withTimeout(30_000) { models.forEach { it.cancelAndJoin() } } }
+    // Cancelled while it's their turn: a model that watches WorkManager is woken in WorkManager's own lock, and would wait there for a turn whose owner waits for that lock.
+    turn.withLock { models.forEach { it.cancel() } }
+    runBlocking { withTimeout(30_000) { models.forEach { it.join() } } }
     models.clear()
     Dispatchers.resetMain()
 }

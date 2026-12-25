@@ -5,6 +5,7 @@ import dev.oneapp.core.DAY_MS
 import dev.oneapp.core.HOUR_MS
 import dev.oneapp.core.dayOf
 import dev.oneapp.core.model.*
+import dev.oneapp.core.notes.saysDone
 import dev.oneapp.core.posts.PostLikes
 import dev.oneapp.core.posts.Section
 import dev.oneapp.core.settings.Settings
@@ -63,13 +64,13 @@ class PostsStep(
         if (newer(Tables.milestone, "doneAt").isNotEmpty()) return true
         // My own words only: a kept idea says "You finished …", and a saved finding or shared page is about somebody else.
         return newer(Tables.note, "origin NOT IN ('POST_IDEA', 'FINDING', 'ANSWER', 'SHARED') AND createdAt")
-            .any { SHIPPED.containsMatchIn(it.text) }
+            .any { saysDone(it.text, SHIPPED) }
     }
 
     private companion object {
         const val MARK = "posts:night"
         const val CUT_OFF_MS = 12 * HOUR_MS
-        val SHIPPED = Regex("""(?i)(?<![\p{L}\p{N}])(?:finished|shipped|published|launched)(?![\p{L}\p{N}])""")
+        val SHIPPED = Regex("""(?i)(?<![\p{L}\p{N}])(?:finished|shipped|published|launched|released)(?![\p{L}\p{N}])""")
     }
 }
 

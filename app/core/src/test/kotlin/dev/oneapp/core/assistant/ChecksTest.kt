@@ -30,7 +30,8 @@ class ChecksTest {
     @Test fun everyActionIsEitherAllowedOrLeftOutOnPurpose() {
         val all = Action.serializer().descriptor.getElementDescriptor(1).elementDescriptors.map { it.serialName }.toSet()
         val never = setOf("open_finding", "build_digest", "bring_in", "answer_ask", "undo", "back_up", "send_to_desktop", "clear_digests", "edit_note",
-            "set_profile", "answer_card")
+            "set_profile", "answer_card",
+            "add_photos")
         assertEquals(all, AI_ACTIONS + never)
         assertTrue((AI_ACTIONS intersect never).isEmpty())
     }
@@ -143,6 +144,20 @@ class ChecksTest {
         assertEquals(sensitive, needsYes(listOf(Action.TagSensitive(Kind.PROJECT, "book", false)), emptySet(), 0.0, 20, 5))
         assertNull(needsYes(listOf(Action.TagSensitive(Kind.PROJECT, "book", true)), emptySet(), 0.0, 20, 5))
         assertEquals("Delete 1 project? $sensitive", needsYes(listOf(Action.Delete(Kind.PROJECT, "book")), setOf("book"), 0.0, 20, 5))
+    }
+
+    @Test fun severalNotesAtOnceAreAskedAboutLikeOne() {
+        val (delete, _) = read(listOf("""{"type":"delete_notes","noteIds":["n1","n2","n3"]}"""), known, zone)
+        assertEquals("Delete 3 notes?", needsYes(delete, emptySet(), 0.0, 20, 5))
+        assertEquals("Delete 1 note?", needsYes(listOf(Action.DeleteNotes(listOf("n1"))), emptySet(), 0.0, 20, 5))
+        assertEquals("Delete 3 things?", needsYes(listOf(Action.DeleteNotes(listOf("n1", "n2")), Action.Delete(Kind.PROJECT, "pod")), emptySet(), 0.0, 20, 5))
+        val six = (1..6).map { "n$it" }
+        assertNull(needsYes(listOf(Action.MarkNotes(six.take(5), archived = true)), emptySet(), 0.0, 20, 5))
+        assertEquals("Change 6 things at once?", needsYes(listOf(Action.FileNotes(six, listOf("pod"))), emptySet(), 0.0, 20, 5))
+        val sensitive = "This uses something you marked as sensitive. Go ahead?"
+        assertEquals(sensitive, needsYes(listOf(Action.MarkNotes(listOf("n1"), sensitive = false)), emptySet(), 0.0, 20, 5))
+        assertNull(needsYes(listOf(Action.MarkNotes(listOf("n1"), sensitive = true)), emptySet(), 0.0, 20, 5))
+        dropped("""{"type":"delete_notes","noteIds":["n1","book"]}""")
     }
 
     @Test fun nothingToRunNeedsNoYes() {

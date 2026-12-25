@@ -30,7 +30,7 @@ class ShellTest {
         Route.Today, Route.Projects, Route.Following, Route.Notes, Route.Tasks, Route.DigestOf("2027-01-05"), Route.Digests,
         Route.ProjectOf("p1"), Route.GoalOf("g1"), Route.TopicOf("t1"), Route.SourceOf("s1"), Route.Findings("t1", "new"), Route.Opportunities,
         Route.NoteOf("n1"), Route.OneThing(Kind.FINDING, "f1"), Route.LogStatus(null), Route.Profile, Route.Likes, Route.FineTuning,
-        Route.Study("sub1"), Route.BoxScreen("Photo book"), Route.FirstStart(null), Route.Restore, Route.Import,
+        Route.Study("sub1"), Route.BoxScreen("Photo book"), Route.FirstStart(null), Route.Restore, Route.Import, Route.PostIdeas, Route.AddMany,
     )
 
     @Test fun everyRouteIsOneTwoOrThreeLayersDeep() {

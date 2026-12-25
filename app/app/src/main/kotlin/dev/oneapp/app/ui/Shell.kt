@@ -57,7 +57,7 @@ enum class Tab(val label: String, val home: Route) {
 /** The place a route belongs to, so its tab stays lit. What Box or a notification opens lights Today. */
 fun Route.tab(): Tab = when (this) {
     Route.Projects, is Route.ProjectOf, is Route.GoalOf -> Tab.PROJECTS
-    Route.Following, is Route.TopicOf, is Route.SourceOf, is Route.Findings, Route.Opportunities -> Tab.FOLLOWING
+    Route.Following, is Route.TopicOf, is Route.SourceOf, is Route.Findings, Route.Opportunities, Route.AddMany -> Tab.FOLLOWING
     Route.Notes, is Route.NoteOf -> Tab.NOTES
     else -> Tab.TODAY
 }

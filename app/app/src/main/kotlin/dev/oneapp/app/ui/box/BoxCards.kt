@@ -27,18 +27,25 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import dev.oneapp.app.ui.parts.Chip
+import dev.oneapp.app.ui.parts.Empty
 import dev.oneapp.app.ui.parts.Line
 import dev.oneapp.app.ui.parts.PlainButton
 import dev.oneapp.app.ui.parts.Question
 import dev.oneapp.app.ui.theme.Look
 
 /** What the box found, under the name of its kind. */
-@Composable internal fun FoundList(groups: List<FoundGroup>, on: (BoxEvent) -> Unit) {
+@Composable internal fun FoundList(groups: List<FoundGroup>, on: (BoxEvent) -> Unit, total: Int = 0) {
+    val shown = groups.filter { it.name != GO_TO }.sumOf { it.rows.size } // a screen's row is not a match
+    if (shown > 0 && total > FOUND_AT_FIRST) Text("$shown of $total", style = Look.type.caption, color = Look.colors.inkMuted)
     groups.forEach { group ->
         Heading(group.name)
         Column { group.rows.forEach { Found(it, on) } }
     }
+    if (shown > 0 && total > shown) PlainButton("Show more", { on(BoxEvent.MoreFound) })
 }
+
+private const val FOUND_AT_FIRST = 50
+internal const val GO_TO = "Go to"
 
 @Composable private fun Heading(text: String) = Text(text, Modifier.padding(top = Look.space.s).semantics { heading() }, style = Look.type.label, color = Look.colors.inkMuted)
 
@@ -86,15 +93,20 @@ import dev.oneapp.app.ui.theme.Look
 }
 
 @OptIn(ExperimentalLayoutApi::class)
-@Composable internal fun CardOf(card: BoxCard, connected: Boolean, on: (BoxEvent) -> Unit, deleted: @Composable (String) -> Unit) {
+@Composable internal fun CardOf(
+    card: BoxCard, connected: Boolean, on: (BoxEvent) -> Unit, deleted: @Composable (String) -> Unit, ideas: @Composable (List<String>) -> Unit,
+) {
     when (card) {
-        is BoxCard.Done -> Sheet {
+        is BoxCard.Done -> {
+            Sheet {
             card.results.forEach { done ->
                 Text(done.line, style = Look.type.reading, color = Look.colors.ink)
                 Text(done.said, style = Look.type.caption, color = Look.colors.inkMuted)
                 done.logId?.let { id -> PlainButton("Undo", { on(BoxEvent.UndoResult(id)) }) }
             }
             card.say.forEach { Text(it, style = Look.type.body, color = Look.colors.ink) }
+            }
+            if (card.ideas.isNotEmpty()) ideas(card.ideas)
         }
         is BoxCard.Check -> Question(card.question, card.say.joinToString("\n").ifEmpty { null }, card.yes, card.no, { on(BoxEvent.Yes(true)) }, { on(BoxEvent.Yes(false)) })
         is BoxCard.AskSensitive -> Question("This uses something you marked as sensitive. Go ahead?", card.line, "Go ahead", "Leave it",
@@ -111,6 +123,29 @@ import dev.oneapp.app.ui.theme.Look
         }
         is BoxCard.Answer -> AnswerCardView(card, connected, on)
         is BoxCard.Deleted -> deleted(card.words)
+        is BoxCard.Listed -> Sheet {
+            Heading(card.title)
+            if (card.rows.isEmpty()) Empty(card.empty) else Column { card.rows.forEach { Found(it, on) } }
+        }
+        is BoxCard.Help -> Sheet {
+            card.groups.forEach { group ->
+                Heading(group.title)
+                Column { group.examples.forEach { example -> Line(example, { on(BoxEvent.Type(example)) }) } }
+            }
+        }
+        is BoxCard.Less -> Sheet {
+            Text("Shall I show less?", style = Look.type.title, color = Look.colors.ink)
+            card.choices.forEach { choice ->
+                val done = choice.done
+                if (done == null) Column {
+                    PlainButton(choice.label, { on(BoxEvent.Relieve(choice.relief)) })
+                    choice.note?.let { Text(it, style = Look.type.caption, color = Look.colors.inkMuted) }
+                } else {
+                    Text(done.line, style = Look.type.reading, color = Look.colors.ink)
+                    done.logId?.let { id -> PlainButton("Undo", { on(BoxEvent.UndoResult(id)) }) }
+                }
+            }
+        }
     }
 }
 
@@ -134,6 +169,7 @@ import dev.oneapp.app.ui.theme.Look
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.l)) {
             PlainButton("Save as a note", { on(BoxEvent.SaveAnswer(card.turnId)) })
             PlainButton("Delete", { on(BoxEvent.DeleteAnswer(card.turnId)) })
+            if (card.follows) PlainButton("New question", { on(BoxEvent.NewQuestion) })
         }
     }
 }

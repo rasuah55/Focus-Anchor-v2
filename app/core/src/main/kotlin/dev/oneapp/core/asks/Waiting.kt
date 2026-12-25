@@ -10,7 +10,7 @@ class Waiting(val shown: List<WaitingGroup>, val folded: List<WaitingGroup>) {
     companion object {
         /** The order the kinds are shown in. */
         val ORDER: List<AskKind> = listOf(
-            AskKind.AI_CHECK, AskKind.REPEATED_UNDO, AskKind.LINK, AskKind.SLIPPING_TASK, AskKind.ADD_TASK, AskKind.START_TOPIC,
+            AskKind.AI_CHECK, AskKind.REPEATED_UNDO, AskKind.LINK, AskKind.SLIPPING_TASK, AskKind.ADD_TASK, AskKind.FROM_NOTE, AskKind.START_TOPIC,
             AskKind.KEEP_TOPIC, AskKind.FOLLOW_SOURCE, AskKind.SPLIT_PROJECT, AskKind.SLEEP_PROJECT, AskKind.TASTE, AskKind.PROFILE,
         )
 

@@ -178,7 +178,7 @@ Must · covers N2-06
 
 **What happens.** Each acknowledgement stamps status `desktop` with the copy's time.
 
-**What I see.** The lines of areas/app.md: in Log and status "Desktop copy from yesterday.", and on Today (`notice()`, S4.1) after `desktop.lateDays` "No copy on your desktop for 4 days."
+**What I see.** The lines of areas/app.md: in Log and status "Desktop copy from yesterday.", and on Today (`notice()`, S4.1) after `desktop.lateDays` "No copy on your desktop for 4 days." With the switch on, one line says what is missing, such as "Still needed: the passphrase.", each part opening where it is typed; the steps are folded under "How to set it up". After the first sending, "Sent. No copy on the desktop yet." until it confirms, and after `desktop.lateDays` Today says so.
 
 **Limits.** Nothing before the first copy, nothing when `desktop.on` is off.
 
@@ -192,7 +192,8 @@ Must · covers N2-06
 
 **It passes when**
 1. an `ack` with `at` 2 January 09:00 gives `lastOkAt` of that time, not of reading it;
-2. with no `ack` ever, or `desktop.on` off, there is no line.
+2. with no `ack` ever, or `desktop.on` off, there is no line;
+3. with only the passphrase missing, exactly that is said.
 
 **For the builder.** Write `lastOkAt` by the status DAO (`StatusBook.ok` would use now). Faults go in status `deskSend`.
 

@@ -26,9 +26,18 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import dev.oneapp.app.ui.parts.CalendarOut
 import dev.oneapp.app.ui.parts.Chip
+import dev.oneapp.app.ui.parts.PUT_IN_CALENDAR
+import dev.oneapp.app.ui.parts.calendarThere
 import dev.oneapp.app.ui.parts.MainButton
 import dev.oneapp.app.ui.parts.PlainButton
+import dev.oneapp.app.ui.parts.Reminded
+import dev.oneapp.app.ui.Route
+import dev.oneapp.app.ui.routeTo
+import dev.oneapp.core.model.Kind
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import dev.oneapp.app.ui.theme.Look
 
 /**
@@ -38,6 +47,8 @@ import dev.oneapp.app.ui.theme.Look
 @Composable fun TaskCard(
     row: TaskRow, open: Boolean, detail: TaskDetail?, on: (TasksEvent) -> Unit, onTap: (() -> Unit)?, startFilled: Boolean,
     actions: Modifier = Modifier,   // what a screen reader offers on the row, besides opening it
+    go: (Route) -> Unit = {},
+    done: Boolean = false,   // a finished one on a project's page: the box is ticked, and a tap on it opens it anew
 ) {
     // Back closes the open row first. A task opened on its own has nothing to close (onTap = null).
     BackHandler(enabled = open && onTap != null) { onTap?.invoke() }
@@ -47,7 +58,7 @@ import dev.oneapp.app.ui.theme.Look
     Column(Modifier.fillMaxWidth().then(rule).padding(vertical = Look.space.s).then(card), verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Look.space.m)) {
             if (!row.step) {
-                Tick(false, Modifier.semantics { contentDescription = "Done: ${row.text}" }) { row.taskId?.let { on(TasksEvent.Tick(it)) } }
+                Tick(done, Modifier.semantics { contentDescription = "Done: ${row.text}" }) { row.taskId?.let { on(TasksEvent.Tick(it)) } }
             }
             Column(
                 Modifier.weight(1f).clickable(role = Role.Button, onClickLabel = if (open) "Close" else "Open", enabled = onTap != null, onClick = { onTap?.invoke() })
@@ -61,7 +72,7 @@ import dev.oneapp.app.ui.theme.Look
         }
         // Under the words and outside the row, so that the length stays beside the words.
         if (row.step) PlainButton("Make it a task", { on(TasksEvent.MakeTask(row.text, row.projectId)) })
-        if (open && row.taskId != null && detail?.taskId == row.taskId) OpenTask(detail, on, startFilled)
+        if (open && row.taskId != null && detail?.taskId == row.taskId) OpenTask(detail, on, startFilled, go)
     }
 }
 
@@ -70,11 +81,19 @@ import dev.oneapp.app.ui.theme.Look
  * Start, Move and Make it smaller; then More: Edit, Check back, Remind me, Let it go and Delete. Delete moves it to the bin.
  */
 @OptIn(ExperimentalLayoutApi::class)
-@Composable fun OpenTask(d: TaskDetail, on: (TasksEvent) -> Unit, startFilled: Boolean) {
+@Composable fun OpenTask(d: TaskDetail, on: (TasksEvent) -> Unit, startFilled: Boolean, go: (Route) -> Unit = {}) {
     var moreOpen by rememberSaveable(d.taskId) { mutableStateOf(false) }
+    var calendar by rememberSaveable(d.taskId) { mutableStateOf(false) }
+    val canPut = d.calendar != null && calendarThere()
+    d.calendar?.takeIf { calendar }?.let { CalendarOut(it) { calendar = false } }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s)) {
             d.chips.forEach { c -> Chip(c.label, { on(TasksEvent.OpenSheet(TaskSheet.Field(d.taskId, c.field))) }) }
+        }
+        Reminded(Kind.TASK, d.taskId)
+        listOfNotNull(d.from, d.project).forEach { link ->
+            Text(link.text, Modifier.fillMaxWidth().clickable(role = Role.Button) { go(routeTo(link.kind, link.id)) }.heightIn(min = Look.space.touch)
+                .wrapContentHeight(Alignment.CenterVertically), style = Look.type.caption, color = Look.colors.inkMuted)
         }
         d.steps.forEach { step ->
             Row(Modifier.fillMaxWidth().underRule().padding(vertical = Look.space.xs), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Look.space.m)) {
@@ -94,6 +113,7 @@ import dev.oneapp.app.ui.theme.Look
                 PlainButton("Edit", { on(TasksEvent.OpenSheet(TaskSheet.Field(d.taskId, TaskField.TEXT))) })
                 PlainButton("Check back", { on(TasksEvent.OpenSheet(TaskSheet.CheckBack(d.taskId))) })
                 PlainButton("Remind me", { on(TasksEvent.OpenSheet(TaskSheet.Remind(d.taskId))) })
+                if (canPut) PlainButton(PUT_IN_CALENDAR, { calendar = true })
                 PlainButton("Let it go", { on(TasksEvent.LetGo(d.taskId)) })
                 PlainButton("Delete", { on(TasksEvent.Delete(d.taskId)) })
             }

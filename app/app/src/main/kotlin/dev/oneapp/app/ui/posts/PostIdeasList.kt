@@ -49,10 +49,13 @@ import dev.oneapp.app.ui.theme.Look
                 key(item.id) { PostIdeaCard(item, openId == item.id, { openId = item.id.takeIf { it != openId } }, on) }
             }
         }
+        // With ideas already waiting, what "Give me ideas" found nothing for is said under them.
+        if (state.any && !state.working) state.none?.let { Text(it, style = Look.type.body, color = Look.colors.inkMuted) }
         state.undo?.let { u -> UndoLine(u.line, u.logId?.let { { on(PostEvent.Undo) } }) }
     }
     if (filtering) FilterSheet(state, on) { filtering = false }
     if (more) Sheet(onDismiss = { more = false }) {
+        if (state.any) Line("Give me ideas", { more = false; on(PostEvent.Suggest) }, leads = false)
         Line("Places and formats", { more = false; places = true; on(PostEvent.Places) })
         SettingRows(state.settings, { on(PostEvent.Change(it)) })
     }

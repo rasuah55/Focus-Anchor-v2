@@ -5,6 +5,7 @@ import dev.oneapp.core.AppClock
 import dev.oneapp.core.DAY_MS
 import dev.oneapp.core.HOUR_MS
 import dev.oneapp.core.Ids
+import dev.oneapp.core.action.Action
 import dev.oneapp.core.digest.away
 import dev.oneapp.core.model.*
 import dev.oneapp.core.research.Planner
@@ -21,6 +22,8 @@ import dev.oneapp.data.StatusBook
 import dev.oneapp.data.Store
 import dev.oneapp.data.awaySince
 import java.time.LocalDate
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /** When a look whose searches all failed is tried again. The topic's lastCheckedAt stays where it was. */
 internal const val LOOK_RETRY_MS = 3 * HOUR_MS
@@ -119,6 +122,11 @@ class LookStep(
             if (looked.failed.isEmpty() || looked.items.isNotEmpty()) answered = true
         }
         val share = openedShare(t.id, now, away)
+        val adapts = settings.get(Settings.aloneRhythm) != "off"
+        val shortest = settings.get(Settings.topicDaysMin)
+        val longest = settings.get(Settings.topicDaysMax)
+        val undone = rhythmTakenBack(t.id)
+        var change: RhythmChange? = null
         // Items and the topic's times are saved together: a look that is cut off leaves nothing half done, and run again still counts what is new.
         store.quiet {
             status.ok(lookPosition(t.id), Math.floorMod(from + turn.size, queries.size).toString())
@@ -129,15 +137,57 @@ class LookStep(
                 put(Tables.topic, cur.copy(nextCheckAt = now + LOOK_RETRY_MS))
                 return@quiet
             }
-            val gap = cur.plan.everyDays ?: Rhythm.next(cur.everyDays, kept, share)
+            // With "Off", and after I took the last change back, every rhythm stays as it is.
+            var gap = cur.plan.everyDays ?: if (!adapts || undone) cur.everyDays else Rhythm.next(cur.everyDays, kept, share, shortest, longest)
+            if (cur.plan.everyDays == null && adapts && !undone && cur.state == TopicState.ACTIVE) {
+                // Measured from what I was last told, so that small steps add up.
+                val told = status.get("rhythm:${t.id}")?.detail?.toDoubleOrNull() ?: cur.everyDays
+                if (abs(gap - told) >= told / 3 - 1e-9) {
+                    change = RhythmChange(gap, rhythmWords(cur.title, gap, slower = gap > told, kept = kept, share = share))
+                    status.ok("rhythm:${t.id}", gap.toString())
+                    // The new rhythm is written below, as a line I can take back.
+                    gap = cur.everyDays
+                } else status.ok("rhythm:${t.id}", told.toString())
+            }
             val wait = if (cur.state == TopicState.PAUSED && kept == 0) PAUSED_NO_NEWS_MS else (gap * DAY_MS).toLong()
             put(Tables.topic, cur.copy(
                 lastCheckedAt = now, lastFoundAt = if (kept > 0) now else cur.lastFoundAt,
                 everyDays = gap, nextCheckAt = now + wait,
             ))
         }
+        change?.let { say(t.id, it, now) }
         return answered
     }
+
+    private class RhythmChange(val everyDays: Double, val line: String)
+
+    /** One line in the log for a rhythm that changed by a third or more, with Undo. */
+    private suspend fun say(topicId: String, change: RhythmChange, now: Long) {
+        store.write(By.APP, Action.EditTopic(topicId, everyDays = change.everyDays)) {
+            val topic = get(Tables.topic, topicId) ?: return@write
+            did = change.line
+            about = Kind.TOPIC to topicId
+            put(Tables.topic, topic.copy(everyDays = change.everyDays, nextCheckAt = now + (change.everyDays * DAY_MS).toLong()))
+        }
+    }
+
+    private fun rhythmWords(title: String, days: Double, slower: Boolean, kept: Int, share: Double?): String {
+        val every = days.roundToInt().let { if (it <= 1) "every day" else "every $it days" }
+        val why = when {
+            slower && kept == 0 -> "little news"
+            slower -> "you open little of it"
+            kept >= 5 -> "much news"
+            else -> "you read much of it"
+        }
+        return "Looking at $title $every now: $why"
+    }
+
+    /** I undid the last change of this topic's rhythm, within the last month. */
+    private suspend fun rhythmTakenBack(topicId: String): Boolean = store.db.logEntry().many(RoomRawQuery(
+        "SELECT * FROM log WHERE aboutId = ? AND \"by\" = 'APP' AND at >= ? AND action LIKE '{\"type\":\"edit_topic\"%' ORDER BY at DESC, rev DESC LIMIT 1") {
+        it.bindText(1, topicId)
+        it.bindLong(2, clock.now() - 30 * DAY_MS)
+    }).any { it.undo == Undo.DONE }
 
     private suspend fun away(): Boolean {
         var since: LocalDate? = null

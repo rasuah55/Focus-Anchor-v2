@@ -23,6 +23,7 @@ data class HealthFacts(
     val moneyInr: Int, val limitInr: Int, val level: Level,
     val mailOn: Boolean, val mailOkAt: Long?,
     val phoneBackground: Boolean,
+    val aiKey: Boolean = true,
 )
 
 private const val HOUR = 3_600_000L
@@ -68,7 +69,10 @@ fun health(f: HealthFacts, now: Long, zone: ZoneId): List<HealthLine> {
         else HealthLine("desktop", true, "Desktop copy from $from.", "Backup and desktop")
     }
 
-    if (f.aiOn) {
+    if (f.aiOn && !f.aiKey) {
+        // Not a fault: the app works without a key.
+        lines += HealthLine("ai", true, "No AI key yet. Plain rules are doing its work.", "Services and keys")
+    } else if (f.aiOn && (f.aiOkAt != null || f.aiFailing)) {
         val late = f.aiFailing && (f.aiOkAt == null || now - f.aiOkAt >= DAY)
         lines += if (late) HealthLine("ai", false, "AI isn't answering.", "AI and money")
         else HealthLine("ai", true, "AI is answering.", "AI and money")

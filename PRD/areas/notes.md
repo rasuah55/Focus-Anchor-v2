@@ -11,7 +11,7 @@ Must · covers N1-01, N1-02, N1-04, N1-12
 
 **What happens.** `ShareActivity` takes `ACTION_SEND` (`text/plain`, `image/*`) and `ACTION_SEND_MULTIPLE` (`image/*`), runs `AddNote` (`SHARED`) at once, then shows a small sheet. The box does the same inside the app (`TYPED`). Text that is only a link, with a shared subject, is saved as subject, new line, link.
 
-**What I see.** In the app, the box's **+**: **Take a photo**, **Choose photos**, small pictures above the field. After sharing: "Saved", then "Filed under Photo book" if the rules are sure. A field **Add a line about it** (joined below the note), the filing chips and a switch **Sensitive**. For a channel, podcast or blog link: **Follow it instead**.
+**What I see.** In the app, the box's **+**: **Take a photo**, **Choose photos**, small pictures above the field. After sharing: "Saved", then "Filed under Photo book" if the rules are sure. A field **Add a line about it** (joined below the note), the filing chips and a switch **Sensitive**. For a channel, podcast or blog link: **Follow it instead**. A tap on a photo of a note opens it over the whole screen, on black: "2 of 5"; two fingers or a double tap make it bigger, a swipe goes to the next; **Share** (a sensitive note asks first), **Copy the words** (when words were read in it), **Remove** ("Removed a photo", Undo; a note that had nothing else goes to Deleted with it) and **Close**. More has **Add a photo**: "Added a photo", "Added 3 photos".
 
 **Limits.** 10 photos ("I kept the first 10 photos."). Closes after 4 s if untouched, never while TalkBack is on.
 
@@ -27,6 +27,10 @@ Must · covers N1-01, N1-02, N1-04, N1-12
 1. "https://example.com/a" with subject "Printing guide" gives "Printing guide\nhttps://example.com/a" and one `page` row;
 2. 12 shared photos give one note with 10;
 3. rotating the sheet leaves one note.
+4. photo 2 of 3 opens as "2 of 3", a swipe shows "3 of 3", Back leaves the note as it was;
+5. the provider that shares a photo hands out a file in `photos/` and refuses any other path, also one with `..`;
+6. removing the only photo of a note without words leaves no note in the list, and Undo brings both back;
+7. "Added 3 photos" keeps their order after the ones that were there, and one Undo takes all three away.
 
 **For the builder.** Manifest as in `research/android-platform.md`, 5. Make the note id once, keep it in saved state. Copy photos before `finish()`. "Couldn't read that photo. The rest is saved." "Not saved. The phone is full." Nothing to keep: "There's nothing here I can keep." While the sheet is open the id is in `SmallJobs.held`, so no AI sees the note before **Sensitive** is set.
 
@@ -83,7 +87,7 @@ Must · covers N1-07
 
 **What happens.** A fix is `FileNote` with `BY_ME`. The app never moves that note again, and its words count for the place.
 
-**What I see.** A chip per place, tagged "Not sure" when `UNSURE`; "Not filed" when none. While it is unsure, and in the share sheet always, the two next best guesses stand beside it as chips (one tap moves the note there), then **Somewhere else**. That, or a tap on its own chip, opens **Where does this belong?**: the three best guesses as buttons, the likeliest first and filled (one tap files it and closes), and **Nowhere**; folded below, **Another place, or several**: a search field, all projects and topics with tick boxes, **Done**. Notes has the filter **Not sure where** (`UNSURE`, `NOWHERE`); empty: "Every note has its place."
+**What I see.** A chip per place, tagged "Not sure" when `UNSURE`; "Not filed" when none. While it is unsure, and in the share sheet always, the two next best guesses stand beside it as chips (one tap moves the note there), then **Somewhere else**. That, or a tap on its own chip, opens **Where does this belong?**: the three best guesses as buttons, the likeliest first and filled (one tap files it and closes), and **Nowhere**; folded below, **Another place, or several**: a search field, all projects and topics with tick boxes, **Done**. Notes has the filter **Not sure where** (`UNSURE`, `NOWHERE`); empty: "Every note has its place." Pinned notes (**More**: **Pin**, **Unpin**) stand above the newest, tagged "Pinned". Archived notes (**Archive**, **Take out of the archive**) are only under the chip **Archived**, there only when there are any; search, projects, topics and answers still find them. A note shows its labels under the text: "Labels: Recipes, Garden"; the filter **Label** lists them, most used first. A long press chooses a note, then a tap chooses or lets go: "3 chosen", **All** (everything the chip and filter show), **Cancel**; below **File under**, **Sensitive**, **More** (**Pin**, **Archive**), **Delete** (no question, it can be undone). Back lets go. TalkBack: "Choose", "Chosen".
 
 **Limits.** Fewer than three guesses: filled with the last worked-on projects.
 
@@ -91,13 +95,17 @@ Must · covers N1-07
 
 **Without internet or money.** Same.
 
-**Log and undo.** "Filed under Photo book". Undo.
+**Log and undo.** "Filed under Photo book". Undo. Several at once: one line and one Undo, "Filed 30 notes under Balcony garden", "Marked 30 notes as sensitive", "Deleted 12 notes"; done in portions, so stopped halfway it leaves whole notes.
 
 **Costs.** Nothing.
 
 **It passes when**
 1. after two printer notes are moved to "Photo book", "Compared two printers" guesses it;
-2. `lookAgain` leaves a `BY_ME` note alone.
+2. `lookAgain` leaves a `BY_ME` note alone;
+3. three of five notes chosen and filed are in the project, `BY_ME`; one line, and one Undo puts each back where it was;
+4. 3,000 notes under "Not sure where", **All**, **Sensitive**: 3,000 marked, one line, one Undo, under 20 s;
+5. turning the phone keeps what is chosen;
+6. a note labelled Recipes and Garden is found by **Label**, Recipes, with a date filter; no `keep/` tag shows anywhere, also not in the download.
 
 **For the builder.** `Filing.scores` also gives places below 2.5.
 
@@ -106,7 +114,7 @@ Should · covers N1-09, N1-10
 
 **What happens.** `PageJob` fetches each `WAITING` page (`Http`, `PageText`). YouTube and Spotify titles come from `https://www.youtube.com/oembed?format=json&url=` and `https://open.spotify.com/oembed?url=`. ML Kit reads photos on the phone. `Store` makes both searchable.
 
-**What I see.** **Saved page**, folded. "Couldn't read that page. The link is saved." "That page is gone. The link is saved."
+**What I see.** **Saved page**, folded. "Couldn't read that page. The link is saved." "That page is gone. The link is saved." There is one fold per page, in the order of the addresses in the text, headed by the page's title (else **Saved page**) with the site under it: **Open the page** (offline "Needs a connection"), then "Not read yet. I'll try again.", "Only part of this page can be read." with the words, or "Couldn't read that page. The link is saved." with **Try again**, also for a page that is gone. An address added by editing gets its page and one taken out loses it. Where a note's first line is only an address, lists and what the box finds show the page's title and the site. A note still "Not sure" or not filed is looked at once more with the page's title and first 100 words: "The page mentions Photo book". The note's downloaded file ends with `## Saved page: <title>`, the address and the words.
 
 **Limits.** One at a time. First try at once, then after 1, 6 and 24 hours. 200,000 characters a page. Japanese in photos isn't read.
 
@@ -121,6 +129,11 @@ Should · covers N1-09, N1-10
 **It passes when**
 1. four answers of 500 give `FAILED` with the first sentence; a 404 gives `GONE` at once;
 2. a word only in the page's text finds it in search.
+3. "See https://example.com/a. Then call" shows one link, without the full stop;
+4. a note with three addresses shows three folds in the order of the text, and a retry count is never shown;
+5. an address added by editing gets a page, one taken out loses its link, and Undo of either puts it back;
+6. a shared bare link reads in Notes as its page's title, with the site below, and the text stays the address;
+7. that note, not filed at first, is filed under a topic it names once the page is there; one I filed, or whose filing I undid, stays.
 
 **For the builder.** `store.quiet`; tries in `page.why` as "try:2", time in `fetchedAt`; offline isn't a try. Paywall: `PAYWALL`, keeping what could be read. Photos: longest side 2,000 px; the Devanagari result if it has a Devanagari letter, else Latin; `wordsState` `DONE`, `NONE` or `FAILED`. Remove ML Kit's `com.google.android.datatransport` services and receivers.
 
@@ -129,7 +142,7 @@ Must · covers N1-11
 
 **What happens.** Reading view shows bold, italic, headings, lists, numbered lists, checkboxes and links. A tap on a box flips it (`EditNote`). A tap on the text edits it as plain text.
 
-**What I see.** Above the keyboard: **Bold**, **Italic**, **Heading**, **List**, **Checkbox**. **More** has **Earlier wording**, by date, with **Bring this back**; empty: "No earlier wording in the last 30 days."
+**What I see.** Above the keyboard: **Bold**, **Italic**, **Heading**, **List**, **Checkbox**. **More** has **Earlier wording**, by date, with **Bring this back**; empty: "No earlier wording in the last 30 days." A tap on the text puts the cursor in the line tapped, and the buttons stand right above the keyboard. Enter after a list, number or checkbox line starts the next one; on an empty one it takes the mark away. The sheet behind a chip starts with **Open Photo book**, one line per place.
 
 **Limits.** 30 days (`03-data.md`).
 
@@ -145,6 +158,8 @@ Must · covers N1-11
 1. ticking the second box of "- [ ] a\n- [ ] b" gives "- [ ] a\n- [x] b";
 2. typing, then killing the app 1 s later, keeps the text;
 3. opening and leaving writes nothing.
+4. a tap on the last line of a 60-line note puts the cursor there, and **Bold** is on screen;
+5. Enter after "- [ ] milk" gives "- [ ] "; Enter again leaves an empty line without a mark.
 
 **For the builder.** After 800 ms, write `files/drafts/<noteId>.txt`. On leaving the note or app: `EditNote`, then delete the draft. At start apply left drafts; if the note is gone, save one as a new note.
 
@@ -202,6 +217,8 @@ Must · covers N3-02, N3-04, N3-05
 
 **What I see.** **Back up now**, "Backed up". After 48 hours without one, Today's line (`notice()`, areas/app.md S4.1): "No backup since Monday." Restore: "Copy from 4 January, 08:12: 812 notes, 240 photos." **Bring it back**, **Cancel**; when the app isn't empty, one question first: "This replaces everything here with the copy. What's here now is kept in a file first." **Replace it**, **Leave it**. Afterwards anything missing by name, and "Still to do: type the keys, pick the backup folder, allow notifications." and **Go to Today**. What I do elsewhere while a copy comes back waits: "Bringing a copy back. This is saved once it's in." The first start then asks what this phone still needs. If the phone switched off in the middle, Restore opens with "The copy is back. Everything here is from it." or "The copy wasn't brought back. Everything here is as it was." Damaged: "This copy is damaged. Nothing was changed."
 
+**After a new install.** The first backup into a folder whose newest backup has more than twice the notes on the phone isn't made: "This folder has a backup with 812 notes, and this phone has 3. Restore it first, or pick another folder." The folder stays as it is.
+
 **Limits.** `backup.keepDays` newest, then the newest of each of `backup.keepWeeks` further weeks. `photos/` only grows.
 
 **Without AI.** Same.
@@ -225,7 +242,7 @@ Must · covers N4-01, N4-02, N4-03, N4-04
 
 **What happens.** I pick FocusAnchor's file and the Takeout zip (or parts); either alone works. Matching as in `research/keep-takeout.md`. Notes come at once, with habits and their days, goals with milestones, interests (paused), past findings and study subjects (off). Projects, tasks and time wait for a yes; projects come asleep, finished or dropped. Tags stay. Filing is by rules only.
 
-**What I see.** **FocusAnchor's file**, **Google Takeout zip**, **Bring them in**. "Bringing them in. You can leave this screen." "There are also 4 projects and 12 tasks in this file. Bring them in?" **Bring them in**, **Leave them**. At the end "812 notes and 240 photos came in. 3 didn't:" with name and reason: "Its photo isn't in the zip.", "It's empty.", "Only photos are kept, not other files.", "The file is damaged." Wrong file: "That isn't a FocusAnchor backup or a Keep export."
+**What I see.** **FocusAnchor's file**, **Google Takeout zip**, **Bring them in**. "Bringing them in. You can leave this screen." "There are also 4 projects and 12 tasks in this file. Bring them in?" **Bring them in**, **Leave them**. At the end "812 notes and 240 photos came in. 3 didn't:" with name and reason: "Its photo isn't in the zip.", "It's empty.", "Only photos are kept, not other files.", "The file is damaged." Wrong file: "That isn't a FocusAnchor backup or a Keep export." Notes in Keep's bin go straight into Deleted, not filed, read by AI or found by search: "41 you had thrown away in Keep are in Deleted." ("One you had thrown away in Keep is in Deleted."). Pin and archive come along. After a Keep import: "Reminders don't come along from Keep. Set the ones you still need with Remind me on the note."
 
 **Limits.** Batches of 200.
 
@@ -241,7 +258,8 @@ Must · covers N4-01, N4-02, N4-03, N4-04
 1. both files give each Keep note once, with FocusAnchor's tags and the zip's photo (named `.jpeg`, stored `.jpg`);
 2. the same files again add nothing;
 3. a killed import, run again, ends with the same counts;
-4. a trashed note arrives tagged "keep/trashed".
+4. a trashed note arrives tagged "keep/trashed", in Deleted;
+5. one live, one archived, one pinned and two binned notes give two rows in Notes, the pinned one first, one under **Archived**, two in "Recently deleted", and the report says how many; the same file again adds nothing and brings back nothing I deleted.
 
 **For the builder.** A uid `keep-<usec>` and the JSON's `createdTimestampUsec` make one `outsideKey` "keep:<usec>"; other notes "fa:<uid>"; `id = Ids.from(outsideKey)`. A missing photo leaves "[missing photo: name]". Each batch is logged as `BringIn(from, count)`, `from` "Keep" or "FocusAnchor" (areas/app.md B3.4).
 

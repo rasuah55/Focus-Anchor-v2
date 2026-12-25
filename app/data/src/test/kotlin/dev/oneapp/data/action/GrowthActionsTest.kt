@@ -270,4 +270,38 @@ class GrowthActionsTest {
         assertNull(runner.run(Action.BreakHabit(h, "2026-12-22", "2026-12-25")).logId)
         assertEquals(1, rows(Tables.habitBreak).size)
     }
+
+    @Test fun aRenamedMilestoneKeepsItsTickAndUndoBringsTheWordsBack() = runTest {
+        val g = goal("Photo book", listOf("Pik"))
+        val id = rows(Tables.milestone).single().id
+        runner.run(Action.TickMilestone(id, done = true))
+        val out = runner.run(Action.EditMilestone(id, "Pick"))
+        assertEquals("Changed a milestone", out.line)
+        val renamed = rows(Tables.milestone).single()
+        assertEquals("Pick", renamed.title); assertNotNull(renamed.doneAt)
+        runner.run(Action.UndoEntry(out.logId!!))
+        assertEquals("Pik", rows(Tables.milestone).single().title)
+        assertNotNull(rows(Tables.milestone).single().doneAt)
+    }
+
+    @Test fun aMilestoneRenamedTwiceIsStillOneAndNeedsATitle() = runTest {
+        goal("Photo book", listOf("One"))
+        val id = rows(Tables.milestone).single().id
+        runner.run(Action.EditMilestone(id, "Two")); runner.run(Action.EditMilestone(id, "Two"))
+        assertEquals(listOf("Two"), rows(Tables.milestone).map { it.title })
+        assertFailsWith<CantDo> { runner.run(Action.EditMilestone(id, " ")) }
+        assertFailsWith<CantDo> { runner.run(Action.EditMilestone("none", "x")) }
+        assertEquals("Two", rows(Tables.milestone).single().title)
+    }
+
+    @Test fun takingOutTwiceAndUndoingPutsItBackOnce() = runTest {
+        val g = goal("Photo book")
+        val h = habit()
+        runner.run(Action.PutUnderGoal(g, Kind.HABIT, h))
+        val out = runner.run(Action.PutUnderGoal(g, Kind.HABIT, h, on = false))
+        runner.run(Action.PutUnderGoal(g, Kind.HABIT, h, on = false))
+        assertEquals(0, activeUnder(h).size)
+        runner.run(Action.UndoEntry(out.logId!!))
+        assertEquals(1, activeUnder(h).size)
+    }
 }

@@ -15,7 +15,7 @@ Must · covers A1-01, A1-02, A1-04, A1-05, A1-06, A1-11
 
 **What happens.** `PostMaker` gathers material, makes ideas by rules, lets AI (`post_ideas`) improve on them, and saves at most 8. It runs in the night step `posts` on Tuesday and Friday, and the morning after a project was finished, a milestone ticked, or a note said "finished", "shipped", "published" or "launched". It never writes a post or looks anything up.
 
-**Material**, from the last 7 days: progress, problem and decision notes; decisions; finished tasks; findings I opened, saved or linked. Plus up to 2 old notes, over 30 days old, tagged or worded as content ideas ("post idea", "content idea", "series", "thread about", "write about", "video about", "essay on", "blog about"), none used by an idea in 90 days.
+**Material**, from the last 7 days: progress, problem and decision notes; decisions; finished tasks; findings I opened, saved or linked. Projects finished and milestones ticked in the last 14 days count like progress. A note that says something was "shipped", "launched", "released", "published", "solved", "fixed", "figured out", "works now" or "finally works" is progress; "never shipped", "not solved yet" or a question is not. A finding I only opened is "read", not "saved": "You read this on Friday." Plus up to 2 old notes, over 30 days old, tagged or worded as content ideas ("post idea", "content idea", "series", "thread about", "write about", "video about", "essay on", "blog about"), none used by an idea in 90 days.
 
 **By rules**, in this order, each with its `type`:
 
@@ -47,7 +47,9 @@ A field is the project's `field`, else its title; for a finding, its topic's par
 1. a made-up week (2 decisions with reasons, 1 solved problem, 2 finished tasks, 1 saved finding saying "40%") gives at least 5 ideas by rules, each with a source, a place and an urgency;
 2. a decision in Photo book "Printly instead of Inkhouse", reason "matte paper is cheaper", gives the `decision` sentence with those words;
 3. an empty week gives no ideas and no log line;
-4. running twice adds nothing.
+4. running twice adds nothing;
+5. "Shipped the invoice tool" gives an idea that night; "I never shipped it" isn't progress;
+6. a finished project gives an idea with its name.
 
 **For the builder.** `Ideas.kt`: `fun byRules(material: List<Material>, today: LocalDate): List<Draft>`. `Material(kind, id, type, text, day, field, projectId, reason, rejected, problem, sources: Int, photos: Boolean, deadline, publishedAt)`, `type` one of NOTE_PROGRESS, NOTE_PROBLEM, DECISION, TASK_DONE, FINDING, OLD_IDEA. `Draft` is defined in `Allowed.kt`: `Draft(type, point, whyNow, missing, basedOn: List<Pair<Kind, String>>, fields, subject)`. `missing` is set for a number from one source. `subject` = the 2 longest words of `Words.of(point's material)`. A row's id is `"post:{type}:" + Ids.from(sorted basedOn ids)`. AI follows `06-ai.md`: `MATERIAL` numbered (findings through `AiRequest.outside`), `PLACES` (those on), `USED` (subjects used within `posts.subjectDays`); group "posts". An AI idea (type `ai`) replaces rule ideas that share a source; the other rule ideas stay, up to 8. Drop one with no valid `basedOn` or a number that isn't in its sources.
 
@@ -102,9 +104,11 @@ Should · covers A1-07, A1-08, A1-10, A2-08
 ### A1.4 · Brings ideas when I ask, and in a section of the daily digest
 Must · covers A1-03, A1-12
 
-**What happens.** "Give me ideas for posts" or "… about the photo book" runs `SuggestPosts(about)`. With `about`, material is that project's or topic's from the last 90 days, or else things whose words match. The digest's section "Ideas for posts" holds only good ideas that are new since the last digest, or urgent now.
+**What happens.** "Give me ideas for posts", "What could I post", "what can I post", "post ideas" or "ideas for a post", each also with "… about the photo book", runs `SuggestPosts(about)`, and so does **Ideas for posts** under a project's More. With `about`, material is that project's or topic's from the last 90 days, or else things whose words match. The digest's section "Ideas for posts" holds only good ideas that are new since the last digest, or urgent now.
 
-**What I see.** While working: "Looking through what you did." Then the cards. None: "Nothing new worth posting about this week." or "Nothing on {about} to build an idea on yet." The section shows `posts.open` cards, then "4 more ideas". No good one: no section.
+**What I see.** While working: "Looking through what you did." Then the cards: asked in the box or on a project, the best three right there, then **See all**, which opens the list. **Give me ideas** stays under More on the list when there are ideas. None: "Nothing new worth posting about this week." or "Nothing on {about} to build an idea on yet." The section shows `posts.open` cards, then "4 more ideas". No good one: no section.
+
+In today's digest each idea is its point with its best place and how soon under it ("X · thread · Soon"), and one I kept, used or turned down leaves the section.
 
 **Limits.** Good = strength 0.5 or more: `decision`, `solved` 0.8; `finished`, `number`, `ai` 0.7; `join` 0.6; `old` 0.5; `plain` 0.3; plus 0.2 × the subject's weight. Best first, `NOW` before the rest.
 
@@ -118,7 +122,9 @@ Must · covers A1-03, A1-12
 
 **It passes when**
 1. 7 good new ideas give a section of 7 entries (the screen shows `posts.open`); a day with only `plain` ones gives none;
-2. a `SOON` idea that was in yesterday's digest is not in today's; a `NOW` one is.
+2. a `SOON` idea that was in yesterday's digest is not in today's; a `NOW` one is;
+3. "what could I post about photo printing?" shows cards in the box, with no key;
+4. seven ideas in the digest show three and "4 more ideas".
 
 **For the builder.** `Section.kt`: `fun of(open: List<PostIdea>, lastDigestAt: Long, likes: Likes): DigestPart?` with key "posts", entries `DigestEntry(POST_IDEA, id, FULL, point, whyNow)`. Type is read from the id. `SuggestPosts` calls `PostMaker.make(about, by)`, which asks AI first and writes once. `Outcome.ids` = the new ideas and open ones that match.
 

@@ -2,6 +2,7 @@ package dev.oneapp.data.work
 
 import androidx.room.RoomRawQuery
 import dev.oneapp.core.DAY_MS
+import dev.oneapp.core.Ids
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.ai.AiRequest
 import dev.oneapp.core.ai.FitDraft
@@ -17,15 +18,19 @@ import dev.oneapp.core.opps.Conditions
 import dev.oneapp.core.opps.Deadlines
 import dev.oneapp.core.opps.FitInput
 import dev.oneapp.core.opps.OppFit
+import dev.oneapp.core.opps.OppPages
+import dev.oneapp.core.opps.OppReaders
 import dev.oneapp.core.opps.ProfileHints
 import dev.oneapp.core.opps.ProfileKeys
 import dev.oneapp.core.opps.Rupees
 import dev.oneapp.core.opps.StillOpen
 import dev.oneapp.core.text.Facts
+import dev.oneapp.core.text.Words
 import dev.oneapp.core.today
 import dev.oneapp.data.AiDesk
 import dev.oneapp.data.Store
 import dev.oneapp.data.action.ask
+import dev.oneapp.data.action.dropUntouched
 import dev.oneapp.data.query.Sensitivity
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -42,8 +47,12 @@ private const val ASK_GAP_DAYS = 7
 private const val MAX_NEEDS = 5
 private const val AI_WEIGHT = 0.15
 private const val GROUP = "opps"
+/** A finding with fewer words than this (a prize, or nothing) is a listing without words: its page is what tells what it is. */
+private const val THIN_WORDS = 4
+private const val WHY = "Why it's worth it: "
 
 private val OPEN_STATES = setOf(OppState.NEW, OppState.INTERESTED, OppState.IN_PROGRESS)
+private val FOREIGN = Regex("""\b(?:USD|EUR|GBP)\b""")
 private val MINE_STATES = setOf(OppState.INTERESTED, OppState.IN_PROGRESS)
 private val NEED = Regex("""(?i)\b(?:submit|send|attach|upload)\b""")
 private val HOURS = Regex("""(?i)\b(\d{1,2})\s*(?:hours?|hrs?)\s*(?:a|per|/)\s*week\b""")
@@ -82,12 +91,12 @@ class OppChecks(
         addMissingRows()
         val cases = open().mapNotNull { (opp, finding) ->
             if (over()) return@mapNotNull null
-            check(opp, finding, online)
+            check(opp, finding, online)?.let { fill(it) }
         }
         val profile = profile()
-        var rate: Double? = null
-        if (online && cases.any { foreign(it.opp.pay) || foreign(it.opp.cost) }) rate = rates.fetch()
-        for (case in cases) judge(case, profile, rate)
+        var inr = emptyMap<String, Double>()
+        if (online && cases.any { foreign(it.opp.pay) || foreign(it.opp.cost) }) inr = rates.fetchAll().orEmpty()
+        for (case in cases) judge(case, profile, inr)
         var asked = 0
         for (case in cases.sortedByDescending { it.opp.fit }) {
             if (!online || over() || asked >= CHECKS_A_NIGHT) break
@@ -98,7 +107,7 @@ class OppChecks(
 
     private suspend fun judgeAgain() = store.saving {
         val profile = profile()
-        for ((opp, finding) in open()) judge(Case(opp, finding, null), profile, null)
+        for ((opp, finding) in open()) judge(Case(opp, finding, null), profile, emptyMap())
     }
 
     private suspend fun profile(): Map<String, String> =
@@ -148,10 +157,11 @@ class OppChecks(
     }
 
     /** Closes it when its date, its page or its age says so; returns it to be judged when it stays open. */
-    private suspend fun check(opp: Opportunity, finding: Finding, online: Boolean): Case? {
-        if (opp.oppKind == OppKind.GAP) return Case(opp, finding, null)
-        val got = if (online && due(opp)) finding.url?.let { fetch(it) } else null
+    private suspend fun check(found: Opportunity, finding: Finding, online: Boolean): Case? {
+        if (found.oppKind == OppKind.GAP) return Case(found, finding, null)
+        val got = if (online && due(found)) finding.url?.let { fetch(it) } else null
         val read = got?.takeIf { it.ok }?.let { PageText.of(it.text, it.url, clock) }
+        val opp = if (read == null) found else redated(found, read)
         val why = StillOpen.check(opp, got, read, clock.now(), clock.zone()) ?: tooOld(opp, finding)
         if (why != null && mayClose(opp.id, got)) {
             close(opp, finding, why)
@@ -170,8 +180,68 @@ class OppChecks(
         null   // a fault never closes anything
     }
 
-    /** With no date at all, 45 days after it appeared. */
+    /** The one deadline the page gives, when there was none or it moved later. The task I didn't date myself moves with it. */
+    private suspend fun redated(opp: Opportunity, read: PageRead): Opportunity {
+        val new = Deadlines.all(read.text, null, clock.zone(), clock.now()).distinctBy { it.day }.singleOrNull() ?: return opp
+        val old = opp.deadline
+        if (new.day < clock.today().toString() || (old != null && new.day <= old)) return opp
+        store.quiet {
+            get(Tables.opportunity, opp.id)?.let { put(Tables.opportunity, it.copy(deadline = new.day, deadlineWords = new.words, unknown = it.unknown - "deadline")) }
+            get(Tables.finding, opp.id)?.let { put(Tables.finding, it.copy(deadline = new.day)) }
+        }
+        moveTask(opp, new.day)
+        return opp.copy(deadline = new.day, deadlineWords = new.words)
+    }
+
+    /** [before] = the opportunity as it was: a task still on that day is one the app dated. */
+    private suspend fun moveTask(before: Opportunity, day: String) {
+        val old = before.deadline ?: before.startsOn
+        val own = Ids.from("opptask|${before.id}")
+        val task = all(Tables.task, "SELECT * FROM task WHERE fromId = ? AND parentId IS NULL AND deletedAt IS NULL", before.id).firstOrNull {
+            (it.state == TaskState.OPEN || it.state == TaskState.STARTED) && it.dueOn == old && it.dueOn != day && (old != null || it.id == own)
+        } ?: return
+        store.write(By.APP, Action.EditTask(task.id, dueOn = day), "The deadline changed.") {
+            val current = get(Tables.task, task.id) ?: return@write
+            did = "Moved the deadline of “${current.text}” to ${dayWords(LocalDate.parse(day))}"
+            about = Kind.TASK to current.id
+            // updatedAt stays: the app moving a date is not me touching the task.
+            put(Tables.task, current.copy(dueOn = day))
+        }
+    }
+
+    /** What the page says that the list didn't: an event's time, and for a listing without words what it is, who it's for, pay and cost. */
+    private suspend fun fill(case: Case): Case {
+        val read = case.page ?: return case
+        val opp = store.get(Tables.opportunity, case.opp.id) ?: return case
+        val finding = store.get(Tables.finding, case.opp.id) ?: return case
+        var next = opp
+        var words = finding
+        if (opp.oppKind == OppKind.EVENT && opp.startsAt == null) {
+            val (day, time) = OppPages.startOn(read.jsonLd, clock.zone())
+            if (time != null && (opp.startsOn == null || opp.startsOn == day)) next = next.copy(startsOn = day, startsAt = time)
+        }
+        val thin = finding.body.split(Regex("\\s+")).count { word -> word.any(Char::isLetter) } < THIN_WORDS
+        val sentences = if (thin) Words.sentences(read.text) else emptyList()
+        if (sentences.isNotEmpty()) {
+            words = finding.copy(
+                what = sentences.take(2).joinToString(" ") { it.trim() }.take(300), body = read.text.take(4000),
+                whyMe = OppPages.about(sentences).joinToString("\n").ifEmpty { finding.whyMe },
+            )
+            val cost = if (Rupees.free(read.text)) null else Rupees.fee(read.text)?.let { fee -> Rupees.show(fee) { null } }
+            next = next.copy(pay = next.pay ?: OppReaders.payOf(read.text), cost = next.cost ?: cost)
+        }
+        if (next != opp || words != finding) {
+            store.quiet {
+                put(Tables.opportunity, next)
+                put(Tables.finding, words)
+            }
+        }
+        return Case(next, words, read)
+    }
+
+    /** With no date at all, 45 days after it appeared. What I'm on stays. */
     private fun tooOld(opp: Opportunity, finding: Finding): String? {
+        if (opp.state == OppState.IN_PROGRESS) return null
         if (opp.deadline != null || opp.endsOn != null || opp.startsOn != null) return null
         val last = clock.dayOf(finding.publishedAt ?: finding.foundAt).plusDays(UNDATED_DAYS.toLong())
         return if (clock.today().isAfter(last)) "Closed on ${dayWords(last)}." else null
@@ -186,7 +256,8 @@ class OppChecks(
     private suspend fun close(opp: Opportunity, finding: Finding, why: String) {
         store.write(By.APP, Action.SetOpportunity(opp.id, OppState.CLOSED), why) {
             val current = get(Tables.opportunity, opp.id)?.takeIf { it.state in OPEN_STATES } ?: return@write
-            did = "Closed: ${finding.title}"
+            val gone = dropUntouched(opp.id)
+            did = "Closed: ${finding.title}" + if (gone) ". Its task is gone." else ""
             about = Kind.FINDING to opp.id
             put(Tables.opportunity, current.copy(state = OppState.CLOSED, checkedOpenAt = now))
         }
@@ -197,12 +268,14 @@ class OppChecks(
 
     // ---- conditions and fit
 
-    private fun foreign(money: String?): Boolean = money != null && "USD" in money
+    private fun foreign(money: String?): Boolean = money != null && FOREIGN.containsMatchIn(money)
 
-    private fun inRupees(money: String?, label: String, rate: Double?): String? {
-        if (money == null || rate == null || !foreign(money)) return null
+    /** null without a rate for its currency, so that a later night can still fill it. */
+    private fun inRupees(money: String?, label: String, inr: Map<String, Double>): String? {
+        if (money == null || !foreign(money)) return null
         val amount = Rupees.find("$label $money").firstOrNull() ?: return null
-        return Rupees.show(amount) { if (it == "USD") rate else null }
+        if (amount.currency !in inr) return null
+        return Rupees.show(amount) { inr[it] }
     }
 
     /** A stored condition judged again, by its own words; what the rules can't read stays as it was. */
@@ -223,7 +296,7 @@ class OppChecks(
         .map { it.trim() }.filter { it.length in 8..120 && NEED.containsMatchIn(it) }.distinct().take(MAX_NEEDS)
         .map { line -> Need(line.trimEnd('.'), Facts.dates(line, clock.today()).firstOrNull()?.toString() ?: deadline) }.toList()
 
-    private suspend fun fit(opp: Opportunity, finding: Finding, text: String, profile: Map<String, String>, rate: Double?): Double {
+    private suspend fun fit(opp: Opportunity, finding: Finding, text: String, profile: Map<String, String>, inr: Map<String, Double>): Double {
         val topic = finding.topicId?.let { store.get(Tables.topic, it) }
         val projects = all(
             Tables.project,
@@ -231,9 +304,15 @@ class OppChecks(
                 "AND (fromId = ? AND role = 'HELPS' OR fromId = ? AND role = 'FOR'))",
             finding.id, finding.topicId.orEmpty(),
         )
-        val subject = listOfNotNull(topic?.title) + topic?.plan?.let { it.must + it.may }.orEmpty() +
+        // A search made for a goal is judged by the goal's words too.
+        val goals = all(
+            Tables.goal,
+            "SELECT * FROM goal WHERE deletedAt IS NULL AND id IN (SELECT toId FROM link WHERE deletedAt IS NULL AND state = 'ACTIVE' AND fromId = ? AND role = 'FOR')",
+            finding.topicId.orEmpty(),
+        )
+        val subject = goals.flatMap { listOfNotNull(it.title, it.why) } + listOfNotNull(topic?.title) + topic?.plan?.let { it.must + it.may }.orEmpty() +
             projects.flatMap { listOfNotNull(it.title, it.purpose) }
-        val fee = Rupees.fee(text)?.let { if (it.currency == "INR") it.low else if (it.currency == "USD") rate?.times(it.low) else null }
+        val fee = Rupees.fee(text)?.let { if (it.currency == "INR") it.low else inr[it.currency]?.times(it.low) }
         val declined = all(Tables.log, "SELECT * FROM log WHERE why = 'Wrong subject' AND deletedAt IS NULL")
             .mapNotNull { it.aboutId }.filter { store.get(Tables.opportunity, it)?.state == OppState.NOT_FOR_ME }
             .mapNotNull { store.get(Tables.finding, it)?.title }
@@ -243,17 +322,17 @@ class OppChecks(
         return (rules + finding.aiWeight).coerceIn(0.0, 1.0)
     }
 
-    private suspend fun judge(case: Case, profile: Map<String, String>, rate: Double?) {
+    private suspend fun judge(case: Case, profile: Map<String, String>, inr: Map<String, Double>) {
         val (opp, finding) = case.opp to case.finding
         val text = listOfNotNull(words(finding), case.page?.text).joinToString("\n")
         val conditions = conditions(opp, text, profile)
         val needs = opp.needs.ifEmpty { if (opp.oppKind == OppKind.GAP) emptyList() else needs(text, opp.deadline) }
-        val fit = fit(opp, finding, text, profile, rate)
+        val fit = fit(opp, finding, text, profile, inr)
         store.quiet {
             val current = get(Tables.opportunity, opp.id) ?: return@quiet
             val next = current.copy(
                 conditions = conditions, needs = needs, fit = fit,
-                payInr = current.payInr ?: inRupees(current.pay, "pay", rate), costInr = current.costInr ?: inRupees(current.cost, "fee", rate),
+                payInr = current.payInr ?: inRupees(current.pay, "pay", inr), costInr = current.costInr ?: inRupees(current.cost, "fee", inr),
             )
             put(Tables.opportunity, next.copy(unknown = unknown(next, Rupees.free(text))))
             get(Tables.finding, opp.id)?.let { put(Tables.finding, it.copy(importance = fit)) }
@@ -300,13 +379,17 @@ class OppChecks(
             pay = opp.pay ?: figures(a.pay), cost = if (free) null else opp.cost ?: figures(a.cost),
             startsOn = opp.startsOn ?: a.startsOn?.takeIf { it in dates }, endsOn = opp.endsOn ?: a.endsOn?.takeIf { it in dates },
         )
-        val rules = fit(next, finding, listOf(words(finding), page).joinToString("\n"), profile, null) - finding.aiWeight
+        val rules = fit(next, finding, listOf(words(finding), page).joinToString("\n"), profile, emptyMap()) - finding.aiWeight
         val weight = ((a.fit.coerceIn(0.0, 1.0) - rules) / 2).coerceIn(-AI_WEIGHT, AI_WEIGHT)
         val fit = (rules + weight).coerceIn(0.0, 1.0)
+        val why = a.why.replace(RULES_ONLY, "").trim()
+        val whyMe = (finding.whyMe.orEmpty().lines().filter { it.isNotBlank() && !it.startsWith(WHY) } + listOfNotNull(why.takeIf { it.isNotEmpty() }?.let { WHY + it }))
+            .joinToString("\n").ifEmpty { null }
         store.quiet {
             put(Tables.opportunity, next.copy(fit = fit, unknown = unknown(next, free)))
-            put(Tables.finding, finding.copy(by = WroteBy.AI, aiWeight = weight, importance = fit, deadline = finding.deadline ?: deadline))
+            put(Tables.finding, finding.copy(by = WroteBy.AI, aiWeight = weight, importance = fit, deadline = finding.deadline ?: deadline, whyMe = whyMe))
         }
+        if (opp.deadline == null && deadline != null) moveTask(opp, deadline)
     }
 
     // ---- a question about my profile

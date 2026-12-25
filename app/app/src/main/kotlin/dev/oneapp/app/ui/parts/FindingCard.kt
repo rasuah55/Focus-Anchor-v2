@@ -88,7 +88,7 @@ import dev.oneapp.app.ui.theme.Look
             if (sorted.isNotEmpty()) {
                 Text("Sources", style = Look.type.label, color = Look.colors.inkMuted)
                 Column(verticalArrangement = spacedBy(Look.space.xs)) {
-                    (if (allSources) sorted else sorted.take(2)).forEach { SourceRow(it, whyShown) { w -> whyShown = w } }
+                    (if (allSources) sorted else sorted.take(2)).forEach { SourceRow(it, whyShown, { w -> whyShown = w }) { on(FindingEvent.SourcePage(it.position)) } }
                     if (!allSources && sorted.size > 2) PlainButton("${sorted.size - 2} more", { allSources = true })
                 }
             }
@@ -112,7 +112,9 @@ import dev.oneapp.app.ui.theme.Look
             }
             if (state.found.isNotEmpty()) {
                 Text("Already found", style = Look.type.label, color = Look.colors.inkMuted)
-                state.found.forEach { Text(it, style = Look.type.body, color = Look.colors.ink) }
+                state.found.forEachIndexed { i, title ->
+                    if (i < state.foundAt.size) Line(title, { on(FindingEvent.OpenFound(i)) }) else Text(title, style = Look.type.body, color = Look.colors.ink)
+                }
             }
             state.digRunning?.let { Text(it, style = Look.type.body, color = Look.colors.inkMuted) }
             state.digAsk?.let { ask ->
@@ -166,10 +168,14 @@ import dev.oneapp.app.ui.theme.Look
 
     if (moreOpen) Sheet(onDismiss = { moreOpen = false; wrongOpen = false }) {
         if (state.waiting != null && !digging) MoreLine("Dig deeper") { moreOpen = false; on(FindingEvent.DigDeeper) }
+        state.linked.forEach { (id, name) ->
+            MoreLine(if (state.linked.size == 1) "Not for this project" else "Not for $name") { moreOpen = false; on(FindingEvent.NotFor(id)) }
+        }
         MoreLine("Link to a project", leads = true) { moreOpen = false; on(FindingEvent.LinkToProject) }
         MoreLine("Add a line", leads = true) { moreOpen = false; adding = true }
         MoreLine("Make it a task") { moreOpen = false; on(FindingEvent.MakeTask) }
         MoreLine("Remind me", leads = true) { moreOpen = false; on(FindingEvent.RemindMe) }
+        MoreLine("Check back", leads = true) { moreOpen = false; on(FindingEvent.CheckBack) }
         MoreLine("Follow this") { moreOpen = false; on(FindingEvent.FollowThis) }
         MoreLine("Share", leads = true) { moreOpen = false; sharing = true }
         MoreLine("More like this") { moreOpen = false; on(FindingEvent.MoreLikeThis) }
@@ -189,12 +195,15 @@ import dev.oneapp.app.ui.theme.Look
 
 /** **Link to a project**, from More: any number of projects, then **Link it**. projects = id and name. */
 @OptIn(ExperimentalLayoutApi::class)
-@Composable fun LinkSheet(projects: List<Pair<String, String>>, onDismiss: () -> Unit, onLink: (List<String>) -> Unit) = Sheet(onDismiss) {
+@Composable fun LinkSheet(projects: List<Pair<String, String>>, onDismiss: () -> Unit, asleep: List<Pair<String, String>> = emptyList(), onLink: (List<String>) -> Unit) = Sheet(onDismiss) {
     var chosen by rememberSaveable { mutableStateOf(listOf<String>()) }
     Text("Link to a project", style = Look.type.title, color = Look.colors.ink)
-    if (projects.isEmpty()) Text("No projects yet.", style = Look.type.body, color = Look.colors.inkMuted)
-    FlowRow(horizontalArrangement = spacedBy(Look.space.s)) {
-        projects.forEach { (id, name) -> Chip(name, { chosen = if (id in chosen) chosen - id else chosen + id }, selected = id in chosen) }
+    if (projects.isEmpty() && asleep.isEmpty()) Text("No projects yet.", style = Look.type.body, color = Look.colors.inkMuted)
+    val all = projects.map { ProjectChoice(it.first, it.second) } + asleep.map { ProjectChoice(it.first, it.second, asleep = true) }
+    ProjectChoices(all) { some ->
+        FlowRow(horizontalArrangement = spacedBy(Look.space.s)) {
+            some.forEach { (id, name) -> Chip(name, { chosen = if (id in chosen) chosen - id else chosen + id }, selected = id in chosen) }
+        }
     }
     if (chosen.isNotEmpty()) MainButton("Link it", { onLink(chosen); onDismiss() })
 }
@@ -223,10 +232,17 @@ import dev.oneapp.app.ui.theme.Look
 
 /** One source: "site · why · age", and its tags. A less trusted one sits on the page's surface colour. */
 @OptIn(ExperimentalLayoutApi::class)
-@Composable private fun SourceRow(s: SourceLine, whyShown: String?, onWhy: (String?) -> Unit) {
+@Composable private fun SourceRow(s: SourceLine, whyShown: String?, onWhy: (String?) -> Unit, onSource: () -> Unit) {
     val back = if (s.lessTrusted) Modifier.background(Look.colors.surfaceAlt, RoundedCornerShape(Look.space.chipCorner)) else Modifier
     Column(back.fillMaxWidth(), verticalArrangement = spacedBy(Look.space.xs)) {
-        Text("${s.site} · ${s.why} · ${s.age}", style = Look.type.caption, color = Look.colors.inkMuted)
+        val accent = Look.colors.accent
+        val line = buildAnnotatedString {
+            withStyle(SpanStyle(color = accent)) { append(s.site) }
+            append(" · ${s.why} · ${s.age}")
+        }
+        Box(Modifier.fillMaxWidth().heightIn(min = Look.space.touch).clickable(role = Role.Button, onClickLabel = "About this source", onClick = onSource), contentAlignment = Alignment.CenterStart) {
+            Text(line, style = Look.type.caption, color = Look.colors.inkMuted)
+        }
         if (s.tags.isNotEmpty()) FlowRow(horizontalArrangement = spacedBy(Look.space.s)) { s.tags.forEach { WhyTag(it, whyShown, onWhy) } }
     }
 }

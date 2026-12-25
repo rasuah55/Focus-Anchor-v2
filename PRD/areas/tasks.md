@@ -157,7 +157,11 @@ Under 1 hour late, a timer rings. Later: silent "This was for 14:00." ("This was
 
 **What I see.** Ringing: alarm sound, vibration; over the lock screen the label, "Time's up" or "Reminder", **Stop**, **5 more minutes** (a new countdown, or the reminder moved). After 5 minutes it goes quiet; the notification stays.
 Each countdown and `WORK` timer: an ongoing notification with running time, **Pause** or **Resume**, **Stop**; paused "Paused · 12 minutes left".
-**Start**: a countdown of the task's `minutes`, else `timer.countdownMinutes`; task `STARTED`. **Remind me**: day and time. **Check back** (task, project, topic, opportunity, note): **In a week**, **In two weeks** (filled in), **In a month**, **Pick a day**. From that day Today shows "Check back: Balcony garden", **Open**, **Done**, and the digest's "Your day" has it. A rung timer not stopped shows on Today: "This was for 14:00: Call the printer", **Done**.
+**Start**: a countdown of the task's `minutes`, else `timer.countdownMinutes`; task `STARTED`. **Remind me** (task, project, note, topic, finding, opportunity): day and time, it rings, and what rang opens its thing. **Check back** (the same, a decision and a goal): **In a week**, **In two weeks** (filled in), **In a month**, **Pick a day**. From that day Today shows "Check back: Balcony garden", **Open**, **Done**, and the digest's "Your day" has it. A rung timer not stopped shows on Today: "This was for 14:00: Call the printer", **Done**, **Later** ("In an hour", "This evening" at 18:00, not after 17:00, "Tomorrow morning" at 09:00, "Pick a time") and, if it is about something, **Open**. While it rings nothing changes.
+
+A thing with a reminder or check back says so on its card or page: "Reminder on Friday at 14:00", "Check back on 8 January"; a tap has **Move it** and **Take it away**. Tasks ends with the fold "Reminders · 3": all that wait, soonest first, also those about nothing. One on a binned or gone thing doesn't show, nor a check back on a finding dismissed since. Today shows three rung reminders, three check backs and three habits, the rest behind "2 more"; an opened group of questions shows five, then "35 more". In a catch-up, those that rang more than a day ago are one line, "Five reminders rang while you were away".
+
+An open task has "From your note of 2 June" (or "From the finding of …", "From the opportunity of …"), which opens it, and its project's name, which opens the project. Choosing a project, for a task or with **Link to a project**: active ones first, newest worked on, "Asleep" folded, finished and dropped left out, a search field from 15 on. Linking doesn't wake a project.
 
 **Limits.** 1 to 1440 minutes. Past reminder: "That time has passed." One waiting check back per thing. `notify.timers` off: no sound or notification; Today still shows.
 
@@ -173,7 +177,12 @@ Each countdown and `WORK` timer: an ongoing notification with running time, **Pa
 1. countdowns ending 10:10 and 10:30: one alarm at 10:10, then 10:30;
 2. reminder 14:00, phone on 14:40: rings; 15:05: "This was for 14:00.", silent;
 3. reminder on a binned note: nothing; delete undone: planned again;
-4. paused with 12 minutes left, resumed an hour later: `fireAt` = now + 12 minutes.
+4. paused with 12 minutes left, resumed an hour later: `fireAt` = now + 12 minutes;
+5. "remind me to call mum Friday" is under "Reminders · 1"; moved to Saturday 10:00 it rings then and not on Friday; taken away it never rings; Undo sets it again;
+6. **Remind me** on a note rings at that minute and the tap opens the note; deleting the note takes the reminder along, Undo brings both back;
+7. "In an hour" at 14:20 gives 15:20; at 17:30 there is no "This evening";
+8. ten rung reminders on Today show three and "7 more";
+9. with 40 projects the task's list starts with those worked on this week and has no dropped one; all asleep, a finding can still be linked to one.
 
 **For the builder.** Pure `AlarmPlanner.times(input: PlanInput): List<Planned(moment, at, ids)>`; `plan()` sets one `PendingIntent` per moment and cancels the rest. `AlarmReceiver` calls what `OneApp` registered per moment and after a restart (research's `NightReceiver` takes `NIGHT`). **Stop** runs `StopTimer` (`DONE`). `RingService`: `systemExempted`, `USAGE_ALARM` looping. Running notifications follow the table (`setUsesChronometer`, `setSilent`).
 
@@ -182,7 +191,7 @@ Must · covers T2-01, T2-05
 
 **What happens.** A countdown on a task or project, or a `WORK` timer, ends in a `TimeEntry` on the day the timer was created, rounded to the nearest minute: `lengthMs` minus what is left, or (`WORK`) `leftMs` plus time since `startedAt`; never below 0. It counts as work.
 
-**What I see.** Project `Section` "Time": "3 h 20 min this month, 14 h in all", entries "Monday, 4 January · 25 min" (tap: **Change**, **Delete**), **Start timing**, **Add time**. Empty: "No time counted yet." On Today, `WORK` over 4 hours: "Still working on Photo book?" **Still on it**, **Stop**.
+**What I see.** **Change** has the minutes and "Today" or "Pick a day", as **Add time** has. Project `Section` "Time": "3 h 20 min this month, 14 h in all", entries "Monday, 4 January · 25 min" (tap: **Change**, **Delete**), **Start timing**, **Add time**. Empty: "No time counted yet." On Today, `WORK` over 4 hours: "Still working on Photo book?" **Still on it**, **Stop**.
 
 **Limits.** Under 60 seconds isn't kept. By hand 1 to 1440 minutes; "That day hasn't come yet." Asked once per timer, never cut off. Two timers at once both count. `StartWork` twice: "Already counting."
 
@@ -348,6 +357,7 @@ Must · covers H4-01, H4-02
 | `StartWork` | timer | "Started timing Photo book" | Yes |
 | `SetReminder` | timer | "Reminder set for Friday, 14:00" | Yes |
 | `CheckBack` | timer | "Check back on 18 January" | Yes |
+| `MoveReminder` | timer | "Reminder moved to Saturday, 10:00" | Yes |
 | `PauseTimer` | timer | "Paused" | Yes |
 | `ResumeTimer` | timer | "Going again" | Yes |
 | `StopTimer` | timer, time | "Stopped. 25 minutes on Photo book", "Stopped" | Yes, unless it ended itself |

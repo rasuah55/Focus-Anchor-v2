@@ -22,6 +22,7 @@ class TimerActions : ActionHandler {
         is Action.StartWork -> startWork(action, ctx)
         is Action.SetReminder -> setReminder(action, ctx)
         is Action.CheckBack -> checkBack(action, ctx)
+        is Action.MoveReminder -> moveReminder(action, ctx)
         is Action.PauseTimer -> pause(action, ctx)
         is Action.ResumeTimer -> resume(action, ctx)
         is Action.StopTimer -> stop(action, ctx)
@@ -95,6 +96,29 @@ class TimerActions : ActionHandler {
         return Outcome(line, log, listOf(shown))
     }
 
+    /**
+     * The same reminder or check back at another time. One that rang (a countdown too) waits again as a reminder. One that is done or taken
+     * away stays so, and moving to where it is changes nothing.
+     */
+    private suspend fun moveReminder(a: Action.MoveReminder, ctx: Ctx): Outcome {
+        val clock = ctx.store.clock
+        val time = Instant.ofEpochMilli(a.at).atZone(clock.zone())
+        var line = "Moved"
+        val log = ctx.store.write(ctx.by, a, ctx.why) {
+            val t = get(Tables.timer, a.timerId) ?: throw CantDo("That reminder is gone.")
+            val checkBack = t.kind == TimerKind.CHECK_BACK
+            if (!checkBack && t.kind != TimerKind.REMINDER && !(t.kind == TimerKind.COUNTDOWN && t.state == TimerState.RANG)) throw CantDo("That can't be moved.")
+            if (t.state == TimerState.DONE || t.state == TimerState.CANCELLED) return@write
+            if (t.state == TimerState.WAITING && t.fireAt == a.at) return@write
+            if (!checkBack && a.at <= now) throw CantDo("That time has passed.")
+            val near = ChronoUnit.DAYS.between(clock.today(), time.toLocalDate()) < 7
+            line = if (checkBack) "Check back on ${time.format(DATE)}" else "Reminder moved to ${time.format(if (near) WEEKDAY else DATE_TIME)}"
+            did = line; about = aboutOf(t.targetKind, t.targetId)
+            put(Tables.timer, t.copy(kind = if (checkBack) TimerKind.CHECK_BACK else TimerKind.REMINDER, state = TimerState.WAITING, fireAt = a.at, lengthMs = null))
+        }
+        return Outcome(line, log, listOf(a.timerId))
+    }
+
     /** A countdown keeps what is left, a work timer what it has counted. Paused twice changes nothing. */
     private suspend fun pause(a: Action.PauseTimer, ctx: Ctx): Outcome {
         val line = "Paused"
@@ -130,6 +154,7 @@ class TimerActions : ActionHandler {
         val byApp = ctx.by == By.APP
         val ends = if (byApp) TimerState.RANG else TimerState.DONE
         var line = "Stopped"
+        var project: String? = null
         val log = ctx.store.write(ctx.by, a, ctx.why) {
             val t = get(Tables.timer, a.timerId) ?: throw CantDo("That timer is gone.")
             if (t.state in ENDED && (byApp || t.state != TimerState.RANG)) return@write
@@ -137,6 +162,7 @@ class TimerActions : ActionHandler {
             val entry = if (t.state in LIVE && (t.kind == TimerKind.COUNTDOWN || t.kind == TimerKind.WORK)) endTimer(t, ctx.store.clock, ends)
                 else { put(Tables.timer, t.copy(state = ends)); null }
             val title = entry?.projectId?.let { get(Tables.project, it)?.title }
+            project = entry?.projectId?.takeIf { title != null && !byApp }
             line = when {
                 entry != null && title != null -> "Stopped. ${minutesWords(entry.minutes)} on $title"
                 else -> "Stopped"
@@ -144,7 +170,7 @@ class TimerActions : ActionHandler {
             did = line
             about = t.targetKind?.let { k -> t.targetId?.let { k to it } }
         }
-        return Outcome(line, log, listOf(a.timerId))
+        return Outcome(line, log, listOf(a.timerId), project)
     }
 
     private suspend fun addTime(a: Action.AddTime, ctx: Ctx): Outcome {

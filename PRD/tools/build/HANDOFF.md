@@ -1,13 +1,12 @@
 # Handoff: where the build stands and how to go on
 
-**25 December 2026, 10:00 IST.** One repository holds everything: the two documents of the user, the PRD, the drawings, the app with its whole history (`app/`), and these notes. What is finished is on the branch `main`; the twelve branches that aren't are in `unfinished.bundle` beside this file. So pushing `main` backs up everything.
+**25 December 2026, evening.** One repository holds everything: the two documents of the user, the PRD, the drawings, the app with its whole history (`app/`), and these notes. What is finished is on `main`; three branches with unfinished tests are in `unfinished.bundle` beside this file.
 
-**Every feature of the plan is in `main`, and all 3083 tests pass** (cddf049a). On 25 December the user asked for one more round before they install: go over the plan again, round out all features, add some of my own, then audits of many kinds, then their fixes. Of that round:
+**The app is ready for the user to install.** Every feature of the plan is in it, and the round after it as far as it was built (21 of 31 packages). On 25 December the user found that the build had become more complicated than it needs to be, and agreed to this:
 
-- The reading is done: nine readers, 148 entries in `gaps/`, turned into 31 packages in `round-out.md`.
-- In `main`: RO-R3, the known faults (restoring, paid calls, following, eight screens to their drawings) and PK-Q10.
-- Written but not through their tests: 17 packages on nine branches, and the tests PK-Q7, Q9 and Q11 on three. `unfinished.md` says how far each is.
-- Not begun: 13 packages, PK-Q8, PK-Q12, the 24 audits (`audits.md`), the version to install.
+- The packages not begun are **on hold**, not to be built unasked: RO-F1, L1, T2, N5, P2, O3, D3, A3, C1, C2. They stay written down in `round-out.md`. Of C1, item 1 is in (what is made from something sensitive is sensitive).
+- The 24 audits became four, done: data and backups, the limit on spending, what leaves the phone, the version to install. What they found and didn't put right is under "Known, and left" below.
+- **What the user runs into on their phone decides what is built next.** One or two agents at a time, small changes, no new rounds of their own.
 
 ## On a new computer
 
@@ -47,7 +46,7 @@ One build runs at a time; a second one only while 1.7 GB of memory are free (`RO
 - Their plan has a limit per five hours. 17 teams at once used half of it in 30 minutes; five or six at a time last for most of the five hours.
 - Questions only when essential; everything else follows from the intent document (its order: Three choices, latest answers, first points, "Suggested" points, then the PRD skeleton).
 - The two documents at the top are theirs and stay as they are.
-- Only they push to GitHub, into a private repository. Nothing is published, no keys are entered, no real paid service is called from a test. They test the app once, at the very end.
+- On 25 December, evening: a cloud session pushes to its own branch (`claude/keen-turing-ikjy9u`), and the user merges it into `main` themselves. The repository was public for the work; they make it private. Nothing is published, no keys are entered, no real paid service is called from a test. They test the app once, at the very end.
 
 ## What only the user can bring
 
@@ -55,19 +54,21 @@ Their keys (typed into the app, never here), a private repository for the deskto
 
 ## What is left
 
-In this order. Nothing of it changes the plan; it rounds it out.
+1. **The user installs it.** They make a signing key, put it into the repository's secrets, and start the workflow **Release** (`.github/workflows/release.yml`, `app/docs/releasing.md`). The first real run of the workflow is theirs; its steps for the key and the signing were run here with a throwaway key. `To try/Install.md` has the steps.
+2. **How it looks.** The user called the look and feel one of their biggest gripes. Seen on the drawn screens, to be decided with them once they have used it: on Notes, nine filters and groups without a heading stand above a few notes; on Today, uneven gaps, the project's name said twice in a row, "All tasks" looks like a stray line, and the first day is nearly empty.
+3. **On their phone, with their keys and files:** `hints.md`, "Last fine tuning", lists what only a real phone or service can show. The desktop program has to be built on Windows (`gradlew :desktop:appImage`) and was never started by anyone.
 
-1. **The twelve branches** (`unfinished.md`). For each: `copy.sh w13 ro-notes-one` takes it out of the bundle, then `git merge main`, then one Sonnet agent with the package's section reads the changes, runs the tests, puts right what fails, looks at its screens, and brings it in with `putin.sh`. All code was written before the first build; most failures are small.
-2. **The 13 packages not begun** (`round-out.md`), one per agent. What they wait for: RO-T1, T2, G1, L1, P1 for nothing any more; P2 for N4 and P1; A3 for A2; N5 for N3, A1 and T1; F1 for S2; O3 for O2; D3 for D2, U1, T1 and P2; C1 for N2, P1 and O3; C2 for W1 and C1.
-3. **The big tests:** Q8 after Q7; Q12 (speed) last and alone: 2 GB for the tests, no other build, no agent at work.
-4. **Three small things** nobody has yet:
-   - "Read it for me" marks a video "No transcript" for good even when YouTube only blocks for a while. A block should rest the host for 24 hours, say so, and allow another try.
-   - `FactsFromZero.kt`, its call in `AppGraph.open`, its test and the setting `facts.fromZero` can go: version 1 was never installed, so there are no stored rows to renumber.
-   - A followed YouTube channel's card says "Not judged yet", because trust goes by site. It should go by the channel's own source.
-5. **The 24 audits** (`audits.md`), agent type `auditor`, findings into `found/<name>.md` beside this file; then their fixes, then the short second round named there.
-6. **Every screen once more:** the tests draw them (`app/app/build/shots`), `tools/sheet.py` puts them on contact sheets, `PRD/drawings/` shows how they are meant to be.
-7. **The version to install:** a signed APK in `To try/` with simple steps (installing, first start, keys, mailbox, files, desktop program). `app/app/build.gradle.kts` reads `ONEAPP_KEY`, the path of a properties file with storeFile, storePassword, keyAlias and keyPassword; `docs/releasing.md` has the rest. The key must never be in git, and the user has to keep it: without it no later version installs over the first one. Also a ready prompt for the two files with their projects and profile (`gaps/upkeep.md`, entry 13), which only they can make.
-8. **Stage 8 with the user:** their phone, their keys, their files, the desktop program on their PC. `hints.md`, "Last fine tuning", lists what only a real phone or a real service can show.
+### Known, and left
+
+- "Read it for me" marks a video "No transcript" for good even when YouTube only blocks for a while.
+- A followed YouTube channel's card says "Not judged yet", because trust goes by site and not by channel.
+- A question typed into the box about my things: leaving the screen before the answer pays for it and loses it.
+- A dig that is cut off by the phone starts again from the beginning and is paid again, within the month's limit.
+- A project made from a note that is marked sensitive only later isn't marked by it.
+- A sensitive goal's search for opportunities asks for a few words, and the goal's page seems to have no place to type them (from reading the code).
+- A photo-import zip made to be harmful could crash the import. Very large backups were not tried.
+- `FactsFromZero.kt`, its call, its test and the setting `facts.fromZero` can go: no version 1 was ever installed.
+- The branches `pk-q7`, `pk-q9` and `pk-q11` (`unfinished.md`) hold tests that don't pass yet; `pk-q9` (hostile texts) is the one worth finishing first. PK-Q8 and PK-Q12 (speed) are not begun.
 
 ## What it costs, and how many at once
 

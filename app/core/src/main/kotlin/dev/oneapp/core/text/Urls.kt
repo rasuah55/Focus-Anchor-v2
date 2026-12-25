@@ -29,6 +29,15 @@ object Urls {
         return "https://$host$path" + if (query.isEmpty()) "" else "?" + query.joinToString("&")
     }
 
+    /** The line when it is nothing but one address, without the spaces around it; else null. */
+    fun only(line: String): String? = line.trim().takeIf { inText(it).singleOrNull() == it }
+
+    /** [items] in the order their addresses stand in [text]; one whose address isn't in it comes last, as it was. */
+    fun <T> inOrder(items: List<T>, text: String, url: (T) -> String): List<T> {
+        val order = inText(text).map(::canonical)
+        return items.sortedBy { order.indexOf(canonical(url(it))).let { at -> if (at < 0) order.size else at } }
+    }
+
     /** One spelling per feed, so the same feed is never followed twice. Feedburner has several hosts, and its names ignore case. */
     fun feed(address: String): String {
         val page = canonical(address)

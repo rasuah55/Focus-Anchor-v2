@@ -54,6 +54,7 @@ fun nextStep(from: Double, up: Boolean): Double =
 suspend fun Store.Tx.stepRhythm(topicId: String, up: Boolean) {
     val topic = get(Tables.topic, topicId) ?: return
     if (topic.plan.everyDays != null) return
+    if (Settings.aloneRhythm.parse(get(Tables.setting, Settings.aloneRhythm.key)?.value) == "off") return
     val low = Settings.topicDaysMin.parse(get(Tables.setting, Settings.topicDaysMin.key)?.value)
     val high = Settings.topicDaysMax.parse(get(Tables.setting, Settings.topicDaysMax.key)?.value)
     put(Tables.topic, topic.copy(everyDays = (topic.everyDays * (if (up) 0.67 else 1.5)).coerceIn(low, high), updatedAt = now))

@@ -1,12 +1,18 @@
 package dev.oneapp.app.ui.today
 
+import dev.oneapp.app.ui.parts.stands
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.oneapp.app.AppGraph
 import dev.oneapp.core.AppClock
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.digest.Carry
+import dev.oneapp.core.digest.DayLabel
+import dev.oneapp.core.digest.dayLine
+import dev.oneapp.core.model.PostIdeaState
+import dev.oneapp.data.yourDay
 import dev.oneapp.app.notify.Words
+import dev.oneapp.app.ui.parts.SettingItem
 import dev.oneapp.app.ui.parts.UndoState
 import dev.oneapp.app.ui.parts.Answers
 import dev.oneapp.app.ui.parts.Undoing
@@ -23,6 +29,7 @@ import dev.oneapp.core.model.Status
 import dev.oneapp.core.model.Timer
 import dev.oneapp.core.model.TimerKind
 import dev.oneapp.core.model.TimerState
+import dev.oneapp.core.research.LookWords
 import dev.oneapp.core.settings.Settings
 import dev.oneapp.core.status.NoticeFacts
 import dev.oneapp.core.status.notice
@@ -62,7 +69,14 @@ import kotlin.math.ceil
 private const val STILL_AFTER_MS = 4 * 3_600_000L
 
 /** The blocks of Today that can be reordered and hidden, in the order they are offered on the sheet. */
-val TODAY_BLOCKS = listOf("next", "digest", "resume")
+val TODAY_BLOCKS = listOf("next", "digest", "resume", "habits")
+
+/** Kept in today.blocks when habits and study are hidden. An order saved before they were a block has neither, and gets them at the end. */
+const val HABITS_HIDDEN = "-habits"
+
+/** The blocks to show, from what today.blocks keeps. */
+fun shownBlocks(stored: List<String>): List<String> =
+    stored.filter { it in TODAY_BLOCKS } + if ("habits" in stored || HABITS_HIDDEN in stored) emptyList() else listOf("habits")
 
 /** The one line under the first line, with the part of Log and status its tap opens. */
 data class NoticeView(val text: String, val part: String)
@@ -89,7 +103,10 @@ data class EntryView(val kind: Kind, val id: String, val line: String, val why: 
 data class PartView(val title: String, val count: Int)
 
 /** The newest digest as Today shows it. stale = yesterday's, still shown. quiet = nothing new in any part. */
-data class DigestView(val day: String, val stale: Boolean, val quiet: Boolean, val top: List<EntryView>, val parts: List<PartView>, val id: String = day)
+data class DigestView(
+    val day: String, val stale: Boolean, val quiet: Boolean, val top: List<EntryView>, val parts: List<PartView>, val id: String = day,
+    val mine: List<EntryView> = emptyList(),        // "Your day" as it is now
+)
 
 /** Pick up again: the project I worked on last, when it isn't the one in Next. */
 data class ResumeView(val id: String, val title: String, val leftOff: String?, val nextStep: String?)
@@ -110,7 +127,10 @@ data class TodayState(
     val digest: DigestView? = null,
     val resume: ResumeView? = null,
     val lookNow: LookNowView? = null,
+    val look: String? = null,                   // what **Look now** is doing, or found
     val addSomething: Boolean = false,          // first day, nothing followed yet
+    val nowMs: Long = 0,                        // for the times **Later** offers
+    val zone: ZoneId = ZoneId.systemDefault(),
     val rung: List<RungView> = emptyList(),     // reminders that rang, waiting for Done
     val stillWorking: StillView? = null,        // a work timer over four hours, asked once
     val checkBacks: List<CheckBackView> = emptyList(), // check-backs that are due
@@ -119,6 +139,8 @@ data class TodayState(
     val study: StudyLine? = null,               // study questions to answer today
     val cards: Map<String, CardView> = emptyMap(),      // the digest's top findings as their full cards, by id
     val open: Set<String> = emptySet(),                 // which of those cards are open
+    val hasTasks: Boolean = false,                      // a task waits: "All tasks" shows, whatever else is hidden
+    val settings: List<SettingItem> = emptyList(),      // on "Blocks on Today": how many digest items show here
 )
 
 sealed interface TodayEvent {
@@ -134,6 +156,8 @@ sealed interface TodayEvent {
     data class SetBlocks(val blocks: List<String>) : TodayEvent
     /** Done on a rung reminder or a due check-back: the timer ends. */
     data class Finish(val timerId: String) : TodayEvent
+    /** **Later** on a rung reminder: it rings again then. */
+    data class Later(val timerId: String, val at: Long) : TodayEvent
     /** "Still on it": the question is answered, the timer keeps running, and it is not asked again. */
     data class Asked(val timerId: String) : TodayEvent
     data object Undo : TodayEvent
@@ -142,6 +166,7 @@ sealed interface TodayEvent {
     data class Remind(val id: String, val day: LocalDate) : TodayEvent
     /** "Stop" on the still-working question: asked, and the timer stops. */
     data class StillStop(val timerId: String) : TodayEvent
+    data class Change(val action: Action.ChangeSetting) : TodayEvent
 }
 
 /**
@@ -175,7 +200,7 @@ class TodayModel(private val graph: AppGraph, run: suspend (Action) -> Outcome =
             graph.settings.flow(Settings.desktopOn).map { },
             db.appQueries().activeTopics().map { },
             db.taskQueries().timers().map { },
-            db.invalidationTracker.createFlow("finding", "finding_source", "link").map { },
+            db.invalidationTracker.createFlow("finding", "finding_source", "link", "note", "opportunity", "post_idea").map { },
             deck.marks.map { },
             graph.researchStarter.running().map { },
         )
@@ -195,6 +220,7 @@ class TodayModel(private val graph: AppGraph, run: suspend (Action) -> Outcome =
             TodayEvent.LookNow -> Action.CheckNow()
             is TodayEvent.SetBlocks -> Action.ChangeSetting(Settings.todayBlocks.key, Json.encodeToString(event.blocks))
             is TodayEvent.Finish -> Action.StopTimer(event.timerId)
+            is TodayEvent.Later -> Action.MoveReminder(event.timerId, event.at)
             is TodayEvent.StillStop -> Action.StopTimer(event.timerId)
             is TodayEvent.Asked -> null
             is TodayEvent.AnswerAll -> Action.AnswerAsk(event.askIds, event.yes)
@@ -202,6 +228,7 @@ class TodayModel(private val graph: AppGraph, run: suspend (Action) -> Outcome =
             TodayEvent.Undo -> undoing.line.value?.logId?.let { Action.UndoEntry(it) }
             is TodayEvent.Card -> { deck.on(event.id, event.event); null }
             is TodayEvent.Remind -> { deck.remind(event.id, event.day); null }
+            is TodayEvent.Change -> event.action
         }
         viewModelScope.launch {
             if (event is TodayEvent.Opened) graph.digestOpens.opened(event.digestId)
@@ -209,19 +236,6 @@ class TodayModel(private val graph: AppGraph, run: suspend (Action) -> Outcome =
             if (asked != null) graph.status.ok("asked:$asked")
             if (action != null) undoing.run(action)
         }
-    }
-
-    /** A timer whose thing is binned, gone or done says nothing; it stays, so Undo brings it back (T2.1). */
-    private suspend fun gone(t: Timer): Boolean {
-        val id = t.targetId ?: return false
-        val row = when (t.targetKind) {
-            Kind.TASK -> graph.store.get(Tables.task, id)?.takeIf { it.state != TaskState.DONE && it.state != TaskState.DROPPED }
-            Kind.PROJECT -> graph.store.get(Tables.project, id)
-            Kind.NOTE -> graph.store.get(Tables.note, id)
-            Kind.TOPIC -> graph.store.get(Tables.topic, id)
-            else -> return false
-        }
-        return row == null || row.deletedAt != null
     }
 
     private fun halfMinute(): Flow<Unit> = flow { while (true) { emit(Unit); delay(30_000) } }
@@ -237,7 +251,7 @@ class TodayModel(private val graph: AppGraph, run: suspend (Action) -> Outcome =
         val projects = graph.db.taskQueries().projects().first()
         val asks = graph.db.waitingQueries().asks().first()
         val statuses = graph.status.all().first().associateBy { it.id }
-        val blocks = graph.settings.get(Settings.todayBlocks)
+        val blocks = shownBlocks(graph.settings.get(Settings.todayBlocks))
         val topCount = graph.settings.get(Settings.todayTop)
         val catchUpItems = graph.settings.get(Settings.catchUpItems)
         val firstDay = digest == null
@@ -249,7 +263,14 @@ class TodayModel(private val graph: AppGraph, run: suspend (Action) -> Outcome =
 
         val counts = appQ.standingCounts(todayText).first()
         val deadlineDays = appQ.deadlineDays(todayText).first().map { ChronoUnit.DAYS.between(today, LocalDate.parse(it)).toInt() }
-        val standing = Carry.standing(counts.urgent, deadlineDays, counts.links, counts.otherAsks, today)
+        // The top things of today's digest that neither of the first two sentences speaks of, as its own screen counts them.
+        val fresh = digest?.takeIf { !catchUp && it.day == todayText }
+        val worth = fresh?.parts.orEmpty().filter { it.key == "top" }.flatMap { it.entries }.filter { it.kind == Kind.FINDING }.count { e ->
+            val f = graph.store.get(Tables.finding, e.id)
+            f != null && f.state != FindingState.DISMISSED && !Carry.dueSoon(f.deadline, today)
+        }
+        val quiet = fresh != null && fresh.parts.all { it.key == "today" || it.entries.isEmpty() }
+        val standing = Carry.standing(counts.urgent, deadlineDays, counts.links, counts.otherAsks, today, worth, quiet)
         val title = when {
             catchUp -> "Welcome back. Here's what mattered."
             firstDay -> "Your first digest will be here tomorrow morning."
@@ -264,18 +285,26 @@ class TodayModel(private val graph: AppGraph, run: suspend (Action) -> Outcome =
         val nextProject = running.firstOrNull()?.let { r -> allTimers.firstOrNull { it.id == r.id }?.projectId } ?: pickNextNow(graph)?.projectId
         val resume = appQ.resumeProject(nextProject.orEmpty()).first()?.let { ResumeView(it.id, it.title, it.leftOff, it.nextStep) }
         val order = graph.settings.get(Settings.sectionOrder)
-        var digestView = digest?.let { digestView(it.copy(parts = inMyOrder(it.parts, order)), today, if (it.kind == DigestKind.CATCH_UP) catchUpItems else topCount) }
+        var digestView = digest?.let { digestView(it.copy(parts = inMyOrder(unanswered(it, today), order)), today, if (it.kind == DigestKind.CATCH_UP) catchUpItems else topCount) }
+        if (!catchUp) {
+            val mine = graph.store.yourDay()
+                // What's next stands in its own block, right above.
+                .filter { it.label != DayLabel.NEXT || "next" !in blocks }
+                .map { EntryView(it.kind, it.id, dayLine(it), null) }
+            digestView = digestView?.copy(mine = mine)
+        }
         val findings = digestView?.top.orEmpty().filter { !catchUp && it.kind == Kind.FINDING }
             .mapNotNull { e -> graph.store.get(Tables.finding, e.id)?.takeIf { it.deletedAt == null } }
         // What I dismissed leaves today's digest, here as on its own screen.
         val dismissed = findings.filter { it.state == FindingState.DISMISSED }.map { it.id }.toSet()
         digestView = digestView?.let { d -> d.copy(top = d.top.filterNot { it.id in dismissed }) }
         val cards = findings.filterNot { it.id in dismissed }.associate { it.id to deck.view(it) }
-        val shownTimers = allTimers.filterNot { gone(it) }
+        val shownTimers = allTimers.filter { stands(graph.store, it) }
         val rung = shownTimers.filter { it.state == TimerState.RANG && (it.kind == TimerKind.REMINDER || it.kind == TimerKind.COUNTDOWN) }
             .map {
                 val at = LocalDateTime.ofInstant(Instant.ofEpochMilli(it.fireAt ?: now), zone)
-                RungView(it.id, "${Words.missed(at, today).removeSuffix(".")}: ${it.label}")
+                RungView(it.id, "${Words.missed(at, today).removeSuffix(".")}: ${it.label}", it.targetKind, it.targetId,
+                    old = now - (it.fireAt ?: now) > DAY_MS)
             }
         val stillWorking = allTimers.firstOrNull { t ->
             t.kind == TimerKind.WORK && t.state == TimerState.RUNNING && countedMs(t, now) >= STILL_AFTER_MS && statuses["asked:${t.id}"] == null
@@ -284,7 +313,9 @@ class TodayModel(private val graph: AppGraph, run: suspend (Action) -> Outcome =
         val checkBacks = shownTimers.filter { t ->
             t.kind == TimerKind.CHECK_BACK && (t.state == TimerState.RANG || (t.state == TimerState.WAITING && t.fireAt?.let { !clock.dayOf(it).isAfter(today) } == true))
         }.map { CheckBackView(it.id, "Check back: ${it.label}", it.targetKind, it.targetId) }
-        val lookNow = if (firstDay && activeTopics > 0) LookNowView(if (graph.connected()) "Look now" else "Needs a connection", graph.connected()) else null
+        val said = statuses[LookWords.ID]?.let { LookWords.shown(it.detail, it.at, now) }?.takeIf { it.first == "" }?.second
+        val look = said?.takeIf { it != LookWords.RUNNING || graph.connected() }
+        val lookNow = if (firstDay && activeTopics > 0 && look != LookWords.RUNNING) LookNowView(if (graph.connected()) "Look now" else "Needs a connection", graph.connected()) else null
 
         return TodayState(
             loading = false,
@@ -300,12 +331,17 @@ class TodayModel(private val graph: AppGraph, run: suspend (Action) -> Outcome =
             open = deck.marks.value.open,
             resume = resume,
             lookNow = lookNow,
+            look = look,
             addSomething = firstDay && activeTopics == 0,
             rung = rung,
+            nowMs = now,
+            zone = zone,
             stillWorking = stillWorking,
             checkBacks = checkBacks,
             catchUpView = digest?.takeIf { catchUp }?.let { catchUpState(graph, it) },
             study = study,
+            hasTasks = graph.db.taskQueries().open().first().isNotEmpty(),
+            settings = listOf(SettingItem(Settings.todayTop, topCount)),
         )
     }
 
@@ -341,32 +377,41 @@ class TodayModel(private val graph: AppGraph, run: suspend (Action) -> Outcome =
             offlineSince = net?.takeIf { !it.ok }?.let { it.lastOkAt ?: it.at },
             aiOn = graph.settings.get(Settings.aiOn),
             aiFailingSince = ai?.takeIf { !it.ok }?.let { it.lastOkAt ?: it.at },
-            brokenSources = graph.db.appQueries().brokenSources(),
+            // Looked at and left as it is: the line waits 30 days and lets the next one through.
+            brokenSources = if (statuses["sources:left"].let { it != null && graph.clock.now() - it.at < 30 * 86_400_000L }) 0 else graph.db.appQueries().brokenSources(),
             lastSearchOkAt = graph.db.appQueries().lastSearchOkAt(),
             backupFolder = graph.settings.get(Settings.backupFolder).isNotBlank(),
             lastBackupAt = backup?.lastOkAt,
             desktopOn = graph.settings.get(Settings.desktopOn),
-            lastDesktopAt = desktop?.lastOkAt,
+            lastDesktopAt = desktop?.lastOkAt ?: statuses["desktop:first"]?.lastOkAt,
             desktopLateDays = graph.settings.get(Settings.desktopLateDays),
         )
+    }
+
+    /** An idea for a post that I kept, used or turned down leaves today's section. */
+    private suspend fun unanswered(d: Digest, today: LocalDate): List<DigestPart> = d.parts.map { p ->
+        if (p.key != "posts" || d.day != today.toString()) p
+        else p.copy(entries = p.entries.filter { graph.store.get(Tables.postIdea, it.id)?.state == PostIdeaState.NEW })
     }
 
     /** The digest as Today shows it: the top cards, then one line per other section. The top part is the first `count` entries. */
     private fun digestView(d: Digest, today: LocalDate, count: Int): DigestView {
         val top: List<DigestPart> = d.parts.filter { it.key == "top" }
         val entries = top.flatMap { it.entries }.take(count).map { EntryView(it.kind, it.id, it.line, it.why, it.form) }
-        val lines = d.parts.filter { it.key != "top" && it.entries.isNotEmpty() }
+        val lines = d.parts.filter { it.key != "top" && it.key != "today" && it.entries.isNotEmpty() }
             .map { PartView(it.title, it.entries.sumOf { e -> 1 + e.groupIds.size }) }
         return DigestView(
             id = d.id,
             day = d.day,
             stale = d.kind == DigestKind.DAILY && d.day != today.toString(),
-            quiet = d.parts.all { it.entries.isEmpty() },
+            quiet = d.parts.all { it.key == "today" || it.entries.isEmpty() },
             top = entries,
             parts = lines,
         )
     }
 }
+
+private const val DAY_MS = 86_400_000L
 
 /** "Two links are waiting for a yes": words to nine. */
 private fun waitingTitle(n: Int, noun: String): String {

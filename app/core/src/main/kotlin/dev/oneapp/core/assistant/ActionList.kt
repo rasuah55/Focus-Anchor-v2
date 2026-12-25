@@ -13,19 +13,19 @@ import kotlinx.serialization.descriptors.elementNames
 /**
  * What the in-app AI may ask for, by name. A new action is not in it until someone puts it here.
  * Left out: open_finding, build_digest, bring_in (the app's own); answer_ask (a yes is mine to give); undo (could take back a protection);
- * back_up, send_to_desktop, clear_digests (they send my things out or remove many, and no question names them); edit_note (my words are never
+ * add_photos (only I can pick a photo); back_up, send_to_desktop, clear_digests (they send my things out or remove many, and no question names them); edit_note (my words are never
  * rewritten); set_profile (what is said about me leaves the phone); answer_card (only I know how well I knew it).
  */
 val AI_ACTIONS: Set<String> = setOf(
-    "add_note", "file_note", "tag_sensitive", "delete", "bring_back",
+    "add_note", "file_note", "tag_sensitive", "delete", "bring_back", "mark_notes", "file_notes", "delete_notes",
     "add_project", "edit_project", "set_project_state", "set_next_step", "split_project", "link_projects", "add_decision", "edit_decision",
     "add_task", "edit_task", "set_task_state", "split_task",
-    "start_countdown", "start_work", "set_reminder", "check_back", "pause_timer", "resume_timer", "stop_timer", "add_time", "edit_time",
-    "plan_topic", "start_topic", "edit_topic", "correct_topic", "pause_topic", "resume_topic", "stop_topic", "follow_source", "stop_source", "judge_source",
+    "start_countdown", "start_work", "set_reminder", "check_back", "move_reminder", "pause_timer", "resume_timer", "stop_timer", "add_time", "edit_time",
+    "plan_topic", "start_topic", "edit_topic", "correct_topic", "pause_topic", "resume_topic", "stop_topic", "follow_source", "stop_source", "judge_source", "source_in_topic",
     "look_up_once", "dig_deeper", "check_now",
     "dismiss_finding", "save_finding", "link_finding", "unlink_finding", "report_finding", "more_like_this", "less_like_this", "set_taste",
     "set_opportunity", "suggest_posts", "set_post_idea", "set_post_place",
-    "add_goal", "edit_goal", "add_milestone", "tick_milestone", "put_under_goal", "add_habit", "edit_habit", "tick_habit", "break_habit", "add_study", "edit_study",
+    "add_goal", "edit_goal", "add_milestone", "tick_milestone", "edit_milestone", "put_under_goal", "add_habit", "edit_habit", "tick_habit", "break_habit", "add_study", "edit_study",
     "change_setting", "save_answer",
 )
 

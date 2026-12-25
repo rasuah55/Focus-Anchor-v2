@@ -1,6 +1,7 @@
 package dev.oneapp.core.posts
 
 import dev.oneapp.core.model.Kind
+import dev.oneapp.core.notes.saysDone
 import dev.oneapp.core.text.Facts
 import dev.oneapp.core.text.Words
 import java.time.Instant
@@ -18,18 +19,19 @@ enum class MaterialType { NOTE_PROGRESS, NOTE_PROBLEM, DECISION, TASK_DONE, FIND
 /**
  * One thing an idea can be made from. field = the project's field, else its title; project = the project's title.
  * DECISION: text is the choice, rejected the first rejected choice. sources = how many independent sources back a finding.
+ * TASK_DONE is anything I finished: a task, a project or a milestone. readOnly = a finding I opened but never saved or linked.
  */
 data class Material(
     val kind: Kind, val id: String, val type: MaterialType, val text: String, val day: LocalDate,
     val field: String? = null, val projectId: String? = null, val project: String? = null, val reason: String? = null,
     val rejected: String? = null, val problem: String? = null, val sources: Int = 1, val photos: Boolean = false,
-    val deadline: LocalDate? = null, val publishedAt: Long? = null,
+    val deadline: LocalDate? = null, val publishedAt: Long? = null, val readOnly: Boolean = false,
 )
 
 private const val MAX_WORDS = 30
 private const val MISSING_ONE = "Only one source so far: check the number."
-private val FIXED = Regex("""(?i)(?<![\p{L}\p{N}])(?:fixed|solved|figured\s+out|works\s+now)(?![\p{L}\p{N}])""")
-private val FINISHED = Regex("""(?i)(?<![\p{L}\p{N}])(?:finished|shipped|published|built|launched)(?![\p{L}\p{N}])""")
+private val FIXED = Regex("""(?i)(?<![\p{L}\p{N}])(?:fixed|solved|figured\s+out|works\s+now|finally\s+works)(?![\p{L}\p{N}])""")
+private val FINISHED = Regex("""(?i)(?<![\p{L}\p{N}])(?:finished|shipped|published|built|launched|released)(?![\p{L}\p{N}])""")
 private val NUMBER = Regex("""(?i)(?<![\p{L}\p{N}])\d+(?:,\d+)*(?:\.\d+)?(?:\s?(?:%|per\s?cent)|\s+times(?![\p{L}\p{N}])|\s+(?:lakhs?|crores?|million|billion)(?![\p{L}\p{N}]))""")
 private val NUMBERED = Regex("""^\s*\d+[.)]\s""")
 private val FIRST_THEN = Regex("""(?is)(?<![\p{L}])first(?![\p{L}]).*(?<![\p{L}])then(?![\p{L}])""")
@@ -69,7 +71,7 @@ fun byRules(material: List<Material>, today: LocalDate, zone: ZoneId = ZoneId.sy
         if (used[p] || problem.type != MaterialType.NOTE_PROBLEM) continue
         val f = items.indices.filter { f ->
             !used[f] && items[f].type == MaterialType.NOTE_PROGRESS && problem.projectId != null && items[f].projectId == problem.projectId &&
-                !items[f].day.isBefore(problem.day) && FIXED.containsMatchIn(items[f].text)
+                !items[f].day.isBefore(problem.day) && saysDone(items[f].text, FIXED)
         }.minByOrNull { items[it].day } ?: continue
         used[p] = true
         used[f] = true
@@ -79,7 +81,7 @@ fun byRules(material: List<Material>, today: LocalDate, zone: ZoneId = ZoneId.sy
 
     for (i in items.indices) {
         val m = items[i]
-        val done = m.type == MaterialType.TASK_DONE || (m.type == MaterialType.NOTE_PROGRESS && FINISHED.containsMatchIn(m.text))
+        val done = m.type == MaterialType.TASK_DONE || (m.type == MaterialType.NOTE_PROGRESS && saysDone(m.text, FINISHED))
         if (used[i] || !done) continue
         used[i] = true
         val parts = listOf<Any>("You finished ", Ins(m.text), ". What it took, and what you'd do differently.")
@@ -134,7 +136,7 @@ fun byRules(material: List<Material>, today: LocalDate, zone: ZoneId = ZoneId.sy
     for (i in plain) {
         val m = items[i]
         val parts = if (m.type == MaterialType.FINDING) {
-            listOf<Any>("You saved ", Ins(firstLine(m.text)), ". What you make of it.")
+            listOf<Any>(if (m.readOnly) "You read " else "You saved ", Ins(firstLine(m.text)), ". What you make of it.")
         } else {
             val name = m.project ?: m.field ?: continue
             listOf<Any>("Where ", Ins(name), " stands: ", Ins(m.text), ".")
@@ -212,7 +214,7 @@ private fun whyNow(sources: List<Material>, today: LocalDate, zone: ZoneId): Str
             val published = Instant.ofEpochMilli(at).atZone(zone).toLocalDate()
             if (ChronoUnit.DAYS.between(published, today) in 0..6) return "In the news this week."
         }
-        return "You saved this on ${dayText(finding.day, today)}."
+        return "You ${if (finding.readOnly) "read" else "saved"} this on ${dayText(finding.day, today)}."
     }
     return "You did this on ${dayText(sources.maxOf { it.day }, today)}."
 }
