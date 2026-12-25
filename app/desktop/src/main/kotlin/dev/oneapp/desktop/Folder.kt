@@ -221,10 +221,11 @@ private class Planner(
         planData()
         planPhotos()
         for ((path, body) in texts) put(path, body)
-        // Windows takes two names that differ in case for one file, so such an old name is the new file and stays.
-        val written = texts.keys.map { it.lowercase() }.toSet()
+        // Windows takes two names that differ in case for one file, so such an old name is the new file and stays. Where they are two files, the new one isn't there yet.
+        val written = texts.keys.associateBy { it.lowercase() }
         for (path in old.texts) {
-            if (path.lowercase() !in written && File(dir, path).isFile) ops += Op(OpKind.DELETE, path)
+            val same = written[path.lowercase()]
+            if (same != path && (same == null || !File(dir, same).exists()) && File(dir, path).isFile) ops += Op(OpKind.DELETE, path)
         }
         writeCopyFiles(readmePath)
         return Plan(ops)

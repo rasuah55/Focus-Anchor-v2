@@ -30,6 +30,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import dev.oneapp.app.ui.parts.Age
+import dev.oneapp.app.ui.parts.CalendarOut
+import dev.oneapp.app.ui.parts.PUT_IN_CALENDAR
+import dev.oneapp.app.ui.parts.calendarThere
 import dev.oneapp.app.ui.parts.Empty
 import dev.oneapp.app.ui.parts.Line
 import dev.oneapp.app.ui.parts.MainButton
@@ -47,6 +50,8 @@ import java.time.LocalDate
     var changeOpen by rememberSaveable { mutableStateOf(false) }
     var milestoneOpen by rememberSaveable { mutableStateOf(false) }
     var putOpen by rememberSaveable { mutableStateOf(false) }
+    var calendar by rememberSaveable { mutableStateOf(false) }
+    val canPut = state.calendar != null && calendarThere()
 
     Box(Modifier.fillMaxSize().background(Look.colors.bg).safeDrawingPadding()) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = Look.space.side, vertical = Look.space.xl), verticalArrangement = Arrangement.spacedBy(Look.space.m)) {
@@ -59,6 +64,7 @@ import java.time.LocalDate
             if (moreOpen) {
                 item(key = "look") { Line("Look for opportunities", { on(GoalEvent.LookForOpportunities) }) }
                 item(key = "change") { Line("Change", { changeOpen = true }) }
+                if (canPut) item(key = "calendar") { Line(PUT_IN_CALENDAR, { calendar = true }, leads = false) }
                 if (state.state == GoalState.ACTIVE) {
                     item(key = "reached") { Line("Mark as reached", { on(GoalEvent.MarkReached) }, leads = false) }
                     item(key = "let-go") { Line("Let it go", { on(GoalEvent.LetGo) }, leads = false) }
@@ -86,6 +92,8 @@ import java.time.LocalDate
             state.undo?.let { u -> UndoLine(u.line, u.logId?.let { { on(GoalEvent.Undo) } }) }
         }
     }
+
+    state.calendar?.takeIf { calendar }?.let { CalendarOut(it) { calendar = false } }
 
     if (putOpen) Sheet(onDismiss = { putOpen = false }) {
         if (state.choices.isEmpty()) Empty("Nothing to put under it yet.")

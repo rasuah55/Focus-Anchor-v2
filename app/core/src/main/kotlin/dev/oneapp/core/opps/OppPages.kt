@@ -12,6 +12,11 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import java.net.URI
 import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.OffsetDateTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 /** Reads pages: their JSON-LD events, a whole page as one item, and the links of a list page. Nothing here fetches. */
 object OppPages {
@@ -22,8 +27,39 @@ object OppPages {
             val listed = (n["itemListElement"] as? JsonArray).orEmpty().filterIsInstance<JsonObject>().map { it["item"] as? JsonObject ?: it }
             listOf(n) + listed
         }
-        return nodes.filter { n -> types(n).any { it == "Event" || it.endsWith("Event") } }.mapNotNull { eventItem(it, url) }
+        return nodes.filter { n -> types(n).any { it == "Event" || it.endsWith("Event") } }.mapNotNull { eventItem(it, url, clock.zone()) }
     }
+
+    /**
+     * The day and the "HH:mm" of a start as a page writes it, in my own time. A time with no zone is taken as written;
+     * a date alone, and midnight, give no time.
+     */
+    fun start(written: String?, zone: ZoneId): Pair<String?, String?> {
+        val s = written?.trim()?.replace(' ', 'T') ?: return null to null
+        runCatching { OffsetDateTime.parse(s) }.getOrNull()?.let {
+            if (it.toLocalTime() == LocalTime.MIDNIGHT) return it.toLocalDate().toString() to null
+            val mine = it.atZoneSameInstant(zone)
+            return mine.toLocalDate().toString() to mine.toLocalTime().format(HOUR_MINUTE)
+        }
+        runCatching { LocalDateTime.parse(s) }.getOrNull()?.let {
+            return it.toLocalDate().toString() to it.toLocalTime().takeIf { t -> t != LocalTime.MIDNIGHT }?.format(HOUR_MINUTE)
+        }
+        return s.take(10) to null
+    }
+
+    /** The start of the first event a page describes (its JSON-LD). */
+    fun startOn(jsonLd: List<JsonObject>, zone: ZoneId): Pair<String?, String?> =
+        jsonLd.firstOrNull { n -> types(n).any { it.endsWith("Event") } }?.let { start(text(it["startDate"]), zone) } ?: (null to null)
+
+    /** "For: …" and "Leads to: …", from the first sentence that says each; nothing for what the page doesn't say. */
+    fun about(sentences: List<String>): List<String> = listOfNotNull(
+        sentences.firstOrNull { FOR_WHOM.containsMatchIn(it) }?.let { "For: ${it.trim()}" },
+        sentences.firstOrNull { LEADS_TO.containsMatchIn(it) }?.let { "Leads to: ${it.trim()}" },
+    )
+
+    private val LEADS_TO = Regex("""(?i)\b(?:you will|fellows|selected candidates)\b""")
+    private val FOR_WHOM = Regex("""(?i)\b(?:open to|who should attend)\b""")
+    private val HOUR_MINUTE = DateTimeFormatter.ofPattern("HH:mm")
 
     /** The links of a list page that lead deeper into the same site than the list does. */
     fun listLinks(bytes: ByteArray, url: String, title: String, today: LocalDate, kind: OppKind): List<OppItem> {
@@ -54,7 +90,7 @@ object OppPages {
     fun eventFits(item: OppItem, city: String?): Boolean = item.kind != OppKind.EVENT || item.remote == true ||
         item.where.equals("Online", ignoreCase = true) || (city != null && item.where?.contains(city, ignoreCase = true) == true)
 
-    private fun eventItem(e: JsonObject, pageUrl: String): OppItem? {
+    private fun eventItem(e: JsonObject, pageUrl: String, zone: ZoneId): OppItem? {
         val title = text(e["name"]) ?: return null
         val url = text(e["url"])?.let { runCatching { URI(pageUrl).resolve(it).toString() }.getOrNull() } ?: pageUrl
         val loc = e["location"].let { (it as? JsonArray)?.firstOrNull() ?: it }
@@ -67,7 +103,8 @@ object OppPages {
         return OppItem(
             url, title, text(e["description"]).orEmpty(), OppKind.EVENT, organiser = name(e["organizer"]),
             where = if (online) "Online" else place, remote = online, pay = pay,
-            startsOn = text(e["startDate"])?.take(10), endsOn = text(e["endDate"])?.take(10),
+            startsOn = start(text(e["startDate"]), zone).first, endsOn = start(text(e["endDate"]), zone).first,
+            startsAt = start(text(e["startDate"]), zone).second,
         )
     }
 

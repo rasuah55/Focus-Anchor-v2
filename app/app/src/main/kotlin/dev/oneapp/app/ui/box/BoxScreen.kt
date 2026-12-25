@@ -70,7 +70,7 @@ import dev.oneapp.core.assistant.LineKind
 ) {
     val card = state.card
     val empty = state.line.isBlank() && state.photos.isEmpty()
-    if (!empty || card is BoxCard.Cant) FoundList(state.found, on)
+    if (!empty || card is BoxCard.Cant) FoundList(state.found, on, state.total)
     if (state.nothing) NothingFound(on)
     when {
         card != null && (empty || card is BoxCard.Cant) -> CardOf(card, state.connected, on, deleted, ideas)
