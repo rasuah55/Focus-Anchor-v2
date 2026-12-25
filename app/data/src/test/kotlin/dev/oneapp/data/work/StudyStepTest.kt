@@ -268,16 +268,23 @@ class StudyStepTest {
         assertEquals("How much?", cards().single().question)
     }
 
-    @Test fun nothingSensitiveGivesAQuestionOrIsSent() = runBlocking<Unit> {
+    @Test fun aSensitiveSourceIsAskedByRulesAndNeverSent() = runBlocking<Unit> {
         aiSays(card("How much?", "bought 1,045 tonnes"))
-        project("secret", sensitive = true); project(); topic("t", sensitive = true)
-        subject("s1", forId = "secret"); subject("s2"); subject("s3", Kind.TOPIC, "t")
-        note("a", GOLD, place = "secret"); note("b", GOLD, sensitive = true)
-        finding("f", GOLD)
+        project("secret", sensitive = true); subject("s1", forId = "secret")
+        topic("t", sensitive = true); subject("s2", Kind.TOPIC, "t")
+        note("a", GOLD, place = "secret"); finding("f", GOLD)
+        ELSEWHERE.forEachIndexed { i, text -> note("e$i", text, place = "secret", age = i + 1) }
+        run()
+        assertEquals("a" to WroteBy.RULES, cards().single().let { it.fromId to it.by })
+        assertTrue(requests().isEmpty())
+    }
+
+    @Test fun sensitiveWordsAreNoChoicesOfAnotherQuestion() = runBlocking<Unit> {
+        project(); subject()
+        note("a", GOLD)
         ELSEWHERE.forEachIndexed { i, text -> note("e$i", text, age = i + 1, sensitive = true) }
         run()
-        assertTrue(cards().isEmpty())
-        assertTrue(requests().isEmpty())
+        assertTrue(cards().none { it.fromId == "a" })
     }
 
     @Test fun aTopicGivesOnlyFindingsIOpenedOrSaved() = runBlocking<Unit> {
