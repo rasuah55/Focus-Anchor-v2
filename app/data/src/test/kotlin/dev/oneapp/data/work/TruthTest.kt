@@ -70,8 +70,12 @@ class TruthTest {
 
     @After fun close() = store.db.close()
 
-    private suspend fun <T> set(setting: Setting<T>, value: T) =
-        store.quiet { put(Tables.setting, SettingRow(setting.key, setting.write(value))) }
+    private suspend fun <T> set(setting: Setting<T>, value: T) {
+        store.write(By.ME, Action.ChangeSetting(setting.key, setting.write(value))) {
+            did = "Changed a setting"
+            put(Tables.setting, SettingRow(setting.key, setting.write(value)))
+        }
+    }
 
     private fun ctx() = StepContext(day = "2027-01-04", endsAt = clock.now() + HOUR_MS, online = true, clock = clock)
 
@@ -96,7 +100,7 @@ class TruthTest {
     }
 
     @Test fun aRhythmThatChangesByAThirdWritesOneLineThatCanBeTakenBack() = runTest {
-        net.on("news.google.com", rss(""))
+        net.on("news.google.com", rss("")).on("bing.com/news", rss(""))
         topic()
         lookAgain()
         assertEquals(3.0, gold().everyDays, 0.001)
@@ -104,14 +108,15 @@ class TruthTest {
         assertEquals("Looking at Gold every 3 days now: little news", line.did)
         store.undo(line.id)
         assertEquals(2.0, gold().everyDays, 0.001)
-        // Taken back, it stays.
-        lookAgain()
+        // Taken back, it stays for a month.
+        clock.forward(hours = 24 * 3)
+        look.run(ctx(), until = clock.now())
         assertEquals(2.0, gold().everyDays, 0.001)
         assertEquals(1, lines().size)
     }
 
     @Test fun withOffEveryRhythmStaysAsItIs() = runTest {
-        net.on("news.google.com", rss(""))
+        net.on("news.google.com", rss("")).on("bing.com/news", rss(""))
         set(Settings.aloneRhythm, "off")
         topic()
         lookAgain()
@@ -120,7 +125,7 @@ class TruthTest {
     }
 
     @Test fun theLongestGapBetweenLooksIsMine() = runTest {
-        net.on("news.google.com", rss(""))
+        net.on("news.google.com", rss("")).on("bing.com/news", rss(""))
         set(Settings.topicDaysMax, 7.0)
         topic()
         repeat(8) { lookAgain() }
@@ -216,7 +221,7 @@ class TruthTest {
         val project = noteIn("a plain line", "n3")
         val sensitivity = Sensitivity(store.db)
         assertNull(sensitivity.why(Kind.NOTE, "n3"))
-        store.quiet { get(Tables.project, project)?.let { put(Tables.project, it.copy(sensitive = true)) } }
+        runner.run(Action.TagSensitive(Kind.PROJECT, project, on = true))
         assertEquals("Photo book", sensitivity.why(Kind.NOTE, "n3")?.from)
         assertNull(sensitivity.why(Kind.PROJECT, project)!!.from)
     }

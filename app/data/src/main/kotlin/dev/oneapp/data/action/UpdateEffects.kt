@@ -11,6 +11,7 @@ import dev.oneapp.core.notes.decisionFrom
 import dev.oneapp.core.notes.kindsOf
 import dev.oneapp.core.notes.looksFinished
 import dev.oneapp.core.projects.solves
+import dev.oneapp.core.settings.Settings
 import dev.oneapp.data.SettingsBook
 import dev.oneapp.data.Store
 

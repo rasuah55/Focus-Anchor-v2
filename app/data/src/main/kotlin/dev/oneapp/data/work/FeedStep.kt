@@ -24,8 +24,6 @@ import dev.oneapp.core.today
 import dev.oneapp.data.Store
 import java.io.IOException
 
-private const val MINUTE_MS = 60_000L
-
 /**
  * Reads the sources that are due (R1.1, R1.3, I7.1): every one that isn't a newsletter. A spare source is read only while another
  * source of one of its topics is BROKEN. A first check keeps every entry of the feed, so an undated entry is not new on the next check.
