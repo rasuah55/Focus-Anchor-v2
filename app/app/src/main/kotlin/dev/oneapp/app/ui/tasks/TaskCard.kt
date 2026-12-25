@@ -71,7 +71,7 @@ import dev.oneapp.app.ui.theme.Look
 @Composable fun OpenTask(d: TaskDetail, on: (TasksEvent) -> Unit, startFilled: Boolean) {
     var moreOpen by rememberSaveable(d.taskId) { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s), verticalArrangement = Arrangement.spacedBy(Look.space.xs)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s)) {
             d.chips.forEach { c -> Chip(c.label, { on(TasksEvent.OpenSheet(TaskSheet.Field(d.taskId, c.field))) }) }
         }
         d.steps.forEach { step ->

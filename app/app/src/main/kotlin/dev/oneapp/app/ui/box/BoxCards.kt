@@ -101,7 +101,7 @@ import dev.oneapp.app.ui.theme.Look
             { on(BoxEvent.Allow(true)) }, { on(BoxEvent.Allow(false)) })
         is BoxCard.Which -> Sheet {
             Text(card.asked.question, style = Look.type.title, color = Look.colors.ink)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s), verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s)) {
                 card.asked.choices.forEach { Chip(it.title, { on(BoxEvent.Pick(it)) }) }
             }
         }
