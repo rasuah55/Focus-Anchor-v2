@@ -6,6 +6,7 @@ import dev.oneapp.app.AppGraph
 import dev.oneapp.core.AppClock
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.digest.Carry
+import dev.oneapp.core.digest.DayLabel
 import dev.oneapp.core.digest.dayLine
 import dev.oneapp.core.model.PostIdeaState
 import dev.oneapp.data.yourDay
@@ -279,7 +280,10 @@ class TodayModel(private val graph: AppGraph, run: suspend (Action) -> Outcome =
         val order = graph.settings.get(Settings.sectionOrder)
         var digestView = digest?.let { digestView(it.copy(parts = inMyOrder(unanswered(it, today), order)), today, if (it.kind == DigestKind.CATCH_UP) catchUpItems else topCount) }
         if (!catchUp) {
-            val mine = graph.store.yourDay().map { EntryView(it.kind, it.id, dayLine(it), null) }
+            val mine = graph.store.yourDay()
+                // What's next stands in its own block, right above.
+                .filter { it.label != DayLabel.NEXT || "next" !in blocks }
+                .map { EntryView(it.kind, it.id, dayLine(it), null) }
             digestView = digestView?.copy(mine = mine)
         }
         val findings = digestView?.top.orEmpty().filter { !catchUp && it.kind == Kind.FINDING }

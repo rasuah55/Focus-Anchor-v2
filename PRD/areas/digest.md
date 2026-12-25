@@ -215,7 +215,7 @@ Must · covers D5-02, D5-06
 
 **What I see.** "Next: …", "Due today: …", "Planned today: …", "Reminder 17:00: …", "Check back: …", "Running: …". Left out when empty.
 
-On today's digest and on Today the lines are read when the screen is shown, unfolded, at most five and then "3 more". A finished task leaves them.
+On today's digest and on Today the lines are read when the screen is shown, unfolded, at most five and then "3 more". A finished task leaves them. While Today shows the Next block, it does not repeat "Next: …" among them.
 
 **Limits.** No mail or calendar. As built; Today is live.
 

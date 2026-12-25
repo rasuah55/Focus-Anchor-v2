@@ -45,6 +45,7 @@ internal class Gathered(
     val surge: Map<String, Double>,
     val unopened: Set<String>,                      // the days whose digest I never opened
     val dropped: Set<String>,                       // findings of a topic I stopped or deleted that I neither saved nor linked
+    val off: Set<String>,                           // the topics I stopped or deleted
 )
 
 internal suspend fun Store.Tx.gather(today: LocalDate, urgent: Set<String>): Gathered {
@@ -72,11 +73,12 @@ internal suspend fun Store.Tx.gather(today: LocalDate, urgent: Set<String>): Gat
         surge = surge(all, now),
         unopened = rows(Tables.digest).filter { it.openedAt == null }.map { it.day }.toSet(),
         dropped = dropped,
+        off = offIds,
     )
 }
 
 /** What is kept of a topic I no longer follow is arranged as if it had none, so that no section is named by an id. Never saved like that. */
-private fun Gathered.placed(f: Finding): Finding = if (f.topicId != null && f.topicId !in topics) f.copy(topicId = null) else f
+private fun Gathered.placed(f: Finding): Finding = if (f.topicId in off) f.copy(topicId = null) else f
 
 private suspend fun <T : KeptRow> Store.Tx.rows(table: Table<T>): List<T> = many(table, "SELECT * FROM ${table.name} WHERE deletedAt IS NULL")
 

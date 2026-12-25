@@ -55,6 +55,7 @@ class TidyStep(private val store: Store, private val settings: SettingsBook, pri
 
     private suspend fun <T : KeptRow> erase(table: Table<T>, row: T) {
         letGoInLog(table, row)
+        if (table == Tables.topic) db.tidyQueries().letGoOfTopic(row.id, now)
         db.daoOf(table).erase(row)
         db.search().forget(row)
         if (table == Tables.link || table == Tables.ask) return

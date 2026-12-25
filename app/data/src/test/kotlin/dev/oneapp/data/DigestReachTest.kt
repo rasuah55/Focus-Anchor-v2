@@ -6,6 +6,7 @@ import dev.oneapp.core.model.*
 import dev.oneapp.data.action.ActionRunner
 import dev.oneapp.data.action.FindingActions
 import dev.oneapp.data.action.link
+import dev.oneapp.data.work.TidyStep
 import java.time.LocalDateTime
 import java.time.ZoneId
 import kotlin.test.assertEquals
@@ -32,7 +33,8 @@ class DigestReachTest {
 
     private fun at(local: String) = LocalDateTime.parse(local).atZone(ZoneId.of("Asia/Kolkata")).toInstant().toEpochMilli()
 
-    private suspend fun topic(id: String, title: String, state: TopicState = TopicState.ACTIVE) = store.quiet {
+    private suspend fun topic(id: String, title: String, state: TopicState = TopicState.ACTIVE) = store.write(By.ME, Action.BuildDigest("x")) {
+        did = "Followed $title"
         put(Tables.topic, Topic(id = id, kind = TopicKind.INTEREST, title = title, sentence = title, state = state, stateSince = 0, createdAt = 0, updatedAt = 0))
     }
 
@@ -64,6 +66,14 @@ class DigestReachTest {
         assertFalse(names.any { it == "gold" || it == "tea" }, "no id as a name: $names")
         // The finding keeps its topic: it is only arranged without it.
         assertEquals("gold", store.get(Tables.finding, "saved")?.topicId)
+
+        // Once the bin has let the topic go for good, what I didn't keep still doesn't come back.
+        clock.forward(days = 31)
+        TidyStep(store, SettingsBook(store)).run()
+        assertEquals(null, store.get(Tables.topic, "gold"))
+        book.build("2027-02-05")
+        assertEquals(setOf("linked"), ids("2027-02-05") intersect setOf("plain", "linked", "stopped"))
+        assertEquals(null, store.get(Tables.finding, "plain")!!.topicId)
     }
 
     @Test fun aCatchUpIOpenedStaysWhenTheNextOneIsMade() = runTest {

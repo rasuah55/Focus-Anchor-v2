@@ -21,6 +21,7 @@ import dev.oneapp.app.ui.theme.OneTheme
 import dev.oneapp.core.TestClock
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.digest.Filter
+import dev.oneapp.core.settings.Settings
 import dev.oneapp.core.model.*
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -59,7 +60,8 @@ class DigestReachScreenTest {
     private fun write(block: suspend dev.oneapp.data.Store.Tx.() -> Unit) = runBlocking { graph.store.write(By.ME, Action.AddNote("x")) { did = "x"; block() } }
 
     private fun topic(id: String, title: String) = runBlocking {
-        graph.store.quiet {
+        graph.store.write(By.ME, Action.AddNote("x")) {
+            did = "Followed $title"
             put(Tables.topic, Topic(id = id, kind = TopicKind.INTEREST, title = title, sentence = title, state = TopicState.ACTIVE, stateSince = 0, createdAt = 0, updatedAt = 0))
         }
     }
@@ -72,7 +74,11 @@ class DigestReachScreenTest {
     private fun end() = DigestPart("end", "That's everything for today.", emptyList(), folded = false)
 
     /** Gold: one card and "Three more on gold". */
+    /** Sections start folded unless I said otherwise. */
+    private fun startsOpen(key: String) = runBlocking { graph.runner.run(Action.ChangeSetting(Settings.sectionsOpen.key, """["$key"]""")) }
+
     private fun gold() {
+        startsOpen("gold")
         topic("gold", "gold")
         put(finding("a", "Gold held near a high"), finding("b", "Mints sell more coins"), finding("c", "A refinery opens"), finding("d", "Banks bought bars"))
         digest("2027-01-05", DigestPart("gold", "gold", listOf(entry("a", "Gold held near a high"), entry("b", "Three more on gold", listOf("c", "d"))), folded = false), end())
@@ -234,6 +240,7 @@ class DigestReachScreenTest {
     }
 
     private fun ideas() {
+        startsOpen("posts")
         write {
             put(Tables.postPlace, PostPlace(id = "x", name = "X", format = "thread", shape = ""))
             (1..7).forEach {
