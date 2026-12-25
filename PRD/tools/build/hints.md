@@ -68,20 +68,12 @@ What earlier teams learned and the sheets don't say. Put the lines of a package 
 
 Found by the audits. Each belongs to the next team that touches the file; nobody has begun them.
 
-- `Books.kt` (`inShort`) keeps the message of a failure in `run` and `status`, which go into the backup: keep only the kind of the failure (`BooksTest` line 51 expects the message).
 - `TopicActions`: after 8 seconds the app goes on without the AI, but the call itself runs on. Stopping it in `Http` also needs `AiDesk` to book what it cost.
-- `AppQueries`, `DUE` on Today counts findings that I reported as wrong.
-- "Showing more: you opened 0 of 5" can appear (`LikesStep`), and "You skipped it on …" for a digest I never opened.
 - `Fact.source` counts from 1 in `CardRules` and `LongReader`, from 0 in `AfterLook` and in the contract.
-- `Judge` drops items of feeds that belong to no topic. The starter lists have none, so nothing is lost yet.
 - A page that was rested can keep its words in its search entry after I erase it.
-- `FeedReader` leaves `FeedItem.site` empty for the `<source>` of an RSS item.
 - Notes of more than 200,000 characters are cut into several, for every way in (N20). Not cut: a very long field of a project or a decision in a list file. A huge FocusAnchor backup is read into memory whole.
 - What is shared, typed or tapped while a copy is being brought back can be lost (N15 stops the small jobs and the night first, but not me, and not what follows changes: `PostGuard`, `OppChecks`). Saving should wait until the copy is in.
-- Today beside its drawings (`PRD/drawings/today-morning.png`, `today-question.png`): its digest cards miss the red "Closes on Friday" and "Link it" (`findingCard()` has both); the question about links takes a whole screen, the drawing has one card with **Link** and **Not this** under each and **Yes to all** last; a habit has an arrow, but a tap ticks it: give it a box; "All tasks" needs the space of a section before "Today's digest".
-- "Already found" (`known()`, X3.1) isn't shown before a dig on Today's cards.
 - The search field of `NotesScreen` has no use any more since the box (A8) took over **Find**: take it out. "bring back" in the box lists what was deleted, but not projects.
-- A habit's line on a project's page shows only its name and opens all habits. Putting something under a goal doesn't offer opportunities yet.
 - While nothing is followed, Following shows no blocks (as drawn), so the mailbox for newsletters can't be set up from there: check that another way leads to it.
 - `OneThing` in `ui/Screens.kt` still says "This comes later." for many kinds. No tap in the app (log, search, digest, desktop, notices) may end there: a kind without a page opens the page it stands on, and something deleted says so.
 - `ShareModel.kt` has grown well past 300 lines with K1 to K3.
