@@ -56,6 +56,8 @@ sealed interface ImportEvent {
     data object Undo : ImportEvent
     data object Follow : ImportEvent
     data object Done : ImportEvent
+    /** **Add many**: the host opens the list. */
+    data object Many : ImportEvent
 }
 
 private const val UNKNOWN = "I don't know this kind of file. Nothing was changed."
@@ -123,6 +125,7 @@ class ImportModel(private val graph: AppGraph, private val biggest: kotlin.Long 
             }
             ImportEvent.Undo -> job = viewModelScope.launch { undo() }
             ImportEvent.Follow -> job = viewModelScope.launch { follow() }
+            ImportEvent.Many -> Unit // the host moves there
         }
     }
 

@@ -1,6 +1,7 @@
 package dev.oneapp.data.action
 
 import androidx.room.RoomRawQuery
+import dev.oneapp.core.today
 import dev.oneapp.core.FakeNet
 import dev.oneapp.core.TestClock
 import dev.oneapp.core.action.Action
@@ -67,7 +68,8 @@ class ManySourcesTest {
     private suspend fun source(id: String, address: String, picked: Boolean = true, state: SourceState = SourceState.ACTIVE, kind: SourceKind = SourceKind.FEED, lastOkAt: Long? = null) =
         store.quiet { put(Tables.source, Source(id = id, kind = kind, title = id, address = address, picked = picked, state = state, lastOkAt = lastOkAt, createdAt = now)) }
 
-    private suspend fun topic(id: String, title: String) = store.quiet {
+    private suspend fun topic(id: String, title: String) = store.write(By.APP, Action.CheckNow()) {
+        did = "Made $title"
         put(Tables.topic, Topic(id = id, kind = TopicKind.INTEREST, title = title, sentence = title, state = TopicState.ACTIVE, stateSince = now, createdAt = now, updatedAt = now))
     }
 

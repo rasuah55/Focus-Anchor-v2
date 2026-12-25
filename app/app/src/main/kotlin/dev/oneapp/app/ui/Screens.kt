@@ -459,7 +459,8 @@ internal suspend fun timerOpens(graph: AppGraph, id: String): Route {
         model.on(ImportEvent.Done)
         nav.go(Route.Restore)
     }
-    ImportScreen(state, onMany = { nav.go(Route.AddMany) }) {
+    ImportScreen(state) {
+        if (it == ImportEvent.Many) nav.go(Route.AddMany)
         model.on(it)
         if (it == ImportEvent.Done) nav.back()
     }

@@ -63,7 +63,8 @@ class SourcesRoundTest {
     private fun get(id: String) = runBlocking { graph.store.get(Tables.source, id) }
 
     private fun topic(id: String, title: String) = runBlocking {
-        graph.store.quiet {
+        graph.store.write(By.APP, Action.CheckNow()) {
+            did = "Made $title"
             put(Tables.topic, Topic(id = id, kind = TopicKind.INTEREST, title = title, sentence = title, state = TopicState.ACTIVE, stateSince = now, createdAt = now, updatedAt = now))
         }
     }
@@ -147,7 +148,7 @@ class SourcesRoundTest {
     }
 
     @Test fun theQuietOnesByNameAndAfterStopNoneIsLeft() {
-        put(Source(id = "q", kind = SourceKind.FEED, title = "Dead blog", address = "https://dead.example/feed", picked = true, state = SourceState.BROKEN,
+        put(Source(id = "q", kind = SourceKind.FEED, title = "Dead blog", address = "https://dead.example/feed", picked = true, state = dev.oneapp.core.model.SourceState.BROKEN,
             lastOkAt = clock.now() - 8 * DAY_MS, createdAt = 0))
         val model = QuietSourcesModel(graph)
         val state = runBlocking { withTimeout(30_000) { model.state.first { !it.loading } } }
@@ -180,11 +181,14 @@ class SourcesRoundTest {
         compose.checkRules()
     }
 
+    @Test fun addManyBeforeAnythingIsTyped() {
+        compose.shot("many-start") { AddManyScreen(ManyState.Start(), {}) {} }
+        compose.checkRules()
+    }
+
     @Test fun manyFromAPasteWithOneLetGo() {
         val model = AddManyModel(graph)
         model.on(ManyEvent.Typed("https://a.example/feed\nhttps://b.example/feed\nftp://c.example"))
-        compose.shot("many-start") { val s by model.state.collectAsState(); AddManyScreen(s, model::on) {} }
-        compose.checkRules()
         model.on(ManyEvent.Look)
         runBlocking { withTimeout(30_000) { model.state.first { it is ManyState.Found } } }
         compose.shot("many-found") { val s by model.state.collectAsState(); AddManyScreen(s, model::on) {} }
