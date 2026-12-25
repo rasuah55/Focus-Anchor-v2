@@ -69,7 +69,7 @@ class TopicRightTest {
         graph.store.write(By.ME, Action.CheckNow()) {
             did = "Put"
             put(Tables.topic, Topic(id = "gold", kind = TopicKind.INTEREST, title = gold.title, sentence = gold.sentence, plan = plan,
-                state = TopicState.ACTIVE, stateSince = 0, createdAt = 0, updatedAt = 0, lastCheckedAt = checked, nextCheckAt = clock.now() + 5 * day))
+                state = dev.oneapp.core.model.TopicState.ACTIVE, stateSince = 0, createdAt = 0, updatedAt = 0, lastCheckedAt = checked, nextCheckAt = clock.now() + 5 * day))
         }
     }
 
