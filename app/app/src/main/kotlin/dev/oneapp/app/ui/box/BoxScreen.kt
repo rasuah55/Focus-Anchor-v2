@@ -122,7 +122,7 @@ import dev.oneapp.core.assistant.LineKind
         if (place != null) Told(place)
         if (day != null) Told(day)
     }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s), verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s)) {
         // Photos are a note, whatever I type with them.
         if (state.kindsOpen) LineKind.entries.forEach { Chip(it.word(), { on(BoxEvent.Kind(it)) }, selected = it == kind) }
         else Chip(kind.word(), { if (state.photos.isEmpty()) on(BoxEvent.Kinds) }, selected = true)
@@ -132,8 +132,8 @@ import dev.oneapp.core.assistant.LineKind
 
 /** What will happen with the line; nothing to tap. */
 @Composable private fun Told(text: String) = Text(
-    text, Modifier.background(Look.colors.surfaceAlt, RoundedCornerShape(Look.space.chipCorner)).padding(horizontal = Look.space.l, vertical = Look.space.m),
-    style = Look.type.body, color = Look.colors.ink,
+    text, Modifier.background(Look.colors.surfaceAlt, RoundedCornerShape(Look.space.chipCorner)).padding(horizontal = Look.space.m, vertical = Look.space.s),
+    style = Look.type.chip, color = Look.colors.ink,
 )
 
 private fun LineKind.word() = name.lowercase().replaceFirstChar(Char::uppercase)

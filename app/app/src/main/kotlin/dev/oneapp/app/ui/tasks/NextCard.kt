@@ -53,7 +53,7 @@ import dev.oneapp.app.ui.theme.Look
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable private fun Chips(state: NextCardState, on: (NextEvent) -> Unit) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s), verticalArrangement = Arrangement.spacedBy(Look.space.xs)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s)) {
         ChipKind.entries.forEach { chip -> Chip(chip.label, { on(NextEvent.ToggleChip(chip)) }, selected = chip in state.chosen) }
     }
 }
