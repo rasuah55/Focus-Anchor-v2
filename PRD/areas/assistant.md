@@ -89,7 +89,8 @@ A `needsAi` line goes to `understand` with `TODAY`, `LINE`, `HERE`, `THINGS` (pr
 2. "pause gold until March" with topics "What moves gold" and "Gold mining" asks "Which one?" and changes nothing;
 3. after I change "call Asha" to Note, "call Asha again" is `NOTE`;
 4. a fake `understand` answer deleting 3 notes changes nothing until **Delete**;
-5. a fake answer with an unknown id is dropped with "I couldn't do that part."
+5. a fake answer with an unknown id is dropped with "I couldn't do that part.";
+6. a fake answer may pin, archive, file or delete several notes at once; deleting them asks first ("Delete 3 notes?"), and so does taking their sensitive mark off.
 
 **For the builder.** `enum class LineKind { NOTE, LINK, TASK, SEARCH, QUESTION, FOLLOW, COMMAND }`; `Named(kind, id, title, names)`; `RouteContext(here: Pair<Kind,String>?, things: List<Named>, now: LocalDateTime, zone: ZoneId, lastLogId: String?, countdownMinutes: Int)`; `Routed(kind, actions: List<Action>, query: String?, ask: String?, choices: List<Named>, needsAi: Boolean)`; `fun route(line: String, ctx: RouteContext, chosen: Map<String, LineKind>): Routed`. Dates: `DateReader.find`; a reminder without a time is 09:00. `NOTE` is `AddNote` (under `here` if a project or topic), `TASK` is `AddTask`, `FOLLOW` is `PlanTopic`.
 
@@ -171,7 +172,7 @@ Must · covers F3-03, S2-06, N1-10
 
 **What I see.** Groups "Notes", "Projects" and so on, best nearest the thumb; rows of title, matching line, age; a tap opens it. None: "Nothing of yours matches." **Save as a note**.
 
-**Limits.** 50 at most; under 300 ms at 100,000 entries. Nothing deleted. Sensitive things show.
+**Limits.** 50 at a time; when there is more, **Show more** and "50 of 212". Under 300 ms at 100,000 entries. Nothing deleted. Sensitive things show.
 
 **Without AI.** All rules.
 
@@ -185,7 +186,8 @@ Must · covers F3-03, S2-06, N1-10
 1. "cafe" finds "Café plan"; "printr" and "prin" find "printer";
 2. "किताब" finds "किताब का कागज़"; "政策" finds "日本の政策";
 3. "notes about printers last month" gives only December 2026 notes with "printer";
-4. 100,000 made entries are searched in under 300 ms.
+4. 100,000 made entries are searched in under 300 ms;
+5. "paper" with 212 matches shows 50, then 100 and "100 of 212".
 
 **For the builder.** `SearchLine.kt`: `parse(line, today): SearchAsk(words, kinds: Set<Kind>, from: LocalDate?, until: LocalDate?)`, `rank(ask, hits)` (order of `03-data.md`), `oneApart(a, b): Boolean`. A month after today's is last year's. `SearchBook.find(line): List<SearchEntry>`: `SearchDao.find(match, 500)`, filter, rank, 50; none: each word alone. Near words, on one connection: `CREATE VIRTUAL TABLE IF NOT EXISTS temp.search_terms USING fts4aux(main, search_fts)`, take terms of length n-1 to n+1, add matches with `OR`. Chinese and Japanese words use `LIKE` on `title` and `body`.
 

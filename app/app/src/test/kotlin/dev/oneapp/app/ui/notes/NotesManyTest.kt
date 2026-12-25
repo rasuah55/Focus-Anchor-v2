@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import dev.oneapp.core.today
 import dev.oneapp.app.AppGraph
 import dev.oneapp.app.checkRules
 import dev.oneapp.app.endModels
@@ -108,7 +109,7 @@ class NotesManyTest {
         assertEquals(listOf("Recipes", "Garden"), state.labels)
         assertTrue(state.archived && !state.pinned)
         model.on(NoteEvent.Pin(true))
-        assertEquals("Pinned", await { it.pinned }.undo?.line)
+        assertEquals("Pinned", await { it.pinned && it.undo != null }.undo?.line)
         model.on(NoteEvent.Archive(false))
         await { !it.archived }
         compose.shot("note-labels") { NoteScreen(state) {} }

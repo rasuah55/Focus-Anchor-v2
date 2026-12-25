@@ -83,7 +83,7 @@ Must · covers N1-07
 
 **What happens.** A fix is `FileNote` with `BY_ME`. The app never moves that note again, and its words count for the place.
 
-**What I see.** A chip per place, tagged "Not sure" when `UNSURE`; "Not filed" when none. While it is unsure, and in the share sheet always, the two next best guesses stand beside it as chips (one tap moves the note there), then **Somewhere else**. That, or a tap on its own chip, opens **Where does this belong?**: the three best guesses as buttons, the likeliest first and filled (one tap files it and closes), and **Nowhere**; folded below, **Another place, or several**: a search field, all projects and topics with tick boxes, **Done**. Notes has the filter **Not sure where** (`UNSURE`, `NOWHERE`); empty: "Every note has its place."
+**What I see.** A chip per place, tagged "Not sure" when `UNSURE`; "Not filed" when none. While it is unsure, and in the share sheet always, the two next best guesses stand beside it as chips (one tap moves the note there), then **Somewhere else**. That, or a tap on its own chip, opens **Where does this belong?**: the three best guesses as buttons, the likeliest first and filled (one tap files it and closes), and **Nowhere**; folded below, **Another place, or several**: a search field, all projects and topics with tick boxes, **Done**. Notes has the filter **Not sure where** (`UNSURE`, `NOWHERE`); empty: "Every note has its place." Pinned notes (**More**: **Pin**, **Unpin**) stand above the newest, tagged "Pinned". Archived notes (**Archive**, **Take out of the archive**) are only under the chip **Archived**, there only when there are any; search, projects, topics and answers still find them. A note shows its labels under the text: "Labels: Recipes, Garden"; the filter **Label** lists them, most used first. A long press chooses a note, then a tap chooses or lets go: "3 chosen", **All** (everything the chip and filter show), **Cancel**; below **File under**, **Sensitive**, **More** (**Pin**, **Archive**), **Delete** (no question, it can be undone). Back lets go. TalkBack: "Choose", "Chosen".
 
 **Limits.** Fewer than three guesses: filled with the last worked-on projects.
 
@@ -91,13 +91,17 @@ Must · covers N1-07
 
 **Without internet or money.** Same.
 
-**Log and undo.** "Filed under Photo book". Undo.
+**Log and undo.** "Filed under Photo book". Undo. Several at once: one line and one Undo, "Filed 30 notes under Balcony garden", "Marked 30 notes as sensitive", "Deleted 12 notes"; done in portions, so stopped halfway it leaves whole notes.
 
 **Costs.** Nothing.
 
 **It passes when**
 1. after two printer notes are moved to "Photo book", "Compared two printers" guesses it;
-2. `lookAgain` leaves a `BY_ME` note alone.
+2. `lookAgain` leaves a `BY_ME` note alone;
+3. three of five notes chosen and filed are in the project, `BY_ME`; one line, and one Undo puts each back where it was;
+4. 3,000 notes under "Not sure where", **All**, **Sensitive**: 3,000 marked, one line, one Undo, under 20 s;
+5. turning the phone keeps what is chosen;
+6. a note labelled Recipes and Garden is found by **Label**, Recipes, with a date filter; no `keep/` tag shows anywhere, also not in the download.
 
 **For the builder.** `Filing.scores` also gives places below 2.5.
 
@@ -225,7 +229,7 @@ Must · covers N4-01, N4-02, N4-03, N4-04
 
 **What happens.** I pick FocusAnchor's file and the Takeout zip (or parts); either alone works. Matching as in `research/keep-takeout.md`. Notes come at once, with habits and their days, goals with milestones, interests (paused), past findings and study subjects (off). Projects, tasks and time wait for a yes; projects come asleep, finished or dropped. Tags stay. Filing is by rules only.
 
-**What I see.** **FocusAnchor's file**, **Google Takeout zip**, **Bring them in**. "Bringing them in. You can leave this screen." "There are also 4 projects and 12 tasks in this file. Bring them in?" **Bring them in**, **Leave them**. At the end "812 notes and 240 photos came in. 3 didn't:" with name and reason: "Its photo isn't in the zip.", "It's empty.", "Only photos are kept, not other files.", "The file is damaged." Wrong file: "That isn't a FocusAnchor backup or a Keep export."
+**What I see.** **FocusAnchor's file**, **Google Takeout zip**, **Bring them in**. "Bringing them in. You can leave this screen." "There are also 4 projects and 12 tasks in this file. Bring them in?" **Bring them in**, **Leave them**. At the end "812 notes and 240 photos came in. 3 didn't:" with name and reason: "Its photo isn't in the zip.", "It's empty.", "Only photos are kept, not other files.", "The file is damaged." Wrong file: "That isn't a FocusAnchor backup or a Keep export." Notes in Keep's bin go straight into Deleted, not filed, read by AI or found by search: "41 you had thrown away in Keep are in Deleted." ("One you had thrown away in Keep is in Deleted."). Pin and archive come along. After a Keep import: "Reminders don't come along from Keep. Set the ones you still need with Remind me on the note."
 
 **Limits.** Batches of 200.
 
@@ -241,7 +245,8 @@ Must · covers N4-01, N4-02, N4-03, N4-04
 1. both files give each Keep note once, with FocusAnchor's tags and the zip's photo (named `.jpeg`, stored `.jpg`);
 2. the same files again add nothing;
 3. a killed import, run again, ends with the same counts;
-4. a trashed note arrives tagged "keep/trashed".
+4. a trashed note arrives tagged "keep/trashed", in Deleted;
+5. one live, one archived, one pinned and two binned notes give two rows in Notes, the pinned one first, one under **Archived**, two in "Recently deleted", and the report says how many; the same file again adds nothing and brings back nothing I deleted.
 
 **For the builder.** A uid `keep-<usec>` and the JSON's `createdTimestampUsec` make one `outsideKey` "keep:<usec>"; other notes "fa:<uid>"; `id = Ids.from(outsideKey)`. A missing photo leaves "[missing photo: name]". Each batch is logged as `BringIn(from, count)`, `from` "Keep" or "FocusAnchor" (areas/app.md B3.4).
 
