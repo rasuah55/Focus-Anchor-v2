@@ -79,7 +79,7 @@ fun storedValue(setting: Setting<*>, value: Any): String = (setting as Setting<A
             default is String && TIME.matches(default) -> TimeRow(s.label, item.value as String, ::change)
             s.key.startsWith("alone.") -> {
                 Text(s.label, style = Look.type.body, color = Look.colors.ink)
-                FlowRow(horizontalArrangement = spacedBy(Look.space.s), verticalArrangement = spacedBy(Look.space.s)) {
+                FlowRow(horizontalArrangement = spacedBy(Look.space.s)) {
                     ALONE.filter { s.key !in TWO_CHOICES || it.first != "ask" }.forEach { (value, words) ->
                         Chip(words, { change(value) }, selected = item.value == value)
                     }
@@ -87,7 +87,7 @@ fun storedValue(setting: Setting<*>, value: Any): String = (setting as Setting<A
             }
             default is List<*> -> {
                 Text(s.label, style = Look.type.body, color = Look.colors.ink)
-                FlowRow(horizontalArrangement = spacedBy(Look.space.s), verticalArrangement = spacedBy(Look.space.s)) {
+                FlowRow(horizontalArrangement = spacedBy(Look.space.s)) {
                     @Suppress("UNCHECKED_CAST") val words = item.value as List<String>
                     words.forEach { w -> Chip(BLOCKS[w].takeIf { s.key == "today.blocks" } ?: w, { change(moveLater(words, w)) }) }
                 }

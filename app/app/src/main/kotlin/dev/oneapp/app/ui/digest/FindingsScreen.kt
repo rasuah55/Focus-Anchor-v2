@@ -47,7 +47,7 @@ import dev.oneapp.core.digest.Sort
     }
     if (sorting) Sheet(onDismiss = { sorting = false }) {
         Text("Sort", style = Look.type.title, color = Look.colors.ink)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s), verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s)) {
             Sort.entries.forEach { s -> Chip(s.label, { sorting = false; on(FindingsEvent.SetSort(s)) }, selected = state.sort == s) }
         }
     }

@@ -94,12 +94,14 @@ import dev.oneapp.data.work.RepoStep
 import dev.oneapp.data.work.Restore
 import dev.oneapp.data.work.SourcesStep
 import dev.oneapp.data.work.StepContext
+import dev.oneapp.data.work.StudyStep
 import dev.oneapp.data.work.TidyStep
 import dev.oneapp.data.work.TopicCare
 import dev.oneapp.data.work.BackSummary
 import dev.oneapp.data.work.LinkStep
 import dev.oneapp.data.work.OutsideRun
 import dev.oneapp.data.work.ProjectsStep
+import dev.oneapp.data.work.ReposStep
 import dev.oneapp.data.work.WaitingStep
 import dev.oneapp.data.work.lookedAt
 import kotlinx.coroutines.delay
@@ -119,7 +121,7 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
     val runs = RunBook(db, clock, status)
     val runner by lazy { ActionRunner(store, listOf(CommonActions(), noteActions, backupActions, desktopActions, projectActions, taskActions, researchActions, topicActions, sourceActions, opportunityActions, postActions, findingActions, growthActions, studyWork, appActions)) }
     val nightSteps by lazy { noteNight + desktopNight + projectNight + taskNight + researchNight + topicNight + channelNight + opportunityNight + postNight + digestNight + growthNight + assistantNight + moneyNight + appNight }
-    val feedsSteps by lazy { desktopFeeds + researchFeeds + channelFeeds + taskFeeds }
+    val feedsSteps by lazy { desktopFeeds + researchFeeds + channelFeeds + taskFeeds + projectFeeds }
 
     // ---- notes
     val noteActions by lazy { NoteActions() }
@@ -170,6 +172,7 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
     }
     val backSummary by lazy { BackSummary(store, aiDesk, status, sensitivity) }
     val outsideRun by lazy { OutsideRun(store, searchDesk, judgeStep, settings, status, sensitivity, connected) }      // the project's page calls opened
+    val projectFeeds by lazy { listOf(FeedsStep("repos") { ReposStep(store, status, http, keys, sensitivity).run(it) }) }
 
 
     // ---- tasks
@@ -287,7 +290,8 @@ open class AppGraph(val context: Context, val clock: AppClock = SystemClock, val
     // ---- growth
     val growthActions by lazy { GrowthActions() }
     val studyWork by lazy { StudyWork() }
-    val growthNight: List<NightStep> by lazy { listOf() }
+    val studyStep by lazy { StudyStep(store, aiDesk, moneyBook, sensitivity) }
+    val growthNight: List<NightStep> by lazy { listOf(NightStep("study") { studyStep.run(it) }) }
 
 
     // ---- assistant

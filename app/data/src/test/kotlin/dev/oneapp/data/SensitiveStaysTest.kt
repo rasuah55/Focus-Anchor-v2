@@ -38,6 +38,7 @@ import dev.oneapp.data.work.OutsideRun
 import dev.oneapp.data.work.Places
 import dev.oneapp.data.work.PostMaker
 import dev.oneapp.data.work.StepContext
+import dev.oneapp.data.work.StudyStep
 import dev.oneapp.data.work.TopicCare
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -213,6 +214,19 @@ private class Phone(val tagged: Boolean) : AutoCloseable {
         OppChecks(store, http, ai).run(online = true)
     }
 
+    /** A subject on the project and one on the topic, so that both a note and a finding are there to be asked about. */
+    suspend fun study() {
+        runner.run(Action.AddNote("The $MARK refund came to 4,200 rupees after the second form was sent in.", id = "sn", projectId = "p"))
+        finding("sf", "Kiln prices $MARK", "Kilns cost 12% more this year than the year before, $MARK says.")
+        store.quiet { put(Tables.finding, get(Tables.finding, "sf")!!.copy(openedAt = now)) }
+        store.write(By.ME, Action.BackUp) {
+            did = "Added two study subjects"
+            put(Tables.studySubject, StudySubject(id = "s1", title = "Refunds", forKind = Kind.PROJECT, forId = "p", createdAt = now))
+            put(Tables.studySubject, StudySubject(id = "s2", title = "Kilns", forKind = Kind.TOPIC, forId = "t", createdAt = now))
+        }
+        StudyStep(store, ai, money, sensitivity).run(step())
+    }
+
     // ---- the searches
 
     suspend fun searches(): String? {
@@ -263,6 +277,7 @@ class SensitiveStaysTest {
         "understand" to { understand() },
         "answer" to { answer(); Unit },
         "back" to { back() },
+        "study_cards" to { study() },
     )
 
     /** Jobs that may have it, one thing at a time and marked, so that no provider gets two in a row. */
@@ -278,7 +293,6 @@ class SensitiveStaysTest {
     private val elsewhere = mapOf(
         "next_queries" to "below: never for a sensitive topic",
         "split_issue" to "its input is a newsletter, nothing I tagged",
-        "study_cards" to "nothing sends it yet",
         "split_task" to "in :app, TasksScreenTest.aSensitiveTaskGivesTheThreeStepsAndUseAiGivesTheAiSteps",
     )
 
@@ -381,7 +395,7 @@ class SensitiveStaysTest {
             "Assistant.kt next_queries", "Assistant.kt write_account",
             "BackSummary.kt back", "CardStep.kt write_card", "Dig.kt next_queries", "Dig.kt write_account", "DigestBook.kt group_lines",
             "FileJob.kt read_note", "LongReader.kt read_long", "MailStep.kt split_issue", "OppChecks.kt check_fit", "PostMaker.kt post_ideas",
-            "Redo.kt write_card", "TasksModel.kt split_task", "TopicActions.kt plan_topic",
+            "Redo.kt write_card", "StudyStep.kt study_cards", "TasksModel.kt split_task", "TopicActions.kt plan_topic",
         )
     }
 }

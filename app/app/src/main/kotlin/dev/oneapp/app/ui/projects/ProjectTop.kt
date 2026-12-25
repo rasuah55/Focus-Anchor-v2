@@ -65,6 +65,7 @@ import dev.oneapp.data.work.InShort
         }
     }
     InShortPart(state.inShort) { on(ProjectEvent.UseAi) }
+    state.repo.forEach { Text(it, style = Look.type.caption, color = Look.colors.inkMuted) }
     if (state.checking) Text("Checking what changed outside…", style = Look.type.caption, color = Look.colors.inkMuted)
     state.unchecked?.let { Text(it, style = Look.type.caption, color = Look.colors.inkMuted) }
     state.looksFinished.forEach { t ->

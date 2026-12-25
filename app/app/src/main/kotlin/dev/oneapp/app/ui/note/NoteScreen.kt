@@ -91,7 +91,7 @@ import dev.oneapp.core.notes.blocks
                 Text(state.day, style = Look.type.caption, color = Look.colors.inkMuted)
                 PlainButton("More", { on(NoteEvent.More(true)) })
             }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s), verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s)) {
                 if (state.filed.isEmpty()) Chip("Not filed", { on(NoteEvent.ShowFiling(true)) })
                 state.filed.forEach { place -> Chip(place.title, { on(NoteEvent.ShowFiling(true)) }, selected = state.unsure) }
                 if (state.unsure) {
