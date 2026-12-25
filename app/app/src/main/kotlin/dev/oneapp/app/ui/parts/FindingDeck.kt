@@ -45,17 +45,18 @@ class FindingDeck(private val graph: AppGraph, private val scope: CoroutineScope
         val view = findingCard(graph, f, graph.connected())
         val now = marks.value
         val running = graph.researchStarter.running().first().contains(f.id)
-        return view.copy(opp = if (f.kind == FindingKind.OPPORTUNITY) oppCard(graph, f.id) else null, projects = if (f.id in now.open) projects(f.id) else emptyList(), card = view.card.copy(
+        val (asleep, awake) = (if (f.id in now.open) projects(f.id) else emptyList()).partition { it.asleep }
+        return view.copy(opp = if (f.kind == FindingKind.OPPORTUNITY) oppCard(graph, f.id) else null,
+            projects = awake.map { it.id to it.title }, asleep = asleep.map { it.id to it.title }, card = view.card.copy(
             digAsk = now.asks[f.id], found = now.found[f.id].orEmpty(), reading = f.id in now.reading,
             digRunning = if (running) "Digging into ${subject(f)}. This takes a few minutes; you can leave." else null,
         ))
     }
 
-    /** What it can be linked to: my active projects that it doesn't belong to yet, the last used first. */
-    private suspend fun projects(id: String): List<Pair<String, String>> = graph.db.project().many(RoomRawQuery(
-        "SELECT * FROM project WHERE deletedAt IS NULL AND state = 'ACTIVE' AND id NOT IN " +
-            "(SELECT toId FROM link WHERE fromId = ? AND state = 'ACTIVE' AND deletedAt IS NULL) ORDER BY lastWorkAt DESC") { it.bindText(1, id) })
-        .map { it.id to it.title }
+    /** What it can be linked to: my projects that it doesn't belong to yet, awake ones first, newest worked on. Linking wakes none. */
+    private suspend fun projects(id: String): List<ProjectChoice> = projectChoices(graph.db.project().many(RoomRawQuery(
+        "SELECT * FROM project WHERE deletedAt IS NULL AND id NOT IN " +
+            "(SELECT toId FROM link WHERE fromId = ? AND state = 'ACTIVE' AND deletedAt IS NULL)") { it.bindText(1, id) }))
 
     fun on(id: String, event: FindingEvent) {
         if (event == FindingEvent.Tap) {
@@ -138,7 +139,8 @@ class FindingDeck(private val graph: AppGraph, private val scope: CoroutineScope
         }, modifier, onDontShow = { on(FindingEvent.DontShowAgain) })
         return
     }
-    var reminding by remember { mutableStateOf(false) }
+    var reminding by remember { mutableStateOf(false) }     // the days of Check back
+    var ringing by remember { mutableStateOf(false) }
     var picking by remember { mutableStateOf(false) }
     var original by remember { mutableStateOf(false) }
     var linking by remember { mutableStateOf(false) }
@@ -149,15 +151,18 @@ class FindingDeck(private val graph: AppGraph, private val scope: CoroutineScope
             is FindingEvent.OpenSource -> view.urls[event.position]?.let { runCatching { uris.openUri(it) } }
             FindingEvent.WholeIssue -> view.issuePage?.let { go(Route.OneThing(Kind.PAGE, it)) }
             FindingEvent.ShowOriginal -> original = true
-            FindingEvent.RemindMe -> reminding = true
+            FindingEvent.RemindMe -> ringing = true
+            FindingEvent.CheckBack -> reminding = true
             FindingEvent.LinkToProject -> linking = true
             else -> on(event)
         }
     }, modifier)
+    if (open) Reminded(Kind.FINDING, view.card.id)
+    if (ringing) RemindAsk(Kind.FINDING, view.card.id, view.card.title) { ringing = false }
     if (reminding) Sheet({ reminding = false }) {
         remindDays(view.today).forEach { (words, day) -> PlainButton(words, { reminding = false; if (day == null) picking = true else onRemind(day) }) }
     }
-    if (linking) LinkSheet(view.projects, { linking = false }) { on(FindingEvent.LinkTo(it)) }
+    if (linking) LinkSheet(view.projects, { linking = false }, view.asleep) { on(FindingEvent.LinkTo(it)) }
     if (picking) DayPickerDialog(onPick = onRemind, onDismiss = { picking = false })
     view.original?.takeIf { original }?.let { (title, words) ->
         Sheet({ original = false }) {

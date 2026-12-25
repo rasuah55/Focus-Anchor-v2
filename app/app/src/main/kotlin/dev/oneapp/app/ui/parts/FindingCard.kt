@@ -170,6 +170,7 @@ import dev.oneapp.app.ui.theme.Look
         MoreLine("Add a line", leads = true) { moreOpen = false; adding = true }
         MoreLine("Make it a task") { moreOpen = false; on(FindingEvent.MakeTask) }
         MoreLine("Remind me", leads = true) { moreOpen = false; on(FindingEvent.RemindMe) }
+        MoreLine("Check back", leads = true) { moreOpen = false; on(FindingEvent.CheckBack) }
         MoreLine("Follow this") { moreOpen = false; on(FindingEvent.FollowThis) }
         MoreLine("Share", leads = true) { moreOpen = false; sharing = true }
         MoreLine("More like this") { moreOpen = false; on(FindingEvent.MoreLikeThis) }
@@ -189,12 +190,15 @@ import dev.oneapp.app.ui.theme.Look
 
 /** **Link to a project**, from More: any number of projects, then **Link it**. projects = id and name. */
 @OptIn(ExperimentalLayoutApi::class)
-@Composable fun LinkSheet(projects: List<Pair<String, String>>, onDismiss: () -> Unit, onLink: (List<String>) -> Unit) = Sheet(onDismiss) {
+@Composable fun LinkSheet(projects: List<Pair<String, String>>, onDismiss: () -> Unit, asleep: List<Pair<String, String>> = emptyList(), onLink: (List<String>) -> Unit) = Sheet(onDismiss) {
     var chosen by rememberSaveable { mutableStateOf(listOf<String>()) }
     Text("Link to a project", style = Look.type.title, color = Look.colors.ink)
-    if (projects.isEmpty()) Text("No projects yet.", style = Look.type.body, color = Look.colors.inkMuted)
-    FlowRow(horizontalArrangement = spacedBy(Look.space.s)) {
-        projects.forEach { (id, name) -> Chip(name, { chosen = if (id in chosen) chosen - id else chosen + id }, selected = id in chosen) }
+    if (projects.isEmpty() && asleep.isEmpty()) Text("No projects yet.", style = Look.type.body, color = Look.colors.inkMuted)
+    val all = projects.map { ProjectChoice(it.first, it.second) } + asleep.map { ProjectChoice(it.first, it.second, asleep = true) }
+    ProjectChoices(all) { some ->
+        FlowRow(horizontalArrangement = spacedBy(Look.space.s)) {
+            some.forEach { (id, name) -> Chip(name, { chosen = if (id in chosen) chosen - id else chosen + id }, selected = id in chosen) }
+        }
     }
     if (chosen.isNotEmpty()) MainButton("Link it", { onLink(chosen); onDismiss() })
 }

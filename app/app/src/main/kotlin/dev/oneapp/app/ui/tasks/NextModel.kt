@@ -153,7 +153,7 @@ class NextModel(private val graph: AppGraph, private val run: suspend (Action) -
 }
 
 /** One line of the Time section: a day and its minutes. */
-data class TimeLine(val id: String, val line: String, val minutes: Int = 0)
+data class TimeLine(val id: String, val line: String, val minutes: Int = 0, val day: LocalDate? = null)
 
 /** The Time section of a project: what was counted this month and in all, the entries, and how to add time. */
 data class TimeState(val loading: Boolean = true, val totals: String? = null, val entries: List<TimeLine> = emptyList(),
@@ -179,7 +179,7 @@ class TimeModel(private val graph: AppGraph, private val projectId: String, run:
         return TimeState(
             loading = false,
             totals = if (rows.isEmpty()) null else TimeWords.spent(inMonth, rows.sumOf { it.minutes }),
-            entries = rows.map { TimeLine(it.id, line(it), it.minutes) },
+            entries = rows.map { TimeLine(it.id, line(it), it.minutes, LocalDate.parse(it.day)) },
             today = graph.clock.today(),
             undo = undoing.line.value,
         )
@@ -195,7 +195,7 @@ class TimeModel(private val graph: AppGraph, private val projectId: String, run:
             val action = when (event) {
                 TimeEvent.StartTiming -> Action.StartWork(projectId)
                 is TimeEvent.AddTime -> Action.AddTime(projectId, event.minutes, (event.day ?: graph.clock.today()).toString(), null)
-                is TimeEvent.Change -> Action.EditTime(event.entryId, event.minutes)
+                is TimeEvent.Change -> Action.EditTime(event.entryId, event.minutes, event.day?.toString())
                 is TimeEvent.Delete -> Action.Delete(Kind.TIME_ENTRY, event.entryId)
                 TimeEvent.Undo -> undoing.line.value?.logId?.let { Action.UndoEntry(it) } ?: return@launch
             }
@@ -212,8 +212,8 @@ sealed interface TimeEvent {
     /** By hand; day = null is today. */
     data class AddTime(val minutes: Int, val day: LocalDate? = null) : TimeEvent
     data object Undo : TimeEvent
-    /** Change an entry's minutes (EditTime; 1 to 1440). */
-    data class Change(val entryId: String, val minutes: Int) : TimeEvent
+    /** Change an entry's minutes (EditTime; 1 to 1440) and its day; no day = it keeps the one it has. */
+    data class Change(val entryId: String, val minutes: Int, val day: LocalDate? = null) : TimeEvent
     /** Delete an entry: it goes to the bin. */
     data class Delete(val entryId: String) : TimeEvent
 }

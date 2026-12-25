@@ -1,5 +1,8 @@
 package dev.oneapp.app.ui.topic
 
+import dev.oneapp.app.ui.parts.Reminded
+import dev.oneapp.app.ui.parts.RemindAsk
+import dev.oneapp.core.model.Kind
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,7 +45,7 @@ import dev.oneapp.app.ui.theme.Look
 import dev.oneapp.core.model.TopicKind
 import dev.oneapp.core.model.TopicState as Following
 
-private enum class Over { NONE, MORE, CHECK_BACK, PAUSE, STOP, MOVE, NEW_AREA }
+private enum class Over { NONE, MORE, CHECK_BACK, REMIND, PAUSE, STOP, MOVE, NEW_AREA }
 
 /** A topic: what has it found? An area shows its topics instead. */
 @Composable fun TopicScreen(state: TopicState, on: (TopicEvent) -> Unit, go: (Route) -> Unit) {
@@ -83,6 +86,7 @@ private enum class Over { NONE, MORE, CHECK_BACK, PAUSE, STOP, MOVE, NEW_AREA }
         if (state.state == Following.ACTIVE) PlainButton(if (state.online) "Look now" else "Needs a connection", { on(TopicEvent.LookNow) })
         if (state.state != Following.STOPPED) PlainButton("Change", { on(TopicEvent.Change) })
     }
+    Reminded(Kind.TOPIC, state.id)
 }
 
 private fun LazyListScope.found(state: TopicState, on: (TopicEvent) -> Unit, go: (Route) -> Unit) {
@@ -142,6 +146,7 @@ private fun LazyListScope.area(state: TopicState, on: (TopicEvent) -> Unit, go: 
     when (over) {
         Over.NONE -> Unit
         Over.MORE -> More(state, show, on)
+        Over.REMIND -> RemindAsk(Kind.TOPIC, state.id, state.title, close)
         Over.CHECK_BACK -> CheckBackSheet(state.today, onPick = { on(TopicEvent.CheckBack(it)) }, onDismiss = close)
         Over.PAUSE -> Sheet(close) {
             PlainButton("Until I say", { on(TopicEvent.Pause(null)); close() })
@@ -169,6 +174,7 @@ private fun LazyListScope.area(state: TopicState, on: (TopicEvent) -> Unit, go: 
     val topic = state.kind != TopicKind.AREA
     val stopped = state.state == Following.STOPPED
     if (topic && !stopped) Line("Look for opportunities", { act(TopicEvent.Opportunities) })
+    Line("Remind me", { show(Over.REMIND) })
     Line("Check back", { show(Over.CHECK_BACK) })
     if (topic && state.state == Following.ACTIVE) Line("Pause", { show(Over.PAUSE) })
     if (topic && (state.state == Following.PAUSED || state.state == Following.ENDED)) Line("Follow again", { act(TopicEvent.Resume) }, leads = false)

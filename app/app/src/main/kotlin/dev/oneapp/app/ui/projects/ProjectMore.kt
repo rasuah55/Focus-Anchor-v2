@@ -1,5 +1,6 @@
 package dev.oneapp.app.ui.projects
 
+import dev.oneapp.app.ui.parts.RemindAsk
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -279,6 +280,7 @@ fun running(more: MoreState, on: (MoreEvent) -> Unit): (@Composable () -> Unit)?
         }
         OpenSheet.NEW_SUBJECT -> FieldSheet("New study subject", "Subject", "Add it", onDismiss = close) { onMore(MoreEvent.NewSubject(it)) }
         OpenSheet.CHECK_BACK -> CheckBackSheet(more.today, { onMore(MoreEvent.CheckBack(it)) }, close)
+        OpenSheet.REMIND -> RemindAsk(Kind.PROJECT, state.id, state.title, close)
         else -> Unit
     }
     ProjectDeleteSheet(more.delete) {
@@ -312,6 +314,7 @@ fun running(more: MoreState, on: (MoreEvent) -> Unit): (@Composable () -> Unit)?
         Line("New goal", { pick(OpenSheet.NEW_GOAL) })
         Line("New habit", { pick(OpenSheet.NEW_HABIT) })
         Line("New study subject", { pick(OpenSheet.NEW_SUBJECT) })
+        Line("Remind me", { pick(OpenSheet.REMIND) })
         Line("Check back", { pick(OpenSheet.CHECK_BACK) })
     }
     Line("Settings of this project", { pick(OpenSheet.SETTINGS) })

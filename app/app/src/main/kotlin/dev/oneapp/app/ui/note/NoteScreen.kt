@@ -1,5 +1,8 @@
 package dev.oneapp.app.ui.note
 
+import dev.oneapp.app.ui.parts.Reminded
+import dev.oneapp.app.ui.parts.RemindAsk
+import dev.oneapp.core.model.Kind
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -77,6 +80,7 @@ import dev.oneapp.core.notes.blocks
     var pageOpen by rememberSaveable { mutableStateOf(false) }
     var linesOpen by rememberSaveable { mutableStateOf(false) }
     var sharing by rememberSaveable { mutableStateOf(false) }
+    var reminding by rememberSaveable { mutableStateOf(false) }
     val scroll = rememberScrollState()
     Box(Modifier.fillMaxSize().background(Look.colors.bg).safeDrawingPadding()) {
         Column(
@@ -102,6 +106,7 @@ import dev.oneapp.core.notes.blocks
                 }
             }
             if (state.unsure) Tag("Not sure")
+            Reminded(Kind.NOTE, state.id)
             state.idea?.let { id -> Line("The idea for a post", { on(NoteEvent.OpenIdea(id)) }) }
             NoteText(state.text, editing, onEdit = { editing = true }, onType = { on(NoteEvent.Typed(it)) }, onDone = { editing = false; on(NoteEvent.Done) }, onToggle = { on(NoteEvent.ToggleBox(it)) })
             if (state.labels.isNotEmpty()) Text("Labels: " + state.labels.joinToString(", "), style = Look.type.caption, color = Look.colors.inkMuted)
@@ -151,7 +156,8 @@ import dev.oneapp.core.notes.blocks
         if (state.more) MoreSheet(state.sensitive, on, {
             on(NoteEvent.More(false))
             sharing = true
-        }.takeIf { plain(state).isNotBlank() }, state.pinned, state.archived)   // a note of photos alone has nothing to pass on
+        }.takeIf { plain(state).isNotBlank() }, state.pinned, state.archived, onRemind = { on(NoteEvent.More(false)); reminding = true })   // a note of photos alone has nothing to pass on
+        if (reminding) RemindAsk(Kind.NOTE, state.id, state.text.lineSequence().firstOrNull { it.isNotBlank() }?.trim().orEmpty()) { reminding = false }
         if (sharing) ShareOut(plain(state), state.askFirst) { sharing = false }
         state.earlier?.let { EarlierSheet(it, on) }
         if (state.plan != null && state.plan.sentence == null) {

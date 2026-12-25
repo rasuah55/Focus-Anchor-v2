@@ -1,5 +1,6 @@
 package dev.oneapp.app.ui.today
 
+import dev.oneapp.app.ui.parts.Few
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -85,9 +86,12 @@ import dev.oneapp.core.model.Form
         if (state.firstDay) FirstDay(state, go, on)
         state.timers.forEach { TimerCard(it, on) }
         state.question?.let { QuestionCard(it, filled = questionFilled(state), on, go, links, onLinks) }
-        state.rung.forEach { RungCard(it, on) }
+        val (away, rung) = state.rung.partition { state.catchUp && it.old }
+        val card: @Composable (RungView) -> Unit = { RungCard(it, state.nowMs, state.zone, on, go) }
+        RangAway(away, card)
+        Few(rung) { card(it) }
         state.stillWorking?.let { StillWorkingCard(it, on) }
-        state.checkBacks.forEach { CheckBackCard(it, on, go) }
+        Few(state.checkBacks) { CheckBackCard(it, on, go) }
         if (state.catchUp) {
             state.digest?.let { d -> CatchUp(state.catchUpView ?: CatchUpState(d.id, end = CATCH_UP_END), on, go) }
         } else {

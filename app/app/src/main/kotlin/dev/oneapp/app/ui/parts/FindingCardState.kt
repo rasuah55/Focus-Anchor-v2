@@ -78,6 +78,7 @@ sealed interface FindingEvent {
     data class LinkTo(val projectIds: List<String>) : FindingEvent
     data object MakeTask : FindingEvent
     data object RemindMe : FindingEvent
+    data object CheckBack : FindingEvent
     data object FollowThis : FindingEvent
     data object MoreLikeThis : FindingEvent
     data object LessOfThis : FindingEvent

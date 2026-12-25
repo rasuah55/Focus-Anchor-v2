@@ -32,7 +32,7 @@ import dev.oneapp.core.model.ProjectState
 /** Which sheet of the project page is open. Each one asks one question or groups a few settings. */
 enum class OpenSheet {
     NONE, MORE, ADD_LINE, ADD_TASK, CHANGE_NEXT, ADD_DECISION, CHANGE_DECISION, REPLACE_DECISION,
-    PURPOSE, RENAME, SETTINGS, FINISH, DROP, SPLIT, SHARE, NEW_GOAL, NEW_HABIT, NEW_SUBJECT, CHECK_BACK,
+    PURPOSE, RENAME, SETTINGS, FINISH, DROP, SPLIT, SHARE, NEW_GOAL, NEW_HABIT, NEW_SUBJECT, CHECK_BACK, REMIND,
 }
 
 /** One field and one button. An empty answer is not kept; [missing] says so. */

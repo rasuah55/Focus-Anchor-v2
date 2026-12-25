@@ -66,7 +66,7 @@ data class NotePlan(val sentence: String?, val opportunities: Boolean, val ownWo
 
 /** Everything the note screen shows, ready to draw. */
 data class NoteState(
-    val loading: Boolean = true, val gone: Boolean = false, val deleted: Boolean = false,
+    val loading: Boolean = true, val gone: Boolean = false, val deleted: Boolean = false, val id: String = "",
     val day: String = "", val text: String = "", val sensitive: Boolean = false, val unsure: Boolean = false,
     val filed: List<PlaceChip> = emptyList(), val nearby: List<PlaceChip> = emptyList(), val photos: List<File> = emptyList(),
     val page: PageView? = null, val summary: String? = null, val asks: List<TaskAsk> = emptyList(), val lines: List<LineItem> = emptyList(),
@@ -299,7 +299,7 @@ class NoteModel(private val graph: AppGraph, private val noteId: String) : ViewM
         val query = u.query.trim()
         val shown = e.places.map { PlaceChip(it.kind, it.id, it.title) }.filter { query.isEmpty() || it.title.contains(query, ignoreCase = true) }
         return NoteState(
-            loading = false, day = day(d.createdAt), text = u.draft ?: d.text, sensitive = d.sensitive, unsure = unsure,
+            loading = false, id = noteId, day = day(d.createdAt), text = u.draft ?: d.text, sensitive = d.sensitive, unsure = unsure,
             filed = filed, nearby = if (unsure) c.guesses.filterNot { it in filed }.take(NEARBY) else emptyList(), photos = e.photos.map { File(graph.context.filesDir, "photos/${it.sha}.${it.ext}") },
             page = e.page?.let { PageView(it.title, it.text, it.why) }, summary = d.summary?.takeIf { it.isNotBlank() },
             asks = e.asks.map { TaskAsk(it.id, it.title, it.why) },

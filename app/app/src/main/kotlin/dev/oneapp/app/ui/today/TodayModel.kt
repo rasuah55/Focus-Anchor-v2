@@ -1,5 +1,6 @@
 package dev.oneapp.app.ui.today
 
+import dev.oneapp.app.ui.parts.stands
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.oneapp.app.AppGraph
@@ -111,6 +112,8 @@ data class TodayState(
     val resume: ResumeView? = null,
     val lookNow: LookNowView? = null,
     val addSomething: Boolean = false,          // first day, nothing followed yet
+    val nowMs: Long = 0,                        // for the times **Later** offers
+    val zone: ZoneId = ZoneId.systemDefault(),
     val rung: List<RungView> = emptyList(),     // reminders that rang, waiting for Done
     val stillWorking: StillView? = null,        // a work timer over four hours, asked once
     val checkBacks: List<CheckBackView> = emptyList(), // check-backs that are due
@@ -134,6 +137,8 @@ sealed interface TodayEvent {
     data class SetBlocks(val blocks: List<String>) : TodayEvent
     /** Done on a rung reminder or a due check-back: the timer ends. */
     data class Finish(val timerId: String) : TodayEvent
+    /** **Later** on a rung reminder: it rings again then. */
+    data class Later(val timerId: String, val at: Long) : TodayEvent
     /** "Still on it": the question is answered, the timer keeps running, and it is not asked again. */
     data class Asked(val timerId: String) : TodayEvent
     data object Undo : TodayEvent
@@ -195,6 +200,7 @@ class TodayModel(private val graph: AppGraph, run: suspend (Action) -> Outcome =
             TodayEvent.LookNow -> Action.CheckNow()
             is TodayEvent.SetBlocks -> Action.ChangeSetting(Settings.todayBlocks.key, Json.encodeToString(event.blocks))
             is TodayEvent.Finish -> Action.StopTimer(event.timerId)
+            is TodayEvent.Later -> Action.MoveReminder(event.timerId, event.at)
             is TodayEvent.StillStop -> Action.StopTimer(event.timerId)
             is TodayEvent.Asked -> null
             is TodayEvent.AnswerAll -> Action.AnswerAsk(event.askIds, event.yes)
@@ -209,19 +215,6 @@ class TodayModel(private val graph: AppGraph, run: suspend (Action) -> Outcome =
             if (asked != null) graph.status.ok("asked:$asked")
             if (action != null) undoing.run(action)
         }
-    }
-
-    /** A timer whose thing is binned, gone or done says nothing; it stays, so Undo brings it back (T2.1). */
-    private suspend fun gone(t: Timer): Boolean {
-        val id = t.targetId ?: return false
-        val row = when (t.targetKind) {
-            Kind.TASK -> graph.store.get(Tables.task, id)?.takeIf { it.state != TaskState.DONE && it.state != TaskState.DROPPED }
-            Kind.PROJECT -> graph.store.get(Tables.project, id)
-            Kind.NOTE -> graph.store.get(Tables.note, id)
-            Kind.TOPIC -> graph.store.get(Tables.topic, id)
-            else -> return false
-        }
-        return row == null || row.deletedAt != null
     }
 
     private fun halfMinute(): Flow<Unit> = flow { while (true) { emit(Unit); delay(30_000) } }
@@ -271,11 +264,12 @@ class TodayModel(private val graph: AppGraph, run: suspend (Action) -> Outcome =
         val dismissed = findings.filter { it.state == FindingState.DISMISSED }.map { it.id }.toSet()
         digestView = digestView?.let { d -> d.copy(top = d.top.filterNot { it.id in dismissed }) }
         val cards = findings.filterNot { it.id in dismissed }.associate { it.id to deck.view(it) }
-        val shownTimers = allTimers.filterNot { gone(it) }
+        val shownTimers = allTimers.filter { stands(graph.store, it) }
         val rung = shownTimers.filter { it.state == TimerState.RANG && (it.kind == TimerKind.REMINDER || it.kind == TimerKind.COUNTDOWN) }
             .map {
                 val at = LocalDateTime.ofInstant(Instant.ofEpochMilli(it.fireAt ?: now), zone)
-                RungView(it.id, "${Words.missed(at, today).removeSuffix(".")}: ${it.label}")
+                RungView(it.id, "${Words.missed(at, today).removeSuffix(".")}: ${it.label}", it.targetKind, it.targetId,
+                    old = now - (it.fireAt ?: now) > DAY_MS)
             }
         val stillWorking = allTimers.firstOrNull { t ->
             t.kind == TimerKind.WORK && t.state == TimerState.RUNNING && countedMs(t, now) >= STILL_AFTER_MS && statuses["asked:${t.id}"] == null
@@ -302,6 +296,8 @@ class TodayModel(private val graph: AppGraph, run: suspend (Action) -> Outcome =
             lookNow = lookNow,
             addSomething = firstDay && activeTopics == 0,
             rung = rung,
+            nowMs = now,
+            zone = zone,
             stillWorking = stillWorking,
             checkBacks = checkBacks,
             catchUpView = digest?.takeIf { catchUp }?.let { catchUpState(graph, it) },
@@ -367,6 +363,8 @@ class TodayModel(private val graph: AppGraph, run: suspend (Action) -> Outcome =
         )
     }
 }
+
+private const val DAY_MS = 86_400_000L
 
 /** "Two links are waiting for a yes": words to nine. */
 private fun waitingTitle(n: Int, noun: String): String {
