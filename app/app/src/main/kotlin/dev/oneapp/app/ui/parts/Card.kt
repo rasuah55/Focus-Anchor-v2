@@ -13,6 +13,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -35,16 +36,18 @@ import dev.oneapp.app.ui.theme.Look
  * Closed it shows title, line and a muted line (source, age, why it's here), with a close deadline at its end in its own colour. A tap opens it where it is and shows what is inside.
  * [open] = null: the card leads to a screen of its own. [tag] is a small mark under the muted line.
  */
-@Composable fun Card(title: String, open: Boolean?, onTap: () -> Unit, modifier: Modifier = Modifier, line: String? = null, muted: String? = null, urgent: String? = null, tag: String? = null, below: @Composable ColumnScope.() -> Unit = {}, inside: @Composable ColumnScope.() -> Unit = {}) {
+@Composable fun Card(title: String, open: Boolean?, onTap: () -> Unit, modifier: Modifier = Modifier, line: String? = null, muted: String? = null, urgent: String? = null, tag: String? = null, end: (@Composable () -> Unit)? = null, below: @Composable ColumnScope.() -> Unit = {}, inside: @Composable ColumnScope.() -> Unit = {}) {
     // Back closes the open card first; with several open, the last one.
     BackHandler(enabled = open == true, onBack = onTap)
     Column(modifier.fillMaxWidth().clip(RoundedCornerShape(Look.space.cardCorner)).background(Look.colors.surface)) {
-        Column(
+        // end = something small beside the words, such as a picture; a tap on it is a tap on the card.
+        Row(
             Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = if (open == true) "Close" else "Open", onClick = onTap)
                 .semantics(mergeDescendants = true) { if (open != null) stateDescription = if (open) "Open" else "Closed" }
                 .heightIn(min = Look.space.row).padding(Look.space.l),
-            verticalArrangement = Arrangement.spacedBy(Look.space.xs, androidx.compose.ui.Alignment.CenterVertically),
+            horizontalArrangement = Arrangement.spacedBy(Look.space.m), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
         ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Look.space.xs)) {
             Text(title, style = Look.type.title, color = Look.colors.ink, maxLines = if (open == true) Int.MAX_VALUE else 3, overflow = TextOverflow.Ellipsis)
             if (line != null) Text(line, style = Look.type.body, color = Look.colors.ink, maxLines = if (open == true) Int.MAX_VALUE else 3, overflow = TextOverflow.Ellipsis)
             if (muted != null || urgent != null) {
@@ -56,6 +59,8 @@ import dev.oneapp.app.ui.theme.Look
                 }, style = Look.type.caption, color = Look.colors.inkMuted)
             }
             if (tag != null) Tag(tag)
+            }
+            end?.invoke()
         }
         // Outside the tap area above, so a button in here is its own tap and reads on its own (used by FindingCard's closed extras).
         Column(Modifier.fillMaxWidth().padding(start = Look.space.l, end = Look.space.l), verticalArrangement = Arrangement.spacedBy(Look.space.m), content = below)

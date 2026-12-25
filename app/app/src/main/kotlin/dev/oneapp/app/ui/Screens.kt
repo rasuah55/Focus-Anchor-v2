@@ -23,6 +23,12 @@ import dev.oneapp.app.ui.box.AnswerHome
 import dev.oneapp.app.ui.box.BoxHome
 import dev.oneapp.app.ui.notes.NotesEvent
 import dev.oneapp.app.ui.notes.NotesModel
+import dev.oneapp.app.ui.posts.PostIdeasState
+import dev.oneapp.app.ui.opps.OppUndo
+import dev.oneapp.app.ui.opps.OppEvent
+import dev.oneapp.app.ui.note.NoteUndo
+import dev.oneapp.app.ui.note.NoteEvent
+import dev.oneapp.app.ui.notes.NotesChip
 import dev.oneapp.app.ui.opps.OpportunitiesModel
 import dev.oneapp.app.ui.opps.OpportunitiesScreen
 import dev.oneapp.app.ui.opps.OpportunityScreen
@@ -124,7 +130,7 @@ import dev.oneapp.core.model.Tables
 
         Route.Opportunities -> OpportunitiesHome(graph)
 
-        is Route.NoteOf -> NoteOf(graph, route.id)
+        is Route.NoteOf -> NoteOf(graph, nav, route.id)
 
         is Route.OneThing -> OneThing(graph, route, nav)
 
@@ -162,11 +168,24 @@ import dev.oneapp.core.model.Tables
     DigestsScreen(state, model::on, nav.go)
 }
 
-/** The starter's example screen, until its package puts the real Notes here. */
+/** Notes: every note by month. */
 @Composable private fun NotesHome(graph: AppGraph, nav: Nav) {
     val model = viewModel<NotesModel>(key = "notes") { NotesModel(graph) }
+    NotesPage(graph, nav, model)
+}
+
+/** The list; under "Ideas for posts" the open ideas stand above the notes kept from them. */
+@Composable private fun NotesPage(graph: AppGraph, nav: Nav, model: NotesModel) {
     val state by model.state.collectAsStateWithLifecycle()
-    NotesScreen(state) { if (it is NotesEvent.Open) nav.go(Route.NoteOf(it.id)) else model.on(it) }
+    val ideas = if (state.chip == NotesChip.IDEAS) viewModel<PostIdeasModel>(key = "notes-ideas") { PostIdeasModel(graph) } else null
+    val ideaState = ideas?.state?.collectAsStateWithLifecycle()?.value ?: PostIdeasState()
+    NotesScreen(state, ideaState, onIdeas = { if (it is PostEvent.Open) nav.go(routeTo(it.kind, it.id)) else ideas?.on(it) }) {
+        when (it) {
+            is NotesEvent.Open -> nav.go(Route.NoteOf(it.id))
+            NotesEvent.Import -> nav.go(Route.Import)
+            else -> model.on(it)
+        }
+    }
 }
 
 /** Today: where things stand, what is next, the digest. */
@@ -245,10 +264,25 @@ import dev.oneapp.core.model.Tables
 }
 
 /** A note: its text, where it's filed, and the sheets over it. After a delete it stays, with Undo. */
-@Composable private fun NoteOf(graph: AppGraph, id: String) {
+@Composable private fun NoteOf(graph: AppGraph, nav: Nav, id: String) {
     val model = viewModel<NoteModel>(key = "note:$id") { NoteModel(graph, id) }
     val state by model.state.collectAsStateWithLifecycle()
-    NoteScreen(state, model::on)
+    NoteScreen(state) { if (it is NoteEvent.OpenIdea) nav.go(routeTo(Kind.POST_IDEA, it.id)) else model.on(it) }
+    val asked = state.plan ?: return
+    val sentence = asked.sentence ?: return
+    val plan = viewModel<PlanModel>(key = "note-plan:$id:${state.plans}") {
+        PlanModel(graph, sentence) {
+            when {
+                !asked.opportunities -> Action.PlanTopic(it, forKind = Kind.NOTE, forId = id)
+                // Words I gave for a sensitive note stand for themselves; the note stays out of the search.
+                asked.ownWords -> Action.PlanTopic(it, TopicKind.OPPORTUNITY)
+                else -> Action.PlanTopic(it, TopicKind.OPPORTUNITY, forKind = Kind.NOTE, forId = id)
+            }
+        }
+    }
+    val planState by plan.state.collectAsStateWithLifecycle()
+    LaunchedEffect(planState.closed) { if (planState.closed) model.on(NoteEvent.PlanClosed(planState.undo?.let { NoteUndo(it.line, it.logId) })) }
+    if (!planState.closed) PlanSheet(planState, plan::on)
 }
 
 /** A goal: its milestones and what is under it. Once it is deleted the screen goes back. */
@@ -301,6 +335,11 @@ import dev.oneapp.core.model.Tables
     val model = viewModel<OpportunitiesModel>(key = "opportunities") { OpportunitiesModel(graph) }
     val state by model.state.collectAsStateWithLifecycle()
     OpportunitiesScreen(state, model::on)
+    val words = state.planning ?: return
+    val plan = viewModel<PlanModel>(key = "opps-plan:${state.plans}") { PlanModel(graph, words) { Action.PlanTopic(it, TopicKind.OPPORTUNITY) } }
+    val planState by plan.state.collectAsStateWithLifecycle()
+    LaunchedEffect(planState.closed) { if (planState.closed) model.on(OppEvent.PlanClosed(planState.undo?.let { OppUndo(it.line, it.logId) })) }
+    if (!planState.closed) PlanSheet(planState, plan::on)
 }
 
 /** The findings of a topic, an area or a section of the digest. */
@@ -322,7 +361,7 @@ import dev.oneapp.core.model.Tables
     val model = viewModel<OpportunitiesModel>(key = "opportunity:$id") { OpportunitiesModel(graph) }
     val state by model.state.collectAsStateWithLifecycle()
     val item = state.all.firstOrNull { it.id == id }
-    if (item != null) OpportunityScreen(item, state.undo, model::on) else if (!state.loading) Later()
+    if (item != null) OpportunityScreen(item, state.undo, model::on) else if (!state.loading) Deleted()
 }
 
 /** What it thinks I like: topics, sources and kinds, each with a choice of weight. */
@@ -349,15 +388,6 @@ import dev.oneapp.core.model.Tables
     PostIdeaScreen(state) { if (it is PostEvent.Open) nav.go(routeTo(it.kind, it.id)) else model.on(it) }
 }
 
-/** A tap on a timer's notice: on to what the timer belongs to. This step is not kept, so Back doesn't come here again. */
-@Composable private fun TimerOpens(graph: AppGraph, id: String, nav: Nav) {
-    LaunchedEffect(id) {
-        val to = timerOpens(graph, id)
-        nav.back()
-        nav.go(to)
-    }
-}
-
 /** The timer's task, else its project, else the note or topic it is about; Today when it belongs to nothing or that is gone. */
 internal suspend fun timerOpens(graph: AppGraph, id: String): Route {
     val timer = graph.store.get(Tables.timer, id)?.takeIf { it.deletedAt == null } ?: return Route.Today
@@ -375,33 +405,34 @@ internal suspend fun timerOpens(graph: AppGraph, id: String): Route {
     }
 }
 
-/** Anything without a screen of its own, opened as one card. One line per kind; later packages replace their line. */
+/** What has no page of its own opens the page it stands on ([standsOn]); what has one card of its own shows it. */
 @Composable private fun OneThing(graph: AppGraph, route: Route.OneThing, nav: Nav) {
+    // Looked up once, so that deleting on the card itself leaves the card with its own words and Undo.
+    val stands by produceState<Stands?>(null, route) { value = standsOn(graph, route.kind, route.id) }
+    when (val s = stands) {
+        null -> Unit
+        Stands.Gone -> Deleted()
+        is Stands.On -> GoOn(nav, s.route)
+        is Stands.Issue -> IssueOf(graph, route.id) { GoOn(nav, s.otherwise) }
+        Stands.Places -> NotesPage(graph, nav, viewModel<NotesModel>(key = "notes-places") { NotesModel(graph, NotesChip.IDEAS) })
+        Stands.Card -> OwnCard(graph, route, nav)
+    }
+}
+
+/** On to the page it stands on. This step is not kept, so Back doesn't come here again. */
+@Composable private fun GoOn(nav: Nav, to: Route) = LaunchedEffect(to) {
+    nav.back()
+    nav.go(to)
+}
+
+@Composable private fun OwnCard(graph: AppGraph, route: Route.OneThing, nav: Nav) {
     when (route.kind) {
-        Kind.NOTE -> Later()
-        Kind.PHOTO -> Later()
-        Kind.PAGE -> IssueOf(graph, route.id) { Later() }
-        Kind.PROJECT -> Later()
         Kind.DECISION -> DecisionHome(graph, route.id)
         Kind.TASK -> OneTaskHome(graph, route.id)
-        Kind.TIMER -> TimerOpens(graph, route.id, nav)
-        Kind.TIME_ENTRY -> Later()
-        Kind.GOAL -> Later()
-        Kind.MILESTONE -> Later()
-        Kind.HABIT -> Later()
-        Kind.STUDY_SUBJECT -> Later()
-        Kind.STUDY_CARD -> Later()
-        Kind.TOPIC -> Later()
-        Kind.SOURCE -> Later()
         Kind.FINDING -> FindingOne(graph, route.id, nav)
-        Kind.DIGEST -> Later()
         Kind.POST_IDEA -> PostIdeaHome(graph, nav, route.id)
-        Kind.POST_PLACE -> Later()
-        Kind.PROFILE_FACT -> Later()
         Kind.CHAT_TURN -> AnswerHome(graph, nav, route.id)
-        Kind.ASK -> Later()
-        Kind.SETTING -> Later()
-        Kind.LOG -> Later()
+        else -> Unit
     }
 }
 
@@ -429,4 +460,4 @@ internal suspend fun timerOpens(graph: AppGraph, id: String): Route {
     }
 }
 
-@Composable private fun Later() = Empty("This comes later.", Modifier.padding(horizontal = Look.space.side))
+@Composable private fun Deleted() = Empty("This was deleted.", Modifier.padding(horizontal = Look.space.side))

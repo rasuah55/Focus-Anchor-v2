@@ -3,65 +3,121 @@ package dev.oneapp.app.ui.notes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.oneapp.app.AppGraph
+import dev.oneapp.app.ui.parts.FilterPlace
+import dev.oneapp.app.ui.parts.FilterPlaces
+import dev.oneapp.app.ui.projects.ProjectsModel.Companion.daysIn
+import dev.oneapp.app.ui.projects.ProjectsModel.Companion.keysSet
+import dev.oneapp.app.ui.projects.ProjectsModel.Companion.useOf
 import dev.oneapp.core.dayOf
+import dev.oneapp.core.digest.Filter
+import dev.oneapp.core.digest.FilterKey
 import dev.oneapp.core.model.Filing
+import dev.oneapp.core.model.Kind
 import dev.oneapp.core.text.ageWords
 import dev.oneapp.core.today
 import dev.oneapp.data.query.NoteRow
+import dev.oneapp.data.query.NoteShow
+import dev.oneapp.data.query.PlaceChoice
+import dev.oneapp.data.query.list
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import java.io.File
+import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** Everything the screen shows, ready to draw: words are made here, not in the composable. */
-data class NotesState(val loading: Boolean = true, val months: List<NoteMonth> = emptyList(), val unsureOnly: Boolean = false, val more: Boolean = false,
-    /** What I'm looking for; null = no search field. */
-    val search: String? = null)
-data class NoteMonth(val name: String, val notes: List<NoteItem>)
-data class NoteItem(val id: String, val line: String, val muted: String, val unsure: Boolean)
-
-sealed interface NotesEvent {
-    data class ShowUnsure(val on: Boolean) : NotesEvent
-    /** A tap on a row: the screen's host goes to the note. */
-    data class Open(val id: String) : NotesEvent
-    data object ReachedEnd : NotesEvent
-    data class Search(val text: String) : NotesEvent
+/** The chips over the list, in their order. Under Ideas for posts the list is the notes I kept from ideas. */
+enum class NotesChip(val label: String, val show: NoteShow) {
+    ALL("All", NoteShow.ALL), UNSURE("Not sure where", NoteShow.UNSURE), IDEAS("Ideas for posts", NoteShow.KEPT),
+    PHOTOS("With photos", NoteShow.PHOTOS), SENSITIVE("Sensitive", NoteShow.SENSITIVE),
 }
 
-/** The example for every screen's model: one StateFlow out, one on(event) in. It never writes. */
-class NotesModel(private val graph: AppGraph, find: String? = null) : ViewModel() {
-    private val search = MutableStateFlow(find)
-    private val unsure = MutableStateFlow(false)
-    private val pages = MutableStateFlow(1)
+/** Everything the screen shows, ready to draw: words are made here, not in the composable. */
+data class NotesState(
+    val loading: Boolean = true, val months: List<NoteMonth> = emptyList(), val chip: NotesChip = NotesChip.ALL, val more: Boolean = false,
+    val filter: Filter = Filter(), val places: FilterPlaces = FilterPlaces(), val use: Map<FilterKey, Int> = emptyMap(),
+    val today: LocalDate = LocalDate.of(1970, 1, 1),
+)
+data class NoteMonth(val name: String, val notes: List<NoteItem>)
+/** photo = the file of the first picture, if it has one. */
+data class NoteItem(val id: String, val line: String, val muted: String, val unsure: Boolean, val photo: File? = null)
+
+sealed interface NotesEvent {
+    data class Show(val chip: NotesChip) : NotesEvent
+    data class SetFilter(val filter: Filter) : NotesEvent
+    /** A tap on a row: the screen's host goes to the note. */
+    data class Open(val id: String) : NotesEvent
+    /** Bring in my Keep notes: the host goes to Bring things in. */
+    data object Import : NotesEvent
+    data object ReachedEnd : NotesEvent
+}
+
+/** The example for every screen's model: one StateFlow out, one on(event) in. It never writes a note. */
+class NotesModel(private val graph: AppGraph, start: NotesChip = NotesChip.ALL) : ViewModel() {
+    private data class Pick(val chip: NotesChip, val filter: Filter = Filter(), val pages: Int = 1)
+    private class Listed(val pick: Pick, val rows: List<NoteRow>)
+
+    private val pick = MutableStateFlow(Pick(start))
 
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
-    private val rows = combine(unsure, pages, search) { u, p, s -> Triple(u, p * PAGE, s.orEmpty().trim()) }
-        .flatMapLatest { (u, limit, words) -> graph.db.noteQueries().list(u, limit, words) }
+    private val rows = pick.flatMapLatest { p ->
+        graph.db.noteQueries().list(p.chip.show, p.filter, graph.clock.today(), graph.clock.zone(), p.pages * PAGE).map { Listed(p, it) }
+    }
 
-    val state: StateFlow<NotesState> = combine(rows, unsure, pages, search) { rows, u, p, s -> NotesState(false, months(rows), u, rows.size == p * PAGE, s) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), NotesState(search = find))
+    val state: StateFlow<NotesState> = combine(rows, graph.db.noteQueries().places(), graph.status.all()) { listed, places, statuses ->
+        val p = listed.pick
+        NotesState(
+            loading = false, months = groups(p.chip, listed.rows), chip = p.chip, more = listed.rows.size == p.pages * PAGE, filter = p.filter,
+            places = filterPlaces(places), use = useOf(statuses, graph.clock.today()), today = graph.clock.today(),
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), NotesState(chip = start))
 
     fun on(event: NotesEvent) {
         when (event) {
-            is NotesEvent.ShowUnsure -> { pages.value = 1; unsure.value = event.on }
-            is NotesEvent.Open -> Unit
-            is NotesEvent.Search -> { pages.value = 1; search.value = event.text }
-            NotesEvent.ReachedEnd -> if (state.value.more) pages.value++
+            // The kept notes have no filter row of their own, so nothing narrows them unseen.
+            is NotesEvent.Show -> pick.value = Pick(event.chip, if (event.chip == NotesChip.IDEAS) Filter() else pick.value.filter)
+            is NotesEvent.SetFilter -> setFilter(event.filter)
+            NotesEvent.ReachedEnd -> if (state.value.more) pick.value = pick.value.let { it.copy(pages = state.value.months.sumOf { m -> m.notes.size } / PAGE + 1) }
+            is NotesEvent.Open, NotesEvent.Import -> Unit
         }
     }
 
-    /** "January", with the year only when it isn't this one. */
-    private fun months(rows: List<NoteRow>) = rows.groupBy {
-        val day = graph.clock.dayOf(it.createdAt)
-        day.format(if (day.year == graph.clock.today().year) MONTH else MONTH_YEAR)
-    }.map { (name, notes) -> NoteMonth(name, notes.map(::item)) }
+    /** Each key that becomes set is used once today, so that the chips in view follow what I use ("filter:<key>"). */
+    private fun setFilter(new: Filter) {
+        val started = keysSet(new) - keysSet(pick.value.filter)
+        pick.value = pick.value.copy(filter = new, pages = 1)
+        viewModelScope.launch {
+            val today = graph.clock.today()
+            started.forEach { key ->
+                val id = "filter:${key.name.lowercase()}"
+                graph.status.ok(id, (daysIn(graph.status.get(id), today) + today).joinToString(","))
+            }
+        }
+    }
+
+    private fun filterPlaces(all: List<PlaceChoice>): FilterPlaces {
+        fun of(kind: Kind) = all.filter { it.kind == kind }.map { FilterPlace(it.id, it.title) }
+        return FilterPlaces(topics = of(Kind.TOPIC), projects = of(Kind.PROJECT))
+    }
+
+    /** By month, "January", with the year only when it isn't this one; the kept notes stand under one heading. */
+    private fun groups(chip: NotesChip, rows: List<NoteRow>): List<NoteMonth> {
+        if (chip == NotesChip.IDEAS) return if (rows.isEmpty()) emptyList() else listOf(NoteMonth("Kept", rows.map(::item)))
+        return rows.groupBy {
+            val day = graph.clock.dayOf(it.createdAt)
+            day.format(if (day.year == graph.clock.today().year) MONTH else MONTH_YEAR)
+        }.map { (name, notes) -> NoteMonth(name, notes.map(::item)) }
+    }
 
     private fun item(n: NoteRow) = NoteItem(n.id, line = (n.title ?: n.text.lineSequence().firstOrNull { it.isNotBlank() }?.trim()?.trimStart('#', ' ') ?: "A photo").take(140),
-        muted = listOfNotNull(n.places ?: "Not filed", ageWords(n.createdAt, graph.clock.now(), graph.clock.zone())).joinToString(" · "), unsure = n.filing == Filing.UNSURE)
+        muted = listOfNotNull(n.places ?: "Not filed", ageWords(n.createdAt, graph.clock.now(), graph.clock.zone())).joinToString(" · "), unsure = n.filing == Filing.UNSURE,
+        photo = n.photo?.let { File(graph.context.filesDir, "photos/$it") })
 
     private companion object { const val PAGE = 50; val MONTH: DateTimeFormatter = DateTimeFormatter.ofPattern("MMMM", Locale.ENGLISH); val MONTH_YEAR: DateTimeFormatter = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH) }
 }

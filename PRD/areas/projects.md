@@ -275,7 +275,7 @@ Must · covers X1-01, X1-02, X1-03, X1-04
 
 **What happens.** Nightly, `LinkGuess` scores new findings, the watch's too, against projects not finished or dropped (`05-rules.md`, 14): `HELPS`, `SUGGESTED`, not asks. A finding with a `leansOn` name and a change word (P2.2) is also linked `CHANGES` at once.
 
-**What I see.** Folded: "2 things might help" ("1 thing might help"). Row: `why`, the matched fact (else `what`), **Yes**, **No**; tap opens the finding. Finding card: "Might help Photo book: mentions photo sorting." **Link it**, **Not this one**. Today's "Two links are waiting for a yes" lists them by project, **Yes to all** on top. A woken project shows the best three, then "4 more".
+**What I see.** Folded: "2 things might help" ("1 thing might help"). Row: `why`, the matched fact (else `what`), **Yes**, **No**; tap opens the finding. Finding card: "Might help Photo book: mentions photo sorting." **Link it**, **Not this one**. Today's "Two links are waiting for a yes" one card, by project, **Yes to all** last. A woken project shows the best three, then "4 more".
 
 **Limits.** 3 new per project a night. Declined or faded never return.
 

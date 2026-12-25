@@ -40,6 +40,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import dev.oneapp.app.ui.parts.Age
+import dev.oneapp.app.ui.parts.Line
+import dev.oneapp.app.ui.projects.FieldSheet
 import dev.oneapp.app.ui.tasks.CheckBackSheet
 import dev.oneapp.app.ui.parts.Chip
 import dev.oneapp.app.ui.parts.Empty
@@ -100,6 +102,7 @@ import dev.oneapp.core.notes.blocks
                 }
             }
             if (state.unsure) Tag("Not sure")
+            state.idea?.let { id -> Line("The idea for a post", { on(NoteEvent.OpenIdea(id)) }) }
             NoteText(state.text, editing, onEdit = { editing = true }, onType = { on(NoteEvent.Typed(it)) }, onDone = { editing = false; on(NoteEvent.Done) }, onToggle = { on(NoteEvent.ToggleBox(it)) })
             if (state.photos.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.m), verticalArrangement = Arrangement.spacedBy(Look.space.m)) {
                 state.photos.forEachIndexed { i, file ->
@@ -150,6 +153,9 @@ import dev.oneapp.core.notes.blocks
         }.takeIf { plain(state).isNotBlank() })   // a note of photos alone has nothing to pass on
         if (sharing) ShareOut(plain(state), state.askFirst) { sharing = false }
         state.earlier?.let { EarlierSheet(it, on) }
+        if (state.plan != null && state.plan.sentence == null) {
+            FieldSheet("In a few words, what should I look for?", "Look for", "Look", onDismiss = { on(NoteEvent.NoWords) }) { on(NoteEvent.LookFor(it)) }
+        }
         state.checkBackFrom?.let { from -> CheckBackSheet(from, onPick = { on(NoteEvent.CheckBackOn(it)) }) { on(NoteEvent.CloseCheckBack) } }
     }
 }

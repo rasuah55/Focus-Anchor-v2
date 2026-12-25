@@ -22,6 +22,7 @@ import dev.oneapp.core.model.OppState
 import dev.oneapp.core.model.Verdict
 import dev.oneapp.core.opps.Conditions
 import dev.oneapp.core.research.Weigh
+import dev.oneapp.core.text.Urls
 import dev.oneapp.core.today
 import dev.oneapp.data.action.CantDo
 import dev.oneapp.data.query.OppPlace
@@ -74,6 +75,8 @@ data class OppsState(
     val filterUse: Map<FilterKey, Int> = emptyMap(), val sort: Sort = Sort.BEST, val places: FilterPlaces = FilterPlaces(), val searching: Boolean = false,
     val open: List<OppItem> = emptyList(), val notForMe: List<OppItem> = emptyList(), val done: List<OppItem> = emptyList(),
     val declined: List<OppItem> = emptyList(), val undo: OppUndo? = null,
+    /** The words the plan sheet was opened with; plans counts the sheets. */
+    val planning: String? = null, val plans: Int = 0,
 ) {
     val all: List<OppItem> get() = open + notForMe + done + declined
 }
@@ -89,6 +92,13 @@ sealed interface OppEvent {
     data class Set(val id: String, val state: OppState, val why: String? = null) : OppEvent
     data class AddLine(val id: String, val text: String) : OppEvent
     data class OpenPage(val url: String) : OppEvent
+    data class MakeProject(val id: String, val title: String) : OppEvent
+    data class MakeGoal(val id: String, val title: String) : OppEvent
+    /** Follow this: the site the opportunity is from. */
+    data class Follow(val url: String) : OppEvent
+    /** Look for opportunities, with my words: the plan sheet shows what would be searched. */
+    data class LookFor(val words: String) : OppEvent
+    data class PlanClosed(val undo: OppUndo?) : OppEvent
     data object Undo : OppEvent
 }
 
@@ -100,6 +110,7 @@ class OpportunitiesModel(private val graph: AppGraph) : ViewModel() {
     private val view = MutableStateFlow(View())
     private val undo = MutableStateFlow<OppUndo?>(null)
     private var fading: Job? = null
+    private val plan = MutableStateFlow<Pair<String?, Int>>(null to 0)
     private val queries = graph.db.opportunityQueries()
 
     private val rows = view.map { it.filter }.distinctUntilChanged()
@@ -111,6 +122,7 @@ class OpportunitiesModel(private val graph: AppGraph) : ViewModel() {
     val state: StateFlow<OppsState> = combine(rows, around, view, undo) { found, (lines, places, searches), v, u ->
         build(found, lines.groupBy({ it.findingId }, { it.text }), v).copy(places = places(places), searching = searches > 0, undo = u)
     }.combine(use) { s, u -> s.copy(filterUse = u) }
+        .combine(plan) { s, (words, count) -> s.copy(planning = words, plans = count) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), OppsState())
 
     fun on(event: OppEvent) {
@@ -121,6 +133,14 @@ class OpportunitiesModel(private val graph: AppGraph) : ViewModel() {
             is OppEvent.Set -> run(Action.SetOpportunity(event.id, event.state), event.why)
             is OppEvent.AddLine -> run(Action.AddNote(event.text, aboutKind = Kind.FINDING, aboutId = event.id), null, say = "Saved")
             is OppEvent.OpenPage -> Unit
+            is OppEvent.MakeProject -> run(Action.AddProject(event.title, madeFromKind = Kind.FINDING, madeFromId = event.id), null)
+            is OppEvent.MakeGoal -> run(Action.AddGoal(event.title, madeFromKind = Kind.FINDING, madeFromId = event.id), null)
+            is OppEvent.Follow -> run(Action.FollowSource("https://${Urls.site(event.url)}"), null)
+            is OppEvent.LookFor -> plan.value = event.words.trim() to plan.value.second + 1
+            is OppEvent.PlanClosed -> {
+                plan.value = null to plan.value.second
+                event.undo?.let(::say)
+            }
             OppEvent.Undo -> undo.value?.logId?.let { run(Action.UndoEntry(it), null) }
         }
     }
@@ -145,10 +165,14 @@ class OpportunitiesModel(private val graph: AppGraph) : ViewModel() {
             } catch (e: CantDo) {
                 OppUndo(e.message!!, null)
             }
-            undo.value = result
-            fading?.cancel()
-            fading = launch { delay(UNDO_SECONDS * 1_000); undo.value = null }
+            say(result)
         }
+    }
+
+    private fun say(line: OppUndo) {
+        undo.value = line
+        fading?.cancel()
+        fading = viewModelScope.launch { delay(UNDO_SECONDS * 1_000); undo.value = null }
     }
 
     private fun places(all: List<OppPlace>): FilterPlaces {

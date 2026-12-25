@@ -37,7 +37,7 @@ android {
     buildFeatures { compose = true }
     packaging { resources { excludes += setOf("META-INF/LICENSE.md", "META-INF/NOTICE.md", "META-INF/LICENSE-notice.md", "META-INF/DEPENDENCIES") } }   // both mail libraries carry them
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
-    testOptions { unitTests { isIncludeAndroidResources = true } }
+    testOptions { unitTests { isIncludeAndroidResources = true; all { it.maxHeapSize = "2g" } } }   // the screen tests outgrew the default 512 MB
 }
 dependencies {
     implementation(project(":core"))

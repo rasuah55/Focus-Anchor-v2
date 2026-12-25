@@ -17,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import dev.oneapp.app.ui.parts.Card
+import dev.oneapp.app.ui.parts.Line
 import dev.oneapp.app.ui.parts.MainButton
 import dev.oneapp.app.ui.parts.PlainButton
 import dev.oneapp.app.ui.parts.Sheet
@@ -32,6 +33,7 @@ val NOT_FOR_ME_REASONS: List<String> = listOf("Wrong subject", "Can't go", "Pays
  */
 @Composable fun OppCard(item: OppItem, open: Boolean, onTap: () -> Unit, on: (OppEvent) -> Unit) {
     var asking by rememberSaveable(item.id) { mutableStateOf(false) }
+    var more by rememberSaveable(item.id) { mutableStateOf(false) }
     Card(item.title, open, onTap, line = item.line, muted = item.muted, urgent = item.urgent, inside = {
         item.what?.let { Body(it) }
         item.facts.forEach { Body(it) }
@@ -49,10 +51,18 @@ val NOT_FOR_ME_REASONS: List<String> = listOf("Wrong subject", "Can't go", "Pays
             Column { item.needed.forEach { Body(it) } }
         }
         item.missing?.let { Text(it, style = Look.type.body, color = Look.colors.inkMuted) }
-        Buttons(item, on) { asking = true }
+        Buttons(item, on, onMore = { more = true }) { asking = true }
         item.mine.forEach { Body(it) }
         AddLine(item.id, on)
     })
+    if (more) {
+        Sheet(onDismiss = { more = false }) {
+            Line("Make it a project", { more = false; on(OppEvent.MakeProject(item.id, item.title)) })
+            Line("Make it a goal", { more = false; on(OppEvent.MakeGoal(item.id, item.title)) })
+            // Following is of the site it is from; without an address there is none.
+            item.url?.let { url -> Line("Follow this", { more = false; on(OppEvent.Follow(url)) }) }
+        }
+    }
     if (asking) {
         Sheet(onDismiss = { asking = false }) {
             Text("Why not?", style = Look.type.title, color = Look.colors.ink)
@@ -68,7 +78,7 @@ val NOT_FOR_ME_REASONS: List<String> = listOf("Wrong subject", "Can't go", "Pays
 @Composable private fun Heading(text: String) = Text(text, style = Look.type.label, color = Look.colors.inkMuted)
 
 @OptIn(ExperimentalLayoutApi::class)
-@Composable private fun Buttons(item: OppItem, on: (OppEvent) -> Unit, onNotForMe: () -> Unit) {
+@Composable private fun Buttons(item: OppItem, on: (OppEvent) -> Unit, onMore: () -> Unit, onNotForMe: () -> Unit) {
     fun set(state: OppState) = on(OppEvent.Set(item.id, state))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.l), verticalArrangement = Arrangement.spacedBy(Look.space.xs)) {
         when (item.state) {
@@ -84,6 +94,7 @@ val NOT_FOR_ME_REASONS: List<String> = listOf("Wrong subject", "Can't go", "Pays
             OppState.DONE, OppState.CLOSED, OppState.NOT_FOR_ME -> PlainButton("Bring it back", { set(OppState.NEW) })
         }
         item.url?.let { url -> PlainButton("Open the page", { on(OppEvent.OpenPage(url)) }) }
+        PlainButton("More", onMore)
     }
 }
 
