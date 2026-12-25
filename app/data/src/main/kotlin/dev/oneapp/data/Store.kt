@@ -7,14 +7,25 @@ import dev.oneapp.core.Ids
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.model.*
 import dev.oneapp.core.search.searchEntryOf
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.coroutineContext
 
 /**
  * The only way kept rows are written. One call = one transaction, one new rev, and (for write) one log entry that can be taken back.
@@ -26,6 +37,55 @@ class Store(val db: AppDatabase, val clock: AppClock) {
     private val _changed = MutableSharedFlow<Set<String>>(extraBufferCapacity = 64)
     /** The names of the tables just written, once they are safely stored. Alarms, widgets and the desktop copy follow this. */
     val changed: SharedFlow<Set<String>> = _changed
+
+    // The gate (N3.2): while a copy is being brought back, whatever saves waits here and is then done on what the copy holds.
+    private val door = Mutex()
+    private val atWork = MutableStateFlow(0)
+    private val closed = MutableStateFlow(false)
+    /** True while a copy is being brought back: what is saved now waits. */
+    val shut: StateFlow<Boolean> = closed
+    /** How long a restore holds the door for work that is running before it lets the waiting in, in case that work waits for one of them. */
+    internal var patienceMs = 20_000L
+
+    private val inside = object : CoroutineContext.Key<Inside> {}
+    private class Inside(override val key: CoroutineContext.Key<Inside>) : CoroutineContext.Element
+
+    /**
+     * Runs [block], which reads and then saves, wholly before or wholly after a restore. Every write goes through here; a caller that
+     * reads first wraps the reading too. Take it before a lock or a transaction under which something is saved. Nesting is free.
+     */
+    suspend fun <T> saving(block: suspend () -> T): T {
+        if (coroutineContext[inside] != null) return block()
+        door.withLock { atWork.update { it + 1 } }        // in the order they came
+        try {
+            return withContext(Inside(inside)) { block() }
+        } finally {
+            atWork.update { it - 1 }
+        }
+    }
+
+    /** Several writes as one transaction. The gate comes first: a transaction that waited at it would hold up the restore for good. */
+    suspend fun <T> together(block: suspend () -> T): T = saving { db.withTransaction { block() } }
+
+    /** Restoring: waits until what is being saved has ended, and lets nothing else save while [block] runs. */
+    suspend fun <T> bringingBack(block: suspend () -> T): T {
+        closed.value = true
+        try {
+            while (true) {
+                door.lock()
+                var alone = false
+                try {
+                    alone = withTimeoutOrNull(patienceMs) { atWork.first { it == 0 } } != null
+                    if (alone) return withContext(Inside(inside)) { block() }
+                } finally {
+                    door.unlock()
+                }
+                delay(RETRY_MS)
+            }
+        } finally {
+            closed.value = false
+        }
+    }
 
     /** The row, or null when there is none or it is in the bin. */
     suspend fun <T : KeptRow> get(table: Table<T>, id: String): T? = any(table, id)?.takeIf { it.deletedAt == null }
@@ -109,7 +169,7 @@ class Store(val db: AppDatabase, val clock: AppClock) {
     }
 
     private suspend fun transact(block: suspend (Long, Long) -> Pair<Tx, String?>): String? {
-        val (tx, result) = db.withTransaction {
+        val (tx, result) = together {
             val rev = (db.counter().value("rev") ?: 0) + 1
             db.counter().set("rev", rev)
             block(rev, clock.now())
@@ -152,14 +212,10 @@ class Store(val db: AppDatabase, val clock: AppClock) {
             if (before != null && changed.isEmpty()) return
             if (quiet) table.machine?.let { ok -> require(before != null && ok.containsAll(changed)) { "quiet may not change ${table.name}: $changed" } }
             if (old == null) dao.add(fresh) else dao.change(fresh)
-            db.search().remove(fresh)
+            val entry = searchEntryOf(fresh)
+            if (entry != null && fresh.deletedAt == null) db.search().put(entry) else db.search().forget(fresh)
             if (!quiet) changes += Change(table.name, row.id, before, after)
             tables += table.name
-        }
-
-        private suspend fun SearchDao.remove(row: KeptRow) {
-            val entry = searchEntryOf(row) ?: return
-            if (row.deletedAt == null) put(entry) else remove(entry.kind, entry.refId)
         }
 
         internal suspend fun <T : KeptRow> takeBack(table: Table<T>, c: LogChange): Back {
@@ -180,6 +236,18 @@ class Store(val db: AppDatabase, val clock: AppClock) {
     private fun byId(table: Table<*>, id: String) = RoomRawQuery("SELECT * FROM ${table.name} WHERE id = ?") { it.bindText(1, id) }
 
     private companion object { const val UNDO_PAGE = 500 }
+}
+
+private const val RETRY_MS = 200L
+
+/** Also when the row has no words any more, such as a page whose text was put away: what it was found by goes. */
+internal suspend fun SearchDao.forget(row: KeptRow) {
+    val kind = searchEntryOf(row)?.kind ?: when (row) {
+        is Page -> Kind.PAGE
+        is Photo -> Kind.PHOTO
+        else -> return
+    }
+    remove(kind, row.id)
 }
 
 /** The tables that never go into a copy. */

@@ -47,6 +47,24 @@ suspend fun bringIn(store: Store, file: OneFile): Brought {
     return Brought(logId, into.line().takeIf { logId != null }, into.already, bad, into.newTopics)
 }
 
+/** The fields of a row that are cut as a note is; [whole] keeps each of them entire, for a note in the project. */
+private class Cut {
+    val whole = mutableListOf<Pair<String, String>>()
+
+    fun fit(what: String, value: String): String {
+        if (value.length <= NOTE_LIMIT) return value
+        whole += what to value
+        return splitForNotes(value).first().substringAfter('\n')
+    }
+
+    fun fit(what: String, values: List<String>): List<String> {
+        if (values.sumOf { it.length } <= NOTE_LIMIT) return values
+        whole += what to values.joinToString("\n")
+        var room = NOTE_LIMIT
+        return values.takeWhile { room -= it.length; room >= 0 }
+    }
+}
+
 private class Bringing(private val clock: AppClock) {
     var already = 0
     val newTopics = mutableListOf<String>()
@@ -74,8 +92,11 @@ private class Bringing(private val clock: AppClock) {
         val projectId = twin?.id ?: id
         val created = p.createdOn?.let(::start)
         val worked = p.lastWorkedOn?.let(::start) ?: created ?: now
-        val row = Project(id = projectId, title = p.title, purpose = p.purpose, names = p.names, field = p.field, state = ProjectState.ASLEEP, stateSince = now,
-            lastWorkAt = worked, nextStep = p.nextStep, repoUrl = p.repo, outsideKey = p.key, createdAt = created ?: now, updatedAt = now)
+        val cut = Cut()
+        val row = Project(id = projectId, title = cut.fit("title", p.title), purpose = p.purpose?.let { cut.fit("purpose", it) },
+            names = cut.fit("names", p.names), field = p.field?.let { cut.fit("field", it) }, state = ProjectState.ASLEEP, stateSince = now,
+            lastWorkAt = worked, nextStep = p.nextStep?.let { cut.fit("nextStep", it) }, repoUrl = p.repo?.let { cut.fit("repo", it) },
+            outsideKey = p.key, createdAt = created ?: now, updatedAt = now)
         if (twin == null) put(Tables.project, row) else if (twin.deletedAt != null) unbin(Tables.project, twin)
         if (twin == null || twin.deletedAt != null) projects++ else already++
         val seen = mutableMapOf<String, Int>()
@@ -83,12 +104,22 @@ private class Bringing(private val clock: AppClock) {
             // The same choice on the same day can be two decisions, with other reasons: each is kept.
             val same = "${p.key}|${d.choice}|${d.on}"
             val n = seen.merge(same, 1, Int::plus)!!
-            add(Tables.decision, Decision(id = id("decision", if (n == 1) same else "$same|$n"), projectId = projectId, choice = d.choice, rejected = d.rejected,
-                reason = d.reason, leansOn = d.leansOn, decidedAt = d.on?.let(::start) ?: now))
+            val at = if (n == 1) same else "$same|$n"
+            val choice = cut.fit("$at|choice", d.choice)
+            val rejected = cut.fit("$at|rejected", d.rejected)
+            val reason = d.reason?.let { cut.fit("$at|reason", it) }
+            val leansOn = cut.fit("$at|leansOn", d.leansOn)
+            add(Tables.decision, Decision(id = id("decision", at), projectId = projectId, choice = choice, rejected = rejected, reason = reason,
+                leansOn = leansOn,
+                decidedAt = d.on?.let(::start) ?: now))
         }
-        val leftOff = p.leftOff ?: return@with
-        val noteId = id("note", p.key)
-        for (part in Note(id = noteId, text = leftOff, origin = NoteOrigin.FILE, filing = Filing.BY_ME, createdAt = worked, updatedAt = worked).inParts()) {
+        cut.whole.forEach { (what, text) -> note(this, id("note", "${p.key}|$what"), text, projectId, worked) }
+        p.leftOff?.let { note(this, id("note", p.key), it, projectId, worked) }
+    }
+
+    /** A text of a project as a note in it, in as many parts as it takes. */
+    private suspend fun note(tx: Store.Tx, noteId: String, text: String, projectId: String, worked: Long) = with(tx) {
+        for (part in Note(id = noteId, text = text, origin = NoteOrigin.FILE, filing = Filing.BY_ME, createdAt = worked, updatedAt = worked).inParts()) {
             add(Tables.note, part)
             // Also when the note was here already and its link is in the bin after an undo.
             val link = any(Tables.link, linkId(part.id, projectId, LinkRole.IN))
@@ -152,8 +183,8 @@ private class Bringing(private val clock: AppClock) {
 
     /** One source for one address, however it is written. */
     private suspend fun source(tx: Store.Tx, s: OneSource, topicId: String?) = with(tx) {
-        val canonical = Urls.canonical(s.address)
-        val twin = many(Tables.source, "SELECT * FROM source").firstOrNull { Urls.canonical(it.address) == canonical }
+        val canonical = Urls.feed(s.address)
+        val twin = many(Tables.source, "SELECT * FROM source").firstOrNull { Urls.feed(it.address) == canonical }
         // The id of following it by hand, so that doing that later finds this row.
         val sourceId = twin?.id ?: Ids.from("source|" + s.address)
         if (twin == null) {

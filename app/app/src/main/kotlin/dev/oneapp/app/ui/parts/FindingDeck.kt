@@ -28,7 +28,8 @@ import java.time.LocalDate
 import androidx.room.RoomRawQuery
 
 /** What is open and being asked on the cards of one screen. */
-data class DeckMarks(val open: Set<String> = emptySet(), val asks: Map<String, String> = emptyMap(), val found: Map<String, List<String>> = emptyMap())
+data class DeckMarks(val open: Set<String> = emptySet(), val asks: Map<String, String> = emptyMap(), val found: Map<String, List<String>> = emptyMap(),
+    val reading: Set<String> = emptySet())
 
 private const val FOUND_MOST = 5
 
@@ -41,7 +42,7 @@ class FindingDeck(private val graph: AppGraph, private val scope: CoroutineScope
         val now = marks.value
         val running = graph.researchStarter.running().first().contains(f.id)
         return view.copy(projects = if (f.id in now.open) projects(f.id) else emptyList(), card = view.card.copy(
-            digAsk = now.asks[f.id], found = now.found[f.id].orEmpty(),
+            digAsk = now.asks[f.id], found = now.found[f.id].orEmpty(), reading = f.id in now.reading,
             digRunning = if (running) "Digging into ${subject(f)}. This takes a few minutes; you can leave." else null,
         ))
     }
@@ -84,8 +85,17 @@ class FindingDeck(private val graph: AppGraph, private val scope: CoroutineScope
             }
             is CardTap.AskDig -> look(f, tap.line)
             CardTap.DropDigQuestion -> marks.update { it.copy(asks = it.asks - f.id, found = it.found - f.id) }
-            is CardTap.Read -> if (graph.connected()) graph.longReader.read(tap.findingId, asked = true)
+            is CardTap.Read -> if (graph.connected()) read(tap.findingId)
             CardTap.ChooseDay, null -> Unit     // the card asks the day itself
+        }
+    }
+
+    private suspend fun read(id: String) {
+        marks.update { it.copy(reading = it.reading + id) }
+        try {
+            graph.longReader.read(id, asked = true)
+        } finally {
+            marks.update { it.copy(reading = it.reading - id) }
         }
     }
 
