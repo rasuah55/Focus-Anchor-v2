@@ -40,30 +40,6 @@
 "way": "Open the box, type \"follow small language models\" and tap Go."
 },
 {
-"id": 6,
-"area": "Finding your way: the bottom bar and the box",
-"start": "today",
-"try": "Search your things by typing \"find printers\" or \"show me the tax papers\"",
-"expect": "matching rows from your own items are grouped under the line.",
-"way": "Open the box, type \"find printers\" or \"show me the tax papers\" and tap Go."
-},
-{
-"id": 7,
-"area": "Finding your way: the bottom bar and the box",
-"start": "today",
-"try": "Ask \"what should I do\" to see what's next",
-"expect": "a list card titled with the next things and linked rows appears.",
-"way": "Open the box, type \"what should I do\" and tap Go."
-},
-{
-"id": 8,
-"area": "Finding your way: the bottom bar and the box",
-"start": "today",
-"try": "Ask \"what's due this week\" to see deadlines",
-"expect": "a list card shows tasks due in the coming week as linked rows.",
-"way": "Open the box, type \"what's due this week\" and tap Go."
-},
-{
 "id": 9,
 "area": "Finding your way: the bottom bar and the box",
 "start": "today",
@@ -78,14 +54,6 @@
 "try": "Type \"help\" to see example lines you can tap",
 "expect": "groups of example lines show and tapping one fills the input line.",
 "way": "Open the box, type \"help\" and tap Go."
-},
-{
-"id": 11,
-"area": "Finding your way: the bottom bar and the box",
-"start": "today",
-"try": "Type \"this is too much\" to be offered ways to show less",
-"expect": "\"Shall I show less?\" appears with up to three choices that apply with Undo.",
-"way": "Open the box, type \"this is too much\" and tap Go."
 },
 {
 "id": 12,
@@ -240,14 +208,6 @@
 "way": "In the box type a line that could mean more than one thing, tap Go, then a chip"
 },
 {
-"id": 31,
-"area": "Finding your way: the bottom bar and the box",
-"start": "box-commands",
-"try": "Tap Save as a note to keep an answer",
-"expect": "The answer card's Save as a note stores the line as a note",
-"way": "Ask a question in the box, then tap Save as a note under the answer"
-},
-{
 "id": 32,
 "area": "Finding your way: the bottom bar and the box",
 "start": "box",
@@ -270,14 +230,6 @@
 "try": "Tap an earlier answer to open it again",
 "expect": "An earlier answer opens again as the answer card",
 "way": "In the box tap a row under Earlier answers"
-},
-{
-"id": 35,
-"area": "Finding your way: the bottom bar and the box",
-"start": "box",
-"try": "Tap New question to start a fresh answer",
-"expect": "New question clears the card so a fresh line can be asked",
-"way": "On an answer card tap New question"
 },
 {
 "id": 36,
@@ -344,14 +296,6 @@
 "way": "Type \"remind me on Friday at 5 to call Asha\" in the box and tap Go"
 },
 {
-"id": 44,
-"area": "Finding your way: the bottom bar and the box",
-"start": "box-commands",
-"try": "Type \"start 25 minutes on the photo book\" to start a timer",
-"expect": "A 25-minute timer for the photo book starts",
-"way": "Type \"start 25 minutes on the photo book\" in the box and tap Go"
-},
-{
 "id": 45,
 "area": "Finding your way: the bottom bar and the box",
 "start": "box-commands",
@@ -400,14 +344,6 @@
 "way": "Tap the box, type 'new habit: sketch 4 times a week', tap Go."
 },
 {
-"id": 51,
-"area": "Finding your way: the bottom bar and the box",
-"start": "box",
-"try": "Type \"bring back {words}\" to search Recently deleted",
-"expect": "A Recently deleted list narrowed to the words, with Bring back on rows.",
-"way": "Tap the box, type 'bring back {words}', tap Go."
-},
-{
 "id": 52,
 "area": "Today and the digest",
 "start": "today",
@@ -454,30 +390,6 @@
 "try": "Pause a running countdown or work timer",
 "expect": "The timer card shows Pause turned into Resume and the time stops counting.",
 "way": "On Today, tap Pause on the running timer card."
-},
-{
-"id": 58,
-"area": "Today and the digest",
-"start": "today",
-"try": "Resume a paused timer",
-"expect": "The timer card shows Resume turned into Pause and counting continues.",
-"way": "On Today, tap Resume on the paused timer card."
-},
-{
-"id": 59,
-"area": "Today and the digest",
-"start": "today",
-"try": "Stop a running timer",
-"expect": "The timer stops and an Add a line appears in the Undo bar.",
-"way": "On Today, tap Stop on the timer card."
-},
-{
-"id": 60,
-"area": "Today and the digest",
-"start": "today",
-"try": "Answer a waiting yes-or-no question",
-"expect": "The waiting question card disappears and the chosen answer takes effect, with Undo.",
-"way": "On Today, tap the button for the answer on the waiting question card."
 },
 {
 "id": 61,
@@ -1304,14 +1216,6 @@
 "way": "Project page → Tasks → Add a task, type \"send the proof by Friday 20 min\", save."
 },
 {
-"id": 164,
-"area": "Projects",
-"start": "project",
-"try": "See chips with what a typed task line will set, like a deadline or minutes",
-"expect": "Chips show the parsed deadline and minutes before saving.",
-"way": "Project page → Tasks → Add a task and type a line with a day and time."
-},
-{
 "id": 165,
 "area": "Projects",
 "start": "project",
@@ -1390,14 +1294,6 @@
 "try": "See a running timer's card where the next step card stood",
 "expect": "A running timer card with Pause / Stop sits in place of the next step card.",
 "way": "Time section → tap Start timing, then return to the project page."
-},
-{
-"id": 175,
-"area": "Projects",
-"start": "project",
-"try": "Pause a running timer with **Pause**",
-"expect": "The timer card says paused and offers Resume.",
-"way": "On the running timer card tap Pause."
 },
 {
 "id": 176,
@@ -1550,14 +1446,6 @@
 "try": "Download a project as a zip file",
 "expect": "A zip is saved via the Android save dialog.",
 "way": "Project page → More → Download."
-},
-{
-"id": 195,
-"area": "Projects",
-"start": "project",
-"try": "Delete a project",
-"expect": "Project is deleted and an Undo line appears.",
-"way": "Project page → More → Delete → Delete."
 },
 {
 "id": 196,
@@ -2912,22 +2800,6 @@
 "way": "On Tasks, start timing on a project from its Time section, then open Tasks."
 },
 {
-"id": 365,
-"area": "Tasks, timers and reminders",
-"start": "today",
-"try": "Tap Pause to freeze a running timer",
-"expect": "The running timer card changes to a paused state with Resume showing instead of Pause.",
-"way": "On Today, tap the Pause button on the running timer card; the same button sits first on the Tasks screen's timer card."
-},
-{
-"id": 366,
-"area": "Tasks, timers and reminders",
-"start": "today",
-"try": "Tap Resume to continue a paused timer",
-"expect": "The timer resumes counting and the button shows Pause again.",
-"way": "On Today, tap Resume on the paused timer card; or pause first, then tap Resume on the Tasks screen's timer card."
-},
-{
 "id": 367,
 "area": "Tasks, timers and reminders",
 "start": "today",
@@ -3488,14 +3360,6 @@
 "way": "On Following → Newsletters, tap Stop beside a newsletter."
 },
 {
-"id": 437,
-"area": "Following: topics, sources and newsletters",
-"start": "topic",
-"try": "Look now at a topic that is active and online",
-"expect": "A look starts and the digging line with its Undo appears.",
-"way": "On a topic page tap Look now."
-},
-{
 "id": 438,
 "area": "Following: topics, sources and newsletters",
 "start": "following",
@@ -3886,14 +3750,6 @@
 "try": "Choose a sort like \"Best first\", \"Fits best\" or \"Newest\"",
 "expect": "The sort label changes and cards reorder accordingly.",
 "way": "On Opportunities tap the Sort chip and pick Best first, Fits best, Matters most, Like what I use or Newest."
-},
-{
-"id": 487,
-"area": "Opportunities and post ideas",
-"start": "opportunities",
-"try": "Tap an opportunity to open or close its card",
-"expect": "The tapped card expands in place, or closes when tapped again.",
-"way": "On Opportunities tap an opportunity card to open it, tap again to close."
 },
 {
 "id": 488,
@@ -5112,14 +4968,6 @@
 "way": "Settings → Phone → tap Set it up."
 },
 {
-"id": 640,
-"area": "Settings, keys, money and the log",
-"start": "settings",
-"try": "Open Fine tuning",
-"expect": "Fine tuning opens showing every advanced setting with its control.",
-"way": "Settings → tap Fine tuning."
-},
-{
 "id": 641,
 "area": "Settings, keys, money and the log",
 "start": "settings",
@@ -5222,14 +5070,6 @@
 "try": "Undo an entry in the log",
 "expect": "That log entry is undone.",
 "way": "Settings → a diary entry → Undo."
-},
-{
-"id": 654,
-"area": "Settings, keys, money and the log",
-"start": "settings",
-"try": "Undo a grouped log entry all at once",
-"expect": "All entries in the group are undone together.",
-"way": "Settings → a grouped diary entry → Undo all."
 },
 {
 "id": 655,
@@ -5968,14 +5808,6 @@
 "way": "Tap the box, type \"add a task to buy milk\", then tap Save or Go."
 },
 {
-"id": 747,
-"area": "Lines you can type in the box",
-"start": "box",
-"try": "Type \"new project: Audio diary\" to make a project",
-"expect": "A project named Audio diary is created and opens or is listed.",
-"way": "Tap the box, type \"new project: Audio diary\", then tap Go."
-},
-{
 "id": 748,
 "area": "Lines you can type in the box",
 "start": "box",
@@ -6104,30 +5936,6 @@
 "way": "Ask a question, tap Save as a note on the answer, then tap Save as a note again."
 },
 {
-"id": 764,
-"area": "Lines you can type in the box",
-"start": "box",
-"try": "Tap Delete on an answer to remove it",
-"expect": "The earlier answer is removed from the earlier answers list.",
-"way": "Open an earlier answer from Earlier answers and tap Delete."
-},
-{
-"id": 765,
-"area": "Lines you can type in the box",
-"start": "box",
-"try": "Tap a source on an answer to open it",
-"expect": "The tapped source opens, in-app or outside the app as appropriate.",
-"way": "Open an answer card and tap a row under From, Also yours or Already found."
-},
-{
-"id": 766,
-"area": "Lines you can type in the box",
-"start": "box",
-"try": "Tap Look on the web to look online, then see \"about ₹3\"",
-"expect": "A web search runs, with \"about ₹3\" shown only while a connection exists.",
-"way": "Ask a question, tap Go, then tap Look on the web on the answer card."
-},
-{
 "id": 767,
 "area": "Lines you can type in the box",
 "start": "box",
@@ -6184,22 +5992,6 @@
 "way": "Open Settings (Log and status), then unfold the diary entries under Waiting questions and Diary."
 },
 {
-"id": 774,
-"area": "Lines you can type in the box",
-"start": "box",
-"try": "Tap a suggested example to put it in the box",
-"expect": "The example's words appear in the input line.",
-"way": "Open the box, ask what the box can say, then tap an example line."
-},
-{
-"id": 775,
-"area": "Lines you can type in the box",
-"start": "settings",
-"try": "Tap Bring back in Recently deleted to restore a note",
-"expect": "The deleted note is restored from Recently deleted.",
-"way": "Open Settings, scroll to Recently deleted, and tap Bring back on the note."
-},
-{
 "id": 776,
 "area": "Lines you can type in the box",
 "start": "project-sheets",
@@ -6214,14 +6006,6 @@
 "try": "Tap Undo all on a grouped log row to undo the group",
 "expect": "The grouped log rows are undone together.",
 "way": "Open Settings, expand the diary, and tap Undo all on a grouped row."
-},
-{
-"id": 778,
-"area": "Lines you can type in the box",
-"start": "settings",
-"try": "Search the log for an old entry",
-"expect": "Matching diary entries are listed for the search words.",
-"way": "Open Settings and type in Search the log."
 },
 {
 "id": 779,
@@ -6264,14 +6048,6 @@
 "way": ""
 },
 {
-"id": 784,
-"area": "Finding your way: the bottom bar and the box",
-"start": "box-commands",
-"try": "Type \"next step: order paper\" on a project",
-"expect": "",
-"way": ""
-},
-{
 "id": 785,
 "area": "Finding your way: the bottom bar and the box",
 "start": "box-commands",
@@ -6288,26 +6064,10 @@
 "way": ""
 },
 {
-"id": 787,
-"area": "Finding your way: the bottom bar and the box",
-"start": "box-commands",
-"try": "Type \"move this to balcony garden\" to file a note",
-"expect": "",
-"way": ""
-},
-{
 "id": 788,
 "area": "Finding your way: the bottom bar and the box",
 "start": "box-commands",
 "try": "Type a new project's name to create it (\"new project: Audio diary\")",
-"expect": "",
-"way": ""
-},
-{
-"id": 789,
-"area": "Finding your way: the bottom bar and the box",
-"start": "box-commands",
-"try": "Type \"less about mining companies\" on a topic to correct it",
 "expect": "",
 "way": ""
 },
@@ -6340,22 +6100,6 @@
 "area": "Finding your way: the bottom bar and the box",
 "start": "box-commands",
 "try": "Type \"send to my desktop\" to send to your desktop",
-"expect": "",
-"way": ""
-},
-{
-"id": 794,
-"area": "Finding your way: the bottom bar and the box",
-"start": "box-commands",
-"try": "Type \"link this to {project}\" on a finding",
-"expect": "",
-"way": ""
-},
-{
-"id": 795,
-"area": "Finding your way: the bottom bar and the box",
-"start": "box-commands",
-"try": "Type \"save this\" on a finding to keep it",
 "expect": "",
 "way": ""
 },
@@ -6396,14 +6140,6 @@
 "area": "Notes",
 "start": "share",
 "try": "Add a line about a shared note before it closes",
-"expect": "",
-"way": ""
-},
-{
-"id": 801,
-"area": "Notes",
-"start": "share",
-"try": "Follow a channel, podcast or blog link instead of saving it",
 "expect": "",
 "way": ""
 },

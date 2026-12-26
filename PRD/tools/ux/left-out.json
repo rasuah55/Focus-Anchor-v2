@@ -1253,5 +1253,170 @@
 "area": "Lines you can type in the box",
 "try_": "See \"That can't be taken back\" when something can't be undone",
 "why": "No way is given to produce an unundoable action on demand."
+},
+{
+"area": "Finding your way: the bottom bar and the box",
+"try_": "Search your things by typing \"find printers\" or \"show me the tax papers\"",
+"why": "the same as another line"
+},
+{
+"area": "Finding your way: the bottom bar and the box",
+"try_": "Ask \"what should I do\" to see what's next",
+"why": "the same as another line"
+},
+{
+"area": "Finding your way: the bottom bar and the box",
+"try_": "Ask \"what's due this week\" to see deadlines",
+"why": "the same as another line"
+},
+{
+"area": "Finding your way: the bottom bar and the box",
+"try_": "Type \"this is too much\" to be offered ways to show less",
+"why": "the same as another line"
+},
+{
+"area": "Finding your way: the bottom bar and the box",
+"try_": "Tap Save as a note to keep an answer",
+"why": "the same as another line"
+},
+{
+"area": "Finding your way: the bottom bar and the box",
+"try_": "Tap New question to start a fresh answer",
+"why": "the same as another line"
+},
+{
+"area": "Finding your way: the bottom bar and the box",
+"try_": "Type \"start 25 minutes on the photo book\" to start a timer",
+"why": "the same as another line"
+},
+{
+"area": "Finding your way: the bottom bar and the box",
+"try_": "Type \"bring back {words}\" to search Recently deleted",
+"why": "the same as another line"
+},
+{
+"area": "Today and the digest",
+"try_": "Resume a paused timer",
+"why": "the same as another line"
+},
+{
+"area": "Today and the digest",
+"try_": "Stop a running timer",
+"why": "the same as another line"
+},
+{
+"area": "Today and the digest",
+"try_": "Answer a waiting yes-or-no question",
+"why": "the same as another line"
+},
+{
+"area": "Projects",
+"try_": "See chips with what a typed task line will set, like a deadline or minutes",
+"why": "the same as another line"
+},
+{
+"area": "Projects",
+"try_": "Pause a running timer with **Pause**",
+"why": "the same as another line"
+},
+{
+"area": "Projects",
+"try_": "Delete a project",
+"why": "the same as another line"
+},
+{
+"area": "Tasks, timers and reminders",
+"try_": "Tap Pause to freeze a running timer",
+"why": "the same as another line"
+},
+{
+"area": "Tasks, timers and reminders",
+"try_": "Tap Resume to continue a paused timer",
+"why": "the same as another line"
+},
+{
+"area": "Following: topics, sources and newsletters",
+"try_": "Look now at a topic that is active and online",
+"why": "the same as another line"
+},
+{
+"area": "Opportunities and post ideas",
+"try_": "Tap an opportunity to open or close its card",
+"why": "the same as another line"
+},
+{
+"area": "Settings, keys, money and the log",
+"try_": "Open Fine tuning",
+"why": "the same as another line"
+},
+{
+"area": "Settings, keys, money and the log",
+"try_": "Undo a grouped log entry all at once",
+"why": "the same as another line"
+},
+{
+"area": "Lines you can type in the box",
+"try_": "Type \"new project: Audio diary\" to make a project",
+"why": "the same as another line"
+},
+{
+"area": "Lines you can type in the box",
+"try_": "Tap Delete on an answer to remove it",
+"why": "the same as another line"
+},
+{
+"area": "Lines you can type in the box",
+"try_": "Tap a source on an answer to open it",
+"why": "the same as another line"
+},
+{
+"area": "Lines you can type in the box",
+"try_": "Tap Look on the web to look online, then see \"about ₹3\"",
+"why": "the same as another line"
+},
+{
+"area": "Lines you can type in the box",
+"try_": "Tap a suggested example to put it in the box",
+"why": "the same as another line"
+},
+{
+"area": "Lines you can type in the box",
+"try_": "Tap Bring back in Recently deleted to restore a note",
+"why": "the same as another line"
+},
+{
+"area": "Lines you can type in the box",
+"try_": "Search the log for an old entry",
+"why": "the same as another line"
+},
+{
+"area": "Finding your way: the bottom bar and the box",
+"try_": "Type \"next step: order paper\" on a project",
+"why": "the same as another line"
+},
+{
+"area": "Finding your way: the bottom bar and the box",
+"try_": "Type \"move this to balcony garden\" to file a note",
+"why": "the same as another line"
+},
+{
+"area": "Finding your way: the bottom bar and the box",
+"try_": "Type \"less about mining companies\" on a topic to correct it",
+"why": "the same as another line"
+},
+{
+"area": "Finding your way: the bottom bar and the box",
+"try_": "Type \"link this to {project}\" on a finding",
+"why": "the same as another line"
+},
+{
+"area": "Finding your way: the bottom bar and the box",
+"try_": "Type \"save this\" on a finding to keep it",
+"why": "the same as another line"
+},
+{
+"area": "Notes",
+"try_": "Follow a channel, podcast or blog link instead of saving it",
+"why": "the same as another line"
 }
 ]
