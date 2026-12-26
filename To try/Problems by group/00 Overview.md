@@ -8,7 +8,7 @@ The 4,561 lines under "By screen" and "By feature" in `Problems.md`, each put in
 | 2 | [Cut off or covered](<02 Cut off or covered.md>) | 547 | 29 | 465 | 53 | 19 | settings, settings-alone, goal | cleaned: 32 items |
 | 3 | [Words that don't explain themselves](<03 Words that don't explain themselves.md>) | 468 | 3 | 370 | 95 | 29 | following-empty, notes, project | cleaned: 70 items |
 | 4 | [Something promised isn't there](<04 Something promised isn't there.md>) | 441 | 90 | 320 | 31 | 17 | Projects, Following, Goals, habits and study | cleaned: 42 items |
-| 5 | [Tapping does nothing](<05 Tapping does nothing.md>) | 409 | 106 | 280 | 23 | 15 | Projects, study, Opportunities and post ideas | |
+| 5 | [Tapping does nothing](<05 Tapping does nothing.md>) | 409 | 106 | 280 | 23 | 15 | Projects, study, Opportunities and post ideas | cleaned: 30 items |
 | 6 | [Can't see what is on or chosen](<06 Can't see what is on or chosen.md>) | 373 | 13 | 313 | 47 | 6 | Tasks, timers and reminders, Notes, notes-empty | |
 | 7 | [It does something else than asked](<07 It does something else than asked.md>) | 278 | 72 | 195 | 11 | 42 | Lines you can type in the box, Finding your way, Following | |
 | 8 | [Can't tell what can be tapped](<08 Can't tell what can be tapped.md>) | 275 | 3 | 208 | 64 | 0 | today-quiet, settings, today-empty | |
