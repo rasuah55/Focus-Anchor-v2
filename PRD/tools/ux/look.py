@@ -8,7 +8,7 @@ import walk
 from walk import APP, adb, sh, rows, type_in
 
 OUT = 'look-out'
-MOST = 70    # steps on one screen; a small screen ends long before
+MOST = 90    # steps on one screen; a small screen ends long before
 HELP_AFTER = 5    # steps without finding a feature, then the handbook's way is told
 walk.MOST_USD = float(os.environ.get("UX_MOST_USD", "0.4"))
 
@@ -102,7 +102,7 @@ What counts as a fault, in this order:
 - it can't be seen: what is open or closed, where an open part ends, what can be tapped and what is only words, which thing is chosen, everything in one shade, words cut off, covered, too small, too pale, too crowded;
 - it can't be understood: words only the makers know, two names for one thing, a label that says something else than what happens, no word on what just happened or to what;
 - it is long-winded: too many taps, something needed is far down, hidden or missing.
-Write a fault only when you see it now or saw it happen. Name the exact words and place. Do not repeat one already written. No taste, no wishes for new features. The data is made up: never judge it. No keys of AI services are set, so answers by AI can't come; that alone is no fault. Do not type any key or password.'''
+Write a fault only when you see it now or saw it happen. Name the exact words and place. Do not repeat one already written for this same place. No taste, no wishes for new features. The data is made up: never judge it; names and headlines in it repeat ("Photo book 3", the same headline twice), and its photos have no picture in them, only an empty frame. The app files its made-up notes in the background, so counts may move by themselves. What the handbook says and you don't find is only a fault after you scrolled to the end. No keys of AI services are set, so answers by AI can't come; that alone is no fault. Do not type any key or password.'''
 
 DO = '''"do": "tap|hold|pull_left|pull_right|type|clear|scroll_down|scroll_up|back|enter|reopen|done", "on": <number, for tap, hold and pull>, "text": "<for type; first tap the field>", "why": "<what you try, and what you expect>"'''
 FAULTS = '''"faults": [{"what": "<one or two plain sentences: what is wrong and what it does to me>", "where": "<the words or thing on the screen>", "kind": "broken|unseen|unclear|long", "how_bad": <3 stops me, 2 slows me, 1 small>}]'''
@@ -111,14 +111,14 @@ SYSTEM = '''You review the screens of a phone app for notes, projects, tasks and
 You see one screen at a time: its picture and a numbered list of what is on it (in brackets: the name a screen reader says, which a person who sees does not get).
 Try EVERY thing on this screen: each button, switch, field, menu, folded part, each gesture, and what opens from it, one level deep; save, undo, cancel and close too. You are told what was seen but not tried yet: work through it. Of rows of the same sort (many notes, many tasks) try one or two. Leave the bottom bar and other screens alone unless they are what this tour is about; "reopen" brings this screen back from anywhere. Look at what happened after each step before going on.
 ''' + WANTS + '''
-Answer with one JSON object only: {''' + FAULTS + ''', "skip": [<names from the not-tried list that are rows of a sort you tried, or lead away>], ''' + DO + '''}
+Answer with one JSON object only: {''' + FAULTS + ''', "skip": [<at most 5 names from the not-tried list that are rows of a sort you really tried, or the bottom bar; never a button, switch, menu or folded part>], ''' + DO + '''}
 Say done only when nothing is left to try.'''
 
 FEATURE = '''You try out what a phone app for notes, projects, tasks and news promises, for its one owner. You are given a few features, one after the other. Try each really, to its end, the way a normal person would, and judge what happened, not what is promised.
 You see one screen at a time: its picture and a numbered list of what is on it (in brackets: the name a screen reader says, which a person who sees does not get). After each step you are told what was changed in the app's own storage. A good result needs both: it was done, and the screen tells me so.
 ''' + WANTS + '''
 Answer with one JSON object only: {''' + FAULTS + ''', "verdict": null or {"is": "works|poor|broken|not_found|cannot_try", "why": "<what you saw>"}, ''' + DO + '''}
-Give a verdict as soon as the feature at hand is settled; the next one is then given to you. works: done and clear. poor: it can be done, but it was hard to find, slow or unclear (write the fault as well). broken: it does not do what it says. not_found: you searched and it is not there. cannot_try: only when it needs something this phone doesn't have (a key, a night passing, another app, no internet). While verdict is null, do the next step. Never say done.'''
+Give a verdict as soon as the feature at hand is settled; the next one is then given to you. works: done and clear. poor: it can be done, but it was hard to find, slow or unclear (write the fault as well). broken: it does not do what it says. not_found: you searched and it is not there. cannot_try: only when it needs something this phone doesn't have (a key, a night passing, another app, no internet), or a sort of data that isn't there and that you can't make yourself. While verdict is null, do the next step. Never say done.'''
 
 CHECK = '''You check the list of faults another tester wrote about a phone app. For each, look at the pictures (before and after their action) and the list of what was on the screen, and be strict: is it really so, and would a normal person be bothered by it? Faults about made-up data, taste, or things that are normal on Android are not real. Answer with one JSON object only: {"checked": [{"n": <number>, "real": true|false, "how_bad": <1 to 3>, "why": "<short>"}]}'''
 
@@ -160,18 +160,21 @@ def pic(path): return {'type': 'image_url', 'image_url': {'url': 'data:image/jpe
 
 
 def fill(scene):
-    sh(f'pm clear {APP}'); sh(f'pm grant {APP} android.permission.POST_NOTIFICATIONS')
-    if scene is None: return
-    sh(f'am broadcast -n {APP}/dev.oneapp.app.FillReceiver --es scene {scene} --ez started true')
-    for _ in range(40):
-        time.sleep(1)
-        if rows("SELECT id FROM status WHERE id='first:end'"): return
+    for go in range(3):
+        sh(f'pm clear {APP}'); sh(f'pm grant {APP} android.permission.POST_NOTIFICATIONS')
+        if scene is None: return
+        time.sleep(1 + 5 * go); sh(f'am broadcast -n {APP}/dev.oneapp.app.FillReceiver --es scene {scene} --ez started true')
+        for _ in range(60):
+            time.sleep(1)
+            if rows("SELECT id FROM status WHERE id='first:end'"): return
     raise RuntimeError('The made-up data did not go in')
 
 
 def start(route):
     if route == 'share':
-        sh(f"am start -W -n {APP}/dev.oneapp.app.ShareActivity -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'https://example.com/an-article\\ about\\ paper'")
+        sh(f"am start -W -n {APP}/dev.oneapp.app.ShareActivity -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'https://example.com/an-article-about-paper'")
+        # Untouched, the sheet closes after four seconds, faster than a tester reads: touch its field, then put the keyboard away.
+        time.sleep(1.5); sh('input tap 540 1575'); time.sleep(1.2); sh('input keyevent 4')
     else:
         extra = " --es route '" + route.replace("'", "'\\''") + "'" if route else ''
         sh(f'am start -W -S -n {APP}/dev.oneapp.app.MainActivity{extra}')
@@ -183,21 +186,25 @@ def crash():
     return log[-1500:] if APP in log else ''
 
 
+MINE = 'note task project topic goal milestone habit habit_day habit_break timer time_entry decision study_subject study_review post_place post_idea profile_fact setting'.split()
+
+
 def stored():
-    """What is in the app's storage, by table: how many rows, and a mark that changes with their words."""
+    """My things in the app's storage, counted, and what the log says I did. What the app does by itself is left out."""
     rows('SELECT 1'); out = {}
     try:
         db = sqlite3.connect('db/one.db')
-        for (t,) in db.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall():
-            if t.startswith(('sqlite', 'android', 'room')) or '_fts' in t or 'Fts' in t or t.startswith('search') or t in ('status', 'counter', 'run'): continue
-            all_ = db.execute(f'SELECT * FROM "{t}"').fetchall(); out[t] = (len(all_), hash(str(all_)))
+        for t in MINE: out[t] = db.execute(f'SELECT count(*) FROM "{t}" WHERE deletedAt IS NULL').fetchone()[0]
+        out['log'] = {i: d for i, d in db.execute("SELECT id, did || CASE WHEN undoneAt IS NULL THEN '' ELSE ' (undone)' END FROM log WHERE \"by\" = 'ME' ORDER BY at")}
         db.close()
-    except sqlite3.Error: pass
+    except sqlite3.Error as e: out.setdefault('log', {}); out['trouble'] = str(e)
     return out
 
 
 def changed(old, new):
-    return ', '.join(f'{t} {old[t][0]}->{new[t][0]}' if old[t][0] != new[t][0] else f'{t} changed' for t in new if t in old and old[t] != new[t]) or 'nothing'
+    said = [f'{t} {old[t]}->{new[t]}' for t in MINE if t in old and t in new and old[t] != new[t]]
+    said += ['log: ' + d[:90] for i, d in new['log'].items() if old['log'].get(i) != d][:4]
+    return '; '.join(said) or 'nothing'
 
 
 def act(a, items, way):
@@ -247,49 +254,60 @@ class Walk:
         return hit
 
 
+HOW = {
+    'looks': 'Do not act now, only look, as a designer who has to sign this screen off: contrast, sameness, what is open or closed, what is chosen, what can be tapped, order and weight of things, spacing, words cut off, wording. Write every single thing that is wrong, small ones too.',
+    'dark': 'The screen is shown here in dark colours. Write only what is wrong because of that: unreadable, too pale, not to be told apart.',
+    'letters': 'The screen is shown here with letters at 150%. Write only what is wrong because of that: cut off, overlapping, pushed out, unreadable.',
+}
+
+
 def tour(name, about, route, scene):
     """Every thing on one screen."""
     fill(scene); way = route() if callable(route) else route
     start(way); crash(); w = Walk(f'{OUT}/{name}', way); system = SYSTEM + '\n\nThis screen is for: ' + about + '.' + handbook(name)
-    seen, tried, again = {}, set(), 0
+    seen, tried, skipped, again = {}, set(), set(), 0
     for _ in range(MOST):
         w.look()
         for _, _, t in w.items:
             if not t.startswith('words: '): seen.setdefault(name_of(t), w.n)
         left = [x for x in seen if x not in tried]
         a = w.ask(system, 'Seen but not tried yet:\n' + ('\n'.join('- ' + x for x in left[:60]) or 'nothing'))
-        for x in a.get('skip') or []: tried.add(str(x)[:70])
+        for x in (a.get('skip') or [])[:5]: tried.add(str(x)[:70]); skipped.add(str(x)[:70])
         left = [x for x in seen if x not in tried]
         if a.get('do') == 'done':
-            if not left or again == 2: break
+            if not left or again == 4: break
             again += 1; w.talk.append(f'(not done: {len(left)} things are not tried yet; reopened)'); start(way); continue
         hit = w.do(a)
         if hit: tried.add(name_of(hit[2]))
         elif a.get('do') == 'type': tried.update(name_of(t) for _, _, t in w.items if t.startswith('field') and '(active)' in t)
     # The same screen in the dark and with large letters: only looked at.
-    for word, on, off in (('dark', 'cmd uimode night yes', 'cmd uimode night no'), ('letters', 'settings put system font_scale 1.5', 'settings put system font_scale 1.0')):
+    for word, on, off in (('looks', 'true', 'true'), ('dark', 'cmd uimode night yes', 'cmd uimode night no'), ('letters', 'settings put system font_scale 1.5', 'settings put system font_scale 1.0')):
         sh(on); time.sleep(1); start(way); jpg, items, _ = see(f'{w.folder}/{word}.png'); sh(off)
-        a = walk.ask([{'role': 'system', 'content': system}, {'role': 'user', 'content': [{'type': 'text', 'text': f'The screen is shown here {"in dark colours" if word == "dark" else "with letters at 150%"}. Write only what is wrong because of that: cut off, overlapping, unreadable, not to be told apart. "do" is "done".\n' + '\n'.join(t for _, _, t in items)}, pic(jpg)]}], 900)
+        a = walk.ask([{'role': 'system', 'content': system}, {'role': 'user', 'content': [{'type': 'text', 'text': HOW[word] + ' "do" is "done".\n' + '\n'.join(t for _, _, t in items)}, pic(jpg)]}], 900)
         for f in a.get('faults') or []:
             if isinstance(f, dict) and f.get('what'): w.faults.append({**f, 'step': word, 'after': '', 'what': f'({word}) ' + f['what']})
-    return dict(kind='screen', screen=name, steps=w.talk, seen=len(seen), not_tried=[x for x in seen if x not in tried], faults=check(w.folder, w.faults))
+    return dict(kind='screen', screen=name, steps=w.talk, seen=len(seen), not_tried=[x for x in seen if x not in tried], skipped=sorted(skipped), faults=check(w.folder, w.faults))
 
 
-def try_out(name, start_at, cases):
+def try_out(name, start_at, cases, again=False):
     """A few features that belong together, one after the other in the same made-up data."""
     _, about, route, scene = next(s for s in SCREENS if s[0] == start_at)
     fill(scene); way = route() if callable(route) else route
     start(way); crash(); w = Walk(f'{OUT}/{name}', way); verdicts = []
     for c in cases:
         w.talk.append(f'--- next feature: {c["try"]}'); v, begun, helped = None, len(w.faults), False
-        for n in range(c.get('steps', 14)):
+        for n in range(16):
             w.look(); told = f'The feature to try now: {c["try"]}\nWhat should happen: {c.get("expect") or "what the words say"}'
-            if n >= HELP_AFTER: helped = True; told += '\nWhere it is, in case you have not found it (needing this is a fault: hard to find): ' + (c.get('way') or 'not known')
+            if again or n >= HELP_AFTER: helped = True; told += '\nWhere it is, in case you have not found it (needing this is a fault: hard to find): ' + (c.get('way') or 'not known')
             a = w.ask(FEATURE, told); v = a.get('verdict')
             if isinstance(v, dict) and v.get('is'): break
             v = None; w.do(a)
         verdicts.append(dict(id=c['id'], try_=c['try'], verdict=(v or {}).get('is', 'not settled'), why=(v or {}).get('why', ''), helped=helped, steps=n + 1, at=w.n, faults=[begun, len(w.faults)]))
-    return dict(kind='features', screen=name, steps=w.talk, verdicts=verdicts, faults=check(w.folder, w.faults))
+    out = [dict(kind='features', screen=name, steps=w.talk, verdicts=verdicts, faults=check(w.folder, w.faults))]
+    # What didn't work is tried once more from the start by someone who knows the way: was it the app or the tester?
+    failed = {v['id'] for v in verdicts if v['verdict'] in ('broken', 'not_found', 'not settled')}
+    if failed and not again: out += try_out(name + '-again', start_at, [c for c in cases if c['id'] in failed], True)
+    return out
 
 
 def check(folder, faults):
@@ -324,5 +342,6 @@ if __name__ == '__main__':
         try: out = go()
         except SystemExit as e: print(name, e, flush=True); break
         except Exception as e: out = dict(kind=what, screen=name, steps=[], faults=[], problem=f'{type(e).__name__} {e}'[:300])
-        with open(f'{OUT}/{what}{part}.jsonl', 'a') as f: f.write(json.dumps(out, ensure_ascii=False) + '\n')
-        print(f"{name:20} {len(out['steps'])} steps, {len(out['faults'])} faults, {sum(bool(f.get('real') or f.get('sure')) for f in out['faults'])} confirmed, {len(out.get('not_tried', []))} of {out.get('seen', 0)} not tried, {[v['verdict'] for v in out.get('verdicts', [])]} ${walk.spent:.3f} {out.get('problem', '')}", flush=True)
+        for r in out if isinstance(out, list) else [out]:
+            with open(f'{OUT}/{what}{part}.jsonl', 'a') as f: f.write(json.dumps(r, ensure_ascii=False) + '\n')
+            print(f"{r['screen']:20} {len(r['steps'])} steps, {len(r['faults'])} faults, {sum(bool(f.get('real') or f.get('sure')) for f in r['faults'])} confirmed, {len(r.get('not_tried', []))} of {r.get('seen', 0)} not tried, {[v['verdict'] for v in r.get('verdicts', [])]} ${walk.spent:.3f} {r.get('problem', '')}", flush=True)
