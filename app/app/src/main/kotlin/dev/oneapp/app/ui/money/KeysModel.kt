@@ -17,6 +17,10 @@ data class ServiceRow(val name: KeyName, val title: String, val forAndCost: Stri
 
 data class KeysState(val services: List<ServiceRow> = emptyList())
 
+/** What stands in the field: whose key it is, so that no key is put into another's field. */
+val ServiceRow.fieldName: String
+    get() = if (name == KeyName.MAIL_ADDRESS || name == KeyName.MAIL_PASSWORD || name == KeyName.DESKTOP_PASSPHRASE) title else "$title key"
+
 sealed interface KeysEvent {
     /** The typed key goes straight to the vault; the page keeps nothing of it. */
     data class Save(val name: KeyName, val value: String) : KeysEvent
@@ -64,7 +68,7 @@ class KeysModel(private val graph: AppGraph) : ViewModel() {
 
         /** The services in the order the page shows them, with the words the sheet gives for each. */
         val PAGE: List<Page> = listOf(
-            Page(KeyName.OPENROUTER, "OpenRouter (runs DeepSeek)", "The AI: DeepSeek, unless you pick another model. It takes a key from OpenRouter; a DeepSeek key goes below. About ₹100 a month. Set a monthly limit on the key, leave automatic top-up off, and switch zero data retention on.", "openrouter.ai/settings/keys", listOf(
+            Page(KeyName.OPENROUTER, "OpenRouter", "The AI: DeepSeek, unless you pick another model. It takes a key from OpenRouter; a DeepSeek key goes below. About ₹100 a month. Set a monthly limit on the key, leave automatic top-up off, and switch zero data retention on.", "openrouter.ai/settings/keys", listOf(
                 "Make an account and buy some credit first.",
                 "Open the page above and make a new key.",
                 "Set a monthly limit on the key, and leave automatic top-up off.",

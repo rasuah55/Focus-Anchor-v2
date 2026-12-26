@@ -31,6 +31,7 @@ import dev.oneapp.app.ui.parts.PlainButton
 import dev.oneapp.app.ui.parts.SettingRows
 import dev.oneapp.app.ui.theme.Look
 import dev.oneapp.core.action.Action
+import dev.oneapp.core.settings.Settings
 
 /** The AI and money page, as a part: it fills the screen it is put in, pads its own sides, and holds no logic. */
 @Composable fun MoneyScreen(state: MoneyState, on: (MoneyEvent) -> Unit) {
@@ -46,6 +47,9 @@ import dev.oneapp.core.action.Action
 /** The page without its title, for a list that holds it: this page, and the group of Log and status. */
 fun LazyListScope.moneyItems(state: MoneyState, on: (MoneyEvent) -> Unit) {
     item { Text(state.headline, style = Look.type.title, color = Look.colors.ink) }
+    // The limit is what this page is opened for: right under what was spent of it.
+    val (limit, others) = state.settings.partition { it.setting == Settings.monthLimitInr }
+    if (limit.isNotEmpty()) item { SettingRows(limit, { on(MoneyEvent.Change(it)) }) }
     state.off?.let { item { Text(it, style = Look.type.body, color = Look.colors.ink) } }
     if (state.nothing) item { Empty("Nothing spent this month.") }
     if (state.byJob.isNotEmpty()) item { Group("By job", state.byJob) }
@@ -53,7 +57,7 @@ fun LazyListScope.moneyItems(state: MoneyState, on: (MoneyEvent) -> Unit) {
     if (state.byDay.isNotEmpty()) item { Group("By day", state.byDay) }
     if (state.earlier.isNotEmpty()) item { Group("Earlier months", state.earlier) }
     item { Group("Model", state.models, onChange = { on(MoneyEvent.Change(it)) }) }
-    item { SettingRows(state.settings, { on(MoneyEvent.Change(it)) }, Modifier.padding(top = Look.space.l)) }
+    item { SettingRows(others, { on(MoneyEvent.Change(it)) }, Modifier.padding(top = Look.space.l)) }
 }
 
 /** One kind of line under its word, each with a rule; the amount at the end of its line. More than three fold behind "5 more". */

@@ -177,7 +177,8 @@ internal suspend fun addTyped(
         repeat = q.repeat, fromKind = noteId?.let { Kind.NOTE }, fromId = noteId)
     val id = send(add)?.ids?.firstOrNull() ?: return null
     if (split) send(Action.SplitTask(id, q.steps))
-    q.remindAt?.let { time ->
+    // A day with a time brings its own reminder.
+    q.remindAt?.takeIf { q.doOn == null || q.dueAt == null }?.let { time ->
         val day = q.doOn?.let(LocalDate::parse) ?: graph.clock.today()
         send(Action.SetReminder(day.atTime(LocalTime.parse(time)).atZone(graph.clock.zone()).toInstant().toEpochMilli(), label = text, targetKind = Kind.TASK, targetId = id))
     }
@@ -196,7 +197,7 @@ internal fun quickChips(line: String, now: LocalDateTime, today: LocalDate, proj
         q.minutes?.let(::minutesWords),
         q.repeat.takeIf { it != Repeat.NONE }?.let(::repeatWords),
         q.steps.size.takeIf { it in 2..5 }?.let { "$it steps" },
-        q.remindAt?.let { "Reminder" },
+        (q.remindAt ?: q.dueAt?.takeIf { q.doOn != null })?.let { "Reminder" },
     )
 }
 

@@ -69,6 +69,7 @@ import java.io.File
                 // While choosing, the list stays as it is: nothing chosen can go out of sight.
                 if (!choosing) {
                     item { Text("Notes", Modifier.semantics { heading() }, style = Look.type.display, color = Look.colors.ink) }
+                    item(key = "new") { PlainButton("New note", { on(NotesEvent.New) }) }
                     item {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s), verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
                             NotesChip.entries.filter { it != NotesChip.ARCHIVED || state.archived || state.chip == it }

@@ -2,13 +2,18 @@ package dev.oneapp.data.action
 
 import dev.oneapp.core.AppClock
 import dev.oneapp.core.Ids
+import dev.oneapp.core.at
 import dev.oneapp.core.dayOf
+import dev.oneapp.core.today
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.model.*
 import dev.oneapp.core.settings.Settings
 import dev.oneapp.core.text.Words
 import dev.oneapp.data.Store
 import java.time.LocalDate
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /** Adding, editing, finishing and splitting tasks (T1). A tick is the one action with side effects: see [tick]. */
 class TaskActions : ActionHandler {
@@ -28,6 +33,7 @@ class TaskActions : ActionHandler {
         if (text.isEmpty()) throw CantDo("There's nothing to save yet.")
         // What the app adds by itself says which; what I add I have just typed.
         val line = if (ctx.by == By.APP) "Added a task: $text" else "Added a task"
+        var rings = false
         var shown = ""
         val log = ctx.store.write(ctx.by, a, ctx.why) {
             val twin = twinOf(a)
@@ -40,13 +46,53 @@ class TaskActions : ActionHandler {
             shown = id
             did = line; about = Kind.TASK to id
             val position = parentId?.let { many(Tables.task, "SELECT * FROM task WHERE parentId = ? AND deletedAt IS NULL", it).size } ?: 0
-            put(Tables.task, Task(id = id, text = text, projectId = projectId, parentId = parentId, position = position, doOn = a.doOn, dueOn = a.dueOn,
+            val task = Task(id = id, text = text, projectId = projectId, parentId = parentId, position = position, doOn = a.doOn, dueOn = a.dueOn,
                 dueAt = a.dueAt, minutes = a.minutes, energy = a.energy, repeat = a.repeat, by = ctx.by, fromKind = a.fromKind, fromId = a.fromId,
-                createdAt = now, updatedAt = now))
+                createdAt = now, updatedAt = now)
+            put(Tables.task, task)
+            // A time I gave is a time to be told.
+            if (ctx.by == By.ME) rings = remindOf(task, null, ctx)
             // What I add is work on the project; what the app adds by itself is not.
             if (ctx.by == By.ME && projectId != null) workedOn(projectId)
         }
-        return Outcome(line, log, listOf(shown))
+        // What is shown says what was understood; the log keeps the short line, since the task itself stands beside it.
+        val day = a.dueOn?.let { "by ${dayWords(it, ctx.store.clock)}" } ?: a.doOn?.let { dayWords(it, ctx.store.clock) }
+        val said = if (ctx.by == By.APP) line else listOfNotNull("$line: $text", if (day != null && a.dueAt != null) "$day at ${a.dueAt}" else day,
+            "I'll remind you".takeIf { rings }).joinToString(" · ")
+        return Outcome(said, log, listOf(shown))
+    }
+
+    /**
+     * The reminder of a task with a day and a time of its own: set with the task, moved when the task moves, taken away when the time goes.
+     * [old] = the task before the change. A reminder I set to another time stays as it is. True when one waits now.
+     */
+    private suspend fun Store.Tx.remindOf(task: Task, old: Task?, ctx: Ctx): Boolean {
+        val clock = ctx.store.clock
+        fun time(t: Task?): Long? = t?.doOn?.let { day -> t.dueAt?.let { clock.at(LocalDate.parse(day), LocalTime.parse(it)) } }
+        val from = time(old)
+        val to = time(task)
+        if (from == to) return false
+        val waiting = from?.let {
+            many(Tables.timer, "SELECT * FROM timer WHERE kind = 'REMINDER' AND state = 'WAITING' AND targetKind = 'TASK' AND targetId = ? AND fireAt = ? AND deletedAt IS NULL",
+                task.id, it.toString()).firstOrNull()
+        }
+        if (to == null || to <= now) {
+            if (waiting != null) put(Tables.timer, waiting.copy(state = TimerState.CANCELLED))
+            return false
+        }
+        put(Tables.timer, waiting?.copy(fireAt = to, label = task.text) ?: Timer(id = Ids.new(), kind = TimerKind.REMINDER, label = task.text,
+            targetKind = Kind.TASK, targetId = task.id, projectId = task.projectId, state = TimerState.WAITING, fireAt = to, by = ctx.by, createdAt = now))
+        return true
+    }
+
+    private fun dayWords(iso: String, clock: AppClock): String {
+        val day = LocalDate.parse(iso)
+        val today = clock.today()
+        return when (day) {
+            today -> "today"
+            today.plusDays(1) -> "tomorrow"
+            else -> day.format(DateTimeFormatter.ofPattern(if (day.year == today.year) "d MMMM" else "d MMMM yyyy", Locale.ENGLISH))
+        }
     }
 
     private suspend fun Store.Tx.twinOf(a: Action.AddTask): Task? {
@@ -76,6 +122,7 @@ class TaskActions : ActionHandler {
             if (movedLater) line = "Moved: ${task.text}"
             did = line; about = Kind.TASK to old.id
             put(Tables.task, task.copy(updatedAt = now))
+            remindOf(task, old, ctx)
             if (movedLater && putOff >= slipLimit()) {
                 ask(AskKind.SLIPPING_TASK, "“$text” has moved ${times(putOff)} times.", "Making it smaller often helps.",
                     Action.SetTaskState(task.id, TaskState.DROPPED), about = Kind.TASK to task.id,

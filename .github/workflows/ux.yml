@@ -3,6 +3,8 @@
 name: UX test
 on:
   workflow_dispatch:
+    inputs:
+      what: { description: "walk = everyday tasks, look = every screen", type: choice, options: [walk, look], default: walk }
   push:
     branches: ["claude/**"]
     paths: ["PRD/tools/ux/start"]
@@ -14,8 +16,11 @@ jobs:
   app:
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    outputs: { what: "${{ steps.what.outputs.what }}" }
     steps:
       - uses: actions/checkout@v7
+      - id: what
+        run: echo "what=${{ inputs.what || '' }}$([ -n '${{ inputs.what }}' ] || cut -d' ' -f1 PRD/tools/ux/start)" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-java@v6
         with: { distribution: temurin, java-version: 17 }
       - name: Build the test version
@@ -27,6 +32,7 @@ jobs:
         with: { name: app, path: app/app/build/outputs/apk/debug/app-debug.apk, retention-days: 3 }
   walk:
     needs: app
+    if: needs.app.outputs.what == 'walk'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy:
@@ -37,22 +43,7 @@ jobs:
       - uses: actions/download-artifact@v8
         with: { name: app }
       - name: The phone
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
-          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-          pip install --quiet pillow
-          S="$ANDROID_HOME/cmdline-tools/latest/bin"; I="system-images;android-35;google_apis;x86_64"
-          (yes || true) | "$S/sdkmanager" emulator platform-tools "$I" > /dev/null
-          export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"    # the two tools look in different places otherwise
-          echo no | "$S/avdmanager" create avd -n phone -k "$I" -d pixel_6
-          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
-          nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 > emulator.log 2>&1 &
-          sleep 5; kill -0 $! || { cat emulator.log; exit 1; }
-          A="$ANDROID_HOME/platform-tools/adb"
-          timeout 600 bash -c "until [ \"\$($A shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')\" = 1 ]; do sleep 3; done" || { tail -30 emulator.log; exit 1; }
-          for s in window_animation_scale transition_animation_scale animator_duration_scale; do $A shell settings put global $s 0; done
-          $A shell settings put secure show_ime_with_hard_keyboard 0
-          $A install -g app-debug.apk
+        run: bash PRD/tools/ux/phone.sh
       - name: Is the phone ready?
         run: python3 PRD/tools/ux/walk.py check
       - name: The tasks
@@ -75,3 +66,24 @@ jobs:
                   r = json.loads(l); a = [s['annoyed'] for s in r['path'] if s.get('annoyed')]
                   print(f"| {r['task']} | {'yes' if r['success'] else 'NO'} | {r['end']} | {r['steps']} | {'; '.join(a)[:400]} |")
           PY
+  look:
+    needs: app
+    if: needs.app.outputs.what == 'look'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix: { part: [0, 1, 2, 3] }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: app }
+      - name: The phone
+        run: bash PRD/tools/ux/phone.sh
+      - name: Every screen
+        env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+        run: python3 PRD/tools/ux/look.py ${{ matrix.part }} 4
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: "look-${{ matrix.part }}", path: look-out, retention-days: 30, if-no-files-found: ignore }

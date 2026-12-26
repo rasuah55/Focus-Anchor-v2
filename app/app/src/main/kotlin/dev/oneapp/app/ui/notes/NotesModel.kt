@@ -74,6 +74,8 @@ sealed interface NotesEvent {
     data class Open(val id: String) : NotesEvent
     /** Bring in my Keep notes: the host goes to Bring things in. */
     data object Import : NotesEvent
+    /** New note: the host opens the box for one. */
+    data object New : NotesEvent
     data object ReachedEnd : NotesEvent
     /** A long press, or a tap while choosing: chooses the note or lets it go. */
     data class Toggle(val id: String) : NotesEvent
@@ -140,7 +142,7 @@ class NotesModel(private val graph: AppGraph, start: NotesChip = NotesChip.ALL) 
             NotesEvent.DeleteChosen -> act { Action.DeleteNotes(it) }
             NotesEvent.Undo -> undoing.line.value?.logId?.let { id -> send(Action.UndoEntry(id)) }
             NotesEvent.ReachedEnd -> if (state.value.more) pick.value = pick.value.let { it.copy(pages = state.value.months.sumOf { m -> m.notes.size } / PAGE + 1) }
-            is NotesEvent.Open, NotesEvent.Import -> Unit
+            is NotesEvent.Open, NotesEvent.Import, NotesEvent.New -> Unit
         }
     }
 
