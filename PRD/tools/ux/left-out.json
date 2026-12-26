@@ -1,0 +1,1257 @@
+[
+{
+"area": "The desktop program",
+"try_": "Open the folder where your copy lives from the tray, like the \"Backup\" folder",
+"why": "runs on Windows"
+},
+{
+"area": "The desktop program",
+"try_": "Start a fresh check right away with Check now instead of waiting",
+"why": "runs on Windows"
+},
+{
+"area": "The desktop program",
+"try_": "Open the settings window again to change your repository, key, passphrase or folder",
+"why": "runs on Windows"
+},
+{
+"area": "The desktop program",
+"try_": "Tick \"Start when I sign in\" so the program appears when you log in",
+"why": "runs on Windows"
+},
+{
+"area": "The desktop program",
+"try_": "Leave \"Start when I sign in\" off so it doesn't start by itself",
+"why": "runs on Windows"
+},
+{
+"area": "The desktop program",
+"try_": "Type your repository as owner/name, like \"anna/one-backup\"",
+"why": "runs on Windows"
+},
+{
+"area": "The desktop program",
+"try_": "Paste your GitHub key into the \"Key from GitHub\" box",
+"why": "runs on Windows"
+},
+{
+"area": "The desktop program",
+"try_": "Choose a passphrase that matches the one your phone uses",
+"why": "runs on Windows"
+},
+{
+"area": "The desktop program",
+"try_": "Pick a folder on your computer to hold the readable copy, like \"Documents\\One\"",
+"why": "runs on Windows"
+},
+{
+"area": "The desktop program",
+"try_": "Press Save to check all four answers and keep them",
+"why": "runs on Windows"
+},
+{
+"area": "The desktop program",
+"try_": "See \"Type the passphrase.\" when you press Save with the passphrase box empty",
+"why": "runs on Windows"
+},
+{
+"area": "The desktop program",
+"try_": "See a GitHub refusal, like \"That repository is public. Make it private.\", under the Save button",
+"why": "runs on Windows"
+},
+{
+"area": "The desktop program",
+"try_": "See \"The passphrase doesn't match the one your desktop uses.\" when it's the wrong one",
+"why": "runs on Windows"
+},
+{
+"area": "The desktop program",
+"try_": "See \"I can't write to that folder.\" when the folder can't be written to",
+"why": "runs on Windows"
+},
+{
+"area": "The desktop program",
+"try_": "See \"I can't save the settings.\" when the settings file can't be saved",
+"why": "runs on Windows"
+},
+{
+"area": "The desktop program",
+"try_": "Close the settings window without saving by closing it",
+"why": "runs on Windows"
+},
+{
+"area": "The desktop program",
+"try_": "See \"Last copy: today at 08:12\" in the menu once a copy has arrived",
+"why": "runs on Windows"
+},
+{
+"area": "The desktop program",
+"try_": "See \"No copy yet\" in the menu before any copy has arrived",
+"why": "runs on Windows"
+},
+{
+"area": "The desktop program",
+"try_": "See \"No connection.\" in the menu when GitHub can't be reached",
+"why": "runs on Windows"
+},
+{
+"area": "The desktop program",
+"try_": "See one of the fault lines under the top line, like \"That repository is empty. Add a README to it on GitHub, then try again.\"",
+"why": "runs on Windows"
+},
+{
+"area": "The desktop program",
+"try_": "Drop a \".txt\" file into \"Put new notes here\", like Seeds.txt holding \"buy basil\", to make a note",
+"why": "runs on Windows"
+},
+{
+"area": "The desktop program",
+"try_": "Drop a \".md\" file into \"Put new notes here\" to make a note from it",
+"why": "runs on Windows"
+},
+{
+"area": "The desktop program",
+"try_": "Drop a jpg, jpeg, png, gif, webp or heic picture into \"Put new notes here\" to make a photo note",
+"why": "runs on Windows"
+},
+{
+"area": "The desktop program",
+"try_": "Give a text file a name and have it become the note's first line, like \"Seeds\" above \"buy basil\"",
+"why": "runs on Windows"
+},
+{
+"area": "The desktop program",
+"try_": "Write text that already begins with the file's name and keep it word for word",
+"why": "runs on Windows"
+},
+{
+"area": "The desktop program",
+"try_": "Drop a UTF-8 text file saved with a byte-order mark and still get its text",
+"why": "runs on Windows"
+},
+{
+"area": "The desktop program",
+"try_": "Drop a UTF-16 text file with a byte-order mark and still get its text",
+"why": "runs on Windows"
+},
+{
+"area": "The desktop program",
+"try_": "See \"I can't use 1 file\" in the menu for a \".pdf\" or similar, and open the list of names",
+"why": "runs on Windows"
+},
+{
+"area": "The desktop program",
+"try_": "Leave a broken text file, like one not in UTF-8 or UTF-16, listed as unusable",
+"why": "runs on Windows"
+},
+{
+"area": "The desktop program",
+"try_": "Leave an empty picture file listed as unusable",
+"why": "runs on Windows"
+},
+{
+"area": "The desktop program",
+"try_": "Drop a file too big (19 MB) and see it listed as unusable",
+"why": "runs on Windows"
+},
+{
+"area": "The desktop program",
+"try_": "Drop a hidden file or one starting with \"~$\" and see it ignored",
+"why": "runs on Windows"
+},
+{
+"area": "The desktop program",
+"try_": "Wait about 10 seconds after a file stops changing before it is taken",
+"why": "runs on Windows"
+},
+{
+"area": "The desktop program",
+"try_": "Have the same text file drop twice and get only one note",
+"why": "runs on Windows"
+},
+{
+"area": "The desktop program",
+"try_": "See a file move into \"Put new notes here\\Sent\" once the phone has its note",
+"why": "runs on Windows"
+},
+{
+"area": "The desktop program",
+"try_": "Drop a second file with the same name and have it kept as \"Seeds (2).txt\"",
+"why": "runs on Windows"
+},
+{
+"area": "The desktop program",
+"try_": "Have a new phone send far fewer notes and see \"A different phone is sending, with 3 notes. Your folder has 812.\"",
+"why": "runs on Windows"
+},
+{
+"area": "The desktop program",
+"try_": "Choose \"Use the new phone\" in that question to accept its data and keep the old copy aside",
+"why": "runs on Windows"
+},
+{
+"area": "The desktop program",
+"try_": "Choose \"Not yet\" to keep your folder as it is and be asked again",
+"why": "runs on Windows"
+},
+{
+"area": "The desktop program",
+"try_": "Press \"Make a file for a new phone\" to get a zip the phone can take with it",
+"why": "runs on Windows"
+},
+{
+"area": "The desktop program",
+"try_": "Read \"This has everything up to 4 January, 08:12. What you added on the old phone after that isn't in it. The file isn't encrypted.\"",
+"why": "runs on Windows"
+},
+{
+"area": "The desktop program",
+"try_": "See \"No copy has arrived yet.\" when you ask for a new-phone file before any copy",
+"why": "runs on Windows"
+},
+{
+"area": "The desktop program",
+"try_": "Pick a name and place for the zip and have \".zip\" added, like \"For a new phone 2027-01-04.zip\"",
+"why": "runs on Windows"
+},
+{
+"area": "The desktop program",
+"try_": "Save over a file of that name and have the new one numbered (2) instead",
+"why": "runs on Windows"
+},
+{
+"area": "The desktop program",
+"try_": "Read \"Read me.txt\" in the folder explaining that changes there are written over",
+"why": "runs on Windows"
+},
+{
+"area": "The desktop program",
+"try_": "Find your notes as readable \".md\" files in the notes folder",
+"why": "runs on Windows"
+},
+{
+"area": "The desktop program",
+"try_": "Find deleted notes kept in \"Deleted\" for 30 days in the folder",
+"why": "runs on Windows"
+},
+{
+"area": "The desktop program",
+"try_": "Find the manifest, data and photos in the folder as a full copy",
+"why": "runs on Windows"
+},
+{
+"area": "The desktop program",
+"try_": "Find a note's photos alongside its text in the photos folder",
+"why": "runs on Windows"
+},
+{
+"area": "The desktop program",
+"try_": "See a file you put in the folder yourself kept in an \"old\" folder rather than overwritten",
+"why": "runs on Windows"
+},
+{
+"area": "The desktop program",
+"try_": "See \"1\", the blue circle made of a \"1\", beside the clock as the tray icon",
+"why": "runs on Windows"
+},
+{
+"area": "The desktop program",
+"try_": "Quit the program from the menu",
+"why": "runs on Windows"
+},
+{
+"area": "The desktop program",
+"try_": "Start the program a second time and have it simply not start another copy",
+"why": "runs on Windows"
+},
+{
+"area": "The desktop program",
+"try_": "Have the program look again every 5 minutes, and every 30 after a day with nothing",
+"why": "runs on Windows"
+},
+{
+"area": "The desktop program",
+"try_": "Have the program look again at the start of a new day when the computer wakes",
+"why": "runs on Windows"
+},
+{
+"area": "The desktop program",
+"try_": "Get a fresh hello once a day so the phone knows the desktop is there",
+"why": "runs on Windows"
+},
+{
+"area": "The desktop program",
+"try_": "Have the file in \"Put new notes here\" wait until the phone is reachable",
+"why": "runs on Windows"
+},
+{
+"area": "What it does by itself",
+"try_": "See \"Getting today's digest ready\" while the nightly work runs",
+"why": "happens over nights or without internet"
+},
+{
+"area": "What it does by itself",
+"try_": "Let the app check your topics and sources overnight while the app is closed",
+"why": "happens over nights or without internet"
+},
+{
+"area": "What it does by itself",
+"try_": "See \"Checked this morning\" or \"Not checked yet\" on topics and sources",
+"why": "happens over nights or without internet"
+},
+{
+"area": "What it does by itself",
+"try_": "See a log line like \"Checked 14 topics, found 23 things\" after a night's work",
+"why": "happens over nights or without internet"
+},
+{
+"area": "What it does by itself",
+"try_": "Let battery under 15% unplugged stop searching but still build the digest",
+"why": "happens over nights or without internet"
+},
+{
+"area": "What it does by itself",
+"try_": "Have the night interrupted at the ready time to rush to tidy and build the digest",
+"why": "happens over nights or without internet"
+},
+{
+"area": "What it does by itself",
+"try_": "Have finished steps skipped when a night restarts after being killed",
+"why": "happens over nights or without internet"
+},
+{
+"area": "What it does by itself",
+"try_": "Have the phone restarting a night that was due while it was off",
+"why": "happens over nights or without internet"
+},
+{
+"area": "What it does by itself",
+"try_": "Let the two-hourly work check picked sources, mail, looks, big news and similar",
+"why": "happens over nights or without internet"
+},
+{
+"area": "What it does by itself",
+"try_": "See \"Looking now. You can leave.\" while a look runs",
+"why": "happens over nights or without internet"
+},
+{
+"area": "What it does by itself",
+"try_": "See \"Found 3 new things about gold.\" after a look",
+"why": "happens over nights or without internet"
+},
+{
+"area": "What it does by itself",
+"try_": "See \"Nothing new about gold.\" after a look that found nothing",
+"why": "happens over nights or without internet"
+},
+{
+"area": "What it does by itself",
+"try_": "See \"Couldn't look just now. I'll try again tonight.\" after a failed look",
+"why": "happens over nights or without internet"
+},
+{
+"area": "What it does by itself",
+"try_": "See the Look now button replaced by \"Looking now…\" while it works",
+"why": "happens over nights or without internet"
+},
+{
+"area": "What it does by itself",
+"try_": "Let a topic whose looks found nothing be paused for a month",
+"why": "happens over nights or without internet"
+},
+{
+"area": "What it does by itself",
+"try_": "Have a paused topic wake by itself when a look finds something",
+"why": "happens over nights or without internet"
+},
+{
+"area": "What it does by itself",
+"try_": "Have a dated pause end by itself on its day",
+"why": "happens over nights or without internet"
+},
+{
+"area": "What it does by itself",
+"try_": "Have old planned topics deleted after two weeks of not starting",
+"why": "happens over nights or without internet"
+},
+{
+"area": "What it does by itself",
+"try_": "Have a topic with an end date stop following when the date passes",
+"why": "happens over nights or without internet"
+},
+{
+"area": "What it does by itself",
+"try_": "Let the app pause a quiet or unread topic after a while",
+"why": "happens over nights or without internet"
+},
+{
+"area": "What it does by itself",
+"try_": "Have a topic that has been quiet on its own get looked at less often",
+"why": "happens over nights or without internet"
+},
+{
+"area": "What it does by itself",
+"try_": "Have a source read less often when it is quiet, more when busy",
+"why": "happens over nights or without internet"
+},
+{
+"area": "What it does by itself",
+"try_": "Let a spare source take over while another source of its topic is broken",
+"why": "happens over nights or without internet"
+},
+{
+"area": "What it does by itself",
+"try_": "See \"Reading X while Y doesn't answer.\" when a spare takes over",
+"why": "happens over nights or without internet"
+},
+{
+"area": "What it does by itself",
+"try_": "See \"Three sources have been quiet for a week. Have a look.\" on Today",
+"why": "happens over nights or without internet"
+},
+{
+"area": "What it does by itself",
+"try_": "See \"Searching hasn't worked for a week. Have a look.\" on Today",
+"why": "happens over nights or without internet"
+},
+{
+"area": "What it does by itself",
+"try_": "See \"Web pages need a search key. Until then I look in the news.\" without a key",
+"why": "happens over nights or without internet"
+},
+{
+"area": "What it does by itself",
+"try_": "Have search failures retried for two seconds and eight seconds, then given up",
+"why": "happens over nights or without internet"
+},
+{
+"area": "What it does by itself",
+"try_": "Have a host that asks to rest be left alone for the day",
+"why": "happens over nights or without internet"
+},
+{
+"area": "What it does by itself",
+"try_": "Let a source failing all week be marked broken",
+"why": "happens over nights or without internet"
+},
+{
+"area": "What it does by itself",
+"try_": "Have a look whose searches all failed retried in three hours",
+"why": "happens over nights or without internet"
+},
+{
+"area": "What it does by itself",
+"try_": "See \"Saved. I'll look it up when you're connected.\" for a typed question offline",
+"why": "happens over nights or without internet"
+},
+{
+"area": "What it does by itself",
+"try_": "See a one-off question answered and closed, listed under Answers",
+"why": "happens over nights or without internet"
+},
+{
+"area": "What it does by itself",
+"try_": "See \"Already found\" with earlier findings listed before a dig",
+"why": "happens over nights or without internet"
+},
+{
+"area": "What it does by itself",
+"try_": "See \"Digging into gold. This takes a few minutes; you can leave.\" while digging",
+"why": "happens over nights or without internet"
+},
+{
+"area": "What it does by itself",
+"try_": "See \"I looked, and found nothing more.\" when a dig finds nothing",
+"why": "happens over nights or without internet"
+},
+{
+"area": "What it does by itself",
+"try_": "Let a dig happen by itself at night for an unclear finding or a due topic",
+"why": "happens over nights or without internet"
+},
+{
+"area": "What it does by itself",
+"try_": "Have a dig of the same thing once a day only",
+"why": "happens over nights or without internet"
+},
+{
+"area": "What it does by itself",
+"try_": "See the dig stay in the background with \"Digging\" shown while it works",
+"why": "happens over nights or without internet"
+},
+{
+"area": "What it does by itself",
+"try_": "Let a night cut off after a step go on at the next step, not the one before",
+"why": "happens over nights or without internet"
+},
+{
+"area": "What it does by itself",
+"try_": "See \"Digging deeper will cost about ₹17.\" before paying digger with the money",
+"why": "happens over nights or without internet"
+},
+{
+"area": "What it does by itself",
+"try_": "Have a card written again by rules when AI has no money, keeping quoted words",
+"why": "happens over nights or without internet"
+},
+{
+"area": "Finding your way: the bottom bar and the box",
+"try_": "Ask a question ending with a question mark",
+"why": "without an AI key no real answer can come back, only own-item matches."
+},
+{
+"area": "Finding your way: the bottom bar and the box",
+"try_": "Pick Note, Link, Task, Search, Question, Follow or Command from the chip",
+"why": "the same as: Play with the chip under the line to change its kind"
+},
+{
+"area": "Finding your way: the bottom bar and the box",
+"try_": "Type \"delete this\" on a note to bin it",
+"why": "The box has no delete-a-note command."
+},
+{
+"area": "Finding your way: the bottom bar and the box",
+"try_": "Type \"this is sensitive\" on a note to mark it",
+"why": "Sensitive marking happens on the note's More switch or Sensitive, not the box."
+},
+{
+"area": "Finding your way: the bottom bar and the box",
+"try_": "Type \"undo\" to take back the last change",
+"why": "Undo is tapped on the Undo bar/card, not typed as a command."
+},
+{
+"area": "Finding your way: the bottom bar and the box",
+"try_": "Type \"mark this sensitive\" to mark what's on screen",
+"why": "Sensitive is a switch on notes, projects and topics, not a typed command."
+},
+{
+"area": "Finding your way: the bottom bar and the box",
+"try_": "Type \"check {topic} now\" to look for news on a topic",
+"why": "The box has no look-now command."
+},
+{
+"area": "Today and the digest",
+"try_": "Hide, show, or reorder blocks on Today: Next, Today's digest, Pick up again, Habits and study",
+"why": "the same as: Hold the main line on Today to move or hide blocks"
+},
+{
+"area": "Today and the digest",
+"try_": "Pick a time for a reminder that rang",
+"why": "the same as: Tap **Later** on a reminder that rang and choose when it rings again"
+},
+{
+"area": "Today and the digest",
+"try_": "Expand the reminders that rang while you were away",
+"why": "Needs days away, which the tester cannot produce."
+},
+{
+"area": "Today and the digest",
+"try_": "Confirm **Still on it** when a work timer passes four hours",
+"why": "Needs a timer running past four hours, which cannot be arranged here."
+},
+{
+"area": "Today and the digest",
+"try_": "Stop the work timer from the still-working question",
+"why": "Needs a timer running past four hours, which cannot be arranged here."
+},
+{
+"area": "Today and the digest",
+"try_": "Tap **Open** or **Done** on a due check-back",
+"why": "Needs a check-back to fall due, which cannot be arranged here."
+},
+{
+"area": "Today and the digest",
+"try_": "See the notice saying the digest is ready a little later",
+"why": "The digest is prepared by the night run, which needs a night passing."
+},
+{
+"area": "Today and the digest",
+"try_": "See **Today's will be ready in a few minutes** when the digest is stale",
+"why": "The night run that prepares the digest needs a night passing."
+},
+{
+"area": "Today and the digest",
+"try_": "Read the quiet-day line when nothing new is in the digest",
+"why": "A quiet day is made by a digest run with nothing new, which needs a night passing."
+},
+{
+"area": "Today and the digest",
+"try_": "Open the catch-up section after days away and tap anything in it",
+"why": "Days away need a night passing."
+},
+{
+"area": "Today and the digest",
+"try_": "Show catch-up reminders that rang over a day ago, folded",
+"why": "Reminders over a day old need a night passing."
+},
+{
+"area": "Today and the digest",
+"try_": "Open the full digest screen to see the date, standing line, notice, and sections",
+"why": "the same as: Open the full digest from Today's digest block"
+},
+{
+"area": "Today and the digest",
+"try_": "Add the \"Back again\" tag on a returned finding card",
+"why": "A returned finding needs a night passing between digests."
+},
+{
+"area": "Today and the digest",
+"try_": "Open a finding on its own from a notification or search result",
+"why": "Notifications and real mail can't be used on the emulator, and there is no way to trigger a notification to tap; the search-result path may be possible from the box."
+},
+{
+"area": "Projects",
+"try_": "See \"Checking what changed outside…\" while the outside check runs",
+"why": "The check runs on its own schedule and cannot be started here."
+},
+{
+"area": "Projects",
+"try_": "See \"Outside changes not checked since 3 October.\" when it has none",
+"why": "The date and state depend on background checks that cannot be set up here."
+},
+{
+"area": "Projects",
+"try_": "See \"Looks finished: …\" for tasks a recent line sounds done with",
+"why": "A recent line sounding done cannot be reliably produced with made-up data."
+},
+{
+"area": "Projects",
+"try_": "Use AI for this on a sensitive project with **Use AI for this**",
+"why": "AI needs a key and there are no AI keys."
+},
+{
+"area": "Projects",
+"try_": "See \"Written by AI\" in the \"In short\" block",
+"why": "AI needs a key and there are no AI keys."
+},
+{
+"area": "Projects",
+"try_": "See \"Since then: …\" on a decision when something changed outside",
+"why": "Outside changes come from background checks that cannot be triggered here."
+},
+{
+"area": "Projects",
+"try_": "See \"Finished on 3 May.\" with the reason after finishing",
+"why": "the same as: Finish a project with **Finish**, adding what came out of it"
+},
+{
+"area": "Goals, habits and study",
+"try_": "Put a goal's target day in your calendar",
+"why": "No calendar app can be opened or installed in the emulator."
+},
+{
+"area": "Goals, habits and study",
+"try_": "Tap a day dot for today or the 7 days before to tick or untick it",
+"why": "Dots older than 7 days before are not tappable by design."
+},
+{
+"area": "Tasks, timers and reminders",
+"try_": "Tap \"Use AI for this\" on a sensitive task to let AI suggest steps",
+"why": "No AI key is set on a phone with no keys."
+},
+{
+"area": "Following: topics, sources and newsletters",
+"try_": "Add many sources by choosing an OPML file or a YouTube subscriptions.csv",
+"why": "The test phone has no file or folder picker."
+},
+{
+"area": "Following: topics, sources and newsletters",
+"try_": "Open the Google app-passwords page from step 3 of the mailbox setup",
+"why": "Step 3 only names the address; no link is offered to open it."
+},
+{
+"area": "Following: topics, sources and newsletters",
+"try_": "Open a newsletter to see its issues, newest first",
+"why": "No issue arrives without a real mail account."
+},
+{
+"area": "Following: topics, sources and newsletters",
+"try_": "Tap one of its issues to read the whole issue",
+"why": "No issue arrives without a real mail account."
+},
+{
+"area": "Following: topics, sources and newsletters",
+"try_": "Tap **Show picture** on a placeholder to load that newsletter image",
+"why": "No issue arrives without a real mail account."
+},
+{
+"area": "Following: topics, sources and newsletters",
+"try_": "Tap a link inside a newsletter issue to open it in the browser",
+"why": "The browser is another app, which is not allowed on the emulator."
+},
+{
+"area": "Following: topics, sources and newsletters",
+"try_": "Confirm a sign-up from the Today card with **Open**, clearing the confirm link",
+"why": "Opens a real confirmation mail link, which needs real mail."
+},
+{
+"area": "Following: topics, sources and newsletters",
+"try_": "Tap **Not mine** to stop a sign-up you don't want",
+"why": "Opening the confirmation needs real mail; Not mine itself could be tapped but the sign-up must come from real mail."
+},
+{
+"area": "Following: topics, sources and newsletters",
+"try_": "Undo stopping a sign-up you didn't want",
+"why": "Needs a real waiting sign-up, which needs real mail."
+},
+{
+"area": "Following: topics, sources and newsletters",
+"try_": "Undo after **Not mine** on a sign-up card",
+"why": "Same real-mail requirement as 3."
+},
+{
+"area": "Following: topics, sources and newsletters",
+"try_": "Send the unsubscribe with **Unsubscribe** once back online",
+"why": "Needs a failed unsubscribe and a later return online, which the emulator cannot stage."
+},
+{
+"area": "Following: topics, sources and newsletters",
+"try_": "Fold or unfold the Newsletters block on Following",
+"why": "Newsletters block shows only once a newsletter exists; made-up data may provide one."
+},
+{
+"area": "Following: topics, sources and newsletters",
+"try_": "See \"Every source answers.\" when no source is quiet",
+"why": "Needs every source to have answered recently, so it can't be made to show here without waiting a week; only its absence can be seen."
+},
+{
+"area": "Opportunities and post ideas",
+"try_": "Open the opportunity's page in your browser with \"Open the page\"",
+"why": "Cannot open a browser: the test forbids leaving the app."
+},
+{
+"area": "Opportunities and post ideas",
+"try_": "Put an opportunity's deadline or event in your calendar from \"More\"",
+"why": "No calendar app is available to try this."
+},
+{
+"area": "Opportunities and post ideas",
+"try_": "Read \"What's needed\" with its due date",
+"why": "the same as: Read \"What's asked\" and see what you meet, are short of, or aren't sure of"
+},
+{
+"area": "Opportunities and post ideas",
+"try_": "Read a gap's quotes, each on its own line, and tap one to open where it was said",
+"why": "Opened-source check needs another app/file or the real web; tapping a quote can open its finding source."
+},
+{
+"area": "Opportunities and post ideas",
+"try_": "Ask for post ideas from a project's \"More\" menu",
+"why": "the same as: Ask for post ideas with \"Give me ideas\" on the ideas list"
+},
+{
+"area": "Opportunities and post ideas",
+"try_": "Type a post idea request like \"what could I post?\" in the box",
+"why": "the same as: Ask for post ideas with \"Give me ideas\" on the ideas list"
+},
+{
+"area": "Opportunities and post ideas",
+"try_": "See the best three ideas, then tap \"See all\" to open the full list",
+"why": "the same as: Ask for post ideas with \"Give me ideas\" on the ideas list"
+},
+{
+"area": "Opportunities and post ideas",
+"try_": "Switch a place off with \"Use it\"",
+"why": "the same as: Edit a place's name, format, account, subjects, length or use switch"
+},
+{
+"area": "Notes",
+"try_": "Add photos to a note from its More menu",
+"why": "Needs a file or folder picker to choose photos."
+},
+{
+"area": "Notes",
+"try_": "Keep typing safe when the app is killed, and get the text back",
+"why": "Can't force-close the app on the emulator; only navigate away and back."
+},
+{
+"area": "Notes",
+"try_": "Open the page in a browser, or see \"Needs a connection\" offline",
+"why": "Cannot turn off the internet on the emulator."
+},
+{
+"area": "Notes",
+"try_": "Tap \"Try again\" on a page that couldn't be read",
+"why": "Cannot make a page fail to read without controlling the network."
+},
+{
+"area": "Notes",
+"try_": "See the labels under a note, like \"Labels: Recipes, Garden\"",
+"why": "Made-up data may not include a labeled note; cannot create labels via the app."
+},
+{
+"area": "Notes",
+"try_": "Collect and download several notes as a zip",
+"why": "No file or folder picker available on the emulator."
+},
+{
+"area": "Notes",
+"try_": "Download a whole note, photo or project as ordinary files",
+"why": "No file or folder picker available on the emulator."
+},
+{
+"area": "Notes",
+"try_": "Export a project's notes, decisions and findings by itself",
+"why": "No file or folder picker available on the emulator."
+},
+{
+"area": "Notes",
+"try_": "Back up to a folder on the phone with \"Back up now\"",
+"why": "No file or folder picker available on the emulator to pick a backup folder."
+},
+{
+"area": "Notes",
+"try_": "Restore from a backup folder or zip and see what's missing",
+"why": "No file or folder picker available on the emulator."
+},
+{
+"area": "Notes",
+"try_": "Confirm \"Replace it\" before restoring over what's here",
+"why": "No file or folder picker available on the emulator."
+},
+{
+"area": "Notes",
+"try_": "Bring in Keep notes with their tags and photos by picking files",
+"why": "No file or folder picker available on the emulator."
+},
+{
+"area": "Notes",
+"try_": "Choose to bring in projects and tasks after notes arrive",
+"why": "No file or folder picker available on the emulator."
+},
+{
+"area": "Notes",
+"try_": "See pinned and archived notes kept as they were in Keep",
+"why": "Pinned/archived state from a real Keep export cannot be exercised without a real Keep export file."
+},
+{
+"area": "Notes",
+"try_": "Hold and press a note to see pin and archive actions",
+"why": "The app starts multi-select on long press rather than showing a quick press-and-hold menu; pin/archive sit under More in the multi-select bar."
+},
+{
+"area": "Notes",
+"try_": "Tap \"New note\" to open the box for a new note",
+"why": "There is no visible \"New note\" button on the Notes list; the box above the bottom bar is the entry."
+},
+{
+"area": "Notes",
+"try_": "Tap \"Bring in my Keep notes\" from the empty list",
+"why": "A real Keep export file cannot be picked or created on the emulator."
+},
+{
+"area": "Notes",
+"try_": "See \"That note is gone.\" when the note no longer exists",
+"why": "Cannot have a second device delete the same note here, so the 'deleted elsewhere' state cannot be produced."
+},
+{
+"area": "Settings, keys, money and the log",
+"try_": "Tick providers you never want used",
+"why": "The checkboxes say none are known until the AI has been used, so no providers may appear to tick."
+},
+{
+"area": "Settings, keys, money and the log",
+"try_": "See which things are off while money is short",
+"why": "Only shows when money is actually short, which can't be forced here."
+},
+{
+"area": "Settings, keys, money and the log",
+"try_": "Pick a folder for backups",
+"why": "The folder picker is outside the allowed actions."
+},
+{
+"area": "Settings, keys, money and the log",
+"try_": "Stop keeping backups in that folder",
+"why": "There is no file or folder picker allowed."
+},
+{
+"area": "Settings, keys, money and the log",
+"try_": "Download everything as a file",
+"why": "There is no file or folder picker or save dialog allowed."
+},
+{
+"area": "Settings, keys, money and the log",
+"try_": "Send now to the desktop",
+"why": "No real GitHub key or passphrase can be entered."
+},
+{
+"area": "Settings, keys, money and the log",
+"try_": "Add a button for new notes in quick settings",
+"why": "Quick settings cannot be used on the emulator."
+},
+{
+"area": "Settings, keys, money and the log",
+"try_": "Try again after a failed update",
+"why": "The update-failed screen only appears after a failed update, which cannot be forced on the emulator."
+},
+{
+"area": "Settings, keys, money and the log",
+"try_": "Make a report when an update failed",
+"why": "The update-failed screen only appears after a failed update, which cannot be forced on the emulator."
+},
+{
+"area": "Settings, keys, money and the log",
+"try_": "Copy or share the update-failed report",
+"why": "The update-failed screen only appears after a failed update, which cannot be forced on the emulator."
+},
+{
+"area": "First start, bringing things in, backup and restore",
+"try_": "Open your phone's battery settings and confirm you've done it, or skip",
+"why": "Cannot open another app or phone settings."
+},
+{
+"area": "First start, bringing things in, backup and restore",
+"try_": "Pick a folder for backups during setup, or skip it",
+"why": "No file or folder picker on the emulator."
+},
+{
+"area": "First start, bringing things in, backup and restore",
+"try_": "Choose a file to bring in your notes and projects, or skip it",
+"why": "No file or folder picker on the emulator."
+},
+{
+"area": "First start, bringing things in, backup and restore",
+"try_": "Pick any file and let the app work out what kind it is",
+"why": "No file or folder picker on the emulator."
+},
+{
+"area": "First start, bringing things in, backup and restore",
+"try_": "Pick a FocusAnchor backup file to bring in your notes",
+"why": "No file or folder picker on the emulator."
+},
+{
+"area": "First start, bringing things in, backup and restore",
+"try_": "Pick a Google Takeout zip to bring in your notes",
+"why": "No file or folder picker on the emulator."
+},
+{
+"area": "First start, bringing things in, backup and restore",
+"try_": "Tap Bring them in after choosing FocusAnchor files",
+"why": "No file or folder picker on the emulator."
+},
+{
+"area": "First start, bringing things in, backup and restore",
+"try_": "Confirm bringing in extra projects and tasks found in the file",
+"why": "No file or folder picker on the emulator."
+},
+{
+"area": "First start, bringing things in, backup and restore",
+"try_": "Choose to leave those extra projects and tasks out",
+"why": "No file or folder picker on the emulator."
+},
+{
+"area": "First start, bringing things in, backup and restore",
+"try_": "Undo a list import to take all its rows back",
+"why": "No file or folder picker on the emulator."
+},
+{
+"area": "First start, bringing things in, backup and restore",
+"try_": "Follow all the new topics a list file brought in",
+"why": "No file or folder picker on the emulator."
+},
+{
+"area": "First start, bringing things in, backup and restore",
+"try_": "Try again when a notes import is cut off partway",
+"why": "No file or folder picker on the emulator."
+},
+{
+"area": "First start, bringing things in, backup and restore",
+"try_": "Pick a folder holding a backup and see what it contains",
+"why": "No file or folder picker on the emulator."
+},
+{
+"area": "First start, bringing things in, backup and restore",
+"try_": "Pick a zip copy of a backup and see what it contains",
+"why": "No file or folder picker on the emulator."
+},
+{
+"area": "First start, bringing things in, backup and restore",
+"try_": "Bring back a copy and confirm replacing everything here",
+"why": "No file or folder picker on the emulator."
+},
+{
+"area": "First start, bringing things in, backup and restore",
+"try_": "Cancel bringing back a copy before it starts",
+"why": "No file or folder picker on the emulator."
+},
+{
+"area": "First start, bringing things in, backup and restore",
+"try_": "Go to Today after a copy has been restored",
+"why": "Requires a completed restore, which needs a file or folder picker."
+},
+{
+"area": "First start, bringing things in, backup and restore",
+"try_": "Open the list of things to follow from the bring-in screen",
+"why": "No file or folder picker on the emulator."
+},
+{
+"area": "Outside the app: sharing, widgets, notifications and the night",
+"try_": "Save selected text from another app's text menu as a note (\"Save to One\")",
+"why": "Choosing Save to One in another app's text menu can't be done on this emulator."
+},
+{
+"area": "Outside the app: sharing, widgets, notifications and the night",
+"try_": "Get exactly the words you selected, with nothing sent back to the other app",
+"why": "Selecting text in another app and its text menu can't be done here."
+},
+{
+"area": "Outside the app: sharing, widgets, notifications and the night",
+"try_": "Add a new note from quick settings with the \"New note\" button",
+"why": "Quick settings can't be used on this emulator."
+},
+{
+"area": "Outside the app: sharing, widgets, notifications and the night",
+"try_": "Open a New note window, type, and save to keep it in the notes",
+"why": "The New note window opens only from the quick-settings tile or home-screen widget, neither usable here."
+},
+{
+"area": "Outside the app: sharing, widgets, notifications and the night",
+"try_": "Tap Paste in a new note window to bring in what you copied",
+"why": "The New note window can't be opened here, and the clipboard can't be set from another app."
+},
+{
+"area": "Outside the app: sharing, widgets, notifications and the night",
+"try_": "Save an empty new note window and see that nothing is kept or logged",
+"why": "The New note window can't be opened here."
+},
+{
+"area": "Outside the app: sharing, widgets, notifications and the night",
+"try_": "Add a New task from quick settings and get a task for the day your words name",
+"why": "The My day widget and its task window can't be used on this emulator."
+},
+{
+"area": "Outside the app: sharing, widgets, notifications and the night",
+"try_": "Tap Done on a task's notification to finish the task",
+"why": "Notifications can't be used on this emulator."
+},
+{
+"area": "Outside the app: sharing, widgets, notifications and the night",
+"try_": "Tap Tomorrow on a task's notification to move the day it is to be done, not its deadline",
+"why": "Notifications can't be used on this emulator."
+},
+{
+"area": "Outside the app: sharing, widgets, notifications and the night",
+"try_": "Tap Undo on a notification's \"Done:\" or \"Tomorrow:\" line to put it back",
+"why": "Notifications can't be used on this emulator."
+},
+{
+"area": "Outside the app: sharing, widgets, notifications and the night",
+"try_": "Tap Done twice on the same notification and finish the task only once",
+"why": "Notifications can't be used on this emulator."
+},
+{
+"area": "Outside the app: sharing, widgets, notifications and the night",
+"try_": "Tap Done on a notification for a task already deleted and see \"That isn't there any more.\"",
+"why": "Notifications can't be used on this emulator."
+},
+{
+"area": "Outside the app: sharing, widgets, notifications and the night",
+"try_": "Place the \"My day\" widget to see today's first three tasks with boxes to tick",
+"why": "Placing a widget is not allowed: the tester cannot use a widget."
+},
+{
+"area": "Outside the app: sharing, widgets, notifications and the night",
+"try_": "Tap a task's line on the widget to open that task",
+"why": "The tester cannot use a widget, so the widget cannot be placed or tapped."
+},
+{
+"area": "Outside the app: sharing, widgets, notifications and the night",
+"try_": "Tick the box beside a task on the widget to finish it from the home screen",
+"why": "The tester cannot use a widget."
+},
+{
+"area": "Outside the app: sharing, widgets, notifications and the night",
+"try_": "Tap the widget's bar to open the New note window",
+"why": "The tester cannot use a widget."
+},
+{
+"area": "Outside the app: sharing, widgets, notifications and the night",
+"try_": "See \"Nothing planned for today.\" on the widget when you have no tasks",
+"why": "The tester cannot use a widget."
+},
+{
+"area": "Outside the app: sharing, widgets, notifications and the night",
+"try_": "Reopen on a new day and land on Today instead",
+"why": "A night passing cannot be tried here."
+},
+{
+"area": "Outside the app: sharing, widgets, notifications and the night",
+"try_": "Get a notification when a deadline is due at nine in the morning, or when quiet hours end",
+"why": "Notifications and a night passing cannot be tried here."
+},
+{
+"area": "Outside the app: sharing, widgets, notifications and the night",
+"try_": "Get a notification \"Today's digest is ready\" when the digest's time has passed",
+"why": "Notifications and a night passing cannot be tried here."
+},
+{
+"area": "Outside the app: sharing, widgets, notifications and the night",
+"try_": "Get a habit or study reminder at its own time when it has a reminder set",
+"why": "Notifications and a night passing cannot be tried here."
+},
+{
+"area": "Outside the app: sharing, widgets, notifications and the night",
+"try_": "Get a big-news notification for a big finding among the last day's results, told once",
+"why": "Notifications and a night passing cannot be tried here."
+},
+{
+"area": "Outside the app: sharing, widgets, notifications and the night",
+"try_": "Hear a countdown or reminder ring with sound and vibration, and stop it from the notification",
+"why": "The full-screen alarm screen is triggered automatically and cannot be waited for here."
+},
+{
+"area": "Outside the app: sharing, widgets, notifications and the night",
+"try_": "Tap \"5 more\" on the ringing screen to give a countdown five more minutes",
+"why": "The alarm screen and a wait cannot be tried here."
+},
+{
+"area": "Outside the app: sharing, widgets, notifications and the night",
+"try_": "See a \"Getting today's digest ready\" note while the night's work runs",
+"why": "Notifications and a night passing cannot be tried here."
+},
+{
+"area": "Outside the app: sharing, widgets, notifications and the night",
+"try_": "See a \"Digging\" note while a dig you asked for runs",
+"why": "Notifications cannot be tried here."
+},
+{
+"area": "Outside the app: sharing, widgets, notifications and the night",
+"try_": "See the switch-off of alerts on a sensitive task's notification, which keeps only the buttons",
+"why": "Notifications cannot be tried here."
+},
+{
+"area": "Outside the app: sharing, widgets, notifications and the night",
+"try_": "Open \"New note\" from holding the app's icon, which also offers New task and Find",
+"why": "Long-pressing the app icon is outside the app's screens."
+},
+{
+"area": "Outside the app: sharing, widgets, notifications and the night",
+"try_": "Tap \"Add it\" under Phone to add the new-note button in quick settings",
+"why": "Quick settings cannot be tried here."
+},
+{
+"area": "Outside the app: sharing, widgets, notifications and the night",
+"try_": "See \"A button for new notes in quick settings\" until the button is added",
+"why": "Quick settings cannot be tried here."
+},
+{
+"area": "Outside the app: sharing, widgets, notifications and the night",
+"try_": "Tap \"Try again\" on a failed update screen to open the app again",
+"why": "The update-failed screen appears automatically after a failed update and cannot be triggered here."
+},
+{
+"area": "Outside the app: sharing, widgets, notifications and the night",
+"try_": "Tap \"Make a report\" on the failed update screen to get a report to copy or share",
+"why": "The update-failed screen cannot be triggered here."
+},
+{
+"area": "Outside the app: sharing, widgets, notifications and the night",
+"try_": "Tap \"Open settings\" on the first-start battery page to reach the phone's battery settings",
+"why": "Opening the phone's system settings is outside the app; the emulator test can't leave the app."
+},
+{
+"area": "Outside the app: sharing, widgets, notifications and the night",
+"try_": "Tap \"Choose a file\" on the first-start notes page to bring in your notes",
+"why": "Choosing a file or folder is not available on this emulator."
+},
+{
+"area": "Outside the app: sharing, widgets, notifications and the night",
+"try_": "Tap \"Pick a folder\" on the first-start folder page, with a choice to pick a backup folder",
+"why": "Choosing a file or folder is not available on this emulator."
+},
+{
+"area": "Outside the app: sharing, widgets, notifications and the night",
+"try_": "Tap \"Bring things in\" to choose a file and have it read as projects, interests, backup or another app's notes",
+"why": "Choosing a file is not available on this emulator."
+},
+{
+"area": "Outside the app: sharing, widgets, notifications and the night",
+"try_": "Tap \"Back up now\" to copy everything into the folder you picked",
+"why": "Choosing a backup folder is not available on this emulator, so no folder can be set."
+},
+{
+"area": "Outside the app: sharing, widgets, notifications and the night",
+"try_": "Tap \"Download everything\" to save all your data as a zip file",
+"why": "Saving a file through the system dialog is outside the app and not available on this emulator."
+},
+{
+"area": "Outside the app: sharing, widgets, notifications and the night",
+"try_": "Tap a project's download to save that one project as a zip",
+"why": "Saving a file through the system dialog is outside the app and not available on this emulator."
+},
+{
+"area": "Outside the app: sharing, widgets, notifications and the night",
+"try_": "Pick a backup folder and see \"No backup yet.\" until the first one runs",
+"why": "Choosing a folder is not available on this emulator."
+},
+{
+"area": "Outside the app: sharing, widgets, notifications and the night",
+"try_": "Turn on desktop sync and see whether a desktop copy was made in the last few days",
+"why": "Sending to a real desktop repository requires a GitHub key and passphrase, and no network/GitHub access is available."
+},
+{
+"area": "Outside the app: sharing, widgets, notifications and the night",
+"try_": "Read the AI line in status showing \"AI is answering.\" or \"AI isn't answering.\"",
+"why": "No AI key is set, so the AI answering line may not appear; only the Add a key for the AI line shows."
+},
+{
+"area": "Outside the app: sharing, widgets, notifications and the night",
+"try_": "Read the money line in status showing what is left this month or that it is used up",
+"why": "No AI key is set, so no AI spending occurs and the money line may not appear."
+},
+{
+"area": "Outside the app: sharing, widgets, notifications and the night",
+"try_": "Read the search line in status showing when a search last worked",
+"why": "No search key is set, so no search can run and the line may not appear."
+},
+{
+"area": "Outside the app: sharing, widgets, notifications and the night",
+"try_": "Read the newsletter line in status when mail is set up",
+"why": "Setting up a real mailbox requires a real mail account, which is not available."
+},
+{
+"area": "Lines you can type in the box",
+"try_": "Type a question like \"what did I decide about paper?\" and get an answer",
+"why": "No AI key is set on the emulator, so answers show the can't-do card with matching finds."
+},
+{
+"area": "Lines you can type in the box",
+"try_": "Type \"less like this\" or \"more like this\" on a finding or topic",
+"why": "the same as: Type \"less about mining companies\" on a topic to change what it shows"
+},
+{
+"area": "Lines you can type in the box",
+"try_": "Type \"finish the podcast plan\" or \"drop the podcast plan\" to change it",
+"why": "the same as: Type \"wake the podcast plan\" to wake a project"
+},
+{
+"area": "Lines you can type in the box",
+"try_": "Type \"I finished call Asha\" or \"call Asha is done\" to finish a task",
+"why": "the same as: Type \"done with call Asha\" or \"tick call Asha\" to finish a task"
+},
+{
+"area": "Lines you can type in the box",
+"try_": "Type \"delete photo book\" to delete a named project or task",
+"why": "the same as: Type \"delete this\" on a note, project, topic, task, goal or similar"
+},
+{
+"area": "Lines you can type in the box",
+"try_": "Type \"cancel the reminder\" with no name to remove the one waiting",
+"why": "the same as: Type \"cancel the reminder to call Asha\" to remove a waiting reminder"
+},
+{
+"area": "Lines you can type in the box",
+"try_": "Type \"new task: order paper\" to make a task",
+"why": "the same as: Type \"add a task to buy milk\" to make a task"
+},
+{
+"area": "Lines you can type in the box",
+"try_": "Type \"how do I undo\" or \"how do I set a reminder\" to see examples",
+"why": "the same as: Type \"help\" or \"what can I do\" to see examples by what you want"
+},
+{
+"area": "Lines you can type in the box",
+"try_": "See \"That can't be taken back\" when something can't be undone",
+"why": "No way is given to produce an unundoable action on demand."
+}
+]

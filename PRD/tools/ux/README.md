@@ -8,6 +8,10 @@ Three AI personas (newcomer, returning, hurried) try 13 everyday tasks on an emu
 - **So far:** `2026-12-26.md`.
 - **Measure again** after a change with the same tasks. New tasks go into `TASKS` in `walk.py`.
 
-# Every screen, one by one
+# Every screen and every feature
 
-`look.py` is a second kind of tester: it opens each of 37 screens with made-up data, tries what the owner's handbook (`handbook.json`) says is there, hidden gestures too, and writes down each fault; then looks at each screen in the dark and with large letters. Fresh eyes check each fault on its picture. Four phones share the work, each stopping at $0.40. Start it with "look" as the first word of `start`. What it finds goes, checked by hand, into `To try/Problems.md`.
+`look.py` finds problems in two ways, both with made-up data, both only to fill `To try/Problems.md`:
+- **screens**: each screen is opened and every control on it tried; a list of what was seen and not yet tried is kept, and what is left over is reported. Then the screen in the dark and with large letters.
+- **features**: each line of `To try/Current features.md` (made into `cases.json` by `cases.py`) is really tried, and gets a verdict: works, poor, broken, not found, can't be tried. What the app stored is compared after each step, so "Saved" is not simply believed. After five steps without finding it the tester is told the way from the owner's handbook (`handbook.json`), and that counts as hard to find. `left-out.json` holds what no emulator can show, with the reason.
+
+Each fault is checked again on its picture by fresh eyes. Start with "pilot" (a small try) or "all" as the first word of `start`.

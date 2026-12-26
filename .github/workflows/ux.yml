@@ -4,7 +4,7 @@ name: UX test
 on:
   workflow_dispatch:
     inputs:
-      what: { description: "walk = everyday tasks, look = every screen", type: choice, options: [walk, look], default: walk }
+      what: { description: "walk = everyday tasks, pilot = a small try of the two below, all = every screen and every feature", type: choice, options: [walk, pilot, all], default: walk }
   push:
     branches: ["claude/**"]
     paths: ["PRD/tools/ux/start"]
@@ -68,22 +68,28 @@ jobs:
           PY
   look:
     needs: app
-    if: needs.app.outputs.what == 'look'
+    if: needs.app.outputs.what == 'pilot' || needs.app.outputs.what == 'all'
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 340
     strategy:
       fail-fast: false
-      matrix: { part: [0, 1, 2, 3] }
+      matrix:
+        run: ${{ fromJSON(needs.app.outputs.what == 'pilot' && '["screens 0 1 settings notes note-photo", "features 0 1"]' || '["screens 0 5", "screens 1 5", "screens 2 5", "screens 3 5", "screens 4 5", "features 0 10", "features 1 10", "features 2 10", "features 3 10", "features 4 10", "features 5 10", "features 6 10", "features 7 10", "features 8 10", "features 9 10"]') }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with: { name: app }
       - name: The phone
         run: bash PRD/tools/ux/phone.sh
-      - name: Every screen
+      - name: Trying it out
         env:
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
-        run: python3 PRD/tools/ux/look.py ${{ matrix.part }} 4
+          UX_PILOT: ${{ needs.app.outputs.what == 'pilot' && '4' || '' }}
+          UX_MOST_USD: ${{ needs.app.outputs.what == 'pilot' && '0.3' || '0.5' }}
+          RUN: ${{ matrix.run }}
+        run: |
+          python3 PRD/tools/ux/look.py $RUN
+          echo "name=look-$(echo $RUN | cut -d' ' -f1,2 | tr ' ' '-')" >> "$GITHUB_ENV"
       - uses: actions/upload-artifact@v7
         if: always()
-        with: { name: "look-${{ matrix.part }}", path: look-out, retention-days: 30, if-no-files-found: ignore }
+        with: { name: "${{ env.name || format('look-{0}', strategy.job-index) }}", path: look-out, retention-days: 30, if-no-files-found: ignore }
