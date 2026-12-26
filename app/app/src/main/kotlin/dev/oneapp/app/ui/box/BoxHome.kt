@@ -65,10 +65,16 @@ import java.util.UUID
         if (asked.isNotEmpty() && model.state.value.line.isBlank()) model.on(BoxEvent.Type(asked))
         asked = ""
     }
-    // Opened by the + beside the box: the photo ways are up, also when this model was here before.
+    // Opened by the + beside the box: the things to add are up, also when this model was here before.
     LaunchedEffect(Unit) {
         if (menuAsked && !model.state.value.menu) model.on(BoxEvent.Plus)
         menuAsked = false
+    }
+    // Opened by "New note": the line is a note. What I had half typed stays what it was.
+    var noteAsked by rememberSaveable { mutableStateOf(route.note) }
+    LaunchedEffect(Unit) {
+        if (noteAsked && model.state.value.line.isBlank()) model.on(BoxEvent.Add(Adding.NOTE))
+        noteAsked = false
     }
     val context = LocalContext.current
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(10)) { model.add(it) }

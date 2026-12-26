@@ -13,13 +13,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TimePicker
+import androidx.compose.material3.TimeInput
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -33,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.oneapp.app.ui.theme.Look
@@ -73,7 +75,8 @@ fun storedValue(setting: Setting<*>, value: Any): String = (setting as Setting<A
                 Text(s.label, style = Look.type.body, color = Look.colors.ink)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = spacedBy(Look.space.m)) {
                     PlainButton("−", { change(nudge(s, item.value, -1)) }, Modifier.semantics { contentDescription = "Less: ${s.label}" })
-                    Text(shown(s, item.value), style = Look.type.label, color = Look.colors.ink)
+                    if (s.range != null && default is Int) NumberTyped(s, item.value as Int, ::change)
+                    else Text(shown(s, item.value), style = Look.type.label, color = Look.colors.ink)
                     PlainButton("+", { change(nudge(s, item.value, 1)) }, Modifier.semantics { contentDescription = "More: ${s.label}" })
                 }
             }
@@ -99,6 +102,20 @@ fun storedValue(setting: Setting<*>, value: Any): String = (setting as Setting<A
                     }
                 }
             }
+            s.key == Settings.searchServices.key -> {
+                @Suppress("UNCHECKED_CAST") val order = item.value as List<String>
+                Text(s.label, style = Look.type.body, color = Look.colors.ink)
+                order.forEachIndexed { i, key ->
+                    val name = if (key == "deepseek") "DeepSeek" else key.replaceFirstChar(Char::uppercase)
+                    fun moved(to: Int) = order.toMutableList().also { it.add(to, it.removeAt(i)) }
+                    Row(Modifier.fillMaxWidth().heightIn(min = Look.space.touch), verticalAlignment = Alignment.CenterVertically) {
+                        Text("${i + 1}. $name", Modifier.weight(1f), style = Look.type.body, color = Look.colors.ink)
+                        if (i > 0) PlainButton("Up", { change(moved(i - 1)) }, Modifier.semantics { contentDescription = "Up: $name" })
+                        if (i < order.lastIndex) PlainButton("Down", { change(moved(i + 1)) }, Modifier.semantics { contentDescription = "Down: $name" })
+                    }
+                }
+                Text("One without a key is passed over.", style = Look.type.caption, color = Look.colors.inkMuted)
+            }
             default is List<*> -> {
                 Text(s.label, style = Look.type.body, color = Look.colors.ink)
                 FlowRow(horizontalArrangement = spacedBy(Look.space.s)) {
@@ -112,7 +129,7 @@ fun storedValue(setting: Setting<*>, value: Any): String = (setting as Setting<A
     }
 }
 
-/** A time such as 08:00: its value is a button that opens a clock and a Save. */
+/** A time such as 08:00: its value is a button that opens two fields to type in and a Save. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable internal fun TimeRow(label: String, value: String, change: (Any) -> Unit) {
     var open by rememberSaveable { mutableStateOf(false) }
@@ -122,8 +139,30 @@ fun storedValue(setting: Setting<*>, value: Any): String = (setting as Setting<A
     }
     if (open) Sheet(onDismiss = { open = false }) {
         val state = rememberTimePickerState(initialHour = value.substring(0, 2).toInt(), initialMinute = value.substring(3, 5).toInt(), is24Hour = true)
-        TimePicker(state = state)
+        Text(label, Modifier.padding(vertical = Look.space.m), style = Look.type.title, color = Look.colors.ink)
+        TimeInput(state = state)
         PlainButton("Save", { open = false; change("%02d:%02d".format(state.hour, state.minute)) })
+    }
+}
+
+/** A whole number: a tap on it opens a field to type another. One outside the range is not saved, and the range is said. */
+@Composable private fun NumberTyped(s: Setting<*>, value: Int, change: (Any) -> Unit) {
+    var open by rememberSaveable(s.key) { mutableStateOf(false) }
+    PlainButton(shown(s, value), { open = true }, Modifier.semantics { contentDescription = "Type another number than $value: ${s.label}" })
+    if (!open) return
+    val from = s.range!!.start.toInt()
+    val to = s.range!!.endInclusive.toInt()
+    Sheet(onDismiss = { open = false }) {
+        var typed by rememberSaveable(s.key) { mutableStateOf("") }
+        val number = typed.trim().toIntOrNull()
+        val save = { if (number != null && number in from..to) { open = false; change(number) } }
+        Text(s.label, Modifier.padding(vertical = Look.space.m), style = Look.type.title, color = Look.colors.ink)
+        OutlinedTextField(
+            value = typed, onValueChange = { typed = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+            label = { Text("Now $value") }, supportingText = { Text("From $from to $to") }, isError = typed.isNotBlank() && (number == null || number !in from..to),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), keyboardActions = KeyboardActions(onDone = { save() }),
+        )
+        PlainButton("Save", save)
     }
 }
 

@@ -3,6 +3,7 @@ package dev.oneapp.app
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import dev.oneapp.app.ui.finetuning.FineTuningScreen
@@ -68,6 +69,29 @@ class SettingRowsTest {
         compose.setContent { OneTheme { SettingRows(listOf(SettingItem(Settings.topicShareMax, 0.4)), { events += it }) } }
         compose.onNodeWithText("+").performClick()
         assertEquals("0.45", events.single().value)
+    }
+
+    /** From 2,000 to 500 took thirty taps; a number is typed now, and one outside the range isn't taken. */
+    @Test fun aNumberCanBeTyped() {
+        val events = mutableListOf<Action.ChangeSetting>()
+        compose.setContent { OneTheme { SettingRows(listOf(SettingItem(Settings.monthLimitInr, 2000)), { events += it }) } }
+        compose.onNodeWithText("2000").performClick()
+        compose.onNode(hasSetTextAction()).performTextInput("5000")
+        compose.onNodeWithText("Save").performClick()
+        assertTrue(events.isEmpty())
+        compose.onNode(hasSetTextAction()).performTextReplacement("500")
+        compose.onNodeWithText("Save").performClick()
+        assertEquals(listOf(Action.ChangeSetting("money.monthLimitInr", "500")), events)
+    }
+
+    /** Any order of the four can be made, one place at a time. */
+    @Test fun theSearchServicesCanBePutInOrder() {
+        var order by mutableStateOf(listOf("exa", "tavily", "deepseek", "brave"))
+        compose.setContent { OneTheme { SettingRows(listOf(SettingItem(Settings.searchServices, order)), { order = Settings.searchServices.parse(it.value) }) } }
+        compose.onNodeWithContentDescription("Up: DeepSeek").performClick()
+        compose.onNodeWithContentDescription("Up: DeepSeek").performClick()
+        compose.onNodeWithContentDescription("Down: Exa").performClick()
+        assertEquals(listOf("deepseek", "tavily", "exa", "brave"), order)
     }
 
     @Test fun aSettingAtItsDefaultHasNoBackToNormal() {

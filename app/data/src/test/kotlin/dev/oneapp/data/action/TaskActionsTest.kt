@@ -111,9 +111,28 @@ class TaskActionsTest {
         assertEquals(3, liveTasks().size)
     }
 
+    /** The clock stands on 4 January: a task with a day and a time reminds, and its reminder goes where the task goes. */
+    @Test fun aTaskWithATimeReminds() = runTest {
+        suspend fun waiting() = db.timer().many(androidx.room.RoomRawQuery("SELECT * FROM timer WHERE state = 'WAITING' AND deletedAt IS NULL") {}).map { it.fireAt }
+        fun at(day: String): Long? = java.time.LocalDate.parse(day).atTime(10, 0).atZone(clock.zone()).toInstant().toEpochMilli()
+        val made = runner.run(Action.AddTask("Call the bank", doOn = "2027-01-05", dueAt = "10:00"))
+        assertEquals("Added a task: Call the bank · tomorrow at 10:00 · I'll remind you", made.line)
+        assertEquals(listOf(at("2027-01-05")), waiting())
+        runner.run(Action.EditTask(made.ids.single(), doOn = "2027-01-08"))
+        assertEquals(listOf(at("2027-01-08")), waiting())
+        runner.run(Action.EditTask(made.ids.single(), doOn = ""))
+        assertEquals(emptyList(), waiting())
+        val other = runner.run(Action.AddTask("Send the form", doOn = "2027-01-06", dueAt = "10:00"))
+        runner.run(Action.UndoEntry(other.logId!!))
+        assertEquals(emptyList(), waiting())
+        // A deadline has its own notices.
+        runner.run(Action.AddTask("Pay the fee", dueOn = "2027-01-06", dueAt = "10:00"))
+        assertEquals(emptyList(), waiting())
+    }
+
     @Test fun theLinesSayWhatThePrdSays() = runTest {
         val mine = runner.run(Action.AddTask("Pack the boxes", doOn = "2027-01-05"))
-        assertEquals("Added a task", mine.line)
+        assertEquals("Added a task: Pack the boxes · tomorrow", mine.line)
         assertEquals("Added a task: Send the form", runner.run(Action.AddTask("Send the form"), By.APP).line)
         val id = mine.ids.single()
         assertEquals("Moved: Pack the boxes", runner.run(Action.EditTask(id, doOn = "2027-01-06")).line)

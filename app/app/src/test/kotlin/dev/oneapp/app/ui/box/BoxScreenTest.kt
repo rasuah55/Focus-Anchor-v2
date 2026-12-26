@@ -77,6 +77,39 @@ class BoxModelTest {
         on(BoxEvent.Go)
     }
 
+    /** What I pick under + is what it becomes, whatever the words say. */
+    @Test fun whatIPickUnderPlusIsWhatItBecomes() = runBlocking {
+        val model = BoxModel(graph, null)
+        suspend fun add(what: Adding, text: String) {
+            model.on(BoxEvent.Add(what))
+            model.type(text)
+            model.shows { it.kind != null && !it.busy }
+            model.on(BoxEvent.Go)
+            model.shows { !it.busy && it.line.isEmpty() && it.adding == null }
+        }
+        add(Adding.NOTE, "Ask Meera about blue paint")
+        assertEquals(listOf("Ask Meera about blue paint"), all(Tables.note).map { it.text })
+        assertEquals(LineKind.TASK, graph.assistant.preview("Ask Meera about blue paint", null).kind)
+        add(Adding.PROJECT, "Kitchen shelf")
+        assertEquals(listOf("Kitchen shelf"), all(Tables.project).map { it.title })
+        add(Adding.HABIT, "Go for a walk three times a week")
+        assertEquals(listOf("Go for a walk" to 3), all(Tables.habit).map { it.title to it.times })
+        add(Adding.REMINDER, "call the bank tomorrow at 10am")
+        add(Adding.TASK, "Water the mint tomorrow at 9:30")
+        assertEquals(listOf("Water the mint"), all(Tables.task).map { it.text })
+        assertEquals(setOf("call the bank", "Water the mint"), all(Tables.timer).map { it.label }.toSet())
+    }
+
+    @Test fun aReminderWithoutADayAsksAndKeepsMyWords() = runBlocking {
+        val model = BoxModel(graph, null)
+        model.on(BoxEvent.Add(Adding.REMINDER))
+        model.type("call the bank")
+        model.on(BoxEvent.Go)
+        val s = model.shows { it.card is BoxCard.Cant && !it.busy }
+        assertEquals("When should I remind you?", (s.card as BoxCard.Cant).message)
+        assertEquals("call the bank" to Adding.REMINDER, s.line to s.adding)
+    }
+
     @Test fun quietHoursGivesARowThatOpensItsSettings() = runBlocking {
         val model = BoxModel(graph, null)
         model.type("quiet hours")
@@ -373,12 +406,13 @@ class BoxInTheAppTest {
         compose.waitUntil(10_000) { compose.onAllNodes(hasText("half a thought")).fetchSemanticsNodes().isNotEmpty() }
     }
 
-    @Test fun thePlusBesideTheBoxShowsThePhotoWays() {
+    @Test fun thePlusBesideTheBoxShowsWhatCanBeAdded() {
         compose.setContent { App(graph) }
         compose.waitUntil(10_000) { compose.onAllNodes(hasText("Add, find or ask anything")).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithContentDescription("Add a photo").performClick()
+        compose.onNodeWithContentDescription("Add something new").performClick()
         compose.waitUntil(10_000) { compose.onAllNodes(hasText("Take a photo")).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Choose photos").assertIsDisplayed()
+        listOf("Note", "Task", "Reminder", "Project", "Habit").forEach { compose.onNodeWithText(it).assertExists() }
     }
 }
 

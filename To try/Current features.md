@@ -1,0 +1,1110 @@
+# Current features
+
+Everything One should be able to do today, as 1065 small things to try. Written from the app's code and plan on 26 December 2026 with DeepSeek, before anything was tried: a line here means the code is there, not that it works well. Tick what works. What doesn't goes into `Problems.md`. `Guide.md` says where things are.
+
+## Finding your way: the bottom bar and the box (74)
+
+- [ ] Type something to add, find or ask in the box
+- [ ] Add a note by typing it and tapping Save
+- [ ] Add a link by typing its address and tapping Save
+- [ ] Add a task by typing what to do and tapping Save
+- [ ] Follow a topic by typing "follow small language models"
+- [ ] Search your things by typing "find printers" or "show me the tax papers"
+- [ ] Ask a question ending with a question mark
+- [ ] Ask "what should I do" to see what's next
+- [ ] Ask "what's due this week" to see deadlines
+- [ ] Ask "what did I decide about paper" to see decisions
+- [ ] Type "help" to see example lines you can tap
+- [ ] Type "this is too much" to be offered ways to show less
+- [ ] Tap a found row to open that thing
+- [ ] Tap Show more to see more matches ("50 of 212")
+- [ ] Tap Save as a note when nothing matches to keep the line
+- [ ] Play with the chip under the line to change its kind
+- [ ] Pick Note, Link, Task, Search, Question, Follow or Command from the chip
+- [ ] Tap Sensitive on a note or link to mark it sensitive
+- [ ] Tap the + to pick a new note, task, reminder, project or habit
+- [ ] Take a photo to add it with your line as one note
+- [ ] Choose up to ten photos to add them as one note
+- [ ] Tap a photo thumbnail to remove it before saving
+- [ ] Tap Undo to take back what a command just did
+- [ ] Tap Delete to delete a project, after confirming its sheet
+- [ ] Flip "Delete the notes too" to take its own notes along
+- [ ] Tap Bring back to find what you deleted recently
+- [ ] Tap Go ahead on the cost check to allow a priced command
+- [ ] Tap Go ahead to allow using something marked sensitive
+- [ ] Tap Leave it to answer without sensitive things
+- [ ] Tap Delete or Leave them on "Delete 3 notes?" checks
+- [ ] Tap Change them to allow changing many things at once
+- [ ] Pick a "Which one?" choice to say which thing you meant
+- [ ] Tap Save as a note to keep an answer
+- [ ] Tap Delete to remove an answer from your kept answers
+- [ ] Tap All answers to see all earlier answers
+- [ ] Tap an earlier answer to open it again
+- [ ] Tap New question to start a fresh answer
+- [ ] Ask "more" or "why" under an answer to follow on
+- [ ] Tap Look on the web under an answer to search online (about ₹3)
+- [ ] Tap a source under an answer to open it
+- [ ] Tap an example under help to put it in the box
+- [ ] Tap "Fewer things in the digest (top 3)" to see less, with Undo
+- [ ] Tap "Only what's next on Today" to see less, with Undo
+- [ ] Tap "Pause what I haven't read for a month" to pause topics, with Undo
+- [ ] Type "remind me on Friday at 5 to call Asha" to set a reminder
+- [ ] Type "start 25 minutes on the photo book" to start a timer
+- [ ] Type "start work on tax papers" to start working on a project
+- [ ] Type "pause gold until March" to pause that topic
+- [ ] Type "stop following small language models" to stop a topic
+- [ ] Type "follow https://example.org/feed.xml" to follow a feed
+- [ ] Type "new goal: finish the photo book" to add a goal
+- [ ] Type "new habit: sketch 4 times a week" to add a habit
+- [ ] Type "dig deeper into this" to go further on a finding
+- [ ] Type "put the photo book to sleep" to pause the project
+- [ ] Type "next step: order paper" on a project
+- [ ] Type "find me a grant for this" on a project
+- [ ] Type "ideas for posts" to get post suggestions
+- [ ] Type "delete this" on a note to bin it
+- [ ] Type "move this to balcony garden" to file a note
+- [ ] Type "this is sensitive" on a note to mark it
+- [ ] Type "undo" to take back the last change
+- [ ] Type a new project's name to create it ("new project: Audio diary")
+- [ ] Type "less about mining companies" on a topic to correct it
+- [ ] Type "mark this sensitive" to mark what's on screen
+- [ ] Type "not sensitive" to take off the sensitive mark
+- [ ] Type "check {topic} now" to look for news on a topic
+- [ ] Type "bring back {words}" to search Recently deleted
+- [ ] Type "open {x}" or "go to {x}" to jump to that screen
+- [ ] Type "back up now" to back up
+- [ ] Type "send to my desktop" to send to your desktop
+- [ ] Type "link this to {project}" on a finding
+- [ ] Type "save this" on a finding to keep it
+- [ ] Type "not interested" on a finding to dismiss it
+- [ ] Type "i finished {task}" to mark a task done
+
+## Today and the digest (84)
+
+- [ ] Read the main line at the top of Today, counting today's urgent and upcoming deadlines
+- [ ] Tap the main line on Today to open Log and status
+- [ ] Hold the main line on Today to move or hide blocks
+- [ ] Hide, show, or reorder blocks on Today: Next, Today's digest, Pick up again, Habits and study
+- [ ] Add something to follow from the first-day button
+- [ ] Look now once a topic is active, when the phone has a connection
+- [ ] Pause a running countdown or work timer
+- [ ] Resume a paused timer
+- [ ] Stop a running timer
+- [ ] Answer a waiting yes-or-no question
+- [ ] Expand a group of waiting questions to answer each one
+- [ ] Tap **Yes to all** on a group of waiting questions
+- [ ] Say yes or no to several suggested links grouped by project
+- [ ] Tap **Done** on a reminder that rang
+- [ ] Tap **Later** on a reminder that rang and choose when it rings again
+- [ ] Pick a time for a reminder that rang
+- [ ] Open the thing a reminder was about
+- [ ] Expand the reminders that rang while you were away
+- [ ] Confirm **Still on it** when a work timer passes four hours
+- [ ] Stop the work timer from the still-working question
+- [ ] Tap **Open** or **Done** on a due check-back
+- [ ] Read today's digest idea cards on Today, with each showing a back-again or one-line form
+- [ ] Tap a Today digest card to open it in place and see the full card
+- [ ] Tap a section line on Today's digest to open the digest
+- [ ] Fold and unfold "Your day" on Today, showing five lines then "3 more"
+- [ ] Tap a line in "Your day" on Today to open that task, reminder, or finding
+- [ ] Open the full digest from Today's digest block
+- [ ] See the notice saying the digest is ready a little later
+- [ ] See **Today's will be ready in a few minutes** when the digest is stale
+- [ ] Read the quiet-day line when nothing new is in the digest
+- [ ] Open the catch-up section after days away and tap anything in it
+- [ ] Show catch-up reminders that rang over a day ago, folded
+- [ ] Follow up on an undo line on Today to reverse the last action
+- [ ] Hold a block name on Today to open the blocks sheet
+- [ ] Swipe a task row in the digest right to mark it done
+- [ ] Swipe a task row in the digest left to move it to tomorrow
+- [ ] Open the full digest screen to see the date, standing line, notice, and sections
+- [ ] Read the section lines with their counts on the digest screen
+- [ ] Fold or unfold a section by tapping its line
+- [ ] Open a finding card from the digest to see its full content
+- [ ] Add the "Back again" tag on a returned finding card
+- [ ] Open a group line (such as "Six more on gold") to expand its findings in place
+- [ ] Tap **All on gold** at the end of an expanded group to list every finding on that topic
+- [ ] Tap **See all** at the end of an open section
+- [ ] Tap **3 more** or **4 more ideas** to show the rest of the section
+- [ ] Expand "Your day" sections inside the digest to show five lines then "3 more"
+- [ ] Tap a section chip after scrolling to jump to it, unfolding it if folded
+- [ ] Open the **More** menu on the digest screen
+- [ ] Open **Change this digest** from the digest screen's More menu
+- [ ] Reorder digest sections with **Up** and **Down**
+- [ ] Switch a digest section's **Starts open** on or off
+- [ ] Change the **Ready at** time
+- [ ] Change how many cards show **on top** with − or +
+- [ ] Tap **Let the app decide the order** to reset the section order
+- [ ] Change the setting saying how many days away opens a catch-up
+- [ ] Change the setting for how much "outside your usual reading" shows
+- [ ] Open **Older digests** from the digest screen's More menu
+- [ ] Open **All findings** from the digest screen's More menu
+- [ ] Open **What it thinks I like** from the digest screen's More menu
+- [ ] Open **Search in digests** from the digest screen's More menu
+- [ ] Fold or unfold a month in Older digests
+- [ ] Tap a day line in Older digests to see that day's digest
+- [ ] Filter older digests by topic, project, kind, source, date, deadline, or opened
+- [ ] See the digest's matching findings listed under their day when a finding filter is set
+- [ ] Clear digests older than 6 months, 1 year, or 2 years
+- [ ] Confirm **Clear them** to bin old digests
+- [ ] Confirm **Keep them** to keep old digests
+- [ ] Undo a cleared set of old digests
+- [ ] Use the All findings list with its filter chips and sort
+- [ ] Choose a sort: Best first, Fits best, Matters most, Like what I use, or Newest
+- [ ] Open a finding card from All findings to see its full content
+- [ ] Swipe a task row in All findings right to mark it done
+- [ ] Swipe a task row in All findings left to move it to tomorrow
+- [ ] See "Nothing matches these filters." when the filter finds nothing
+- [ ] See "Nothing from here yet." when a list starts empty
+- [ ] See the message that the full version isn't there any more on an older digest item
+- [ ] Open a finding on its own from a notification or search result
+- [ ] See your topics, sources, and kinds with how much you care, and what the app set by you
+- [ ] Change a topic, source, or kind to Much less, Less, As usual, More, or Much more
+- [ ] Tap **Let the app decide** to remove your manual weight
+- [ ] Undo a taste change you just made
+- [ ] Undo a clear of older digests
+- [ ] Undo a dismissed finding
+- [ ] Undo a **More like this** or **Less of this** tap
+
+## Projects (129)
+
+- [ ] Create a project by typing only a name, like "Photo book"
+- [ ] Start a project from an empty list with "Start one"
+- [ ] Bring in an existing list of projects from the empty list
+- [ ] See folders for finished and dropped projects, like "Finished · 4"
+- [ ] See how many projects are asleep, finished or dropped in folded headings
+- [ ] Fold a long list of projects to show 50 at a time, with **Show more**
+- [ ] See each project's next step or last thing done; "Nothing yet." if there's none
+- [ ] See "Last worked on 3 weeks ago" on each project
+- [ ] Add a goal from the Projects list's **More**
+- [ ] Add a habit from the Projects list's **More**
+- [ ] Change filters on the Projects list when you have at least 15 projects
+- [ ] See "Nothing matches these filters." when your filters hide everything
+- [ ] See a project's own name as the title of its page
+- [ ] Open the **More** menu on a project
+- [ ] See "Nothing here yet. Add a line about where it stands." on an empty project
+- [ ] Add a line to a project in the "Where it stands" box
+- [ ] See a stopped timer's line with **Add a line** beside **Undo** to say where it stands
+- [ ] Fold and open the **Before** section to see earlier purposes and why they changed
+- [ ] Start a timer on a project's next step with **Start**
+- [ ] Change a written next step with **Change**
+- [ ] Say "Yes, that's it" when a guessed next step is right
+- [ ] Say "Not this" to see the next guessed next step
+- [ ] Mark an open problem **Solved**
+- [ ] See "2 more" on problems and open the rest, each with **Solved**
+- [ ] Tick off a task a line seems finished with, **Tick it off**
+- [ ] Open **Read your last note** when no next step is written
+- [ ] Tap a cut-off line to see the whole text
+- [ ] See "Checking what changed outside…" while the outside check runs
+- [ ] See "Outside changes not checked since 3 October." when it has none
+- [ ] See "Looks finished: …" for tasks a recent line sounds done with
+- [ ] Use AI for this on a sensitive project with **Use AI for this**
+- [ ] See "Written by AI" in the "In short" block
+- [ ] Add a decision by typing only what you chose
+- [ ] Open a decision's card to see its choice, what it was instead of, why, and its date
+- [ ] See "Since then: …" on a decision when something changed outside
+- [ ] Change a decision's choice, what it was instead of, or the reason with **Change**
+- [ ] Replace a decision with **Replace**, keeping the old one
+- [ ] Withdraw a decision with **Withdraw**
+- [ ] Delete a decision with **Delete**
+- [ ] Share a decision
+- [ ] Ask to be reminded about a decision on a later day with **Check back**
+- [ ] Open the note a decision came from, via "From your note of 2 June"
+- [ ] See "Not checked outside, because this is sensitive." on sensitive projects
+- [ ] See "Replaced on 3 May by: …" under a replaced decision
+- [ ] See "Withdrawn on 3 May." under a withdrawn decision
+- [ ] Open "Replaced and withdrawn · 2" to see past decisions
+- [ ] See "No decisions written yet." when a project has no decisions
+- [ ] Add a task to a project by typing, like "send the proof by Friday 20 min"
+- [ ] See chips with what a typed task line will set, like a deadline or minutes
+- [ ] See "No tasks here." when a project has no open tasks
+- [ ] Open "Done · 11" and untick a done task to open it again
+- [ ] See "No notes here yet." when a project has no notes
+- [ ] Open a note from a project
+- [ ] See "Nothing linked yet." when a project has no linked findings
+- [ ] Open a finding from a project
+- [ ] Hold a finding and pick **Not for this project** to remove it
+- [ ] Undo taking a finding off its project
+- [ ] Open the **Time** section on a project
+- [ ] See a running timer's card where the next step card stood
+- [ ] Pause a running timer with **Pause**
+- [ ] Resume a paused timer with **Resume**
+- [ ] Stop a timer with **Stop**
+- [ ] See the project's goal under "Goal: …"
+- [ ] See the project's habits under "Habit: …"
+- [ ] See the project's study subjects under "Study: …"
+- [ ] Open a project's goal page
+- [ ] Open a project's study page
+- [ ] See a habit's sheet from a project
+- [ ] Rename a project with **Rename**
+- [ ] Share a project with **Share**
+- [ ] See "What it's for" and change a project's purpose
+- [ ] Say why the purpose changed with "Why did it change?"
+- [ ] See "Look for opportunities" on a project's More
+- [ ] See "Ideas for posts" on a project's More
+- [ ] Put a project to sleep with **Put to sleep**
+- [ ] Finish a project with **Finish**, adding what came out of it
+- [ ] Drop a project with **Drop**, adding what came out of it
+- [ ] Keep a project open instead with **Keep it open**
+- [ ] See "Finished on 3 May." with the reason after finishing
+- [ ] Reopen a finished project with **Open it again**
+- [ ] Download a project as a zip file
+- [ ] Delete a project
+- [ ] Choose to also delete notes only this project holds, when deleting it
+- [ ] Cancel deleting a project
+- [ ] Undo deleting a project
+- [ ] Add a new goal to a project from "Add to it"
+- [ ] Add a new habit to a project from "Add to it"
+- [ ] Add a new study subject to a project from "Add to it"
+- [ ] Ask to be reminded about a project from "Add to it"
+- [ ] Pick a day to check back on a project
+- [ ] Open "Settings of this project"
+- [ ] Set other names for a project with "Other names"
+- [ ] Set a project's field with "Field"
+- [ ] Set a repository link for a project
+- [ ] Turn on "Add tasks by itself" for a project
+- [ ] Mark a project "Sensitive" in its settings
+- [ ] Choose which goal a project belongs to, or "None"
+- [ ] Link a project to a goal from its settings
+- [ ] Take a project out of its goal from its settings
+- [ ] Start a side branch as its own project: edit its name and untick notes or tasks that move
+- [ ] Make a side branch a project with **Make it a project**
+- [ ] See "Split from …" or "Split off: …" after a split, and open that project
+- [ ] Look at a suggested branch with **Look at it**
+- [ ] Keep a suggested branch here with **Keep it here**
+- [ ] Undo what the last change in a project did
+- [ ] Answer **Yes** to a link suggestion, like "2 things might help"
+- [ ] Answer **No** to a link suggestion
+- [ ] See only the best three suggestions, then "4 more"
+- [ ] Accept all of today's link suggestions with **Yes to all**
+- [ ] Undo accepting all link suggestions
+- [ ] Open the finding a suggestion is about
+- [ ] See "Might help Photo book: mentions photo sorting." on a finding's card
+- [ ] Link a finding to the projects you choose from its card
+- [ ] Say "Not this one" to a finding's suggestion
+- [ ] Follow a trace of what a decision relied on from a suggestion
+- [ ] Open "Watch for things that help Photo book?"
+- [ ] See the plan when opening the watch offer
+- [ ] See "What your other projects taught you" offer
+- [ ] Open what another project taught you
+- [ ] Link to a project that taught you something, like **Link to Balcony garden**
+- [ ] See "Learned from Balcony garden" on a project's page
+- [ ] Open the project that taught you something from its lesson
+- [ ] Unlink a project that taught you something with **Unlink**
+- [ ] Undo linking or unlinking another project
+- [ ] Open a project's full list of actions by name, like "Split off: Drip irrigation"
+- [ ] See a marked sensitivity tag on a project
+- [ ] See "That project is gone." if a project was deleted
+- [ ] See "That decision is gone." if a decision was deleted
+- [ ] See a project's goal and habit lines only when there are any
+
+## Goals, habits and study (75)
+
+- [ ] Fold and open the Goals list on Projects once you have a goal
+- [ ] Read how many milestones are done on each goal, like "3 of 5 done"
+- [ ] Add a new goal by giving it a name, like "Print the photo book"
+- [ ] Open "Put away" to see goals you reached or let go
+- [ ] Take back a goal you just added
+- [ ] Open a goal to see its full page
+- [ ] Add a milestone to a goal, like "Choose the paper"
+- [ ] Tick a milestone's box to mark it done
+- [ ] Untick a milestone to mark it as not done yet
+- [ ] Tap a milestone's words to open Change and Delete
+- [ ] Rename a milestone and keep its tick
+- [ ] Delete a milestone so it no longer counts
+- [ ] See "Add a first milestone." when a goal has none
+- [ ] Answer "Keep it" or "Put it away" when the last milestone is ticked
+- [ ] Put a project, topic or habit under a goal
+- [ ] Hold a row under a goal and choose "Take it out"
+- [ ] Choose "Take it out" from the row's menu while More is open
+- [ ] Search the list when putting something under a goal
+- [ ] See a project's next step under the goal, like "Next: …"
+- [ ] See when a topic last got something under the goal
+- [ ] See an opportunity's closing day under the goal, like "Closes 12 June"
+- [ ] Show only the first three finds on a goal, then "more"
+- [ ] Open something listed under a goal
+- [ ] Choose "Look for opportunities" on a goal
+- [ ] Close the plan sheet and undo what it did
+- [ ] Choose "Change" on a goal to edit its title, why and target day
+- [ ] Pick a target day in the calendar, like "12 June"
+- [ ] Choose "No day" to clear a goal's target day
+- [ ] Choose "Mark as reached" to put a goal away
+- [ ] Choose "Let it go" to drop a goal without reaching it
+- [ ] Delete a goal while keeping what was under it
+- [ ] Undo a goal change, like restoring a deleted goal
+- [ ] Set a reminder for a goal
+- [ ] Ask to check back on a goal
+- [ ] Put a goal's target day in your calendar
+- [ ] Fold and open the Habits list on Projects once you have a habit
+- [ ] Open "All habits" to see every habit in a sheet
+- [ ] See how many habits are due today
+- [ ] Add a new habit with a name, like "Walk 20 minutes"
+- [ ] Tick a habit for today, like "Done today"
+- [ ] Untick today for a habit to take it back
+- [ ] Tap a day dot for today or the 7 days before to tick or untick it
+- [ ] Take a break from a habit, filled in for three days
+- [ ] Change the start day of a habit break in the calendar
+- [ ] Change the end day of a habit break in the calendar
+- [ ] Change a habit's name, days and window
+- [ ] Delete a habit
+- [ ] Turn on "Remind me" for a habit
+- [ ] Set the reminder time for a habit, like "At 09:00"
+- [ ] Turn off "Remind me" for a habit
+- [ ] Tick a due habit right on Today
+- [ ] Undo a habit change, like a deleted habit
+- [ ] Fold and open the Study list on Projects once you have a subject
+- [ ] Open a study subject to answer its questions
+- [ ] See "Questions appear once there's something to ask about." with no sources yet
+- [ ] Answer a question by tapping one of the four choices
+- [ ] See "Right." or "The answer: …" after answering
+- [ ] Read the explanation and where the question came from
+- [ ] Open the finding a question came from
+- [ ] Choose "Next" to move on to the next question
+- [ ] Choose "Hard" after a right answer to ask it again later
+- [ ] Choose "Easy" after a right answer to ask it again later
+- [ ] Choose "Not this one" to throw away a question
+- [ ] Go on to the next subject's questions when one subject is through
+- [ ] See "That's all for today." when no questions are left
+- [ ] Switch a study subject on or off
+- [ ] Lower "Questions a day" with the minus button
+- [ ] Raise "Questions a day" with the plus button
+- [ ] Turn on "Remind me" for a study subject
+- [ ] Set the reminder time for a study subject
+- [ ] Turn off "Remind me" for a study subject
+- [ ] Open "More" on a study subject to see its settings
+- [ ] Change the retention setting on a study subject
+- [ ] Delete a study subject
+- [ ] Undo a study change, like a deleted subject
+
+## Tasks, timers and reminders (76)
+
+- [ ] See your tasks grouped as Soon, Started and Next steps
+- [ ] Tap a task to open it in place and see its details
+- [ ] Tick a task's box to mark it done
+- [ ] Pull a task left to move it to tomorrow
+- [ ] Tap a row's reason to see why it is listed (e.g. "Due tomorrow")
+- [ ] See a red reason for a deadline within three days
+- [ ] Tap "Make it a task" on a written next step to turn it into a task
+- [ ] Tap "more" to show the rest of your tasks
+- [ ] Tap "Show fewer" to fold the rest back away
+- [ ] Add a task by typing one line, e.g. "call the printer tomorrow"
+- [ ] See chips under the typed line showing what it will set (project, day, deadline, length, repeat)
+- [ ] Type a length like "20 min" or "1 hour" to set how long a task takes
+- [ ] Type a day like "tomorrow" or "next week" to set when to do it
+- [ ] Type a deadline like "by Friday" to set when it's due
+- [ ] Type a repeat like "every monday" to repeat a task
+- [ ] Type "remind me to stretch at 9" to add a task with a reminder
+- [ ] Type sub-steps like "Send the book: export pages; write note"
+- [ ] Type a project like "#photo" to put a task in that project
+- [ ] Start a task to begin a countdown with its length
+- [ ] Change a task's project by choosing one from the chips
+- [ ] Change a task's day to Tomorrow, Next week or pick a day
+- [ ] Clear a task's day by choosing "No day"
+- [ ] Change a task's deadline by picking a day or clearing it
+- [ ] Change a task's length to any number of minutes
+- [ ] Change a task's energy to low, medium or lots
+- [ ] Change a task's repeat to every day, week or month
+- [ ] Edit a task's words by typing new text
+- [ ] Move a task using Tomorrow, This weekend or Next week
+- [ ] Pick any day for a task with a calendar
+- [ ] Tap "Make it smaller" to split a task into steps
+- [ ] See the three fixed smaller steps when AI is off or the task is sensitive
+- [ ] Edit the smaller steps' words before adding them
+- [ ] Tap "Add these" to add the smaller steps as sub-steps
+- [ ] Tap "Use AI for this" on a sensitive task to let AI suggest steps
+- [ ] See "That's already a small step" on a sub-step
+- [ ] Tick a sub-step's box to mark it done
+- [ ] Expand "More" on an open task to see Edit, Check back, Remind me, Let it go and Delete
+- [ ] Tap "Let it go" to drop a task
+- [ ] Tap "Delete" to move a task to the bin
+- [ ] Answer the slipping question: Make it smaller, Pick a day or Let it go
+- [ ] Tap "Check back" to set a check back in a week, two weeks, a month or pick a day
+- [ ] Tap "Remind me" to set a reminder for today, tomorrow or a picked day
+- [ ] Type a time like 09:00 for a reminder
+- [ ] See "That time has passed" for a reminder time in the past
+- [ ] See "Use a time like 09:00" for a badly written time
+- [ ] Tap "No project" to clear a task's project
+- [ ] Tap "No day" or "No deadline" to clear a date
+- [ ] See "Nothing to do right now." when there are no tasks
+- [ ] See "That task is gone." when an opened task is deleted
+- [ ] See a running timer's card with Pause or Resume and Stop
+- [ ] Tap Pause to freeze a running timer
+- [ ] Tap Resume to continue a paused timer
+- [ ] Tap Stop to end a running timer and count its time
+- [ ] Tap Undo to undo the last change
+- [ ] See "Reminders · 3" to list every reminder and check back
+- [ ] Tap "Move it" on a reminder to pick a new day and time
+- [ ] Tap "Take it away" on a reminder to remove it
+- [ ] Open "Settings" to change the short list length and usual countdown length
+- [ ] See "From your note of 2 June" on a task and tap it to open the note
+- [ ] Tap a task's project name to open that project
+- [ ] Open a task on its own to see it alone
+- [ ] Open a project's Time section to see this month and all time counted
+- [ ] See "No time counted yet." when a project has no time
+- [ ] Tap "Start timing" to begin a work timer on a project
+- [ ] Tap "Add time" to add minutes by hand for today or a picked day
+- [ ] Tap "Change" on a time entry to change its minutes or day
+- [ ] Tap "Delete" on a time entry to move it to the bin
+- [ ] See "That's all that fits. Rest is fine too." on the Next card when nothing left
+- [ ] See "Start" and "Something else" on the Next card
+- [ ] Tap "Something else" to swap to another task and see the chips
+- [ ] Toggle the chip "15 minutes" to narrow what fits
+- [ ] Toggle the chip "An hour" to narrow what fits
+- [ ] Toggle the chip "Low energy" to narrow what fits
+- [ ] Toggle the chip "Lots of energy" to narrow what fits
+- [ ] See "fits 15 minutes" on the reason when a time chip is on
+- [ ] See a running timer take the Next card's place with Pause and Stop
+
+## Following: topics, sources and newsletters (105)
+
+- [ ] Follow something new by typing a sentence, starting from "follow " in the box
+- [ ] Approve a suggested plan with **Follow this**
+- [ ] Set a plan aside with **Not now** to return to it later
+- [ ] Answer a question like "Gold prices, or gold mining companies?" to fill in the plan
+- [ ] Rewrite one "I'll look for" sentence to change what the plan searches
+- [ ] Change how often the app looks, from every 2 days to daily, weekly or monthly
+- [ ] Let the app decide how often to look
+- [ ] Choose how deep it searches: quick looks only, or proper digs
+- [ ] Follow a topic until you stop it, for a month, or until a date you pick
+- [ ] See which places a plan looks in, such as news, papers and discussions
+- [ ] Tap the note about a search key to open Keys for AI and search
+- [ ] Undo after following a suggested topic
+- [ ] Follow all topics suggested from your radar at once
+- [ ] Click one radar suggestion to open it first
+- [ ] Unfold more than the first eight radar suggestions
+- [ ] Tap a ready plan to see its plan before following
+- [ ] Follow all ready plans at once
+- [ ] Unfold the folded "Ready to follow" list once something is followed
+- [ ] Follow all of these ready plans from the folded list
+- [ ] Tap an area's name to open its page and see its topics
+- [ ] Tap a topic to open its page
+- [ ] Tap a chip under "Also in finance" to start that ready plan
+- [ ] Fold or unfold sections such as "Not started yet" and "Paused"
+- [ ] Answer a waiting question to keep following a topic or let it end
+- [ ] Tap "What a key adds" when no key is set, to add one
+- [ ] Open Opportunities to see the opportunities you're interested in
+- [ ] Open an opportunity you're interested in to see its card
+- [ ] Move to all findings from the "All findings" line at the end of Following
+- [ ] Tap a source under "Sources you picked" to open its own page
+- [ ] Add a source by typing a link or a name
+- [ ] Look for a source, watching "Looking…" while it searches
+- [ ] Pick one of up to five matches to follow it
+- [ ] Follow a Reddit name as a topic instead, from "Follow it as a topic"
+- [ ] Follow a Spotify-only show as a topic instead, from its offer
+- [ ] Add many sources by pasting a list, one per line
+- [ ] Add many sources by choosing an OPML file or a YouTube subscriptions.csv
+- [ ] Untick a found source to leave it unfollowed in the list
+- [ ] Follow the chosen sources in a batch with one confirmation button
+- [ ] Undo a whole batch follow in one tap
+- [ ] See how many lines couldn't be read and open their details
+- [ ] Follow a source from the topic's "Add a source", tying it to that topic
+- [ ] Take a source out of a topic with "Not for this topic", leaving it followed elsewhere
+- [ ] Fold or unfold the "Sources you picked" list
+- [ ] Set up the mailbox for newsletters with an address and app password
+- [ ] Open the Google app-passwords page from step 3 of the mailbox setup
+- [ ] Check the mailbox setup and see if it works or was refused
+- [ ] Copy the mailbox address with one tap to sign up for newsletters
+- [ ] Open a newsletter to see its issues, newest first
+- [ ] Tap one of its issues to read the whole issue
+- [ ] Tap **Show picture** on a placeholder to load that newsletter image
+- [ ] Tap a link inside a newsletter issue to open it in the browser
+- [ ] Confirm a sign-up from the Today card with **Open**, clearing the confirm link
+- [ ] Tap **Not mine** to stop a sign-up you don't want
+- [ ] Undo stopping a sign-up you didn't want
+- [ ] Undo after **Not mine** on a sign-up card
+- [ ] Stop a newsletter with **Stop**, which unsubscribes right away
+- [ ] Send the unsubscribe with **Unsubscribe** once back online
+- [ ] Fold or unfold the Newsletters block on Following
+- [ ] Look now at a topic that is active and online
+- [ ] See "Not checked yet" and "Checked this morning" and similar age lines on topics and sources
+- [ ] Read "Nothing yet. The first look is tonight." only before a topic's very first look
+- [ ] Fold or unfold the "Where things stand" account on a topic after opening it once
+- [ ] Fold or unfold "Left out" to see items the app dropped and why
+- [ ] Tap a "What it looks for" chip to open Change and rewrite that sentence
+- [ ] Open "Older" to see more cards for that topic
+- [ ] Open a topic's More menu
+- [ ] Change a topic's plan with **Change** and "Save changes"
+- [ ] Type a correction into "Say what to change" to change a running topic
+- [ ] See the line that answers your correction under the field
+- [ ] Look for opportunities for a topic with "Look for opportunities"
+- [ ] Give your own few words when a sensitive topic asks what to look for
+- [ ] Say no to your own words with NoWords and stay without opportunities for now
+- [ ] Dig deeper into a topic, with the price asked first when it is high
+- [ ] Confirm the dig price with **Dig** and start it, or decline with **Not now**
+- [ ] Pause a topic until I say
+- [ ] Pause a topic until a date you pick
+- [ ] Follow again a topic that was paused or ended
+- [ ] Stop a topic for good, keeping what it found searchable
+- [ ] Mark a topic sensitive or remove that mark from More
+- [ ] Move a topic under an area you already have
+- [ ] Move a topic under a new area you name in "New area"
+- [ ] Take a topic out of its area with "No area"
+- [ ] Add a study question for a topic with "Study this"
+- [ ] Remind me about a topic by picking a day for its reminder
+- [ ] Check back later about a topic by picking a day
+- [ ] Tap a source name on a card to open the source's page
+- [ ] Trust a source with **Trust it**
+- [ ] Stop trusting a source with **Stop trusting it**
+- [ ] Block a source with **Block it**, hiding its unread findings too
+- [ ] Unblock a source with **Unblock it**
+- [ ] Stop a picked source from its page with **Stop**
+- [ ] Add a source to a topic from the source's page with "Add to a topic"
+- [ ] See what a source brought: cards, how many confirmed elsewhere, and its latest
+- [ ] Open one of its brought cards or latest cards to read it
+- [ ] Open "All from here" to see all cards from a source, 50 at a time
+- [ ] Load more cards from the source with **More**
+- [ ] See a source's trust word such as "Trusted", "Fairly trusted", "Less trusted", "Discussion" or "Blocked"
+- [ ] See a source's reason for its trust word, unless it repeats the word
+- [ ] See "Nothing from here yet." when a source has brought nothing
+- [ ] Open a quiet source from the quiet-sources list to see its page
+- [ ] Stop a quiet source from the quiet-sources list with **Stop**
+- [ ] Undo stopping a quiet source
+- [ ] See "Every source answers." when no source is quiet
+- [ ] Undo after following a suggested source from the source sheet
+- [ ] Follow the source suggested on a card to follow its main site
+
+## Opportunities and post ideas (60)
+
+- [ ] Open the opportunities list and pick a chip for Interested, Work, Funding, To build for or Events
+- [ ] Tap the chip again to show all kinds
+- [ ] Narrow the list by field, project or source from the filter row
+- [ ] Choose a sort like "Best first", "Fits best" or "Newest"
+- [ ] Tap an opportunity to open or close its card
+- [ ] Open the opportunity's page in your browser with "Open the page"
+- [ ] Say you're "Interested" in a new opportunity
+- [ ] Say you're "Not for me" and pick a reason like "Wrong subject" or "Can't go"
+- [ ] Move an interested one forward with "I'm on it"
+- [ ] Mark an opportunity "Done"
+- [ ] Bring back a declined or closed one with "Bring it back"
+- [ ] Add your own note to an opportunity with "Add a line"
+- [ ] Remind yourself about an opportunity from its "More" menu
+- [ ] Ask the app to check the opportunity again later from "More"
+- [ ] Make an opportunity into a project from "More"
+- [ ] Make an opportunity into a goal from "More"
+- [ ] Follow the website an opportunity comes from with "Follow this"
+- [ ] Put an opportunity's deadline or event in your calendar from "More"
+- [ ] Hide an opportunity from a findings list with "Don't show this again"
+- [ ] Undo a change like "Interested" by tapping the undo line
+- [ ] Look for opportunities by typing what you want to find
+- [ ] Open "My profile" from the line under the title
+- [ ] Tap a profile line like "City · Mumbai" to fill it in or remove it
+- [ ] Pick from suggested choices for education, age band or remote
+- [ ] Fill in facts like your city, skills, wants, hours a week and money
+- [ ] See "Not filled in" and expand it to add missing facts
+- [ ] Fold or open the "Not for me, as far as I can tell" group
+- [ ] Fold or open the "Done and closed" group
+- [ ] Fold or open the "You said no" group
+- [ ] Read "What's asked" and see what you meet, are short of, or aren't sure of
+- [ ] Read "What's needed" with its due date
+- [ ] See what couldn't be found out, like pay or cost
+- [ ] Read a gap's quotes, each on its own line, and tap one to open where it was said
+- [ ] Check the closed card line like "You qualify", "Check: 2 things" or "Short of: …"
+- [ ] See "Be careful: it asks for a fee to apply." on a paid-application job
+- [ ] See "Applications closed on 12 March." on one you're on after its deadline
+- [ ] Ask for post ideas with "Give me ideas" on the ideas list
+- [ ] Ask for post ideas from a project's "More" menu
+- [ ] Type a post idea request like "what could I post?" in the box
+- [ ] See the best three ideas, then tap "See all" to open the full list
+- [ ] Open an idea card to see why now, what it's based on, and where it could go
+- [ ] Tap a "Based on" source to open the note, task, decision or finding
+- [ ] Keep an idea for later with "Keep"
+- [ ] Mark an idea as used with "Used it"
+- [ ] Turn down an idea with "Not this one"
+- [ ] Make an idea into a task with "Make it a task"
+- [ ] Make an idea into a project with "Make it a project"
+- [ ] Filter post ideas by place, format, project or field
+- [ ] Clear post idea filters with "Clear filters"
+- [ ] Open "Places and formats" from the ideas list's "More"
+- [ ] Add a new place for posts with "Add a place"
+- [ ] Edit a place's name, format, account, subjects, length or use switch
+- [ ] Switch a place off with "Use it"
+- [ ] Remove a place from the list
+- [ ] See the urgency tag "Now", "Soon" or "Any time" on an idea
+- [ ] Read what would have to change later, like "After 12 March it needs a new angle."
+- [ ] Read "Still missing: …" when an idea needs one more fact
+- [ ] Undo keeping, using or turning down an idea
+- [ ] Undo adding or changing a place for posts
+- [ ] Change post idea settings like how many show or the subject repeat days
+
+## Notes (84)
+
+- [ ] Type a new note and see it saved
+- [ ] Share text or photos into One from another app
+- [ ] Add a line about a shared note before it closes
+- [ ] Follow a channel, podcast or blog link instead of saving it
+- [ ] Mark a note Sensitive so it is kept out of filing and AI
+- [ ] Tap a note's photo to open it over the whole screen, showing "2 of 5"
+- [ ] Swipe to see the next photo in a note
+- [ ] Double tap or pinch a photo to make it bigger
+- [ ] Share a photo from the full-screen viewer
+- [ ] Copy the words read in a photo to the clipboard
+- [ ] Remove a photo from a note and undo it
+- [ ] Add photos to a note from its More menu
+- [ ] See a note filed under a chip like "Photo book", or "Not filed"
+- [ ] See "Not sure" when the app isn't sure where a note goes
+- [ ] Tap a nearby guess chip to file the note there
+- [ ] Open "Where does this belong?" to pick another place or several
+- [ ] Search projects and topics in the filing sheet and tick several
+- [ ] Tap the note's own chip to change where it is filed
+- [ ] Add a task from a waiting "Add it" question, or answer "No"
+- [ ] See "Tasks in this note" and answer one question at a time
+- [ ] Tap a checkbox in a note to tick or untick it
+- [ ] Tap the note's text to edit it as plain text
+- [ ] Use Bold, Italic, Heading, List and Checkbox while editing
+- [ ] Start a new list, number or checkbox line by pressing Enter
+- [ ] Press Enter on an empty checkbox line to drop the mark
+- [ ] Open "Earlier wording" to see the note's past texts
+- [ ] Bring back an earlier wording with "Bring this back"
+- [ ] Keep typing safe when the app is killed, and get the text back
+- [ ] Tap a link in a note to open it
+- [ ] Open a saved page's fold to read its title, site and words
+- [ ] Open the page in a browser, or see "Needs a connection" offline
+- [ ] Tap "Try again" on a page that couldn't be read
+- [ ] See "Short version" when the app wrote a summary
+- [ ] Open "Lines about it" to see lines added about the thing
+- [ ] See the labels under a note, like "Labels: Recipes, Garden"
+- [ ] Use More to make the note a task, project, topic or goal
+- [ ] Use More to check back on the note on a chosen day
+- [ ] Use More to set a reminder on the note
+- [ ] Use More to share the note's words
+- [ ] Use More to pin or unpin the note
+- [ ] Use More to archive or take the note out of the archive
+- [ ] Divide through notes with a keyword like "Are", a date like ","
+- [ ] Collect and download several notes as a zip
+- [ ] Download a whole note, photo or project as ordinary files
+- [ ] Export a project's notes, decisions and findings by itself
+- [ ] Back up to a folder on the phone with "Back up now"
+- [ ] Restore from a backup folder or zip and see what's missing
+- [ ] Confirm "Replace it" before restoring over what's here
+- [ ] Bring in Keep notes with their tags and photos by picking files
+- [ ] Choose to bring in projects and tasks after notes arrive
+- [ ] See which Keep notes didn't arrive and why
+- [ ] Bring in a FocusAnchor backup file on its own
+- [ ] Bring in a Google Takeout zip on its own
+- [ ] See notes you threw away in Keep land in Deleted
+- [ ] See how many Keep notes were trashed after import
+- [ ] See pinned and archived notes kept as they were in Keep
+- [ ] Undo a batch of imported notes
+- [ ] Filter the list by "Not sure where" to fix filing guesses
+- [ ] Filter the list by "With photos"
+- [ ] Filter the list by "Sensitive"
+- [ ] Filter the list by "Archived", only when some are archived
+- [ ] Filter by a label like Recipes, most used first
+- [ ] Filter notes by date and other simple filters
+- [ ] See pinned notes stand above the newest, tagged "Pinned"
+- [ ] Tap a list row to open the note
+- [ ] Long press a note to choose it, then tap others to add or remove
+- [ ] Tap "All" in choosing to choose everything the chip shows
+- [ ] Tap "Cancel" or Back to let go of the chosen notes
+- [ ] Use "File under" to file chosen notes together with one undo
+- [ ] Mark many chosen notes Sensitive at once
+- [ ] Pin or Archive many chosen notes from More
+- [ ] Delete many chosen notes with no question, and undo them
+- [ ] Hold and press a note to see pin and archive actions
+- [ ] Tap "New note" to open the box for a new note
+- [ ] Tap "Bring in my Keep notes" from the empty list
+- [ ] See "Every note has its place." when nothing is unsure
+- [ ] See "Everything you add lands here." when the list is empty
+- [ ] Undo a saved note to bin it
+- [ ] Undo a filing or a report from the undo line
+- [ ] See "You deleted this note." and use Undo to bring it back
+- [ ] See "That note is gone." when the note no longer exists
+- [ ] Open "Ideas for posts" to see kept notes under a heading
+- [ ] Tap a line on an opened card to add a line about it
+- [ ] Rotate the phone without losing what you typed or chose
+
+## Settings, keys, money and the log (78)
+
+- [ ] Change the most the app may cost in a month
+- [ ] Change when to ask before one thing costs more
+- [ ] Turn AI on or off
+- [ ] Pick which AI model to use
+- [ ] See each model's monthly cost at your pace and tap Use
+- [ ] Keep a model as a spare
+- [ ] Take a model off the spares
+- [ ] Tick providers you never want used
+- [ ] See how much was spent this month, out of your limit
+- [ ] See spending by job, like Writing cards
+- [ ] See spending by service, like Exa
+- [ ] See spending by day
+- [ ] See spending in earlier months
+- [ ] Unfold spending rows folded behind "more"
+- [ ] See which things are off while money is short
+- [ ] Read what leaves this phone
+- [ ] Paste a key for a service and save it
+- [ ] Replace a saved key
+- [ ] Remove a saved key
+- [ ] See that a key is saved on this phone, never the key itself
+- [ ] Test a saved key
+- [ ] Open a service's page to get a key
+- [ ] Unfold a service's steps under "How to get one"
+- [ ] Type a key again when it can't be read
+- [ ] Pick a folder for backups
+- [ ] Stop keeping backups in that folder
+- [ ] Back up now
+- [ ] Download everything as a file
+- [ ] Go to bring things in
+- [ ] Go to bring back a copy
+- [ ] Switch on the desktop copy
+- [ ] Type the repository for the desktop copy
+- [ ] Send now to the desktop
+- [ ] Unfold how to set the desktop copy up
+- [ ] Jump to the GitHub key or passphrase the desktop needs
+- [ ] Jump to the repository field the desktop needs
+- [ ] Send photos and copies only over Wi-Fi
+- [ ] Change when the digest is ready
+- [ ] Change quiet hours from and until
+- [ ] Turn deadline, digest, big-news and timer notifications on or off
+- [ ] Pick how the app may file notes alone
+- [ ] Pick how often and how deep it searches alone
+- [ ] Pick how it learns what you like
+- [ ] Let quiet projects fall asleep alone
+- [ ] Let it pause topics alone
+- [ ] Let it add tasks alone
+- [ ] Let it write decisions and next steps alone
+- [ ] Add a button for new notes in quick settings
+- [ ] Set up a first-start step you skipped
+- [ ] Open Fine tuning
+- [ ] Change a fine-tuning setting
+- [ ] Undo a change right after making it
+- [ ] Open your profile
+- [ ] Open what it thinks you like
+- [ ] Open a group of settings and fold it again
+- [ ] See what isn't running, folded under "The rest is running."
+- [ ] See how it's going
+- [ ] Make a report
+- [ ] Copy the report
+- [ ] Share the report
+- [ ] Search the log
+- [ ] Filter the log by who did it: All, Mine, By the app or In-app AI
+- [ ] Undo an entry in the log
+- [ ] Undo a grouped log entry all at once
+- [ ] See older log entries
+- [ ] Bring back something from Recently deleted
+- [ ] Delete a project, choosing whether its notes go too
+- [ ] Answer a waiting question with Yes or No
+- [ ] Answer all of a kind with Yes to all
+- [ ] Open a slipping task from its question
+- [ ] Unfold more waiting questions
+- [ ] Try again after a failed update
+- [ ] Make a report when an update failed
+- [ ] Copy or share the update-failed report
+- [ ] Pick a weight for a taste: Much less to Much more
+- [ ] Let the app decide a taste again
+- [ ] Undo a taste change
+- [ ] Unfold a taste and close it with Back
+
+## First start, bringing things in, backup and restore (23)
+
+- [ ] Start setup with the first welcome page and tap Start
+- [ ] Bring your own copy in from the first page
+- [ ] Allow notifications when asked during setup, or skip it
+- [ ] Allow working while the phone sleeps, or skip it
+- [ ] Open your phone's battery settings and confirm you've done it, or skip
+- [ ] Pick a folder for backups during setup, or skip it
+- [ ] Choose a file to bring in your notes and projects, or skip it
+- [ ] Choose things to follow during setup, or skip it
+- [ ] Pick any file and let the app work out what kind it is
+- [ ] Pick a FocusAnchor backup file to bring in your notes
+- [ ] Pick a Google Takeout zip to bring in your notes
+- [ ] Tap Bring them in after choosing FocusAnchor files
+- [ ] Confirm bringing in extra projects and tasks found in the file
+- [ ] Choose to leave those extra projects and tasks out
+- [ ] Undo a list import to take all its rows back
+- [ ] Follow all the new topics a list file brought in
+- [ ] Try again when a notes import is cut off partway
+- [ ] Pick a folder holding a backup and see what it contains
+- [ ] Pick a zip copy of a backup and see what it contains
+- [ ] Bring back a copy and confirm replacing everything here
+- [ ] Cancel bringing back a copy before it starts
+- [ ] Go to Today after a copy has been restored
+- [ ] Open the list of things to follow from the bring-in screen
+
+## Outside the app: sharing, widgets, notifications and the night (93)
+
+- [ ] Save selected text from another app's text menu as a note ("Save to One")
+- [ ] Get exactly the words you selected, with nothing sent back to the other app
+- [ ] Share a link that a note already holds and see "You saved this on 4 January" instead of a second note
+- [ ] Type a line in the sheet's field to join the note the link belongs to
+- [ ] Share a screenshot that has a link in it and keep both words and link in one note
+- [ ] Share while the sheet is open and keep both notes, with what you typed in the first
+- [ ] Tap Undo beside "Saved" to take the new note back
+- [ ] Tap "Open it" on a link you already kept to go to that note
+- [ ] Tap "Make it a task" on a shared note to turn its first line into a task
+- [ ] Tap Today, Tomorrow, At the weekend or the named day to move the task you just made
+- [ ] Tap "Look into it" to search the note's first line, unless the note is marked sensitive
+- [ ] Tap "Follow it instead" on a shared channel or blog link to follow it
+- [ ] Tap a place chip under a shared note to file it there instead
+- [ ] Tap "Somewhere else" to pick a different place for the note
+- [ ] Turn on Sensitive in the sheet to keep the note's words out of notifications and sharing
+- [ ] Add a new note from quick settings with the "New note" button
+- [ ] Open a New note window, type, and save to keep it in the notes
+- [ ] Tap Paste in a new note window to bring in what you copied
+- [ ] Save an empty new note window and see that nothing is kept or logged
+- [ ] Add a New task from quick settings and get a task for the day your words name
+- [ ] Tap Done on a task's notification to finish the task
+- [ ] Tap Tomorrow on a task's notification to move the day it is to be done, not its deadline
+- [ ] Tap Undo on a notification's "Done:" or "Tomorrow:" line to put it back
+- [ ] Tap Done twice on the same notification and finish the task only once
+- [ ] Tap Done on a notification for a task already deleted and see "That isn't there any more."
+- [ ] Place the "My day" widget to see today's first three tasks with boxes to tick
+- [ ] Tap a task's line on the widget to open that task
+- [ ] Tick the box beside a task on the widget to finish it from the home screen
+- [ ] Tap the widget's bar to open the New note window
+- [ ] See "Nothing planned for today." on the widget when you have no tasks
+- [ ] Pull a task to the right to tick it done, and pull to the left to put it on tomorrow
+- [ ] Pull less than two fifths of the row and watch it slide back
+- [ ] Tap Share in a note's, finding's, decision's or project's menu to send it as plain text
+- [ ] See a sensitive thing ask "Share it anyway?" before anything goes out
+- [ ] Come back on the same day and find the same screen, scroll position and half-typed line
+- [ ] Reopen on a new day and land on Today instead
+- [ ] Get a notification when a deadline is due at nine in the morning, or when quiet hours end
+- [ ] Get a notification "Today's digest is ready" when the digest's time has passed
+- [ ] Get a habit or study reminder at its own time when it has a reminder set
+- [ ] Get a big-news notification for a big finding among the last day's results, told once
+- [ ] Hear a countdown or reminder ring with sound and vibration, and stop it from the notification
+- [ ] Tap "5 more" on the ringing screen to give a countdown five more minutes
+- [ ] See a "Getting today's digest ready" note while the night's work runs
+- [ ] See a "Digging" note while a dig you asked for runs
+- [ ] See the switch-off of alerts on a sensitive task's notification, which keeps only the buttons
+- [ ] Open "New note" from holding the app's icon, which also offers New task and Find
+- [ ] Tap "Add it" under Phone to add the new-note button in quick settings
+- [ ] See "A button for new notes in quick settings" until the button is added
+- [ ] Tap "Try again" on a failed update screen to open the app again
+- [ ] Tap "Make a report" on the failed update screen to get a report to copy or share
+- [ ] Tap "Open settings" on the first-start battery page to reach the phone's battery settings
+- [ ] Tap "I've done it" on the first-start battery page to go on to the next page
+- [ ] Tap "Choose a file" on the first-start notes page to bring in your notes
+- [ ] Tap "Pick a folder" on the first-start folder page, with a choice to pick a backup folder
+- [ ] Tap "Choose" on the first-start follow page to pick two or three things to follow
+- [ ] Tap Skip from page two onward and leave what you skipped for later
+- [ ] Tap "I have a copy" on the first page to bring back a backup from a file
+- [ ] Tap "Bring things in" to choose a file and have it read as projects, interests, backup or another app's notes
+- [ ] Tap "Follow all of these" after bringing in interests to start following every new topic
+- [ ] Tap Undo after bringing a file in to take all of it back
+- [ ] Tap "Back up now" to copy everything into the folder you picked
+- [ ] Tap "Download everything" to save all your data as a zip file
+- [ ] Tap a project's download to save that one project as a zip
+- [ ] Pick a backup folder and see "No backup yet." until the first one runs
+- [ ] Open the backup line in status to see the Backup and desktop group
+- [ ] Turn on desktop sync and see whether a desktop copy was made in the last few days
+- [ ] Read the AI line in status showing "AI is answering." or "AI isn't answering."
+- [ ] Read the money line in status showing what is left this month or that it is used up
+- [ ] Read the search line in status showing when a search last worked
+- [ ] Read the digest line in status showing when it was last ready
+- [ ] Read the phone line in status showing whether the phone lets the app work in the background
+- [ ] Read the newsletter line in status when mail is set up
+- [ ] Read "Everything is running." when all checks are good
+- [ ] Fold "How it's going" open to see days opened, digests read and deadlines missed
+- [ ] Stand open on late lines and the money line in status
+- [ ] See the "One app report" with copy and share buttons, made only after you tap "Make a report"
+- [ ] See an answer written in plainer words when the month's money is used up
+- [ ] See "Money is running low this month." while digs are off until the 1st
+- [ ] See "There's money again." on the first day of the month after money came back
+- [ ] See "No internet. New results will come once you're connected." after twelve offline hours
+- [ ] See "AI isn't answering. Plain rules are doing its work." after a day of failures
+- [ ] See "Searching hasn't worked for a week. Have a look." when no search has worked
+- [ ] See "No backup since Monday." after two days without one when a folder is picked
+- [ ] See "No copy on your desktop for 4 days." when desktop sync is on and has stopped
+- [ ] See "Blocks on Today" to move blocks Up and Down or hide them
+- [ ] See an arrow at the end of Today's first line that opens Log and status
+- [ ] See "Your first digest will be here tomorrow morning." on the first day with one button
+- [ ] Tap "Look now" once a topic is active to get a small digest within thirty minutes
+- [ ] Open "All tasks" under Next even when "Next" is hidden
+- [ ] Tap "Open the digest" on Today to open the newest digest
+- [ ] Tap "Pick up again" on the resumed project to rise it again
+- [ ] Tap Pause or Stop on a timer from Today's Next card
+- [ ] Paste into a new note window and see the text added after what you typed
+
+## The desktop program (57)
+
+- [ ] Open the folder where your copy lives from the tray, like the "Backup" folder
+- [ ] Start a fresh check right away with Check now instead of waiting
+- [ ] Open the settings window again to change your repository, key, passphrase or folder
+- [ ] Tick "Start when I sign in" so the program appears when you log in
+- [ ] Leave "Start when I sign in" off so it doesn't start by itself
+- [ ] Type your repository as owner/name, like "anna/one-backup"
+- [ ] Paste your GitHub key into the "Key from GitHub" box
+- [ ] Choose a passphrase that matches the one your phone uses
+- [ ] Pick a folder on your computer to hold the readable copy, like "Documents\One"
+- [ ] Press Save to check all four answers and keep them
+- [ ] See "Type the passphrase." when you press Save with the passphrase box empty
+- [ ] See a GitHub refusal, like "That repository is public. Make it private.", under the Save button
+- [ ] See "The passphrase doesn't match the one your desktop uses." when it's the wrong one
+- [ ] See "I can't write to that folder." when the folder can't be written to
+- [ ] See "I can't save the settings." when the settings file can't be saved
+- [ ] Close the settings window without saving by closing it
+- [ ] See "Last copy: today at 08:12" in the menu once a copy has arrived
+- [ ] See "No copy yet" in the menu before any copy has arrived
+- [ ] See "No connection." in the menu when GitHub can't be reached
+- [ ] See one of the fault lines under the top line, like "That repository is empty. Add a README to it on GitHub, then try again."
+- [ ] Drop a ".txt" file into "Put new notes here", like Seeds.txt holding "buy basil", to make a note
+- [ ] Drop a ".md" file into "Put new notes here" to make a note from it
+- [ ] Drop a jpg, jpeg, png, gif, webp or heic picture into "Put new notes here" to make a photo note
+- [ ] Give a text file a name and have it become the note's first line, like "Seeds" above "buy basil"
+- [ ] Write text that already begins with the file's name and keep it word for word
+- [ ] Drop a UTF-8 text file saved with a byte-order mark and still get its text
+- [ ] Drop a UTF-16 text file with a byte-order mark and still get its text
+- [ ] See "I can't use 1 file" in the menu for a ".pdf" or similar, and open the list of names
+- [ ] Leave a broken text file, like one not in UTF-8 or UTF-16, listed as unusable
+- [ ] Leave an empty picture file listed as unusable
+- [ ] Drop a file too big (19 MB) and see it listed as unusable
+- [ ] Drop a hidden file or one starting with "~$" and see it ignored
+- [ ] Wait about 10 seconds after a file stops changing before it is taken
+- [ ] Have the same text file drop twice and get only one note
+- [ ] See a file move into "Put new notes here\Sent" once the phone has its note
+- [ ] Drop a second file with the same name and have it kept as "Seeds (2).txt"
+- [ ] Have a new phone send far fewer notes and see "A different phone is sending, with 3 notes. Your folder has 812."
+- [ ] Choose "Use the new phone" in that question to accept its data and keep the old copy aside
+- [ ] Choose "Not yet" to keep your folder as it is and be asked again
+- [ ] Press "Make a file for a new phone" to get a zip the phone can take with it
+- [ ] Read "This has everything up to 4 January, 08:12. What you added on the old phone after that isn't in it. The file isn't encrypted."
+- [ ] See "No copy has arrived yet." when you ask for a new-phone file before any copy
+- [ ] Pick a name and place for the zip and have ".zip" added, like "For a new phone 2027-01-04.zip"
+- [ ] Save over a file of that name and have the new one numbered (2) instead
+- [ ] Read "Read me.txt" in the folder explaining that changes there are written over
+- [ ] Find your notes as readable ".md" files in the notes folder
+- [ ] Find deleted notes kept in "Deleted" for 30 days in the folder
+- [ ] Find the manifest, data and photos in the folder as a full copy
+- [ ] Find a note's photos alongside its text in the photos folder
+- [ ] See a file you put in the folder yourself kept in an "old" folder rather than overwritten
+- [ ] See "1", the blue circle made of a "1", beside the clock as the tray icon
+- [ ] Quit the program from the menu
+- [ ] Start the program a second time and have it simply not start another copy
+- [ ] Have the program look again every 5 minutes, and every 30 after a day with nothing
+- [ ] Have the program look again at the start of a new day when the computer wakes
+- [ ] Get a fresh hello once a day so the phone knows the desktop is there
+- [ ] Have the file in "Put new notes here" wait until the phone is reachable
+
+## Lines you can type in the box (85)
+
+- [ ] Type a note like "Paper for the photo book: 170 g, matte" and save it
+- [ ] Type a link alone and have it saved as a link
+- [ ] Type a link with words around it and have it saved as a note
+- [ ] Type a task like "buy soil for the balcony tomorrow"
+- [ ] Type "call Asha" and have it become a task
+- [ ] Type "todo: scan receipts" to make a task
+- [ ] Type "- [ ] print the proofs" to make a task
+- [ ] Type "find printers" and see search results
+- [ ] Type "notes about printers last month" to find notes from last month
+- [ ] Type "show me the tax papers" to search
+- [ ] Type "where is the planter sketch" to search
+- [ ] Type a question like "what did I decide about paper?" and get an answer
+- [ ] Type "what do I need to do?" to see what to do next
+- [ ] Type "follow small language models" to follow a topic
+- [ ] Type "keep up with Japanese policy until March" to follow until a date
+- [ ] Type "find me design fellowships" to look for opportunities
+- [ ] Type "pause Japanese policy until March" to pause a topic
+- [ ] Type "pause gold until March" and pick which topic, when two match
+- [ ] Type "resume What moves gold" to resume a topic
+- [ ] Type "undo that" or "undo the last one" to take back the last change
+- [ ] Type "remind me to call Asha" and be asked when
+- [ ] Type "start 25 minutes on the photo book" to start a countdown
+- [ ] Type "10 min timer" or "timer 10" to start a countdown
+- [ ] Type "start a timer" with no number to use your usual length
+- [ ] Type "stop the timer", "pause the timer" or "resume the timer"
+- [ ] Type "less about mining companies" on a topic to change what it shows
+- [ ] Type "ideas for posts" or "what could I post about the photo book"
+- [ ] Type "study statistics" to add a study subject
+- [ ] Type "less like this" or "more like this" on a finding or topic
+- [ ] Type "dig deeper" on a finding, topic or answer to dig deeper
+- [ ] Type "look now" or "check politics now" to check a topic now
+- [ ] Type "wake the podcast plan" to wake a project
+- [ ] Type "finish the podcast plan" or "drop the podcast plan" to change it
+- [ ] Type "next step: order paper" on a project to set its next step
+- [ ] Type "done with call Asha" or "tick call Asha" to finish a task
+- [ ] Type "I finished call Asha" or "call Asha is done" to finish a task
+- [ ] Type "snooze call Asha" or "snooze call Asha until Friday"
+- [ ] Type "file this under balcony garden" on a note to file it
+- [ ] Type "link this to Photo book" on a finding to link it
+- [ ] Type "save this" on a finding or an answer to save it
+- [ ] Type "delete this" on a note, project, topic, task, goal or similar
+- [ ] Type "delete photo book" to delete a named project or task
+- [ ] Type "this is sensitive" or "not sensitive" to mark or unmark
+- [ ] Type "bring back printer notes" to open Recently deleted
+- [ ] Type "cancel the reminder to call Asha" to remove a waiting reminder
+- [ ] Type "cancel the reminder" with no name to remove the one waiting
+- [ ] Type "add a task to buy milk" to make a task
+- [ ] Type "new task: order paper" to make a task
+- [ ] Type "new project: Audio diary" to make a project
+- [ ] Type "open Notes" or "go to Photo book" to open a screen or project
+- [ ] Type "help" or "what can I do" to see examples by what you want
+- [ ] Type "how do I undo" or "how do I set a reminder" to see examples
+- [ ] Type "what should I do" or "what's next" to see what to do next
+- [ ] Type "what's due this week" to see what is due
+- [ ] Type "what's due today" or "what's due tomorrow" to see deadlines
+- [ ] Type "what did I miss" or "what's new" to see the newest digest
+- [ ] Type "show my tasks" or "my reminders" to see your tasks and reminders
+- [ ] Type "this is too much" or "too many things" to be offered less
+- [ ] Type something over 200 letters or with a line break to keep it as a note
+- [ ] Tap a chip to change the kind before saving
+- [ ] Tap Save to keep a note, link or task; Go to act on the rest
+- [ ] Tap Undo on a result to take it back
+- [ ] Tap Go ahead, Delete, Change them or Leave it on a check before it runs
+- [ ] Tap which item you mean when a name could mean several
+- [ ] Review your earlier answers and tap All answers to see all 10
+- [ ] Tap Save as a note on an answer, then see "Already saved as a note" again
+- [ ] Tap Delete on an answer to remove it
+- [ ] Tap a source on an answer to open it
+- [ ] Tap Look on the web to look online, then see "about ₹3"
+- [ ] Tap New question to start afresh after an answer
+- [ ] See "Nothing of yours answers this" when nothing matches
+- [ ] See "Nothing of yours matches" in search with Save as a note offered
+- [ ] Tap Show more in search to load 50 more results
+- [ ] Tap a search result to open it, including quiet hours which offers Go to
+- [ ] See projects, topics and goals already found under Already found
+- [ ] See steps in Log and status for what was asked about your day
+- [ ] Tap a suggested example to put it in the box
+- [ ] Tap Bring back in Recently deleted to restore a note
+- [ ] Confirm "Delete the notes too" when deleting a project
+- [ ] Tap Undo all on a grouped log row to undo the group
+- [ ] Search the log for an old entry
+- [ ] Tap Fine or No, go on by yourself when told to ask first after two undos
+- [ ] Tap Write it or No when a note's decision is offered to write
+- [ ] See "That can't be taken back" when something can't be undone
+- [ ] Take a photo or choose photos to save with what you type as a note
+
+## What it does by itself (42)
+
+- [ ] See "Getting today's digest ready" while the nightly work runs
+- [ ] Let the app check your topics and sources overnight while the app is closed
+- [ ] See "Checked this morning" or "Not checked yet" on topics and sources
+- [ ] See a log line like "Checked 14 topics, found 23 things" after a night's work
+- [ ] Let battery under 15% unplugged stop searching but still build the digest
+- [ ] Have the night interrupted at the ready time to rush to tidy and build the digest
+- [ ] Have finished steps skipped when a night restarts after being killed
+- [ ] Have the phone restarting a night that was due while it was off
+- [ ] Let the two-hourly work check picked sources, mail, looks, big news and similar
+- [ ] See "Looking now. You can leave." while a look runs
+- [ ] See "Found 3 new things about gold." after a look
+- [ ] See "Nothing new about gold." after a look that found nothing
+- [ ] See "Couldn't look just now. I'll try again tonight." after a failed look
+- [ ] See the Look now button replaced by "Looking now…" while it works
+- [ ] Let a topic whose looks found nothing be paused for a month
+- [ ] Have a paused topic wake by itself when a look finds something
+- [ ] Have a dated pause end by itself on its day
+- [ ] Have old planned topics deleted after two weeks of not starting
+- [ ] Have a topic with an end date stop following when the date passes
+- [ ] Let the app pause a quiet or unread topic after a while
+- [ ] Have a topic that has been quiet on its own get looked at less often
+- [ ] Have a source read less often when it is quiet, more when busy
+- [ ] Let a spare source take over while another source of its topic is broken
+- [ ] See "Reading X while Y doesn't answer." when a spare takes over
+- [ ] See "Three sources have been quiet for a week. Have a look." on Today
+- [ ] See "Searching hasn't worked for a week. Have a look." on Today
+- [ ] See "Web pages need a search key. Until then I look in the news." without a key
+- [ ] Have search failures retried for two seconds and eight seconds, then given up
+- [ ] Have a host that asks to rest be left alone for the day
+- [ ] Let a source failing all week be marked broken
+- [ ] Have a look whose searches all failed retried in three hours
+- [ ] See "Saved. I'll look it up when you're connected." for a typed question offline
+- [ ] See a one-off question answered and closed, listed under Answers
+- [ ] See "Already found" with earlier findings listed before a dig
+- [ ] See "Digging into gold. This takes a few minutes; you can leave." while digging
+- [ ] See "I looked, and found nothing more." when a dig finds nothing
+- [ ] Let a dig happen by itself at night for an unclear finding or a due topic
+- [ ] Have a dig of the same thing once a day only
+- [ ] See the dig stay in the background with "Digging" shown while it works
+- [ ] Let a night cut off after a step go on at the next step, not the one before
+- [ ] See "Digging deeper will cost about ₹17." before paying digger with the money
+- [ ] Have a card written again by rules when AI has no money, keeping quoted words

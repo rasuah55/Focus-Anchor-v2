@@ -228,9 +228,15 @@ private val TOPICS = listOf(
 
 private val LIKED = setOf(Kind.FINDING, Kind.TOPIC, Kind.SOURCE)
 
+private val TIMES = mapOf("one" to 1, "once" to 1, "two" to 2, "twice" to 2, "three" to 3, "four" to 4, "five" to 5, "six" to 6, "seven" to 7)
+
 private val THINGS = listOf(
     Pattern(rx("""new goal:\s*(.+)""")) { m -> does(Action.AddGoal(m.groupValues[1])) },
-    Pattern(rx("""new habit:\s*(.+?)(?: (\d+) times? a week)?""")) { m -> does(Action.AddHabit(m.groupValues[1], m.groupValues[2].toIntOrNull() ?: USUAL_TIMES)) },
+    Pattern(rx("""new habit:\s*(.+?)(?:,? (\d|one|two|three|four|five|six|seven|once|twice)(?: times?| x|x)? (?:a|per|every) week|,? (every day|daily))?""")) { m ->
+        val (what, often, daily) = m.destructured
+        val times = if (daily.isNotEmpty()) 7 else TIMES[often.lowercase()] ?: often.toIntOrNull() ?: USUAL_TIMES
+        does(Action.AddHabit(what, times))
+    },
     // "study for exam tomorrow" is a task, not a subject.
     Pattern(rx("""study (?!for\b)(.+)""")) { m -> m.groupValues[1].takeIf { DateReader.find(it, ctx.now).isEmpty() }?.let { does(Action.AddStudy(it)) } },
     Pattern(rx("""put (.+) to sleep""")) { m -> state(m.groupValues[1], ProjectState.ASLEEP) },
@@ -307,6 +313,8 @@ private val ASKED = listOf(
     Pattern(rx("""(?:add|create) (?:(?:a|the|my) )?(?:new )?task(?:\s*:\s*| to | )(.+)""")) { m -> addTask(m.groupValues[1]) },
     Pattern(rx("""add (.+) to (?:my |the )?(?:tasks|task list|to-?do list)""")) { m -> addTask(m.groupValues[1]) },
     Pattern(rx("""new project\s*:\s*(.+)""")) { m -> does(Action.AddProject(m.groupValues[1])) },
+    // A few words without a colon are its name; more of them tell something about a new project.
+    Pattern(rx("""(?:(?:add|create|start|make) (?:a )?)?new project (?:called |named )?(?!(?:idea|ideas|plan|for|about|is|was|will|starts?|at|on|in|with|from|to|and)\b)(\S+(?: \S+){0,3})""")) { m -> does(Action.AddProject(m.groupValues[1])) },
     Pattern(rx("""(?:add|create|start|make) (?:(?:a|the) )?(?:new )?project(?:\s*:\s*| called | named )(.+)""")) { m -> does(Action.AddProject(m.groupValues[1])) },
     Pattern(rx("""(?:open|go to|take me to) (.+)""")) { m -> open(m.groupValues[1]) },
     Pattern(rx("""i(?:'ve| have)? (?:finished|done|completed) (.+)""")) { m -> finished(m.groupValues[1]) },
