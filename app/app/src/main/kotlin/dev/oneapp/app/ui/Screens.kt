@@ -204,6 +204,7 @@ import dev.oneapp.core.model.Tables
         when (it) {
             is NotesEvent.Open -> nav.go(Route.NoteOf(it.id))
             NotesEvent.Import -> nav.go(Route.Import)
+            NotesEvent.New -> nav.go(Route.BoxScreen("", note = true))
             else -> model.on(it)
         }
     }

@@ -9,6 +9,24 @@
 - After installing it, the user found Settings and the keys hard to find. In since then: a gear beside the box, keys first, search that finds settings, and DeepSeek's own web search with its key (searches only; the AI stays on OpenRouter). `To try/Guide.md` maps every screen. Blind testers (`PRD/tools/ux/README.md`) show what is hard to find; the user picks from their list what is changed next.
 - **What the user runs into on their phone decides what is built next.** One or two agents at a time, small changes, no new rounds of their own.
 
+## Now: the list of problems is made (26 December 2026)
+
+**Begin here.** The user tried version One 0.1.2 on their phone and wants the app tested before more is built. In their words: "For now: only emulation, screen-by-screen testing, and writing in a list. We'll define how to use that list later." and "After the list of problems has been made and emulations are done, we're moving to a new chat." Both are done:
+
+- `To try/Problems.md`: 4,155 confirmed problems (confirmed by a second look of the AI, not by a person), by screen and by feature, repeats kept on purpose ("don't start removing repeats yet"). First the user's own two, then the crash.
+- `To try/Problems, not confirmed.md`: 5,091 more, and the controls that no tester got to.
+- `To try/Feature results.md`: each feature with its result and reason.
+- `PRD/tools/ux/found.jsonl.gz`: the same as data, with what was done just before each fault. Work with this one, by script: the lists are too long to read whole (1.4 and 1.6 MB). `make_list.py` writes the lists from it. The pictures of every step are on the runs' pages on GitHub (UX test, 26 December) for 30 days.
+- All 44 screens and 781 features were tried; 284 more can't be tried on an emulator (`left-out.json`). It cost $5.66 of DeepSeek credit in all; $2.63 of the user's $10 budget is left in the account.
+
+**Nothing on the list has been put right.** Next, with the user, in this order:
+
+1. Decide how the list is used. A suggestion: bring repeats together by script and DeepSeek, throw out what only the made-up data caused, then let the user pick by group and not line by line. The crash (`OppSources.kt:69`) is certain, tiny and stops a whole feature on every phone: ask to put it right first.
+2. Put right what the user picks, small changes at a time.
+3. Revise `To try/Guide.md`, and give it to the AI helper inside the app, so it can answer "how do I …".
+
+**Ready on the branch `claude/keen-turing-ikjy9u`, not merged or released yet:** the + offers Note, Task, Reminder, Project, Habit, Photo; a task with a time reminds; the money limit and the digest's time can be typed; clearer key labels; the search services can be put in order. The user merges and starts **Release** when they wish. After these changes the tests that touch them passed; the full run before had 2 failures, both an old expectation, since adapted. The full run was not repeated.
+
 ## On a new computer
 
 1. Get the repository into a folder with a short path.

@@ -24,6 +24,8 @@ data class BoxState(
     val day: String? = null,
     val sensitive: Boolean = false,
     val menu: Boolean = false,
+    /** What I picked under +: the line is that, whatever it says. */
+    val adding: Adding? = null,
     val photos: List<BoxPhoto> = emptyList(),
     val busy: Boolean = false,
     val found: List<FoundGroup> = emptyList(),
@@ -46,6 +48,15 @@ data class BoxState(
 
 /** A picture waiting to be saved. name = the file in the phone's photo folder; picture = null when it can't be drawn. */
 data class BoxPhoto(val name: String, val picture: ImageBitmap? = null)
+
+/** The things + adds. start = the words in front that the box's rules know it by; none for a note, which is kept as it is typed. */
+enum class Adding(val word: String, val hint: String, val start: String) {
+    NOTE("Note", "Write the note", ""),
+    TASK("Task", "What to do, and when", "new task: "),
+    REMINDER("Reminder", "Call the bank tomorrow at 10:00", "remind me "),
+    PROJECT("Project", "Name of the project", "new project: "),
+    HABIT("Habit", "Walk 3 times a week", "new habit: "),
+}
 
 data class FoundGroup(val name: String, val rows: List<FoundRow>)
 
@@ -94,6 +105,8 @@ sealed interface BoxEvent {
     data class Kind(val kind: LineKind) : BoxEvent
     data object Sensitive : BoxEvent
     data object Plus : BoxEvent
+    /** One of the things under +; null puts it back to what the words say. */
+    data class Add(val what: Adding?) : BoxEvent
     data object TakePhoto : BoxEvent
     data object ChoosePhotos : BoxEvent
     data class RemovePhoto(val name: String) : BoxEvent

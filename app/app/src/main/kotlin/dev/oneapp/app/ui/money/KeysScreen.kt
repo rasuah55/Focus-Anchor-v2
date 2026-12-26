@@ -80,7 +80,7 @@ fun LazyListScope.keysItems(state: KeysState, on: (KeysEvent) -> Unit) {
             }
         } else {
             if (row.unreadable) Text("Type it again.", style = Look.type.body, color = Look.colors.ink)
-            OutlinedTextField(value = typed, onValueChange = { typed = it }, singleLine = true, label = { Text("Key") },
+            OutlinedTextField(value = typed, onValueChange = { typed = it }, singleLine = true, label = { Text(row.fieldName) },
                 visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
             PlainButton("Save", {
                 on(KeysEvent.Save(row.name, typed))

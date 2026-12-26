@@ -89,11 +89,12 @@ import dev.oneapp.core.assistant.LineKind
     }
 }
 
-/** From the top: what just happened, the photo ways, the pictures, the chips, the line. */
+/** From the top: what just happened, the things + adds, the pictures, the chips, the line. */
 @Composable private fun Below(state: BoxState, on: (BoxEvent) -> Unit) {
     Column(Modifier.fillMaxWidth().padding(bottom = Look.space.s), verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
         state.undo?.let { u -> UndoLine(u.line, u.logId?.let { { on(BoxEvent.Undo) } }) }
         if (state.menu) Column {
+            if (state.photos.isEmpty()) Adding.entries.forEach { what -> MenuLine(what.word) { on(BoxEvent.Add(what)) } }
             MenuLine("Take a photo") { on(BoxEvent.TakePhoto) }
             MenuLine("Choose photos") { on(BoxEvent.ChoosePhotos) }
         }
@@ -130,7 +131,8 @@ import dev.oneapp.core.assistant.LineKind
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable private fun Chips(state: BoxState, on: (BoxEvent) -> Unit) {
-    val kind = state.kind ?: return
+    val adding = state.adding?.takeIf { state.photos.isEmpty() }
+    val kind = state.kind ?: if (adding != null) LineKind.NOTE else return
     val place = state.place
     val day = state.day
     if (place != null || day != null) FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s), verticalArrangement = Arrangement.spacedBy(Look.space.s)) {
@@ -138,10 +140,11 @@ import dev.oneapp.core.assistant.LineKind
         if (day != null) Told(day)
     }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Look.space.s)) {
-        // Photos are a note, whatever I type with them.
-        if (state.kindsOpen) LineKind.entries.forEach { Chip(it.word(), { on(BoxEvent.Kind(it)) }, selected = it == kind) }
+        // What I picked under + stays until I tap it away. Photos are a note, whatever I type with them.
+        if (adding != null) Chip("New ${adding.word.lowercase()}  ×", { on(BoxEvent.Add(null)) }, selected = true)
+        else if (state.kindsOpen) LineKind.entries.forEach { Chip(it.word(), { on(BoxEvent.Kind(it)) }, selected = it == kind) }
         else Chip(kind.word(), { if (state.photos.isEmpty()) on(BoxEvent.Kinds) }, selected = true)
-        if (!state.kindsOpen && (kind == LineKind.NOTE || kind == LineKind.LINK)) Chip("Sensitive", { on(BoxEvent.Sensitive) }, selected = state.sensitive)
+        if ((adding == null || adding == Adding.NOTE) && !state.kindsOpen && (kind == LineKind.NOTE || kind == LineKind.LINK)) Chip("Sensitive", { on(BoxEvent.Sensitive) }, selected = state.sensitive)
     }
 }
 
@@ -153,7 +156,7 @@ import dev.oneapp.core.assistant.LineKind
 
 private fun LineKind.word() = name.lowercase().replaceFirstChar(Char::uppercase)
 
-/** The line, with + for a photo, or Save or Go once there is something. */
+/** The line, with + for something new, or Save or Go once there is something. */
 @Composable private fun Field(state: BoxState, on: (BoxEvent) -> Unit) {
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
@@ -180,7 +183,7 @@ private fun LineKind.word() = name.lowercase().replaceFirstChar(Char::uppercase)
         // Photos can join a note also after I have typed it.
         if (!something || (kept && state.photos.isEmpty())) Plus { on(BoxEvent.Plus) }
         if (something) {
-            val save = state.kind == LineKind.NOTE || state.kind == LineKind.LINK || state.kind == LineKind.TASK
+            val save = state.kind == LineKind.NOTE || state.kind == LineKind.LINK || state.kind == LineKind.TASK || state.adding != null
             if (state.busy) Text(if (save) "Save" else "Go", Modifier.padding(Look.space.m), style = Look.type.label, color = Look.colors.inkMuted)
             else MainButton(if (save) "Save" else "Go", { on(BoxEvent.Go) })
         }
@@ -188,7 +191,7 @@ private fun LineKind.word() = name.lowercase().replaceFirstChar(Char::uppercase)
 }
 
 @Composable internal fun Plus(onTap: () -> Unit) {
-    Box(Modifier.size(Look.space.touch).clickable(role = Role.Button, onClick = onTap).semantics { contentDescription = "Add a photo" },
+    Box(Modifier.size(Look.space.touch).clickable(role = Role.Button, onClick = onTap).semantics { contentDescription = "Add something new" },
         contentAlignment = Alignment.Center) { Text("+", style = Look.type.display, color = Look.colors.accent) }
 }
 

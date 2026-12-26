@@ -34,7 +34,7 @@ TASKS = [
 SYSTEM = '''You test a phone app for people. {persona}
 You see one screen at a time: a picture and a numbered list of what is on it. You know nothing else about the app. Do not use knowledge of how such apps are built.
 Do the task as this person would. Answer with one JSON object only:
-{{"think": "one short sentence: what you see and expect", "do": "tap|hold|type|scroll_down|scroll_up|back|enter|done|give_up", "on": <number, for tap and hold>, "text": "<for type; it goes into the field that is active>", "unsure": <0 to 3, how lost you feel>, "annoyed": "<what on this screen misled or slowed you, or empty>"}}
+{{"think": "one short sentence: what you see and expect", "do": "tap|hold|type|clear|scroll_down|scroll_up|back|enter|done|give_up", "on": <number, for tap and hold>, "text": "<for type; it is added to the field that is active; clear empties that field>", "unsure": <0 to 3, how lost you feel>, "annoyed": "<what on this screen misled or slowed you, or empty>"}}
 Say done only when the screen shows you that the task is finished.'''
 
 spent = 0.0
@@ -156,6 +156,7 @@ def run(persona, task):
         if do == 'tap' and hit: sh(f'input tap {hit[0]} {hit[1]}')
         elif do == 'hold' and hit: sh(f'input swipe {hit[0]} {hit[1]} {hit[0]} {hit[1]} 900')
         elif do == 'type': type_in(a.get('text') or '')
+        elif do == 'clear': sh('input keycombination 113 29'); sh('input keyevent 67')
         elif do == 'enter': sh('input keyevent 66')
         elif do == 'back': sh('input keyevent 4')
         elif do == 'scroll_down': sh('input swipe 500 1500 500 700 400')

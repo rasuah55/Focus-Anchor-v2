@@ -22,6 +22,7 @@ import dev.oneapp.core.search.settingsFor
 import dev.oneapp.core.search.spotsFor
 import dev.oneapp.core.settings.Settings
 import dev.oneapp.core.settings.Where
+import dev.oneapp.core.text.Urls
 import dev.oneapp.core.text.ageWords
 import dev.oneapp.core.today
 import dev.oneapp.data.AnswerState
@@ -44,6 +45,7 @@ import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 import java.io.File
 import java.io.InputStream
+import java.time.Instant
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -81,7 +83,7 @@ class BoxModel(
     init {
         viewModelScope.launch {
             placeTitle = here?.let { placeTitle(graph, it) }
-            _state.update { it.copy(hint = hintFor(placeTitle)) }
+            _state.update { it.copy(hint = it.adding?.hint ?: hintFor(placeTitle)) }
             if (one != null) showAnswer(one)
             _state.update { it.copy(photos = it.photos.map { p -> p.copy(picture = picture(p.name)) }) }
             read()
@@ -109,6 +111,7 @@ class BoxModel(
             }
             BoxEvent.Sensitive -> _state.update { it.copy(sensitive = !it.sensitive) }
             BoxEvent.Plus -> _state.update { it.copy(menu = !it.menu) }
+            is BoxEvent.Add -> add(event.what)
             BoxEvent.TakePhoto, BoxEvent.ChoosePhotos, is BoxEvent.Open -> Unit      // the screen's host does these
             is BoxEvent.RemovePhoto -> {
                 _state.update { it.copy(photos = it.photos.filterNot { p -> p.name == event.name }) }
@@ -154,6 +157,16 @@ class BoxModel(
         }
     }
 
+    private fun add(what: Adding?) {
+        chosen = null
+        _state.update { it.copy(adding = what, menu = false, kindsOpen = false, hint = what?.hint ?: hintFor(placeTitle), found = emptyList(), total = 0, nothing = false) }
+        read()
+        find(0)
+    }
+
+    /** The line as the rules read it: with what I picked under + in front. */
+    private fun asked(s: BoxState) = s.adding?.start.orEmpty() + s.line.trim()
+
     /** Photos from the picker or the camera: kept at once, saved with the note. */
     fun add(uris: List<Uri>) = busy {
         val room = MOST_PHOTOS - _state.value.photos.size
@@ -186,7 +199,7 @@ class BoxModel(
         reading = viewModelScope.launch {
             val now = _state.value
             val photos = now.photos.isNotEmpty()
-            val routed = if (photos || now.line.isBlank()) null else graph.assistant.preview(now.line, here, chosen)
+            val routed = if (photos || now.line.isBlank()) null else graph.assistant.preview(asked(now), here, if (now.adding == Adding.NOTE) LineKind.NOTE else chosen)
             // "more" under an answer is asked, not kept.
             val more = now.card is BoxCard.Answer && chosen == null && MORE.matches(now.line.trim())
             val kind = when {
@@ -195,7 +208,11 @@ class BoxModel(
                 else -> routed?.kind
             }
             val day = routed?.actions?.filterIsInstance<Action.AddTask>()?.firstOrNull()?.let { t ->
-                t.dueOn?.let { "by ${dayWords(it)}" } ?: t.doOn?.let(::dayWords)
+                val day = t.dueOn?.let { "by ${dayWords(it)}" } ?: t.doOn?.let(::dayWords)
+                if (day != null && t.dueAt != null) "$day at ${t.dueAt}" else day
+            } ?: routed?.actions?.filterIsInstance<Action.SetReminder>()?.firstOrNull()?.let { r ->
+                val at = Instant.ofEpochMilli(r.at).atZone(graph.clock.zone())
+                "${dayWords(at.toLocalDate().toString())} at ${at.format(TIME)}"
             }
             val task = routed?.actions?.filterIsInstance<Action.AddTask>()?.firstOrNull()
             // A task goes to a project: the one it names, else the one on screen. A topic holds no tasks.
@@ -215,6 +232,8 @@ class BoxModel(
         looking?.cancel()
         looking = viewModelScope.launch {
             delay(pause)
+            // Something new is being added: nothing is looked for.
+            if (_state.value.adding != null) return@launch
             val line = _state.value.line.trim()
             val words = line.replace(SEARCH_START, "")
             // A new line starts at the first page again.
@@ -247,6 +266,9 @@ class BoxModel(
         val shown = (now.card as? BoxCard.Answer)?.takeIf { it.follows }
         busy {
             if (now.photos.isNotEmpty()) return@busy savePhotos()
+            // Picked under +, so it says nothing about these words another time.
+            if (now.adding == Adding.NOTE) return@busy saveNote(now)
+            if (now.adding != null) return@busy show(graph.assistant.submit(asked(now), here), now.line.trim())
             if (shown != null && chosen == null && followsOn(now.line.trim())) {
                 return@busy answer(now.line.trim(), null, thread.takeIf { shown.turnId in it } ?: listOf(shown.turnId))
             }
@@ -325,7 +347,7 @@ class BoxModel(
         looking?.cancel()
         reading?.cancel()
         _state.update {
-            it.copy(line = "", kind = null, place = null, day = null, sensitive = false, kindsOpen = false, menu = false, photos = emptyList(),
+            it.copy(line = "", kind = null, place = null, day = null, sensitive = false, kindsOpen = false, menu = false, adding = null, hint = hintFor(placeTitle), photos = emptyList(),
                 found = emptyList(), nothing = false, card = card)
         }
     }
@@ -356,6 +378,13 @@ class BoxModel(
         if (line.isBlank()) return
         // Added straight away: going through the box's rules would remember "Note" as my correction of this wording.
         val out = graph.runner.run(under().copy(text = line.trim()))
+        clear(null)
+        say(out.line, out.logId)
+    }
+
+    private suspend fun saveNote(now: BoxState) {
+        val text = now.line.trim()
+        val out = graph.runner.run(under().copy(text = text, url = Urls.inText(text).firstOrNull(), sensitive = now.sensitive))
         clear(null)
         say(out.line, out.logId)
     }
@@ -407,7 +436,8 @@ class BoxModel(
         _state.update {
             val over = it.card is BoxCard.Done || it.card is BoxCard.Cant || it.card is BoxCard.Which || it.card is BoxCard.Deleted ||
                 it.card is BoxCard.Listed || it.card is BoxCard.Help || it.card is BoxCard.Less
-            it.copy(card = it.card.takeUnless { over }, menu = false, kindsOpen = false, undo = null, delete = null, go = null)
+            it.copy(card = it.card.takeUnless { over }, menu = false, kindsOpen = false, undo = null, delete = null, go = null,
+                adding = it.adding.takeIf { _ -> it.line.isNotBlank() }, hint = if (it.line.isNotBlank()) it.hint else hintFor(placeTitle))
         }
     }
 
@@ -494,6 +524,7 @@ class BoxModel(
         const val NO_THOUGHT = "I can't think that through right now"
         val MORE = Regex("""^(?:more|tell me more|why|go on)[\s.!?]*$""", RegexOption.IGNORE_CASE)
         val SEARCH_START = Regex("""^(find|search|show me|look for)\s+""", RegexOption.IGNORE_CASE)
+        val TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm", Locale.ENGLISH)
         val DAY: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMMM", Locale.ENGLISH)
         val DAY_YEAR: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.ENGLISH)
     }
