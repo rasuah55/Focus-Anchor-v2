@@ -1,6 +1,6 @@
 # Tapping does nothing
 
-406 lines, repeats included. What belongs here: a tap, switch, tick, swipe or Save has no effect at all: nothing opens, is stored or changes.
+409 lines, repeats included. What belongs here: a tap, switch, tick, swipe or Save has no effect at all: nothing opens, is stored or changes.
 
 ### Projects (25)
 
@@ -123,6 +123,27 @@
 - [ ] The topic's 'More' menu does not open when tapped; the screen stays unchanged, so none of the actions it promises can be reached. *At: More at the top right of The world economy topic page (and the second More below Dig deeper).* (Doesn't work, bothers)
 - [ ] Tapping the 'What a key adds' row did not open anything; the screen stayed the same, so I cannot see whether it contains the quiet-sources list. *At: What a key adds.* (Doesn't work, bothers)
 
+### Goals, habits and study (18)
+
+- [ ] **The feature itself:** Tapping the Habits row 5 twice showed an upward then a downward chevron but never listed any habit, so folding/unfolding does not show each habit as promised.
+- [ ] **The feature itself:** The Habits row was tapped repeatedly from the Projects screen and never opened; the habits list, All habits and Take a break could not be reached.
+- [ ] **The feature itself:** Repeated taps on the partly visible 'Habits 4' row did nothing; the habits list and the Take a break sheet with its From date never opened, so the break start day could not be changed.
+- [ ] **The feature itself:** The Habits section on the Projects screen is partly hidden behind the bottom search bar and tapping it does nothing, so the break sheet and its Until day can never be opened or changed.
+- [ ] **The feature itself:** The Walk habit row has a checkbox, but tapping it left the checkbox empty, the '2 of the last 7 days' text unchanged and no Undo appeared.
+- [ ] Tapping the checkbox does not tick the habit; the checkbox stays empty and the count text beside it does not change, with no Undo shown. *At: checkbox beside 'Walk' and its line '2 of the last 7 days. Today keeps it on track.'.* (Doesn't work, stops you)
+- [ ] **The feature itself:** I could add a study subject but its page cannot be opened, so the "Remind me" switch and its default 09:00 time cannot be reached or turned on.
+- [ ] Tapping the Habits row to open it showed no list; the arrow changed to point up (open), but nothing appeared underneath, so the habits cannot be seen. *At: Habits 4 row on Projects.* (Doesn't work, bothers)
+- [ ] The Habits row is partly hidden behind the bottom bar, and tapping it never opens the habits list, so All habits and Take a break cannot be reached. *At: Habits 4.* (Doesn't work, bothers)
+- [ ] Tapping the 'Habits 4' row does nothing twice in a row; the habits list never opens, so there is no way to reach All habits from here. *At: Habits 4.* (Doesn't work, bothers)
+- [ ] Tapping the 'Habits 4' row does nothing; the habits list never opens, so there is no way to reach All habits and untick today's habit. *At: Habits 4.* (Doesn't work, bothers)
+- [ ] The Habits row is partly hidden behind the bottom bar, and tapping it never opens the habits list, so All habits and Take a break cannot be reached. *At: Habits 4.* (Hard to see, bothers)
+- [ ] The Habits section cannot be opened at all, so the 'Take a break' option and its From and Until dates are unreachable; the feature cannot be tried. *At: Habits 4.* (Doesn't work, bothers)
+- [ ] Tapping "The rest is running." shows the chevron flipped upward as if it opened, but nothing appears underneath it; the section stays with no content, so I can't tell what is in it or get to any habits area. *At: "The rest is running." at the bottom of the Settings list.* (Doesn't work, bothers)
+- [ ] I tapped the sheet's close bar several times and nothing happened; the sheet stays open over the screen, so there is no working way out of it to get back to Projects. *At: [Close sheet] / [Drag handle] bar at the top of the Habits sheet.* (Doesn't work, bothers)
+- [ ] Tapping "99 questions are waiting for a yes" does not expand the waiting list as its chevron promises; the screen stays the same, so I cannot see the questions or any study subject. *At: "99 questions are waiting for a yes" with the small downward chevron on the log screen.* (Doesn't work, bothers)
+- [ ] The numbered list of waiting questions says 108 (and on screen 107) but tapping the line does nothing, so the waiting list never opens. I cannot reach any study subject or delete it from here. *At: "108 questions are waiting for a yes" with its chevron.* (Doesn't work, bothers)
+- [ ] The row “What your other projects taught you” has a downward arrow like the openable rows, but tapping it nothing opens and nothing changes, so it looks like a control that does nothing. *At: “What your other projects taught you” row on the Photo book page.* (Doesn't work, small)
+
 ### Settings, keys, money and the log (18)
 
 - [ ] The OpenRouter key field is focused and the keyboard is open, but typing three times changed nothing and the field is still empty, so no unreadable key could be entered to test what happens. *At: OpenRouter key field on the OpenRouter settings screen.* (Doesn't work, stops you)
@@ -180,24 +201,6 @@
 - [ ] Tapping Go again still does not stop following the topic; the screen stays on the same results and nothing says the topic was unfollowed or that the command failed. *At: Go, next to the field 'stop following small language models'.* (Doesn't work, bothers)
 - [ ] Tapping the first example's heading did nothing: the help list stayed on screen and the input line still shows only its placeholder, so the example's words were not put in the box. *At: Keep the receipts in the blue.* (Doesn't work, bothers)
 - [ ] After the previous search, tapping the Add field gives no visible new menu or project-creation option; the screen is unchanged and only the same essay cards plus an unlabeled '+' remain. I cannot tell where a new project is made. *At: Add, find or ask anything / [Add something new] + at the bottom.* (Unclear, bothers)
-
-### Goals, habits and study (15)
-
-- [ ] **The feature itself:** Tapping the Habits row 5 twice showed an upward then a downward chevron but never listed any habit, so folding/unfolding does not show each habit as promised.
-- [ ] **The feature itself:** The Habits row was tapped repeatedly from the Projects screen and never opened; the habits list, All habits and Take a break could not be reached.
-- [ ] **The feature itself:** Repeated taps on the partly visible 'Habits 4' row did nothing; the habits list and the Take a break sheet with its From date never opened, so the break start day could not be changed.
-- [ ] **The feature itself:** The Walk habit row has a checkbox, but tapping it left the checkbox empty, the '2 of the last 7 days' text unchanged and no Undo appeared.
-- [ ] Tapping the checkbox does not tick the habit; the checkbox stays empty and the count text beside it does not change, with no Undo shown. *At: checkbox beside 'Walk' and its line '2 of the last 7 days. Today keeps it on track.'.* (Doesn't work, stops you)
-- [ ] **The feature itself:** I could add a study subject but its page cannot be opened, so the "Remind me" switch and its default 09:00 time cannot be reached or turned on.
-- [ ] Tapping the Habits row to open it showed no list; the arrow changed to point up (open), but nothing appeared underneath, so the habits cannot be seen. *At: Habits 4 row on Projects.* (Doesn't work, bothers)
-- [ ] Tapping the 'Habits 4' row does nothing twice in a row; the habits list never opens, so there is no way to reach All habits from here. *At: Habits 4.* (Doesn't work, bothers)
-- [ ] Tapping the 'Habits 4' row does nothing; the habits list never opens, so there is no way to reach All habits and untick today's habit. *At: Habits 4.* (Doesn't work, bothers)
-- [ ] The Habits section cannot be opened at all, so the 'Take a break' option and its From and Until dates are unreachable; the feature cannot be tried. *At: Habits 4.* (Doesn't work, bothers)
-- [ ] Tapping "The rest is running." shows the chevron flipped upward as if it opened, but nothing appears underneath it; the section stays with no content, so I can't tell what is in it or get to any habits area. *At: "The rest is running." at the bottom of the Settings list.* (Doesn't work, bothers)
-- [ ] I tapped the sheet's close bar several times and nothing happened; the sheet stays open over the screen, so there is no working way out of it to get back to Projects. *At: [Close sheet] / [Drag handle] bar at the top of the Habits sheet.* (Doesn't work, bothers)
-- [ ] Tapping "99 questions are waiting for a yes" does not expand the waiting list as its chevron promises; the screen stays the same, so I cannot see the questions or any study subject. *At: "99 questions are waiting for a yes" with the small downward chevron on the log screen.* (Doesn't work, bothers)
-- [ ] The numbered list of waiting questions says 108 (and on screen 107) but tapping the line does nothing, so the waiting list never opens. I cannot reach any study subject or delete it from here. *At: "108 questions are waiting for a yes" with its chevron.* (Doesn't work, bothers)
-- [ ] The row “What your other projects taught you” has a downward arrow like the openable rows, but tapping it nothing opens and nothing changes, so it looks like a control that does nothing. *At: “What your other projects taught you” row on the Photo book page.* (Doesn't work, small)
 
 ### Notes (14)
 

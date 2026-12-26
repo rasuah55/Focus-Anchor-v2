@@ -20,5 +20,14 @@
 },
 "**The feature itself:** I needed to find a note and tap \"Look into it,\" but reopening the app always returned to the phone's home screen; the app was never reachable, so the search could not be tried.": {
 "g": "reach"
+},
+"**The feature itself:** The Habits section on the Projects screen is partly hidden behind the bottom search bar and tapping it does nothing, so the break sheet and its Until day can never be opened or changed.": {
+"g": "dead"
+},
+"The Habits row is partly hidden behind the bottom bar, and tapping it never opens the habits list, so All habits and Take a break cannot be reached. *At: Habits 4.* (Doesn't work, bothers)": {
+"g": "dead"
+},
+"The Habits row is partly hidden behind the bottom bar, and tapping it never opens the habits list, so All habits and Take a break cannot be reached. *At: Habits 4.* (Hard to see, bothers)": {
+"g": "dead"
 }
 }

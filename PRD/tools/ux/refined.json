@@ -1,69 +1,5 @@
 {
 "cut": {
-"head": [
-"## What the review found",
-"",
-"Claude read all the lines on 26 December 2026 and checked the main causes in the code, not on a phone. The lines are now sorted by cause. None was removed or changed, and repeats are still here. Which part a line belongs to was partly decided by script, so a few may stand in the wrong one.",
-"",
-"- **Two causes make up most of the group:** messages that lie over the page (a real fault), and lists seen in the middle of scrolling (mostly a false alarm).",
-"- **\"Covered\", \"hidden behind\" and \"can't be reached\" are what a tester saw on one picture**, not what the app does. How bad a line is rated doesn't tell the two apart: false alarms are rated \"stops you\" too.",
-"- **Many lines doesn't mean many faults.** One cause shows up on nearly every screen, most of all in Settings, where the lists are longest.",
-"- Lines that name both a message and the bar stand under the message.",
-""
-],
-"parts": [
-[
-"message",
-"A message lies over the page",
-"**A real fault.** After a change, a message (\"Changed: …\", \"Undone\", \"Paused\", \"Following …\") lies over the bottom of the page for 6 seconds. It hides whatever is there: the next setting's name, value and switch, a card's text, sometimes the very switch that was just changed. The message itself is one shared piece (`UndoLine` in `parts/Small.kt`), but each of about 20 screens lays it over its own list. A list leaves 24 dp free at its end, less than the message is high, so its last row can't be moved clear of it. On a project two messages can stand on top of each other."
-],
-[
-"edge",
-"Where the list meets the bottom bar",
-"**Mostly not covered, whatever the lines say.** The page ends above the \"Add, find or ask anything\" box and the four places; nothing lies under them (`Shell.kt`). The testers saw a list in the middle of scrolling. A \"missing\" value, button, or Link and Not this is further down. What is real: no line, shadow or fade shows where the list stops, so a half row looks broken, or like the end of the page. The testers fell for it again and again."
-],
-[
-"ends",
-"Said to be unreachable even by scrolling",
-"**Not settled.** The same place as above, but the tester says that scrolling didn't bring the rest. In the code these pages scroll to their end. Only a phone can tell."
-],
-[
-"sheet",
-"The bottom of a sheet, mostly \"Delete\" in More",
-"**Half a fault.** The sheet scrolls, so by the code the last row can be reached, though two lines say it can't. But the More menu has about 11 rows, more than fit, and \"Delete\" is the one that is cut in half. The list of topics has the same trouble. Nothing shows that there is more."
-],
-[
-"keyboard",
-"The keyboard takes the room",
-"**Probably real; needs a look on a phone.** The clearest: \"Save changes\" and \"Not now\" are hidden while typing what a topic should look for; the log's search is squeezed to one line; the number to be typed can't be seen."
-],
-[
-"dots",
-"Words shortened",
-"**Mostly on purpose.** A closed card shows 3 lines and then dots, and all of it once opened. Not on purpose, as far as can be seen: a heading that ends in the middle of a word without dots, and field names cut at the right edge (\"Repository the copy passes through …\")."
-],
-[
-"top",
-"Cut at the top edge",
-"**Mostly no fault.** Rows that were scrolled past the top. A page or sheet that opens already scrolled down would be one; a few lines say so."
-],
-[
-"odd",
-"Single ones, each with a cause of its own",
-"Of these the code bears out one: \"I'll look for\" stands there even when nothing follows it. Not looked into: the help list that fills the screen with no Go to be seen, the headline that shows only \"opens\", findings cut behind the Follow button. A sheet or menu that covers the page under it is meant to."
-],
-[
-"else",
-"Fits another group better",
-"These are about the Habits row that does nothing when tapped: \"Tapping does nothing\"."
-],
-[
-"phone",
-"Not the app",
-"The emulator's own home screen and file chooser."
-]
-],
-"lines": {
 "The undo toast sits directly on top of the 'Models to try when that one fails' row and the area below it, so the spares area behind it cannot be seen or reached while the notice shows. *At: Changed: Use AI.* (Hard to see, stops you)": "message",
 "The 'Undo' for 'Changed: Show more or less of a topic' is covered right where the next permission row sits, so I can only remove the change by tapping a tiny link in a toast; the toast also hides the 'Pause topics' options and the next row's label. *At: 'Changed: Show more or less of a topic' toast above 'for one'.* (Hard to see, stops you)": "message",
 "The list ends at the 'Search the log' field with the floating bar below; the diary days with their undo, and 'Recently deleted' sit below and cannot be reached, since scrolling here does not reveal them. *At: field 'Search the log'.* (Takes long, stops you)": "ends",
@@ -469,11 +405,8 @@
 "Opening a card covers most of it; the sheet takes the lower half of the screen and the card's own text 'पौधों को शाम को पानी दें।' and its Only empty frame cannot be scrolled or seen fully. *At: Sheet over 'Open Photo book' / 'Where does this belong?'.* (Hard to see, bothers)": "odd",
 "The filing confirmation sits directly over the note list and covers the lower note’s text, making that content unreadable until the bar goes away. *At: “Filed 2 notes under Balcony garden” bar over “the house The balcony gets sun…”.* (Hard to see, small)": "message",
 "The More sheet offers no bin option; the only removal action is \"Delete\", and it sits half cut off at the very bottom of a very long sheet, so it is easy to miss and I cannot tell whether it bins the note or erases it. *At: \"Delete\" at the bottom of the More sheet.* (Unclear, small)": "sheet",
-"**The feature itself:** The Habits section on the Projects screen is partly hidden behind the bottom search bar and tapping it does nothing, so the break sheet and its Until day can never be opened or changed.": "else",
 "The confirmation \"Following For Balcony garden\" and its Undo sit in a light card that covers the bottom of the Notes row and cuts into the \"Findings\" row, so Findings is partly hidden behind it. *At: \"Following For Balcony garden\" banner over \"Notes 50\" / \"Findings 0\".* (Hard to see, bothers)": "message",
 "**The feature itself:** I could reach the Change sheet, open Target day, pick No day and save; the app logged \"Changed a goal\" and the target-day line disappeared. But the screen never reads \"No day\", and the confirmation covers the goal details, so the result is hard to confirm from the screen.": "message",
-"The Habits row is partly hidden behind the bottom bar, and tapping it never opens the habits list, so All habits and Take a break cannot be reached. *At: Habits 4.* (Doesn't work, bothers)": "else",
-"The Habits row is partly hidden behind the bottom bar, and tapping it never opens the habits list, so All habits and Take a break cannot be reached. *At: Habits 4.* (Hard to see, bothers)": "else",
 "A line at the bottom of the page is cut off by the box that floats over it, so I can only see the tops of the letters and cannot read or tap it. *At: \"Add a line\" just above the \"Add to Photo book, or ask anything\" box.* (Hard to see, bothers)": "edge",
 "The second decision card is covered by the floating “Add to Photo book, or ask anything” box, so its “because Better paper” line is cut off and cannot be read or tapped. *At: Second “Water with GreenDrop” decision card, above the “Add to Photo book, or ask anything” box.* (Hard to see, bothers)": "edge",
 "The heading above the bottom bar is cut off so only the tops of the letters show, and its text cannot be read. *At: \"Today\" heading just below the All / Mine / By the app / In-app AI chips, at the top edge of the bottom bar.* (Hard to see, bothers)": "edge",
@@ -614,6 +547,5 @@
 "The note row's title and preview are strings of asterisks ('show less**********') and the title is cut off at the right, so the content of the note cannot be read. *At: Notes row 'show less********** show less********** 6 minutes ago'.* (Hard to see, bothers)": "dots",
 "(letters) At 150% letters the app name under the YouTube icon is cut off, reading only \"YouTu...\", so its name cannot be read in full. *At: Home screen, label under the YouTube icon: \"YouTu...\".* (Hard to see, small)": "phone",
 "The third card's source line is cut off mid-word after 'Made-up reason it', so the rest of its reason and source details cannot be read. *At: third card at the bottom of the list: 'A small model that fits in 2 GB'.* (Hard to see, bothers) **May only be the made-up data.**": "edge"
-}
 }
 }
