@@ -10,7 +10,7 @@ The 4,561 lines under "By screen" and "By feature" in `Problems.md`, each put in
 | 4 | [Something promised isn't there](<04 Something promised isn't there.md>) | 441 | 90 | 320 | 31 | 17 | Projects, Following, Goals, habits and study | cleaned: 42 items |
 | 5 | [Tapping does nothing](<05 Tapping does nothing.md>) | 409 | 106 | 280 | 23 | 15 | Projects, study, Opportunities and post ideas | cleaned: 30 items |
 | 6 | [Can't see what is on or chosen](<06 Can't see what is on or chosen.md>) | 373 | 13 | 313 | 47 | 6 | Tasks, timers and reminders, Notes, notes-empty | cleaned: 29 items |
-| 7 | [It does something else than asked](<07 It does something else than asked.md>) | 278 | 72 | 195 | 11 | 42 | Lines you can type in the box, Finding your way, Following | |
+| 7 | [It does something else than asked](<07 It does something else than asked.md>) | 278 | 72 | 195 | 11 | 42 | Lines you can type in the box, Finding your way, Following | cleaned: 31 items |
 | 8 | [Can't tell what can be tapped](<08 Can't tell what can be tapped.md>) | 275 | 3 | 208 | 64 | 0 | today-quiet, settings, today-empty | |
 | 9 | [It doesn't say whether it worked](<09 It doesn't say whether it worked.md>) | 267 | 24 | 227 | 16 | 15 | Opportunities and post ideas, Finding your way, Settings, keys, money and the log | |
 | 10 | [Numbers and statements that contradict each other](<10 Numbers and statements that contradict each other.md>) | 259 | 19 | 217 | 23 | 31 | digests, today, Projects | |
