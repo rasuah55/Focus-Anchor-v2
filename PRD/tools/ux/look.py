@@ -342,9 +342,9 @@ if __name__ == '__main__':
     else:
         cases = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cases.json')))
         for at in dict.fromkeys(c['start'] for c in cases):
-            if only and at not in only: continue
             some = [c for c in cases if c['start'] == at]
             for i in range(0, len(some), 5): work.append((f'{at}-{i // 5 + 1}', lambda i=i, at=at, some=some: try_out(f'{at}-{i // 5 + 1}', at, some[i:i + 5])))
+        if only: work = [x for x in work if x[0] in only or x[0].rsplit('-', 1)[0] in only]
         if os.environ.get('UX_PILOT'): work = work[::max(1, len(work) // int(os.environ['UX_PILOT']))]
     for i, (name, go) in enumerate(work):
         if i % parts != part: continue

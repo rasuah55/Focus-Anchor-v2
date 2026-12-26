@@ -4,7 +4,7 @@ name: UX test
 on:
   workflow_dispatch:
     inputs:
-      what: { description: "walk = everyday tasks, pilot = a small try of the two below, all = every screen and every feature", type: choice, options: [walk, pilot, all], default: walk }
+      what: { description: "walk = everyday tasks, pilot = a small try of the two below, all = every screen and every feature, left = only what left.json names", type: choice, options: [walk, pilot, all, left], default: walk }
   push:
     branches: ["claude/**"]
     paths: ["PRD/tools/ux/start"]
@@ -16,11 +16,11 @@ jobs:
   app:
     runs-on: ubuntu-latest
     timeout-minutes: 40
-    outputs: { what: "${{ steps.what.outputs.what }}" }
+    outputs: { what: "${{ steps.what.outputs.what }}", left: "${{ steps.what.outputs.left }}" }
     steps:
       - uses: actions/checkout@v7
       - id: what
-        run: echo "what=${{ inputs.what || '' }}$([ -n '${{ inputs.what }}' ] || cut -d' ' -f1 PRD/tools/ux/start)" >> "$GITHUB_OUTPUT"
+        run: echo "what=${{ inputs.what || '' }}$([ -n '${{ inputs.what }}' ] || cut -d' ' -f1 PRD/tools/ux/start)" >> "$GITHUB_OUTPUT"; echo "left=$(cat PRD/tools/ux/left.json)" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-java@v6
         with: { distribution: temurin, java-version: 17 }
       - name: Build the test version
@@ -68,13 +68,13 @@ jobs:
           PY
   look:
     needs: app
-    if: needs.app.outputs.what == 'pilot' || needs.app.outputs.what == 'all'
+    if: needs.app.outputs.what == 'pilot' || needs.app.outputs.what == 'all' || needs.app.outputs.what == 'left'
     runs-on: ubuntu-latest
     timeout-minutes: 350
     strategy:
       fail-fast: false
       matrix:
-        run: ${{ fromJSON(needs.app.outputs.what == 'pilot' && '["screens 0 1 settings share", "features 0 1"]' || '["screens 0 5", "screens 1 5", "screens 2 5", "screens 3 5", "screens 4 5", "features 0 10", "features 1 10", "features 2 10", "features 3 10", "features 4 10", "features 5 10", "features 6 10", "features 7 10", "features 8 10", "features 9 10"]') }}
+        run: ${{ fromJSON(needs.app.outputs.what == 'left' && needs.app.outputs.left || needs.app.outputs.what == 'pilot' && '["screens 0 1 settings share", "features 0 1"]' || '["screens 0 5", "screens 1 5", "screens 2 5", "screens 3 5", "screens 4 5", "features 0 10", "features 1 10", "features 2 10", "features 3 10", "features 4 10", "features 5 10", "features 6 10", "features 7 10", "features 8 10", "features 9 10"]') }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
@@ -85,7 +85,7 @@ jobs:
         env:
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           UX_PILOT: ${{ needs.app.outputs.what == 'pilot' && '3' || '' }}
-          UX_MOST_USD: ${{ needs.app.outputs.what == 'pilot' && '0.3' || (startsWith(matrix.run, 'screens') && '0.9' || '0.3') }}
+          UX_MOST_USD: ${{ needs.app.outputs.what == 'pilot' && '0.3' || (startsWith(matrix.run, 'screens') && '1.0' || '0.3') }}
           RUN: ${{ matrix.run }}
         run: |
           python3 PRD/tools/ux/look.py $RUN
