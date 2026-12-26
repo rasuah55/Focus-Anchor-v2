@@ -1,643 +1,83 @@
 # Something promised isn't there
 
-441 lines, repeats included. What belongs here: a feature, control, section or piece of information that should exist (by the handbook or the feature's description) can't be found anywhere on the page.
-
-### Projects (55)
-
-- [ ] **The feature itself:** There is no More menu on the Projects list; the only route, '+ Add something new' → Habit, gives an answer/chat box with a 'New habit ×' chip and a text field, not the promised habit form with name, days and out of. The form cannot be completed or saved as a habit.
-- [ ] **The feature itself:** The project settings offer only "Sensitive" and no outside-check setting; after saving with Sensitive on, the project still shows no "Not checked outside, because this is sensitive."
-- [ ] **The feature itself:** The project's Findings list is empty and nothing here can create a finding, so the remove-and-Undo action cannot be tried.
-- [ ] **The feature itself:** Opening "What it's for" on the Photo book project gives only two free-text fields and Save; there is no goal list, goal chip or "None" option to choose, so the project cannot be linked to any goal.
-- [ ] **The feature itself:** Tapping "Watch for things that help Photo book?" opened a setup sheet for the watch, but it contains no suggestion and no finding to open; the only ways forward are to follow it or dismiss it.
-- [ ] **The feature itself:** I followed the watch, but the Following tab lists only unrelated topics and no watch or finding card with the suggestion appears.
-- [ ] **The feature itself:** The feature needs a finding card, but the Following list contains only unchecked AI topics and no finding card, so no projects can be chosen or linked.
-- [ ] **The feature itself:** Following lists only seven generic topics, each 'Not checked yet'; the suggestion that was followed never appears, so there is no 'Not this one' control to tap.
-- [ ] **The feature itself:** The Following screen lists only six AI topics marked "Not checked yet"; no finding card, suggestion, or decision exists to open a trace from.
-- [ ] **The feature itself:** Opened More and tapped "Add to it"; it expanded but shows only New goal, New habit and New study subject, with no named action list such as "Split off: Drip irrigation". Even this is already covered by the earlier fault, so I mark the feature settled as broken.
-- [ ] Tapping 'Habit' in '+ Add something new' opened an answer box with a 'New habit ×' chip and a field, but no habit form appeared: there are no days or 'out of' fields as promised, and saving is not offered. *At: + Add something new → Habit.* (Doesn't work, stops you)
-- [ ] **The feature itself:** I deleted the decision Water with GreenDrop instead of Home printer because Better paper, but the Decisions row never opened a separate list and there is no search or log entry to open the deleted decision again, so the "That decision is gone." message could not be tested.
-- [ ] **The feature itself:** The age line exists on the project row but shows only a weekday, not an age like '3 weeks ago', so the promised information is not there.
-- [ ] The Projects list has no More menu anywhere on the screen; the only controls are the filters, the + button and Settings. The goal option the handbook names (Projects → More → New goal) cannot be reached from here. *At: Projects list screen: only Topic, Date, Kind, Filter, [Add something new] + and [Settings] are shown.* (Takes long, bothers)
-- [ ] Tapping 'Habit' in '+ Add something new' opened an answer box with a 'New habit ×' chip and a field, but no habit form appeared: there are no days or 'out of' fields as promised, and saving is not offered. *At: Habit → 'New habit ×' / field 'Walk 3 times a week'.* (Doesn't work, bothers)
-- [ ] The filter row does not appear even though the list should have at least 15 projects; the screen shows only five projects, then 'New project', and the collapsed sections 'Asleep · 24', 'Goals 3' and 'Habits 4'. No filter control is visible, so the list cannot be filtered as promised. *At: Projects list, between the project entries and 'New project'.* (Hard to see, bothers)
-- [ ] The empty project's promise "Nothing here yet. Add a line about where it stands." is not shown anywhere visible; instead the page opens on a guess card and an unlabeled list, so nothing tells me the project is empty or where to add the first line except a bare "Add a line" link. *At: Book club notes page, top of content: "a guess, from your tasks" card and "Add a line".* (Takes long, bothers)
-- [ ] There is no box called "Where it stands" and no "Add a line" on the project page. The project's sections are Decisions, Tasks, Notes and Findings, and none of them is named or described as showing where the project stands. *At: Photo book project page: the sections "Decisions", "Tasks", "Notes", "Findings" and the "Add to Photo book, or ask anything" field.* (Unclear, bothers)
-- [ ] The opened 'Add to it' part offers only New goal, New habit and New study subject, with no way to add a line or a note to the project itself. I can't find anywhere to write down where the project stands. *At: More sheet, open 'Add to it' part: New goal / New habit / New study subject.* (Unclear, bothers)
-- [ ] **The feature itself:** The stopped timer's bar appeared with 'Stopped' and 'Undo', but the 'Add a line' beside Undo was not there; I could not use it to say where the timer stands.
-- [ ] There is no "Before" section on the Project page. The rows here are Decisions, Tasks, Notes, Findings and Time, so the promised "Before · N" is nowhere to be found or tapped. *At: Project page list: Decisions 3, Tasks 10, Notes 50, Findings 0, Time.* (Takes long, bothers)
-- [ ] The project screen's main voice says "You wrote: 'पौधों को शाम को पानी दें।'" but there is no Change control beside it, so the written next step cannot be edited here. *At: You wrote: "पौधों को शाम को पानी दें।" and the Next step for Photo book card.* (Takes long, bothers)
-- [ ] After the earlier taps the 'Replaced and withdrawn · 1' row is gone entirely from the Decisions list, so the kept old decision cannot be reached or checked. *At: Decisions list below 'Use BluePaper for the cover'.* (Doesn't work, bothers)
-- [ ] Tapping the decision card only shows its Change, Replace and More buttons; it does not open the decision. The promised link "From your note of 2 June" is nowhere on the screen, so the note cannot be reached this way. *At: "Water with GreenDrop" decision card on Photo book.* (Doesn't work, bothers)
-- [ ] The project has no visible or saveable setting for outside checks; only "Sensitive" can be ticked, so the promised message "Not checked outside, because this is sensitive." cannot be seen on a sensitive project. *At: Settings of this project, near the "Sensitive" checkbox.* (Hard to see, bothers)
-- [ ] The replaced decision gives no sign that it was replaced or by what; the 26 November card has the same text and the same Change/Replace/More buttons as the other two cards, with no 'Replaced on 3 May by: …' line under it. *At: Water with GreenDrop 26 November card in the Decisions list.* (Unclear, bothers)
-- [ ] **The feature itself:** The section is already open and shows one withdrawn past decision, but the count says 1 and no replaced decision is listed at all despite the section being named 'Replaced and withdrawn', so the promised past replaced decisions are not there and the section cannot be opened or closed.
-- [ ] The Photo book page has no Tasks section or 'Add a task' control, only a generic 'Add to Photo book, or ask anything' composer, so the task feature cannot be reached as described. *At: Photo book page, 'Add to Photo book, or ask anything' and the sections under 'Next step for Photo book'.* (Takes long, bothers)
-- [ ] **The feature itself:** Tapping the note opened its own screen with the text and the Photo book chip, but the filing shown is only the project chip; no title, time or other filing details are visible, so it is unclear which note was opened.
-- [ ] The project page lists Decisions, Tasks, Notes and Findings, but no Time section anywhere on it; what is below Findings is cut off by the add box. I cannot reach any Time section, nor the counted minutes or Start timing / Add time. *At: Photo book project page, the section list (Decisions, Tasks, Notes, Findings) and the cut-off line under Findings.* (Takes long, bothers)
-- [ ] The Photo book project screen shows no line starting "Goal: …" anywhere on it, so the goal cannot be seen or opened from the project. *At: Photo book project screen, between "Next: Next step for Photo book" and "Watch for things that help Photo book?".* (Hard to see, bothers)
-- [ ] The growth line starting "Goal: …" is not anywhere on the project screen, even after scrolling to the end, so the project's goal cannot be seen or its goal page opened. *At: Photo book project screen, sections from "Watch for things that help Photo book?" down to "Time" and "Add a line".* (Unclear, bothers)
-- [ ] The project page has no Study line anywhere, and nothing in the bottom bar is a Study tab, so there is no visible way to open the project's study page as promised. *At: Photo book project page, bottom bar (Today, Projects, Following, Notes).* (Takes long, bothers)
-- [ ] **The feature itself:** Tapping Finish in More opened a sheet with a 'What came out of it?' field and 'Finish it'; after typing and tapping 'Finish it' the project page did show 'Finished on 26 December.' together with the typed outcome. But the sheet never showed or let me set a completion date, so the project recorded 26 December instead of 3 May.
-- [ ] The Finish sheet has no date: it never shows or lets me set the completion date, so I cannot finish 'on 3 May' and nothing shows what date will be recorded. *At: Finish Photo book sheet, above 'What came out of it?'.* (Hard to see, bothers)
-- [ ] **The feature itself:** Tapping More → Drop, typing an outcome and tapping "Drop it" did drop the project: the page now shows "Dropped on 26 December." with "Open it again", and the note count went up by one. But the typed outcome is not displayed anywhere on the page, no reason field existed, and the date it was dropped (26 December) sits above the finished date (3 May) with no explanation.
-- [ ] The sheet asks only "What came out of it?" and has no place for the reason the project was dropped, so the promised "with the reason" cannot be entered. *At: Drop Photo book sheet, above "Drop it".* (Unclear, bothers)
-- [ ] The More sheet of this project has no "Keep it open" action at all; it lists Rename, Share, What it's for, Look for opportunities, Ideas for posts, Download, Delete, Add to it and Settings of this project, so the feature cannot be tried here. *At: More sheet on Photo book: "Document" list.* (Unclear, bothers)
-- [ ] **The feature itself:** The habit was saved (habit count 4->5, log 'Added a habit: Water the plants'), but the project page shows no Habits section, only a temporary confirmation line with Undo; I cannot see the saved habit on the project.
-- [ ] Tapping + opens a sheet listing Note, Task, Reminder, Project, Habit and photos, but there is no 'Goal' or 'Add to it' option there; the goal field is reached only through the project's Add to Photo book field. *At: Add something new sheet (+).* (Unclear, bothers)
-- [ ] After tapping Habit, a 'New habit' card appears with the habit name already typed, but there is no Save/Add control — only a '+' that opens the add sheet again, so it is unclear how the habit is created. *At: 'New habit ×' and the field 'Walk 3 times a week' with '+'.* (Unclear, bothers)
-- [ ] After saving a new habit, the screen only says "Added a habit: Water the plants" with Undo; no Habits section appears on the project page, so I cannot see that the habit was added or where it went. *At: "Added a habit: Water the plants" on the Photo book page; no Habits section below Notes.* (Unclear, bothers)
-- [ ] **The feature itself:** The subject was stored (study_subject 0->1) and the message names it, but no Study section appears on the project page, so the promised result cannot be seen without Undoing.
-- [ ] After saving a new habit, the screen only says "Added a habit: Water the plants" with Undo; no Habits section appears on the project page, so I cannot see that the habit was added or where it went. *At: Photo book project page after saving Water the plants.* (Unclear, bothers)
-- [ ] After the study subject is saved, the screen only shows "Added a study subject: Pottery basics" with Undo; no Study section appears on the project page, so I cannot see the new subject is on this project or where it went. *At: Photo book project page, below Notes and the "Added a study subject: Pottery basics" message.* (Hard to see, bothers)
-- [ ] The branch controls for a side branch are not on the project page or in the More menu; I reached Settings and found no branch action, no branch name field, and no list of notes or tasks to untick. Nothing on screen lets me start the side branch or pick what moves. *At: More menu and Settings of this project.* (Takes long, bothers)
-- [ ] The sheet for the suggestion lists only what it will look for and how often; no link suggestion and no finding row appear anywhere in it, so there is nothing to tap to open the finding behind the suggestion. *At: the sheet "For Photo book" with "I'll look for / Things that help Photo book." and "Follow this".* (Doesn't work, bothers)
-- [ ] There is no Unlink button and no Learned from line anywhere on the project page; the only related entry is a Link to Photo book 6, so an existing teacher link cannot be removed from here. *At: Link to Photo book 6 / project page sections.* (Takes long, bothers)
-- [ ] The project page offers no actions list or action names such as "Split off: Drip irrigation"; only Decisions, Tasks and Notes sections are shown, so no full list of the project's actions can be opened. *At: Project page sections: Decisions 3, Tasks 10, Notes 50.* (Takes long, bothers)
-- [ ] There is no way to delete a project here: the Projects list offers no More menu, no long-press action and no delete control on a project row, so I cannot delete a project and then open its screen to see the 'That project is gone.' message. *At: Project rows such as 'Book club notes' and the 'New project' area on the Projects list.* (Doesn't work, bothers)
-- [ ] No 'That project is gone.' message is shown anywhere reachable, because the only project screen I can open is a live project and there is no deleted-project link or deleted-project entry to reopen. *At: Projects list.* (Doesn't work, bothers)
-- [ ] There is no More menu on the Projects list or inside a project row, so a project cannot be deleted the way the feature describes. I cannot create the deleted-project state from here. *At: Project rows on the Projects list (e.g. 'Book club notes').* (Takes long, bothers)
-- [ ] There is no More menu anywhere on the Projects list; the only ways to add anything are the general '+ Add something new' button and 'New project', neither of which offers a New goal. The Goal section's header only expands or collapses the list, so adding a goal from the Projects list's More is not possible. *At: Projects list.* (Doesn't work, bothers)
-- [ ] There is no More menu on the Projects list or inside a project row, so a project cannot be deleted the way the feature describes. I cannot create the deleted-project state from here. *At: Projects list.* (Doesn't work, bothers)
-- [ ] There is no More menu anywhere on the Projects list; the only ways to add anything are the general '+ Add something new' button and 'New project', neither of which offers a New goal. The Goal section's header only expands or collapses the list, so adding a goal from the Projects list's More is not possible. *At: Projects list, below the projects and the 'Goals 3' header; only 'New project', '+ Add something new' and 'Add, find or ask anything' are present.* (Takes long, small)
-
-### Following: topics, sources and newsletters (46)
-
-- [ ] **The feature itself:** No duration chip or date picker appears anywhere in the follow flow: Settings, Following list and the New apps topic only offer "Follow" with a bare "in October" and no way to set or see a follow-until duration or the saved date.
-- [ ] **The feature itself:** Followed the topic 'Follow' and scrolled the whole Following screen; the followed topics show as 'Not checked yet', but no folded 'Ready to follow' heading appears anywhere, so it cannot be unfolded.
-- [ ] **The feature itself:** I looked over the whole Following screen and scrolled to its end: it is a plain list of areas all marked 'Not checked yet', with no 'Not started yet', 'Paused' or other foldable section heading anywhere, so folding or unfolding a section cannot be tried at all.
-- [ ] **The feature itself:** No screen ever showed up to five matches or any feed row to tap; the field and plus only reopen the add sheet, so following a match could not be tried.
-- [ ] On Follow something new, tapping Go after searching just updated storage and the log card 'Planned Follow'; the screen shows no follow control like 'Follow this' for the found source, so I could not choose a source to follow. *At: Follow something new search result after tapping Go.* (Unclear, stops you)
-- [ ] **The feature itself:** I tapped Look now and then the add/ask field; no few-words prompt with Not now appeared, only the empty screen with the field and Add something new.
-- [ ] **The feature itself:** After opening the add/ask field the screen stayed on the same empty page with no dig price confirmation, no Dig button, and no Not now option.
-- [ ] **The feature itself:** Tapping More then 'Move under an area' opens a sheet listing only 'New area' and 'No area'; no existing area is offered, so the promised move under an existing area is impossible.
-- [ ] **The feature itself:** The Source 36 page shows only "Nothing from here yet." with no card count, no confirmed-elsewhere count and no latest cards; the promised source summary is not there.
-- [ ] **The feature itself:** The Following screen lists only topics marked 'Not checked yet' and has no quiet-sources list. Tapping 'What a key adds' did nothing, so there was no way to reach any quiet source's page with 'No answer since' and 'Stop'.
-- [ ] The Follow button under the topic gives no choice of how long to follow; I cannot pick a month or a date, only tap Follow, and nothing confirms what "Follow (on)" means or how to switch it off. *At: "Follow" button under "New apps".* (Unclear, bothers)
-- [ ] The 'Following' tab shows the list of already-followed topics but no suggested topics from the radar and no 'Follow all of these' control; only 'Follow something new' leads elsewhere, so the suggested topics cannot be reached from here. *At: Following tab, under 'What a key adds'.* (Takes long, bothers)
-- [ ] After scrolling to the end of the Following list, there is no 'Ready to follow' heading at all — neither folded nor unfolded — so the promised folded list can never be found or opened. The list ends with 'Making AI models efficient' and then the bottom bar. *At: Following screen, below 'Making AI models efficient' before 'Add, find or ask anything'.* (Doesn't work, bothers)
-- [ ] The Ready to follow list that should be folded under its heading is not on the screen at all; instead the whole Following page is one flat list of topics with no folded heading to open. *At: Following page, below "What a key adds" and around "Follow something new".* (Unclear, bothers)
-- [ ] **The feature itself:** Tapping 'AI releases' opened a page for that area, but it shows only news items and 'Not checked yet' — its topics were not shown.
-- [ ] The area page opens with the news list, not with its topics; no topics are shown at all on the 'AI releases' page. *At: AI releases (page title).* (Doesn't work, bothers)
-- [ ] The 'AI releases' page shows only news items under 'Not checked yet' and the key message; there are no topics on it to tap, so the topic page cannot be opened from here. *At: 'AI releases' page, under 'Not checked yet' and 'Web pages need a search key. Until then I look in the news.'.* (Doesn't work, bothers)
-- [ ] The Following page has no foldable sections at all: no 'Not started yet' or 'Paused' headings exist, only a flat list of areas each marked 'Not checked yet', so folding and unfolding cannot be tried. *At: Following page, list of areas with 'Not checked yet' subtitles.* (Doesn't work, bothers)
-- [ ] I cannot find any "Sources you picked" section on the Following screen, so I have no source to tap and cannot open a source's own page. *At: Following screen, below "Follow something new" and above the topic list.* (Unclear, bothers)
-- [ ] The pasted list is still sitting only in the note field with 'Save' and a 'Note'/'Sensitive' toggle; after tapping '+' and seeing the home screen, no 'Look', count, tickable rows or 'Fold under Follow N' appeared, so the multi-line source-list flow could not be completed. *At: field 'site-a.example / news-b.example / blog-c.example' with [Add something new] + and Save.* (Doesn't work, bothers)
-- [ ] The newsletter mailbox setup is not on this screen: there is no Address field, no App password field, no four steps and no 'Check it' button. The only field holds the pasted source lines in the note composer, so the mailbox feature cannot be started. *At: Home note composer with 'site-a.example / news-b.example / blog-c.example' and 'Save'.* (Doesn't work, bothers)
-- [ ] The Following screen has no Newsletters section and no "Set up the mailbox" entry anywhere on the page, so the newsletter mailbox setup cannot be reached from Following. *At: Following screen, bottom of the topic list.* (Takes long, bothers)
-- [ ] The Following screen lists followed topics such as 'AI and the open web', but there is no 'Newsletters' row or section and no visible Stop button, so the newsletter I am supposed to stop cannot be found from where the instructions say it is. *At: Following screen, under 'AI and the open web'.* (Hard to see, bothers)
-- [ ] **The feature itself:** The age line 'Not checked yet' exists on the topic itself, but beside the individual sources under 'Where it looks' there is no check age at all; and after tapping 'Look now' the topic line still said 'Not checked yet' next to 'Looking now', with no way to tell when it was last checked.
-- [ ] **The feature itself:** I scrolled through the whole topic screen. News cards are shown, while "Not checked yet" and "Looking now. You can leave." appeared together earlier. The exact wording "Nothing yet. The first look is tonight." does not appear anywhere, so I cannot confirm the line is limited to before the first look.
-- [ ] The topic page shows no More button or menu control anywhere on screen, so I cannot open the topic's More menu with Dig into this, Look for opportunities, Remind me, Check back, Pause, Stop, Sensitive, Move under an area or Study this. *At: The world economy topic page: Topic, Date, Opened, Filter, Best first and the three cards.* (Takes long, bothers)
-- [ ] The opportunity sheet shows the label 'I'll look for' but nothing beneath it, so it asks what to look for without offering any field to type the few words into. *At: 'I'll look for' in the Economy opportunity sheet.* (Doesn't work, bothers)
-- [ ] The monthly money limit is shown only as a read-only sentence, ₹0 of ₹2,000 this month, with no control to change it, so I cannot set a limit to test the price confirmation. *At: AI and money section: “₹0 of ₹2,000 this month” and “Most the app may cost in a month, in rupees”.* (Unclear, bothers)
-- [ ] The topic page offers no way to reach “Dig into this” or any price confirmation; the only visible actions are news cards, “Older”, “What it looks for” and the add bar, so I cannot start a dig or see a Dig/Not now price step. *At: The world economy topic page with “What it looks for” and “Add to The world economy, or ask anything”.* (Unclear, bothers)
-- [ ] The topic page has no visible Pause control, so I cannot pause this topic until I say. The only actions shown are news cards, "Older", "What it looks for" and the add bar. *At: Following page for The world economy, under “What it looks for” and around the add bar.* (Takes long, bothers)
-- [ ] The topic page has no visible More menu or Pause control, so I cannot see where to pause the topic at all. *At: The world economy topic screen; only the field "Add to The world economy, or ask anything" and "+" appear.* (Hard to see, bothers)
-- [ ] The pause feature cannot be found or tried: I am on the topic page and there is no More menu, Pause control, or anything else that would let me pause until a date. The only controls shown are the add/ask field and the bottom navigation. *At: The world economy topic page behind "Add to The world economy, or ask anything".* (Takes long, bothers)
-- [ ] The topic page has no area control or 'Move' option anywhere, so I cannot move the topic under an area I already have from here. *At: AI and the open web topic page, under 'Where it looks' ('News, discussions') and in the settings gear.* (Takes long, bothers)
-- [ ] The 'Move under an area' sheet offers only 'New area' and 'No area'; no existing area can be chosen, so the topic cannot be moved under one I already have. *At: Move under an area sheet.* (Doesn't work, bothers)
-- [ ] The 'Move under an area' sheet offers only 'New area' and 'No area'; no existing area can be chosen, so the topic cannot be moved under one I already have. *At: 'Move under an area' sheet.* (Doesn't work, bothers)
-- [ ] There is no way on the topic to check back later about it by picking a day: the topic shows “Not checked yet”, “Next decision: 27 January” with only “Look now” and “Change”, and the More sheet has no visible check-back option. *At: The world economy: “Not checked yet”, “Next decision: 27 January”, “Look now”, “Change”, and More.* (Takes long, bothers)
-- [ ] There is no list of sources and no 'Unblock it' control anywhere on the topic screen, so I cannot unblock any source from here. *At: New niches for private equity topic screen and its 'More' sheet.* (Doesn't work, bothers)
-- [ ] The source page offers no Stop control at all, only Trust it and Block it, so there is no way to stop this source from here as promised. *At: Source 36 page, under "Made up" where "Trust it" and "Block it" appear.* (Unclear, bothers)
-- [ ] The source's page offers "Trust it" and "Block it" but no "Stop"; there is no visible way to stop a picked source here, only to judge it. I would have to guess whether blocking is the same as stopping. *At: Source 36 page, under "Made up": "Trust it", "Block it" — no "Stop" anywhere.* (Takes long, bothers)
-- [ ] **The feature itself:** The source screen shows "Not judged yet" and the tap actions "Trust it"/"Block it", but no reason text appears under the trust word, so the promised explanation cannot be seen.
-- [ ] The topic page has no suggested sources shown under 'Where it looks', only 'Source 23' and 'Source 53', so there is no suggested source here to follow and test an Undo on. *At: Where it looks / Source 23 / Source 53.* (Unclear, bothers)
-- [ ] There is no card with a suggested source on it anywhere on the screen, only a blank page, the leftover word 'follow' and the add field, so I cannot start following a suggested source's main site. *At: blank screen above 'Undone' and 'Add, find or ask anything'.* (Doesn't work, bothers)
-- [ ] The checked topic shows only a news list, three link cards, and a "Not checked yet" status; there is no plan sheet with an "I'll look for" chip, so the sentence cannot be found or rewritten. *At: "AI and the open web" screen, below "Not checked yet" and the news cards.* (Takes long, small)
-- [ ] Nothing on the screen lets me choose how often the app looks; the open "Digest and notifications" part only offers a time, "08:00", and two on/off switches. The promised "app-decide" frequency choice is not here. *At: Digest and notifications — "When the digest is ready 08:00".* (Takes long, small)
-- [ ] The More sheet has no 'Where' section or Where chips at any point in its list, so the places a plan looks in cannot be seen from here. *At: More sheet on the topic page 'The world economy'.* (Takes long, small)
-- [ ] The 'Move under an area' sheet offers only 'New area' and 'No area'; no existing area can be chosen, so the topic cannot be moved under one I already have. *At: sheet opened by 'Move under an area', rows 'New area' and 'No area'.* (Doesn't work, small)
-
-### Goals, habits and study (27)
-
-- [ ] **The feature itself:** The Projects tab is already the active tab and tapping it changed nothing on screen; there is no Goals section or milestone count per goal to read.
-- [ ] **The feature itself:** Both milestones are ticked and the goal shows "2 of 2 done", but no "You got there" prompt with Keep it / Put it away ever appeared; there was nothing to answer.
-- [ ] **The feature itself:** Under the goal 'Grow the herbs' the project row shows no 'Next: …' line; the goal only shows milestones and 'By on 30 June · 1 of 2 done'.
-- [ ] **The feature itself:** The promised Projects → Habits → All habits → Change path was not reachable; Add something new → Habit opened a blank New habit form with only a name field and Save, no days or window options, so an existing habit's name, days and window cannot be changed here.
-- [ ] **The feature itself:** The New habit form shows only a name field and Save; there is no Remind me switch or At time anywhere on it, so the reminder cannot be turned on.
-- [ ] **The feature itself:** The only reachable habit form is a blank 'New habit' sheet with just a Name field and Save; it has no Remind me switch or At time, and it cannot open the existing habit's Change sheet, so turning off Remind me is impossible.
-- [ ] There is no way anywhere on the Today screen or in the More sheet to start answering questions, so the next-subject flow can never be reached. *At: Today screen and its More sheet.* (Doesn't work, stops you)
-- [ ] **The feature itself:** The screen only shows the empty line about kept answers and the Add field; there are no questions and no 'That's all for today.' message.
-- [ ] **The feature itself:** The app created a subject called "subject" in storage, but the only evidence is a confirmation card that offers only Undo. The card's "study subject" text is not tappable and the main area is empty, so there is no subject page and no On switch to toggle.
-- [ ] Tapping 'Add a line' opens a sheet with only a single 'Where it stands' field and Save; there is no way to choose a goal or give a goal a name, so a new goal like 'Print the photo book' cannot be added at all. *At: Add a line sheet, field 'Where it stands'.* (Doesn't work, bothers)
-- [ ] The add menu offers Note, Task, Reminder, Project, Habit, Take a photo and Choose photos, but there is no way to add a goal; a goal can only be found elsewhere if it exists at all. *At: Add something new menu (Note / Task / Reminder / Project / Habit / Take a photo / Choose photos).* (Takes long, bothers)
-- [ ] There is no goal or milestone area anywhere on the Photo book project screen, and scrolling to the bottom only shows Time entries; so "Add a first milestone." cannot be seen or reached. *At: Photo book project screen, below "Findings 0" and "Time".* (Takes long, bothers)
-- [ ] There is no goal or milestone area anywhere on the Photo book project screen, and scrolling to the bottom only shows Time entries; so "Add a first milestone." cannot be seen or reached. *At: Photo book project screen.* (Hard to see, bothers)
-- [ ] There is no way on this screen to tick a goal's last milestone, so I cannot get the "You got there" prompt and cannot tell whether Keep it or Put it away exists. *At: Photo book project screen, below Findings.* (Takes long, bothers)
-- [ ] Nothing under the goal shows an opportunity's closing day: there is no opportunity row with a closing date anywhere on the goal screen, and nothing says where one would be. *At: Grow the herbs goal screen, under "More" and above "By on 30 June · 1 of 2 done".* (Unclear, bothers)
-- [ ] The goal's target day cannot be seen anywhere on the goal page. The goal shows only a title and "You wrote: …"; the day I am supposed to set and check here is not shown. *At: Balcony garden goal page, under the title above "Next: Next step for Balcony garden".* (Hard to see, bothers)
-- [ ] There is no "Let it go" choice anywhere on the goal, not in the list or the More sheet, so a goal can't be dropped without reaching it. *At: Grow the herbs goal screen, More.* (Takes long, bothers)
-- [ ] The goal screen lists only steps and two blue links, so I cannot see what projects, topics, habits or opportunities sit under this goal before deleting it; I also cannot tell what will remain. *At: under 'Grow the herbs': only 'Step 1', 'Step 2', 'Add a milestone' and 'Put something under it' are shown.* (Unclear, bothers)
-- [ ] The date picker has no place to choose a time of day; it only offers a date and Save, so the reminder cannot be set to a chosen time as the feature needs. *At: Select date dialog on goal page, with December 2026 calendar and Save.* (Doesn't work, bothers)
-- [ ] The Projects screen shows only the list of projects (Photo book, Balcony garden and so on) and no Habits row anywhere in view, even though a habit was just added; I can't find the Habits row to fold or open. *At: Projects screen — list under "Working on" and bottom navigation Today/Projects/Following/Notes; no "Habits" text.* (Doesn't work, bothers)
-- [ ] The dots have no day labels under them, so I cannot tell which dot is which date or which two are the ticked days; only the screen reader gives dates, a sighted person sees unlabeled circles. *At: the 7x3 grid of dots under each habit name.* (Hard to see, bothers)
-- [ ] The Settings screen has no habit entry or any control to see or change a habit's name, days or window. The only route to creating something is the bottom button 'Add, find or ask anything', which does not say it can edit habits. *At: Settings screen, items 1–11 and the 'Add, find or ask anything' bar.* (Unclear, bothers)
-- [ ] The Add menu offers only Note, Task, Reminder, Project, Habit and photos, with no way to open or create a study subject, so the On switch cannot be reached from here. *At: Add menu list (Note, Task, Reminder, Project, Habit, Take a photo, Choose photos).* (Takes long, bothers)
-- [ ] There is no goal entry in the add menu, so I cannot add a goal and therefore cannot test taking one back. *At: Add, find or ask anything / [Add something new] + menu.* (Doesn't work, small)
-- [ ] The goal's settings sheet has no reminder setting at all, only names, field, link, goal and two checkboxes, so a reminder cannot be set from the goal page. *At: Settings of this project sheet.* (Takes long, small)
-- [ ] The sheet opens on this project's settings with fields and a 'Save' button, but nothing on it mentions a reminder; the reminder promised for the goal is nowhere here. *At: Settings of this project (Next: Next step for Balcony garden page, More menu).* (Unclear, small)
-- [ ] Opening a habit only ticks it and shows 'Ticked Water the herbs'; there is no break option anywhere on the habit row, so I cannot start a break at all. *At: the 'Water the herbs' habit row.* (Doesn't work, small)
-
-### Settings, keys, money and the log (25)
-
-- [ ] The spending view (day, or any month) never appears on the Today screen: I see only reports, waiting questions, a log search and two log entries, with no spending section or way to open one. *At: Today screen: 'Make a report', 'Waiting for a yes', 'Search the log', 'All/Mine/By the app/In-app AI'.* (Takes long, stops you)
-- [ ] **The feature itself:** Tried to reach the GitHub key and Desktop passphrase blocks via the setup section; the 'How to set it up' area shows no steps or key/passphrase content, so nothing was revealed to jump to.
-- [ ] **The feature itself:** Tapping Alone stored the setting and showed Back to normal, but no frequency or depth choices appeared anywhere under "Set how often and how deep to search" — only Alone and Off.
-- [ ] **The feature itself:** The heading for adding tasks alone is shown, but there are no Alone/Ask first/Off choices under it, so it cannot be toggled and 'Back to normal' for it never appears.
-- [ ] **The feature itself:** No log entry is listed on screen, only headings and a count; nothing to open for an Undo, so the promised Undo an entry in the log cannot be done.
-- [ ] **The feature itself:** I found the diary log at the bottom of Settings, but it only shows entries under 'Today'; there is no 'Show older' control or older diary day, and the fixed input bar covers the area below the last visible entry.
-- [ ] **The feature itself:** The section 'Waiting for a yes' exists and says the questions are waiting, but neither the label nor the counted line opens a list with a question and Yes/No buttons; nothing can be answered.
-- [ ] The section called 'AI and money' has only the monthly limit and the model list; there is no setting anywhere for when to ask before one thing costs more, so the per-action limit the handbook describes cannot be found. *At: AI and money, between "Most the app may cost in a month, in rupees" and "Nothing spent this month.".* (Takes long, bothers)
-- [ ] The By day group is not on this screen at all; the AI and money part is already unfolded and only shows the monthly total, a "Nothing spent this month." line and the model list. I cannot find any group for spending per day. *At: AI and money (unfolded) – after "Nothing spent this month.".* (Doesn't work, bothers)
-- [ ] The What leaves this phone section is not on the screen where the handbook says it is; after scrolling down past the keys, only search providers and an empty input box appear, with no list of what data is sent. *At: Settings → Keys for AI and search, below the DeepSeek and Exa key sections.* (Hard to see, bothers)
-- [ ] The What leaves this phone section is not on the screen where the handbook says it is; after scrolling down past the keys, only search providers and an empty input box appear, with no list of what data is sent. *At: Settings → Keys for AI and search, below Tavily.* (Unclear, bothers)
-- [ ] There is no saved service or Replace option anywhere on this screen; both key fields are empty and the only actions are Save and Test it, so a saved key cannot be replaced. *At: Exa key and Tavily key blocks: 'Save' and 'Test it'.* (Doesn't work, bothers)
-- [ ] There is no Remove, Delete or Clear control anywhere near the GitHub copy key field, so a saved key cannot be removed from this screen. *At: GitHub copy section (GitHub copy key / Save / Test it).* (Doesn't work, bothers)
-- [ ] The setup steps under 'How to set it up' are not visible, and the GitHub key and Desktop passphrase blocks that the feature should jump to cannot be found anywhere on this screen. *At: 'How to set it up' at the bottom of the Backup and desktop section.* (Doesn't work, bothers)
-- [ ] The section "Set how often and how deep to search" shows only "Alone" and "Off" switches; neither offers any way to pick how often or how deep the search runs, so the promised choices are missing. *At: Set how often and how deep to search — Alone / Off.* (Doesn't work, bothers)
-- [ ] Switching 'Set how often and how deep to search' to Off only changes that switch; no frequency or depth choices appear, so there is no way to pick how often or how deep it searches. *At: Set how often and how deep to search.* (Doesn't work, bothers)
-- [ ] The row 'Add a task when a deadline or an opportunity calls' has no switches at all; under it the page jumps straight to the 'Add, find or ask anything' bar, so the add-tasks settings cannot be seen or tapped. *At: 'Add a task when a deadline or an opportunity calls' row, just above 'Add, find or ask anything'.* (Doesn't work, bothers)
-- [ ] The setting 'Most of the top items one area may take' has no value, −, + or any field, so it can't be read or changed; it is only words. *At: 'Most of the top items one area may take' at the bottom of Fine tuning, just above 'Add, find or ask anything'.* (Doesn't work, bothers)
-- [ ] Tapping 'The rest is running.' flipped its chevron up but no line appeared under it listing what isn't running, so the folded content is missing. *At: 'The rest is running.' at the bottom of the Settings list.* (Doesn't work, bothers)
-- [ ] Tapping 'The rest is running.' flipped its chevron up but no line appeared under it listing what isn't running, so the folded content is missing. *At: 'The rest is running.'.* (Doesn't work, bothers)
-- [ ] The log never shows any individual entries to undo; with 'By the app' and 'report' selected it only shows section headings such as 'Make a report' and '133 questions are waiting for a yes', so there is no entry I can open and no Undo control anywhere. *At: 'Make a report' / 'Waiting for a yes' / 'Search the log' area with 'By the app' chosen.* (Doesn't work, bothers)
-- [ ] The slipping-task question is nowhere in Settings: the open 'Keys for AI and search' part only holds AI key text, and the other entries show no sign of a slipping task or a question about it. I have no way to reach the task from its question as the feature says. *At: Settings, below 'Get a key at openrouter.ai/settings/keys' and the entries 'No backup yet.', '₹0 of ₹2,000 this month.', 'The phone may stop me at night.'.* (Takes long, bothers)
-- [ ] The taste weight row cannot be found anywhere I can reach: Today only shows tasks, digest and day plan, and Settings only offered AI keys and the like. I have no way to pick a weight from Much less to Much more. *At: Today screen and Settings — no tastes or weight row.* (Unclear, bothers)
-- [ ] The money section shows only 'Nothing spent this month.' and a list of models; there is no 'By job' group to unfold and no spending by job such as Writing cards anywhere on the screen. *At: AI and money section, below 'Nothing spent this month.'.* (Doesn't work, small)
-- [ ] After switching on 'Keep a copy on my desktop', no repository field appears and no 'Still needed' list is shown; instead a 'Back to normal' link appears, so I cannot tell what the desktop copy needs or where it goes. *At: Keep a copy on my desktop (on) / Back to normal.* (Doesn't work, small)
-
-### Lines you can type in the box (23)
-
-- [ ] **The feature itself:** The snooze feature names a task 'call Asha', but no task list or task exists on this screen; the only field is the general capture box, so typing 'snooze call Asha' would just save a note, not move any reminder or check-back.
-- [ ] The app gives no way to choose which finding 'this' refers to when typing a link instruction; there are no findings listed or suggested. *At: link this to Photo book in the command field.* (Unclear, stops you)
-- [ ] The delete feature says to type "delete this" on a note and tap Go, but the note composer has no Go button and no note can be opened; only Save exists, so the command cannot be run on an existing item. *At: Note composer with "Save" and the home field "Add, find or ask anything".* (Doesn't work, stops you)
-- [ ] The delete feature says to type "delete this" on a note, project, topic, task or goal and tap Go, but none of those items can be opened and there is no Go button; only the home field and the note composer's Save are available, so the command cannot be run on an existing item. *At: Add, find or ask anything / Note composer Save.* (Doesn't work, stops you)
-- [ ] **The feature itself:** Typing 'qwertzuiop', tapping Go and scrolling to the end showed only a blank area and an add-note form with Note/Sensitive, '+' and Save; neither the message 'Nothing of yours matches' nor a readable 'Save as a note' offer appeared.
-- [ ] **The feature itself:** The search view is the add-note form with no search button or results list, so I could never get to a "Show more" link or load 50 more results.
-- [ ] **The feature itself:** In Today I found no Log or status and no diary day showing a question and answer about my day; only planned tasks and a quiet-day line are present.
-- [ ] **The feature itself:** I turned on 'Ask first' under 'Show more or less of a topic', undid it, and the screen only shows 'Changed: Show more or less of a topic' with 'Undo'; no 'Fine or No' question or way to continue without asking appears.
-- [ ] The Opportunities screen says nothing fits me, offers only "Look for opportunities", and the "opportunities card" I was told to open does not exist here. I can't open a card or tap a line on it to add a note. *At: Opportunities screen.* (Unclear, bothers)
-- [ ] The Opportunities screen has no card at all, only categories and an empty look-up sheet, so I have no item to open and cannot add a line to a card. *At: Opportunities screen.* (Doesn't work, bothers)
-- [ ] **The feature itself:** The countdown did start: tapping Go showed 'Started 10 minutes on Timer' and stored it. But the running countdown is not shown anywhere on the screen: no remaining time, no timer card or control to see or stop it; only a one-line confirmation and an Undo link remain.
-- [ ] **The feature itself:** The app stored the study subject and showed 'Added a study subject: statistics', but the subject is not listed or opened anywhere visible and the only action offered is Undo.
-- [ ] There is no task named 'call Asha' visible anywhere on this screen, only the general 'Add, find or ask anything' field, so the snooze command has nothing to act on and the only field would just save another note. *At: Answers you get will be kept here. / Add, find or ask anything.* (Doesn't work, bothers)
-- [ ] The instruction says to tap the box on a finding and type "link this to Photo book" then tap Go, but no finding can be opened or shown anywhere; the only box is the home "Add, find or ask anything" field, and there is no "Go" button. So I cannot type the linking command on a finding at all. *At: the finding's box / "Go" button (missing); only "Add, find or ask anything" is available.* (Takes long, bothers)
-- [ ] There is no note or item on this screen to mark as sensitive; the screen contains only the reply card, the Command chip and the composer holding 'delete this', so typing 'this is sensitive' would have no 'this' to refer to and no visible tag would result. *At: the reply card 'I can't think that through right now, but here's what I found.' with only 'Save as a note'.* (Hard to see, bothers)
-- [ ] The sensitive feature says to tap the box on an item, type "this is sensitive" or "not sensitive", then tap Go, but the only box is the home "Add, find or ask anything" field, no note or item can be opened to carry a Sensitive tag, and there is no Go button. *At: "Add, find or ask anything" on the home screen; instruction's "Go" button.* (Doesn't work, bothers)
-- [ ] **The feature itself:** Typing "add a task to buy milk" and tapping Save stored task 300->301 and showed "Added a task: buy milk" with Undo, but the task is only a transient answer line, not shown under a tasks list.
-- [ ] There is no Go control on the screen at all; the only actions are the plus next to the field, Save and Undo, so the described command flow with a Go button cannot be started or used. *At: the 'Add, find or ask anything' field and the '+' beside it; no 'Go' anywhere.* (Doesn't work, bothers)
-- [ ] The feature described as reviewing earlier answers and tapping "All answers" to see up to 10 does not appear anywhere; after tapping Save there is no "All answers" control, so I cannot review the answers at all. *At: After Save, the screen shows only "Answers you get will be kept here.", "Saved" and "Undo".* (Doesn't work, bothers)
-- [ ] I cannot get the offered 'Nothing of yours matches' search result at all: the field is on the Answers screen, where typing only allows Save as a note, and no search result list or 'Save as a note' offer appears anywhere. *At: Add, find or ask anything field on the Answers screen.* (Doesn't work, bothers)
-- [ ] The section the handbook points to is called 'Log and status', but no section with that name exists; the nearest is 'Backup and desktop', and its contents don't show the diary entries. I can't find where the diary questions and answers are kept. *At: Settings list: 'Backup and desktop'.* (Unclear, bothers)
-- [ ] The instruction says to type "save this" on a finding or an answer and tap Go, but the screen shows only "Answers you get will be kept here" and the home field; there is no finding, no answer, and no Go button to act on. *At: "Answers you get will be kept here." / "Add, find or ask anything".* (Doesn't work, small)
-- [ ] The diary days are said to show the question and answer asked about my day, but no Log or status entry with any such question and answer appears here; this screen only shows planned tasks and the words 'A quiet day. Nothing new worth your time.', so I cannot see what was asked or answered. *At: Today > 'A quiet day. Nothing new worth your time.'.* (Doesn't work, small)
-
-### Tasks, timers and reminders (20)
-
-- [ ] **The feature itself:** The tasks list ends at '160 more' with only the 'Soon' group visible; 'Started' and 'Next steps' never appear, and scrolling down to the bottom of the screen did not reach or reveal them.
-- [ ] **The feature itself:** The task list shows deadlines such as "From yesterday" and "Planned for today", but no deadline is shown in a red or otherwise distinct deadline colour; every reason line is the same grey as its neighbours, so the promised red marker never appears.
-- [ ] **The feature itself:** Tapping 'Make it smaller' opens the 'Smaller steps' sheet with three prefilled fields and 'Add these'; the slipping question with its three options is not shown, so the feature cannot be used.
-- [ ] **The feature itself:** I scrolled to the bottom of Today and opened “More”; it only shows more tasks, and no “Reminders · 3” row or check-back list appears anywhere on the screen.
-- [ ] **The feature itself:** The project screen lists Decisions, Tasks, Notes and Findings but has no Time section, so "No time counted yet." cannot be reached; the More menu and project Settings sheet also had no Time entry.
-- [ ] Only the 'Soon' group is visible. 'Started' and 'Next steps' cannot be seen anywhere on the Tasks screen, so I can't tell what has been started or what to do next. *At: Tasks screen, under 'Soon' and the '160 more' line.* (Hard to see, bothers)
-- [ ] The Tasks screen has only one group, Soon, while the feature promises Soon, Started and Next steps; no Started or Next steps heading is visible, so I can't tell whether tasks are grouped where they say or where the other groups are. *At: Tasks screen, after "Soon" and before "160 more".* (Unclear, bothers)
-- [ ] None of the task rows shows a deadline date as a distinct reason in red. The rows only say vague relative words like "Planned for today" or "From yesterday" in the same grey as the rest, so a deadline within three days cannot be spotted. *At: Task rows under "Soon": "Planned for today", "From Wednesday", "From Sunday", "From yesterday", "From Tuesday", "From Thursday".* (Hard to see, bothers)
-- [ ] **The feature itself:** A chip for the day/time appeared, but the project and length mentioned in the typed line have no chip, so the promise to show parsed project, day, deadline, length and repeat is only partly kept.
-- [ ] After typing a task with a day, length and repeat, there are no chips under the line showing the parsed project, day, deadline, length or repeat; only the unchanged 'Tomorrow' and 'Task' controls and the Save button appear. *At: Under the typed line 'Call Anna tomorrow 30 min repeat weekly'.* (Doesn't work, bothers)
-- [ ] The slipping question never appears: after saving the task there is nothing on screen asking "Make it smaller, Pick a day or Let it go", only an empty answers area and the add field. So the chosen action (steps sheet, day picker, drop with Undo) can never be seen or tried. *At: Screen showing only "Answers you get will be kept here." and "Add, find or ask anything".* (Doesn't work, bothers)
-- [ ] The running timer's card shows only the words "Pause" and "Stop" at the very top of the screen, with no visible time left, no task name, and no heading, so I can't tell what this card is timing or that it belongs to "Water the herbs". *At: "Pause" / "Stop" card at the top of the Today screen.* (Unclear, bothers)
-- [ ] The Undo line that the feature says sits above the bottom bar is not visible on this screen, so I cannot tell whether an undo is available or what it would reverse. *At: Just above the bottom bar under “Add, find or ask anything”.* (Hard to see, bothers)
-- [ ] The bottom of the Today screen has no reminder row at all: after the tasks there is only “More” followed by further “Water the herbs” and “Choose the book list” tasks, then the add bar. There is nothing to tap that lists reminders or offers a check-back. *At: the “More” section at the bottom of Today, above “Add, find or ask anything”.* (Doesn't work, bothers)
-- [ ] The feature says the folded 'Reminders · 3' row is on Tasks, but no Tasks screen or task list exists anywhere in the app; the tabs are Today, Projects, Following and Notes, and the Today list ends at the add field with no reminders row. I cannot reach any reminder list at all. *At: Tab bar: Today / Projects / Following / Notes; Today list end at 'Add, find or ask anything'.* (Unclear, bothers)
-- [ ] The control is labelled "Move", not "Move it", and after tapping it the sheet offers only a new day such as "Tomorrow"; I found no way to pick a time of day or a check-back interval as the feature promises. *At: Move sheet on the Water the herbs task.* (Unclear, bothers)
-- [ ] Settings has no row or section named 'Tasks', so the Task list short and Countdown minutes controls the feature describes cannot be found anywhere on the screen. The available rows are about backup, keys, notifications, AI and Phone only. *At: Settings screen, rows 'No backup yet.', '₹0 of ₹2,000 this month.', 'Keys for AI and search', 'Digest and notifications', 'What it may do alone', 'AI and money', 'Backup and desktop', 'Phone'.* (Unclear, bothers)
-- [ ] **The feature itself:** Tapping the reminder opened the task on its own card with chips and Start/Move/Make it smaller/More buttons, but no sub-steps and no Undo line were visible.
-- [ ] There is no Undo anywhere on the screen, and the page shows no sign of the change that was made, so the last change cannot be reverted from here. *At: Water the herbs task card and bottom of the Today screen.* (Doesn't work, small)
-- [ ] The Today screen shows only a task title with 'Photo book 2 · 25 min' and no time-editing control; there is neither a time entry I can change nor a 'Change' button anywhere on the screen. *At: Today screen card 'Water the herbs' / 'Photo book 2 · 25 min'.* (Unclear, small)
-
-### Finding your way: the bottom bar and the box (19)
-
-- [ ] There is no section named "Recently deleted" or anything about deleted items anywhere in the Settings list, so I cannot find the Bring back feature from Settings either. *At: Settings list.* (Takes long, stops you)
-- [ ] **The feature itself:** The priced command flow never starts: Save only creates a note, and the + control is labeled Add something new and adds nothing that leads to a cost check; no Go or Go ahead was ever shown, so the step could not be done.
-- [ ] **The feature itself:** After typing the request and seeing Note and Sensitive chips, nothing offers a priced AI command or a Go ahead confirmation; tapping Save only stores the text as a note, so the sensitive confirmation the feature promises never appears.
-- [ ] **The feature itself:** After typing "Photo book" and tapping Save, the note was stored and a "Saved / Undo" banner appeared, but no "Which one?" question or meaning chips were ever shown.
-- [ ] **The feature itself:** There is no answer on screen under which a "Look on the web" control appears; the screen is only a list of news items plus the note composer still containing "more", so the online search from an answer cannot be started.
-- [ ] The box says it can add, find or ask, but it only has a '+' with no visible Go button, and tapping the '+' is just the general add-anything button. There is no visible way to send "follow small language models" as a command. *At: Add, find or ask anything field — no Go action is shown.* (Hard to see, bothers)
-- [ ] There is no "Show more" control and no count such as "50 of 212" anywhere on the results screen, so more matches cannot be loaded from here. *At: "what did I decide about paper" results area.* (Takes long, bothers)
-- [ ] The open note has no camera or photo control anywhere, only the title, the 'Sensitive' tag and the bottom tabs, so a photo cannot be taken to attach with the line. *At: open note 'Test note about the chip', under the 'Sensitive' tag.* (Takes long, bothers)
-- [ ] The feature asks for a command typed in the box and a Go button to reach the "Delete 3 notes?" check, but the only control in the box is a "+" that opens the note editor, so the delete check can never be reached. *At: Add, find or ask anything box with the + button.* (Doesn't work, bothers)
-- [ ] The screen offers no place to get earlier answers: there is no "Earlier answers" heading and no "All answers" control to tap, only a line saying answers will be kept here. *At: Answers you get will be kept here..* (Doesn't work, bothers)
-- [ ] The earlier baseline faults still hold, but for this feature: the promised route 'In the box ask for less, then tap Fewer things in the digest (top 3)' is not on screen. The only control is the + next to the input; nothing here asks for less or offers a digest setting. *At: Add, find or ask anything.* (Doesn't work, bothers)
-- [ ] The + opens a list of things to add (Note, Task, Reminder, Project, Habit, photos) with no digest option and no way to ask for less; only these eight entries are shown, so the promised digest setting cannot be reached from here. *At: [Add something new] +.* (Doesn't work, bothers)
-- [ ] There is no "Only what's next on Today" control on the Today screen or anywhere I have looked, so the trim-with-Undo feature cannot be tried or found. *At: Today screen and its Settings/Following screens.* (Unclear, bothers)
-- [ ] The "Only what's next on Today" control promised for this feature is not on the Today screen, so tapping it to trim Today with Undo cannot be done or found. *At: Today screen, under "Your day" and the header "Nothing urgent. 92 things are waiting for a yes.".* (Takes long, bothers)
-- [ ] The "Pause what I haven't read for a month" control is not on the Today screen or anywhere visible; the screen only shows digest text, task cards and navigation, so the pause-with-Undo action cannot be tried or found. *At: Today screen controls and Today's digest area.* (Takes long, bothers)
-- [ ] Nowhere on the screen is there any way to choose 'habit' as the kind of item; the only tag shown is 'New note' and the only other option is 'Sensitive', so the requested 'new habit:' text cannot be turned into a habit here. *At: 'New note ×' and 'Sensitive' tags above the input.* (Unclear, bothers)
-- [ ] **The feature itself:** Typing the phrase and tapping Go produced stored ideas (log: Came up with 8 ideas) but the screen only shows three truncated essay cards and "See all"; no post suggestion text, no mention of the eight ideas, and no link to put them to use is visible.
-- [ ] The app says a backup folder must be picked, but the Command screen offers no control to choose one; the only thing to do is retype the same command, so the backup cannot be started from here. *At: Command (on) chip and the message "Pick a backup folder first.".* (Doesn't work, bothers)
-- [ ] The command field has no visible Go button any more; only a "Save" button and a "+" sit beside the text, so after clearing the old command there is no visible way to run the new one from here. *At: the row with "back up no", + and Save.* (Takes long, bothers)
-
-### Notes (18)
-
-- [ ] **The feature itself:** Opened the note and saw only the 'Photo book 6' chip; no 'Not sure' text appears anywhere on the note.
-- [ ] **The feature itself:** The filing picker has no search field to search projects and topics, no confirm/Done button, and no ticked state shown, so ticking several cannot file the note under them.
-- [ ] **The feature itself:** The note disappeared after a Delete that is called "You deleted this note." with only Undo; the promised bin move and an undo line to the bin are not shown, and no bin is visible.
-- [ ] After marking the note Sensitive and reopening the note, nothing on the note says it is Sensitive — there is no label, badge or switch state shown anywhere on the note screen. *At: note header '26 December' / 'Photo book 6' area of the open note.* (Hard to see, bothers)
-- [ ] After marking the note Sensitive and reopening the note, nothing on the note says it is Sensitive — there is no label, badge or switch state shown anywhere on the note screen. *At: the note screen.* (Unclear, bothers)
-- [ ] There is no search field anywhere in the filing sheet, so I cannot search projects and topics as this feature says; I can only scroll a long flat list of checkboxes. *At: Filing sheet list under the drag handle, e.g. 'Photo book 2', 'Balcony garden 2' — no search field above them.* (Takes long, bothers)
-- [ ] The opened note shows only a date, label, one line of words and an empty photo frame; there is no saved page fold or saved page content anywhere on it, so the feature cannot be tried. *At: the note opened from the Notes list (26 December / Photo book).* (Takes long, bothers)
-- [ ] The Notes list shows no "Short version" fold or summary anywhere, and the note I opened had no visible summary either, so there is nothing I can expand to see the app-written summary. *At: Notes list cards and the open note पौधों को शाम को पानी दें। https://example.com.* (Takes long, bothers)
-- [ ] The More sheet runs all the way to 'Delete' with no 'Lines about it' entry, so the fold the feature promises is nowhere on the note or in its menu. *At: 'More' sheet, list from 'Add a photo' down to 'Delete'.* (Unclear, bothers)
-- [ ] The Filter sheet contains only topic and project choices, with no field to enter a keyword or date and no Clear filters option. I cannot filter notes by keyword or date from here. *At: Filter sheet reached from 'Filter'.* (Doesn't work, bothers)
-- [ ] Settings is scrolled to the bottom and shows only collapsed sections such as 'Backup and desktop', 'Phone' and 'Fine tuning'; there is no 'Recently deleted', 'Deleted' or bin entry anywhere, so I cannot reach the Deleted bin to check where the throwaway Keep notes went. *At: Settings list, from 'Keys for AI and search' down to 'The rest is running.'.* (Takes long, bothers)
-- [ ] There is no 'Bring in my Keep notes' entry anywhere in Settings, so I cannot start the Keep import or choose the Keep zip as the handbook describes. *At: Settings list, all sections.* (Takes long, bothers)
-- [ ] **The feature itself:** Labels are shown as chips, but they are not ordered by use, their use count is not shown, and no label like Recipes is present to tap and test the filter.
-- [ ] The Topic sheet has no 'Clear' or 'All topics' option and only 'Close sheet', so after picking a topic I cannot undo that choice from here. *At: Topic sheet header next to 'Topic'.* (Takes long, bothers)
-- [ ] The note's menu has no select-many mode and no action to delete several chosen notes at once; Delete only appears as a single-note action for the open note, so a bulk delete with one Undo cannot be done from here. *At: More sheet: Delete.* (Doesn't work, bothers)
-- [ ] **The feature itself:** Tapping 'Ideas for posts' highlighted the chip and filtered the notes list, but no 'Ideas for posts' heading and no section of kept post ideas above kept notes was shown; only ordinary note cards appeared.
-- [ ] The Filter sheet contains only topic and project choices, with no field to enter a keyword or date and no Clear filters option. I cannot filter notes by keyword or date from here. *At: Topic / Date / Project / Filter sheet.* (Unclear, small)
-- [ ] The note's menu only offers Pin and Archive for the one open note; there is no select-many mode and no way to pin or archive several chosen notes or undo a batch. *At: More sheet: "Pin", "Archive".* (Doesn't work, small)
-
-### Today and the digest (14)
-
-- [ ] **The feature itself:** Tapping the Today tab shows the project sheet and the 'Started Project Delete Test' card; the promised large main line with today's and upcoming deadline counts is absent.
-- [ ] **The feature itself:** Tapping [Add something new] + opened a menu of item types with no Follow option and no plan sheet with 'follow' typed in; nothing about following a topic was saved.
-- [ ] The reminder that rang is still not on Today, and the '17 more' row's list also showed no rung reminder with Later and Done, so there is no way to snooze or dismiss it. The planned tasks are shown three times over instead. *At: Today list; '17 more' row.* (Doesn't work, stops you)
-- [ ] **The feature itself:** Today's digest shows only "A quiet day. Nothing new worth your time." There are no idea cards with title, line, muted line, back-because form, or one-line form.
-- [ ] **The feature itself:** The page opened, but instead of the promised Topics, Sources and Kinds groups it shows only 'Nothing to show yet. It learns from what you open.', with no groups or other content.
-- [ ] The feature says to open the Settings gear and then 'What it thinks I like', but there is no entry with that name anywhere in Settings; the only sections are Keys for AI and search, Digest and notifications, What it may do alone, and AI and money, so topics, sources and kinds with their weights cannot be reached at all. *At: Settings list — 'Keys for AI and search', 'Digest and notifications', 'What it may do alone', 'AI and money'.* (Takes long, stops you)
-- [ ] No expanded group or "All on gold" link appears anywhere in the findings list, so the feature cannot be reached at all. *At: Following list, below the last finding and above the Add bar.* (Unclear, bothers)
-- [ ] What it thinks I like opens to 'Nothing to show yet. It learns from what you open.' with no control for how much outside your usual reading shows, and nothing on this screen can be tapped to reach it. *At: What it thinks I like / Nothing to show yet. It learns from what you open..* (Doesn't work, bothers)
-- [ ] The Older digests section and its Clear them control cannot be found; scrolling the Today list reaches only the bottom navigation and the 17 more link. *At: Today list under Today's digest.* (Takes long, bothers)
-- [ ] The Keep them/Confirm control never appears; the digest area only says a quiet day and offers no way to reach or confirm keeping old digests. *At: Today's digest section.* (Takes long, bothers)
-- [ ] The 'Clear digests older than …' controls are not on the screen; scrolling to the end of the dated list shows only dates with 0 things and then the bottom bar, so I cannot reach Clear them. *At: Today list, after 'Saturday, 5 December · 0 things' and the bottom bar.* (Doesn't work, bothers)
-- [ ] **The feature itself:** The chip row and month sections are visible, but there is no 'All findings' title, no sort control, and the filter chips give no clear applied state; the list shows only empty days.
-- [ ] There is no sort control anywhere on this screen, only filter chips, so the promised sort cannot be used. *At: Chip row: Opened, Topic, Date, Filter, Clear filters.* (Takes long, bothers)
-- [ ] There is no way to reach, clear or undo a clear of older digests: the digest area only says a quiet day, so the Undo control above the bottom edge never appears. *At: "Today's digest" / "A quiet day. Nothing new worth your time.".* (Doesn't work, bothers)
-
-### Outside the app: sharing, widgets, notifications and the night (10)
-
-- [ ] **The feature itself:** Skipping each page did advance to the next page, but the skipped pages cannot be reopened later: Settings → Phone has no "Set it up" entry, only notification and sleep permission lines.
-- [ ] **The feature itself:** The Photo book project screen shows a Time section with only the Add a line option; no time entries, Change, Delete, Add time, or Pick up again control is visible, so the feature cannot be tried.
-- [ ] The project screen has no Time section at all: after Decisions, Tasks, Notes and Findings the list ends, and there is no Time entry or Add time anywhere in the project. *At: Project screen, after Findings.* (Doesn't work, stops you)
-- [ ] There is no Time section or Add time button anywhere on the Photo book project screen, even after scrolling to the end of the list; the list stops at Findings, so manual minutes cannot be added. *At: Photo book project screen.* (Doesn't work, stops you)
-- [ ] Settings has no "Phone" or "Set it up" entry at all, so skipped first-start pages cannot be reopened. The list offers only backup, money, AI keys, digest, permissions, and desktop. *At: Settings list, from "No backup yet." down to "Backup and desktop".* (Doesn't work, bothers)
-- [ ] The feature says to use up the month's money, but the only money control here is a non-editable summary line 'Most the app may cost in a month, in rupees'. There is no way in this section to spend the money or set a value, so I could not bring about the 'running low' state at all. *At: Settings > AI and money: 'Most the app may cost in a month, in rupees'.* (Doesn't work, bothers)
-- [ ] **The feature itself:** The arrow on Today's first line did open Settings, but the expected 'Log and status' section is not visible anywhere on it—only backup, money, keys, digest, permissions and the like.
-- [ ] Tapping the arrow at the end of Today's first line opened the Settings screen, but nothing on this screen is named Log or status, and there is no visible part for either. The feature's promised destination cannot be seen here. *At: Settings screen, after tapping 'Nothing urgent. Two things are waiting for a yes. ›'.* (Unclear, bothers)
-- [ ] There is still no Time entry or time list anywhere on the Photo book project screen, so tapping Delete on a time entry cannot be done and the entry cannot be moved to the bin or restored. *At: Photo book project screen.* (Doesn't work, bothers)
-- [ ] There is no visible "Pick up again" control and no way to make the project appear as resumed, so its raise action cannot be tried or seen. *At: Photo book project screen.* (Unclear, bothers)
-
-### settings: all settings, health and the log; start at the top (9)
-
-- [ ] The 'OpenRouter key' field has no visible Add or Save control, so pasting a key would leave nowhere to confirm it. *At: 'OpenRouter key' field.* (Unclear, stops you)
-- [ ] The paragraph promises 'a DeepSeek key goes below', but nothing for a DeepSeek key is visible below; the screen ends at the floating bar. *At: 'a DeepSeek key goes below'.* (Takes long, stops you)
-- [ ] Some of the permission choices are missing: 'File notes' and 'Set how often and how deep to search' offer only 'Alone' and 'Off', with no 'Ask first', while the four rows below do have it, so I cannot tell whether asking first is genuinely unavailable for these two or the option was left out. *At: 'File notes' and 'Set how often and how deep to search' rows.* (Unclear, bothers)
-- [ ] 'The rest is running.' and 'How it's going' have no visible content beneath them, so the health status and progress the rows promise cannot be read from them. *At: 'The rest is running.' and 'How it's going'.* (Hard to see, bothers)
-- [ ] The 'Waiting for your yes now: 147' count is there, but the waiting questions themselves and their Yes controls are not on the screen and cannot be reached. *At: 'Waiting for a yes' section.* (Doesn't work, bothers)
-- [ ] The lower half of Settings promised by the handbook, with the diary days and 'Recently deleted', is still not reachable: the list ends at 'Make a report' with only the floating bar below, and scrolling no longer reveals anything. *At: bottom of Settings after Make a report.* (Takes long, bothers)
-- [ ] The heading "DeepSeek" is followed only by "Web search only: the AI uses the OpenRouter key." and its own key field the intro promises ("a DeepSeek key goes below") is nowhere in this group, so I cannot reach or try the DeepSeek key at all. *At: DeepSeek, end of Keys for AI and search.* (Takes long, bothers)
-- [ ] The OpenRouter instructions name a DeepSeek key that "goes below" but the only field under them is still "OpenRouter key"; the second field promised by the text is not on the screen. *At: "a DeepSeek key goes below" under OpenRouter.* (Unclear, bothers)
-- [ ] The Phone group the handbook says sits in Settings is missing here: the list goes straight from “Backup and desktop” to the ask bar, so I cannot reach “Add it” (quick-settings tile) or “Set it up”. *At: between “Backup and desktop” and “Add, find or ask anything”.* (Takes long, bothers)
-
-### Opportunities and post ideas (8)
-
-- [ ] **The feature itself:** No opportunity card exists on the Opportunities screen, so there is nothing to move forward with 'I'm on it' and no state change or Undo to see.
-- [ ] **The feature itself:** There is no opportunity card on the Opportunities screen; searching only opens the Look for sheet and still yields no card to mark Done.
-- [ ] **The feature itself:** Tapping 'Filter' opens a blank sheet with only a Close control; no filter choices for Place, Format, Project or Field appear, and tapping 'Filter' again produced nothing.
-- [ ] The "Done and closed" group is not on the profile screen at all. Even after the "Not filled in 14" list is closed, the area under the heading is blank, so there is nothing to fold or open. *At: My profile screen, below the "Not filled in 14" line.* (Doesn't work, bothers)
-- [ ] Following → Opportunities shows only "Nothing yet that fits you." and a "Look for opportunities" button; there is no "You said no · N" group anywhere on the screen, so the group to fold or open cannot be found. *At: Following → Opportunities, under "Best first" and "Nothing yet that fits you.".* (Takes long, bothers)
-- [ ] **The feature itself:** The card opened and shows Based on with a linked decision and Where it could go, but there is no "why now" or "Still missing", and the Where it could go text is cut off at the bottom.
-- [ ] The idea card has no "why now" part; the only timing shown is "You did this on Friday." and a vague "Any time" tag, which does not say why this idea is for now. *At: "You decided Keep the old printer instead of Home printer..." card, under the title: "You did this on Friday." and "Any time".* (Unclear, bothers)
-- [ ] The idea card shows only 'Any time' as its timing; no line says what would have to change later or after which date it needs a new angle. *At: Opened idea card, timing line 'Any time'.* (Unclear, bothers)
-
-### today: where things stand, what is next and the digest (7)
-
-- [ ] The digest says a quiet day and nothing new, but gives no count of the sections or an "Open the digest" control at its end as the handbook describes; the only way to the full digest is the small heading. *At: Today's digest block, under "Planned today: Choose the book list".* (Takes long, bothers)
-- [ ] The three added steps are shown only as checkboxes with text, no controls to remove or change one, so the generic steps now sit on the task with no way to get rid of them. *At: Open what you need for it / Do the first ten minutes / Write down what's next.* (Takes long, bothers)
-- [ ] The handbook promises Next, Today's digest, Habits and study, and Pick up again below the timers, but the screen jumps straight from the timer and link blocks to the bottom bar; the digest and next tasks are missing and I have no way to reach them here. *At: below '90 links are waiting for a yes' / above the input bar.* (Takes long, bothers)
-- [ ] The second waiting link shows the same 'Photo book' and 'Touches your choice of Printly' with no Link / Not this buttons, so I cannot answer it even though the heading counts it among the 90 waiting for a yes. *At: second 'Photo book — Touches your choice of Printly' entry.* (Doesn't work, bothers)
-- [ ] The fold is now open, but the instructions inside it end at the link and then jump straight to the input bar; nothing else about adding or saving a key appears, so the fold reads as an article with no place to act. *At: Keys for AI and search (open fold).* (Hard to see, bothers)
-- [ ] Only one row, 'Tell me about deadlines coming up (on)', is visible under 'Digest and notifications'; the other digest and notification switches that were available before are no longer on the page, and there is no hint they are hidden or scrolled away. *At: Digest and notifications section, below '08:07'.* (Hard to see, bothers)
-- [ ] (looks) "90 links are waiting for a yes" is headed as a question but the card shows only a source line and a news sentence; no place is visible to give the yes, and the card blends into the news card above it. *At: "90 links are waiting for a yes" card.* (Unclear, bothers)
-
-### today-quiet: the same with little in it (7)
-
-- [ ] Step 4 says “then paste the key here”, but the field below is labelled only “OpenRouter key” and has no visible Save or Test control; there is no way to act on the key after pasting it. *At: “4. Switch zero data retention on, then paste the key here.” and “OpenRouter key”.* (Takes long, stops you)
-- [ ] The screen still shows only the AI key settings content, with no first-line Today heading, no tasks, timers, digest, habits, or “All tasks”, so the Today screen named in the handbook is effectively absent except for the bottom-bar label. *At: Whole content area above “Add, find or ask anything” while the bottom bar says “Today”.* (Doesn't work, stops you)
-- [ ] The whole screen is an empty ask field saying answers will be kept here, with no Today content, no heading and no way to leave except the keyboard or system back; the handbook's Today screen is absent and the field gives no sign of where its answers go or what they are for. *At: “Answers you get will be kept here.” and the field “Add, find or ask anything”.* (Unclear, stops you)
-- [ ] The screen says the AI is DeepSeek and that DeepSeek keys are handled below, but the DeepSeek section only says “Web search only: the AI uses the OpenRouter key.” There is no field for a DeepSeek key, so the promised setting cannot be found or used. *At: “DeepSeek” / “Web search only: the AI uses the OpenRouter key.”.* (Unclear, bothers)
-- [ ] The DeepSeek heading is followed only by the note 'Web search only: the AI uses the OpenRouter key.' There is no key field under it, so the DeepSeek key described in the OpenRouter paragraph above ('a DeepSeek key goes below') has nowhere to go. *At: DeepSeek section.* (Doesn't work, bothers)
-- [ ] The task line “Start” is the most prominent control, but no “Done”, “Pause”, “Stop” or timer state is shown anywhere, so the one next task cannot be completed, paused or stopped from this card. The only timestamp is “written 24 October”, which says when the task was written, not whether it is running. *At: Start under “Next: Sort the photos · written 24 October”.* (Doesn't work, bothers)
-- [ ] The sheet only offers a title field, "What needs doing?", with no way to set a due date or project here, while the existing task above shows "Due on Wednesday" and a project name; the two task views do not match and I cannot tell whether those details can be added. *At: Add-task sheet beside the existing "Send the form · Due on Wednesday" row.* (Unclear, small)
-
-### today-empty: the same on a new phone (7)
-
-- [ ] The Add bar promises 'Add, find or ask anything', but when tapped it only offers adding new things; there is no find or ask anywhere on the screen. I cannot search or ask as the bar says. *At: 'Add, find or ask anything'.* (Unclear, bothers)
-- [ ] The field says "Add, find or ask anything", but tapping it and the + only offers adding note, task, reminder, project, habit and photos; there is no find or ask option, so typing here cannot be used to search or ask. *At: Add, find or ask anything / [Add something new] +.* (Unclear, bothers)
-- [ ] The paragraph says 'a DeepSeek key goes below' but no DeepSeek key field appears below the OpenRouter field; only 'Save', 'Test it' and the DeepSeek heading are there, so the promised place to enter a DeepSeek key cannot be found. *At: 'a DeepSeek key goes below' and the 'DeepSeek' section.* (Doesn't work, bothers)
-- [ ] After scrolling to the very bottom there is no Exa key field, Save or Test it, and no control at all under the Exa section, so I cannot enter or set the Exa search key the app says it needs. *At: The 'Exa' section with 'Web search. 2,500 a month free, then about ₹460 per 1,000.' and 'Get a key at dashboard.exa.ai/api-keys'.* (Doesn't work, bothers)
-- [ ] The heading 'Tavily' is immediately followed by the add bar and the bottom navigation, with no key field, Save, Test it, or 'How to get one' beneath it; I cannot enter a Tavily key and the section looks cut off. *At: 'Tavily' at the bottom of the screen.* (Doesn't work, bothers)
-- [ ] The 'Get a key at app.tavily.com' line is styled the same as the Exa key link and sits under a 'Tavily' heading whose key field does not exist, so the link leads to a key page for a field I cannot find. *At: 'Get a key at app.tavily.com' under 'Tavily'.* (Takes long, bothers)
-- [ ] The earlier question 'what is the weather' was answered, but the answer is not shown anywhere here and there is no line such as 'No answer' or why it is missing; I can only see the question row in 'Earlier answers'. *At: 'what is the weather 2 minutes ago' under 'Earlier answers'.* (Unclear, bothers)
-
-### following-empty: the same with nothing yet (7)
-
-- [ ] The open "Keys for AI and search" section contains only words and one blue link; there are no fields where a key could be entered, so I cannot see where to act on the section's title. *At: Settings, "Keys for AI and search".* (Unclear, bothers)
-- [ ] On the Following screen, the sections the handbook promises (Look now status, waiting question, suggested topics, Sources you picked, Newsletters, Opportunities, folded Answers/Not started yet/Paused/Ended, All findings) are all missing; only Finance, the chips, the dead 'Ready to follow · 25' row and the composer are there, so most of the page cannot be reached at all. *At: Following screen, below 'Ready to follow · 25'.* (Takes long, bothers)
-- [ ] The sheet for 'The world economy' shows only a free-text box 'Say what to change' and 'Save changes', with no way to pick a new frequency, depth or source except by typing prose; the three setting chips have no visible change form. *At: 'Say what to change' field with 'Save changes'.* (Takes long, bothers)
-- [ ] The empty state shows only a single pale line 'Answers you get will be kept here.' and the composer; there is no heading naming the screen as Answers, so I cannot tell which screen or section I am on. *At: Answers you get will be kept here..* (Unclear, bothers)
-- [ ] Under the suggested topics the screen jumps straight to 'Sources you picked' and 'Nothing yet. Add a link, or a name.'; none of the sections the handbook promises (Look now status, waiting question, areas, Newsletters, Opportunities, the folded Answers / Not started yet / Paused / Ended, All findings) appear, and there is no way from here to set up the mailbox or see why nothing is listed. *At: Below 'Follow all of these' — 'Sources you picked 0' and 'Nothing yet. Add a link, or a name.'.* (Unclear, bothers)
-- [ ] Under 'Finance ›' the two followed topics and the 'Also in finance:' chips have no visible control for removing or unfollowing them, and nothing says whether tapping a chip follows it or opens it. *At: Japanese policy / US household debt rows and 'Also in finance:' chips.* (Unclear, bothers)
-- [ ] The source list ends with 'ECB blog', but the heading promises 'Where it looks' and 'News, papers' yet there are many agencies missing (e.g. IMF, OECD, World Bank named in the topic above are not listed), and no word says this is the end of the list or that the rest is hidden. *At: Where it looks, after ECB blog.* (Unclear, small)
-
-### digests: older digests (7)
-
-- [ ] The Older digests screen stops at 'Sunday, 20 December · 0 things' with the bottom bar directly below it, so there is no 'Clear digests older than …' at the end and I cannot prune old digests as the handbook describes. *At: end of the day list, under 'Sunday, 20 December · 0 things'.* (Doesn't work, stops you)
-- [ ] The month list ends at Sunday 20 December; the handbook's months after December (November, October…) and the end-of-screen 'Clear digests older than …' control are missing, so the promised pruning and the Undo above the bottom edge cannot be found. *At: Bottom of the month list, below 'Sunday, 20 December · 0 things'.* (Takes long, bothers)
-- [ ] The list now ends at Tuesday, 13 October and shows nothing after it: no older months, no 'Clear digests older than …' control and no Undo. The pruning the handbook describes cannot be reached at all. *At: Below 'Tuesday, 13 October · 0 things' at the end of the list, above 'Add, find or ask anything'.* (Takes long, bothers)
-- [ ] The list ends after 'Friday, 25 September · 0 things' at the bottom bar with no older months, no 'Clear digests older than …' control and no Undo, so the pruning the handbook describes cannot be reached at all. *At: end of the list below Friday, 25 September · 0 things.* (Takes long, bothers)
-- [ ] The Topic sheet offers no 'All topics' / remove-filter entry among its 32 chips, so once a topic filter is on there is no clear way to show all topics again from this sheet. *At: Topic sheet, chip list.* (Takes long, bothers)
-- [ ] The list is scrolled to the end of December with the bottom bar and composer in view, yet there is no 'Clear digests older than …' control, no span choices and no Check back or Add a line here, so the end of the Older digests list offers nothing the handbook says should be at the end. *At: bottom of the list above 'Add, find or ask anything'.* (Takes long, bothers)
-- [ ] (looks) The day rows give date and count but not 'what closed or passed' as promised, so the line carries no digest content and all rows look identical. *At: each day line.* (Hard to see, bothers)
-
-### topic: one topic I follow (7)
-
-- [ ] The topic page ends right after the 'What it looks for' chips; the promised 'Left out · N', 'Where it looks', the sources list and 'Add a source' never appear, so the topic's filtering and sources cannot be seen or checked from here. *At: after the 'Trade, tariffs and oil…' chip, above the composer 'Add to The world economy, or ask anything'.* (Doesn't work, bothers)
-- [ ] The topic page shows only a title, status lines, 'Change' and two cards; nothing states the topic's age, its state, the name of its area or its Sensitive tag, and there is no 'What it looks for', 'Left out · N' or 'Where it looks' section anywhere, so most of what the page should show is missing or hidden below the cards with no word that more exists. *At: below the two finding cards, before 'Add to The world economy, or ask anything'.* (Unclear, bothers)
-- [ ] The 'What it looks for' section opens with a heading but no chips at all, and nothing follows it; the composer sits directly under the heading, so the promised 'What it looks for' chips (and anything after them such as 'Left out', 'Where it looks', 'Add a source') cannot be seen or reached. *At: 'What it looks for' heading above the composer.* (Takes long, bothers)
-- [ ] The third card is cut off mid-line at the bottom of its text area? No — but the 'Older' row and the 'What it looks for' heading are the last content, with the add bar directly beneath; there is no 'Left out · N', no 'Where it looks', no sources and no 'Add a source' anywhere on the page despite the handbook listing them. *At: below 'Older' / end of the page.* (Takes long, bothers)
-- [ ] The sheet opening from 'More' lists only topic chips under the heading 'Topic'; none of the promised actions (Dig into this, Look for opportunities, Remind me, Check back, Pause, Follow again, Stop, Sensitive, Move under an area, Study this) appear, so the menu does not do what its control says. *At: Sheet with heading 'Topic' and chips 'The world economy', 'AI and the open web'….* (Doesn't work, bothers)
-- [ ] (looks) The handbook's Look now and Change buttons, Sensitive tag, age, and state are not on the page; only a bare blue "Change" link stands alone with no label saying what it changes. *At: blue "Change" under "Looking now. You can leave.".* (Unclear, bothers)
-- [ ] The topic page says nothing about what is followed for, what it looks for, where it looks or sources, and the handbook's chips, 'Older', 'Left out' and 'Add a source' are absent from the screen entirely. *At: whole topic page under 'The world economy'.* (Unclear, small)
-
-### opportunities: grants, jobs, calls that fit me (7)
-
-- [ ] Tapping 'Add your city and skills, so I can tell what fits.' opened My profile, but the page shows only 'Not filled in' with no city or skills fields; there is nothing to edit and no 'back' control, so I cannot add what the link promised. *At: My profile — 'Not filled in 14' and the large empty area.* (Doesn't work, stops you)
-- [ ] The handbook says the folded 'Not for me', 'Done and closed' and 'You said no' groups should appear, but none of those headings or counts are on screen, so rejected and closed opportunities cannot be found or reopened. *At: Opportunities screen (below 'Look for opportunities').* (Doesn't work, stops you)
-- [ ] The handbook promises folded groups 'Not for me', 'Done and closed' and 'You said no' on Opportunities, but none of them appear or can be opened; there is no sign they exist at all. *At: Opportunities screen, below 'Nothing yet that fits you'.* (Hard to see, bothers)
-- [ ] The handbook names a 'Sort chip' and a Folded 'Not for me', 'Done and closed', 'You said no' groups, but none of these appear on the screen, so I cannot find or open those lists. *At: below 'Best first'.* (Takes long, bothers)
-- [ ] The Filter sheet shows the headings 'Topic', 'Project' and 'Source' with no controls or values beneath them, so it is impossible to tell whether those filters are missing, empty, or simply unavailable. *At: Filter sheet headings 'Topic', 'Project', 'Source'.* (Hard to see, bothers)
-- [ ] The screen says 'Nothing yet that fits you.' and shows no opportunity card at all, so the handbook's folded lists 'Not for me, as far as I can tell · N', 'Done and closed · N' and 'You said no · N' and the card actions are unreachable. *At: 'Nothing yet that fits you.' and the empty area below the 'Look for opportunities' button.* (Takes long, small)
-- [ ] (letters) The four folded parts the handbook describes ("Not for me", "Done and closed", "You said no") are not on the screen at all, so I cannot see that other opportunities exist or open them. *At: list area below "The first look is tonight.".* (Takes long, small)
-
-### task: one task (7)
-
-- [ ] The Edit sheet holds only the task's text and Save, with no way to change project, day, deadline, length, energy or repeat, although the handbook says Edit reaches all six attributes. The chips on the card stay behind the sheet and cannot be tapped while it is open. *At: Edit sheet: field "Measure the ledge" and Save button.* (Takes long, bothers)
-- [ ] Tapping Edit opens a sheet that still shows only the text and Save, so the six chip values on the card still cannot be changed from the edit screen. *At: Edit.* (Doesn't work, bothers)
-- [ ] No chip row (day, deadline, project, length, energy, repeat) is shown for the task on this screen; the only task details are 'Photo book 4 · 14 minutes left', so the six field sheets the handbook places behind the chips cannot be reached from here. *At: Line 'Photo book 4 · 14 minutes left' under 'Measure the ledge'.* (Takes long, bothers)
-- [ ] The opened task card has no sub-steps shown and no way to see or add any, though the handbook says the opened card shows sub-steps. *At: Measure the ledge card, between the chips and the Start/Move/Make it smaller/More buttons.* (Unclear, bothers)
-- [ ] The 'DeepSeek' section gives only the line 'Web search only: the AI uses the OpenRouter key.' and no field or control, yet the paragraph above says 'a DeepSeek key goes below'; nothing below lets me enter or set it. *At: 'DeepSeek' and 'Web search only: the AI uses the OpenRouter key.'.* (Takes long, bothers)
-- [ ] The Edit sheet only offers a text field and Save, so the other task attributes the handbook lists as reachable through More → Edit (Project, Day, Deadline, Length, Energy, Repeat) can't be changed here, and More did not open anything. *At: Edit sheet: 'Edit', 'Measure the ledge', 'Save'.* (Doesn't work, bothers)
-- [ ] The opened task card shows no Undo line at the bottom, although the handbook says the opened task has one, so I cannot undo the last change from here. *At: bottom of the Measure the ledge card, below Start / Move / Make it smaller / More.* (Unclear, small)
-
-### projects-more: habits, goals and study: adding, changing, ending them (7)
-
-- [ ] The section starts with the hint 'You can tick today and the 7 days before' but no dates or labels are printed beside the dots on screen. I can only find which day each dot is by trial-tapping or by screen-reader labels. *At: the date rows under each habit.* (Hard to see, bothers)
-- [ ] Remind me is a switch with no time shown, and switching it on gives no visible way to set the reminder time the handbook says you can edit as 'At'. *At: Remind me switch in the Change sheet.* (Unclear, bothers)
-- [ ] Tapping Goals from the list opened it, but the three goals have no way to put away, edit or delete them, and no 'Put away · N' control appears anywhere while all three goals are listed; the handbook says reached and dropped goals can be folded into that control. *At: Goals 3 / Grow the herbs, Print the photo book, Read ten books.* (Takes long, bothers)
-- [ ] The screen lists Goals but no Study row and no subject with a pace line appears even at the bottom of the Projects list, contrary to the handbook, and there is no word explaining why the section is absent. *At: Projects list below Habits / More.* (Unclear, bothers)
-- [ ] The day dots show no day numbers, weekday names or today marker, so on the visible dots I cannot tell which is today or confirm that only the last 7 days can be tapped. *At: The dot grids under 'Read' and 'Water the herbs'.* (Unclear, bothers)
-- [ ] The Change time sheet shows only 'Today' and '24 December ✓' as date choices, with no earlier dates or a picker; the 24 December is the date shown in the header, so a time logged on another past day cannot be corrected. *At: Change time sheet, 'Today' and '24 December ✓'.* (Takes long, bothers)
-- [ ] (letters) The fifth project, Photo book 2, shows only its title; its next step and last-worked-on lines are missing, so it looks like a different, thinner row than the ones above. *At: Photo book 2 row, just above the Add, find or ask anything bar.* (Doesn't work, bothers)
-
-### source: one source (6)
-
-- [ ] The page has no age or "No answer since …", no "What it brought: N cards, M confirmed elsewhere" line, and no Issues, Latest, All from here, More, Trust it / Block it / Stop / Not for this topic set as described; it only says "Nothing from here yet" with no reason or date, so I can't tell whether this source is new, quiet, or broken. *At: under "Made up" where the source's age and "What it brought" should be.* (Unclear, bothers)
-- [ ] There is no way to create a new topic or to see which topics the source is already in; picking a row gives no sign whether it was added. *At: topic sheet, rows "AI and the open web" … "Making AI models efficient".* (Takes long, bothers)
-- [ ] The DeepSeek section says only "Web search only: the AI uses the OpenRouter key" and then stops; the "DeepSeek key goes below" promised in the OpenRouter paragraph never appears, so I can't see or enter the DeepSeek key the text refers me to. *At: "DeepSeek" / "Web search only: the AI uses the OpenRouter key.".* (Doesn't work, bothers)
-- [ ] The page still shows only a topic heading and cards; there is no source page with trust tag, what it brought, Issues, Latest, All from here, Stop/Pause or Not for this topic, and no way to reach one from 'More' or the cards. *At: Whole topic page 'New niches for private equity'.* (Doesn't work, bothers)
-- [ ] The page shows no source actions or counts for the topic despite "2 sources": no trust tag, no What it brought, Issues, Latest, All from here or Stop/Pause/Not for this topic, and the source rows do not open. *At: New niches for private equity page.* (Takes long, bothers)
-- [ ] The DeepSeek key field is followed only by a bare "Save"; the OpenRouter key offers "Save" and "Test it", so I cannot check the DeepSeek key the way the first one is checked. *At: DeepSeek key: Save (no Test it).* (Unclear, small)
-
-### projects-empty: the same with nothing yet (5)
-
-- [ ] The working-on list offers a project row, but the folded Asleep, Finished, Dropped, Goals, Habits and Study rows the handbook describes are still absent, so nothing archived or grouped can be seen or opened. *At: Working on list below 'Test project'.* (Hard to see, bothers)
-- [ ] The goal page offers only a milestone to add and a way to put things under the goal; there is no way on this page to finish or put away the goal, though the goal list names finishing it. *At: Goal page heading "Finish the notes review" and its only actions "Add a milestone" and "Put something under it".* (Takes long, bothers)
-- [ ] There is no way to rename or edit the project from this page; More opened a sheet with only Put to sleep, Finish, Drop, Download, Delete and Add to it, with no Edit or settings. *At: More on Test project.* (Takes long, bothers)
-- [ ] After timing started, the Time section has vanished from the page below Findings and the only trace is the card with Pause and Stop; no total, start time or entry for the counted time is listed, so the time counted cannot be seen anywhere. *At: the Time section and "0 minutes so far".* (Hard to see, bothers)
-- [ ] The Projects page now has a project, but the folded Asleep, Finished and Dropped sections and the Goals, Habits and Study sections the handbook promises are still entirely absent, so nothing archived or grouped can be reached here. *At: Projects list below "Test project".* (Takes long, small)
-
-### digest: the news of the day about what I follow (5)
-
-- [ ] The sheet was described as holding each section with a Starts open switch and Up / Down buttons, plus Ready at (clock + Save), but none of these section rows or any Save button is on it; I can only adjust the time, counts and percentages and cannot reorder or set which sections start open, and there is no way to save. *At: Change this digest sheet.* (Doesn't work, bothers)
-- [ ] The sheet offers only three fixed boxes, filled in already, and no way to add a fourth step or to change how many steps the task is broken into; tapping 'Add these' just takes the three as they are. *At: Smaller steps sheet, Step 1–Step 3 and 'Add these'.* (Takes long, bothers)
-- [ ] The sheet's first line is the label 'I'll look for' with no value under it, so it is impossible to tell what will be searched for; the other four fields all give a value. *At: 'I'll look for' at the top of the sheet, above 'Where'.* (Hard to see, bothers)
-- [ ] The sheet offers a ready time, top count, the two extra settings and 'Let the app decide the order', but no section list with 'Starts open' switches or 'Up / Down' buttons is shown anywhere, so the order of sections cannot be changed and it is not even said that they are missing. *At: Change this digest sheet, between 'How many on top' and 'Days without opening a digest before the catch-up takes over'.* (Takes long, bothers)
-- [ ] The digest has no 'Most important' or foldable news sections, and the news area is replaced by 'A quiet day. Nothing new worth your time.' with no heading, so the separation between the day's tasks and the news digest is not shown. *At: A quiet day. Nothing new worth your time..* (Unclear, small)
-
-### following: topics, sources, newsletters, opportunities (4)
-
-- [ ] The key panel says a search key is supported and this section is titled "Keys for AI and search", but the only field shown here is "OpenRouter key"; no field or instruction for a search key is visible, so I cannot find where to enter one. *At: "Keys for AI and search" panel; "A search key finds more." and the only field "OpenRouter key".* (Takes long, bothers)
-- [ ] The 'Keys for AI and search' section describes OpenRouter as 'The AI:' and says the DeepSeek key 'goes below', but the heading 'DeepSeek' that follows only says 'Web search only: the AI uses the OpenRouter key' and has no key field under it, so there is nowhere to enter the DeepSeek key the text points to. *At: OpenRouter / DeepSeek block in Keys for AI and search.* (Unclear, bothers)
-- [ ] The 'DeepSeek' heading says a DeepSeek key 'goes below' and that OpenRouter is only web search, but there is no key field under it, so the instruction points to nothing. *At: 'DeepSeek / Web search only: the AI uses the OpenRouter key.' under 'Test it'.* (Doesn't work, bothers)
-- [ ] The section says the AI is DeepSeek and that 'a DeepSeek key goes below', but below it there is only the OpenRouter key field and no DeepSeek field at all, so I am told to paste a key where no place exists. *At: Paragraph under 'OpenRouter' and the field 'OpenRouter key'.* (Unclear, bothers)
-
-### notes-empty: the same with nothing yet (4)
-
-- [ ] The notes list the handbook says belongs to this screen is not here at all: after saving, this is still the assistant page with 'Answers you get will be kept here.' and the ask bar, so I cannot reach or view the note I just kept. *At: screen after saving — 'Answers you get will be kept here.' and 'Add, find or ask anything'.* (Doesn't work, bothers)
-- [ ] Both cards show the filing 'Not filed' though the handbook says each card shows its filing, age, thumbnail and tags; here there are no thumbnails and no tags at all, and the cards give no way to see the note's content. *At: Second try note / Test note line one cards.* (Hard to see, bothers)
-- [ ] The note list shows no 'Chips' row (All, Not sure where, Ideas for posts, With photos, Sensitive) and no 'Archived' chip, even though the note has been marked Sensitive and archived once. The handbook says these chips are how notes are filtered, so I cannot filter or find archived notes from here. *At: notes list under '26 December'.* (Takes long, bothers)
-- [ ] The note card shows the filing pill 'Not filed', a 'Sensitive' pill and the title, but no age ('just now'), no thumbnail placeholder and no tags, though the handbook says each card shows first line, filing, age, thumbnail and tags. I cannot tell how old the note is or whether the thumbnail is missing. *At: card 'Second try note'.* (Hard to see, bothers)
-
-### box-plus: adding something new with + (4)
-
-- [ ] After tapping Task, only the chip and a single bare field 'What to do, and when' appear; there is no due date control, no reminder or priority option and no visible Save or Add button, and the keyboard leaves no room to tell how a task gets stored. *At: New task × / field 'What to do, and when'.* (Takes long, bothers)
-- [ ] After choosing Reminder, the screen shows only the chip, the typed text in the box and a '+' — there is no way to set a reminder time or date, no Save or Add button, and no confirmation, so I cannot tell how the reminder 'Call the bank tomorrow at 10:00' gets saved or whether it will be saved at all. *At: New reminder ×; field 'Call the bank tomorrow at 10:00'; [Add something new] +.* (Takes long, bothers)
-- [ ] The project list shows no control for changing what it is sorted by, and the 'Filter' chip is a plain pill just like the others with no menu or state, so there is no way to see or choose the order or filter of the projects. *At: the 'Filter' chip and the row of chips above 'Working on'.* (Unclear, bothers)
-- [ ] After tapping 'Habit' the screen shows only a 'New habit' chip and a bare field 'Walk 3 times a week' with a '+' inside it; there is no label saying what to type, no frequency or goal control, and no Save button, so I cannot tell how the habit is finished or saved. *At: 'New habit ×' and field 'Walk 3 times a week' with '+'.* (Unclear, bothers)
-
-### project: one project: its work, tasks, notes, decisions, time (4)
-
-- [ ] Unfolding 'Add to it' shows only New goal, New habit and New study subject; the handbook's 'Remind me' and 'Check back' are not there, and the list stops at the bottom edge so I can't tell whether they were cut off or don't exist. *At: 'Add to it' fold, rows below 'New study subject'.* (Unclear, bothers)
-- [ ] The top lines the handbook says should sum up next step, open problems and changes are missing except the single next-step card; there is no summary of open problems or recent changes and no split lines above the sections. *At: Area between 'You wrote' and Decisions 3.* (Takes long, bothers)
-- [ ] No plan divides what to do next: there is no split line or divide-and-offer card showing a first small step, only the single 'Next: Next step for Photo book' card with Start and Change. *At: Next: Next step for Photo book card.* (Takes long, bothers)
-- [ ] Decisions, Tasks, Notes and Findings show plain counts with chevrons but no preview of their contents, and there are no growth lines telling what changed recently, so I must open each row to learn anything about the project's work. *At: Decisions 3 / Tasks 14 / Notes 51 / Findings 0 rows.* (Hard to see, bothers)
-
-### findings: every finding of one topic (4)
-
-- [ ] There is no Save, Done or Close control for the note: the form only has 'Write the note' with an unlabeled + inside it. I cannot tell whether the note is saved by the +, by leaving the field, or not at all. *At: 'Write the note' field and its +, with no Save button anywhere on the form.* (Takes long, bothers)
-- [ ] 'DeepSeek' appears as a bold heading with the line 'Web search only: the AI uses the OpenRouter key.' but no field or control follows it, so I cannot tell whether a DeepSeek key is meant to be entered below or whether this section is complete. *At: DeepSeek heading above 'Add, find or ask anything'.* (Unclear, bothers)
-- [ ] The counts 'Decisions 3' and 'Tasks 10' sit at the right edge with the chevron, but there is no row for 'Notes' or the 0 findings mentioned earlier, so after following the topic I see no way to reach the findings this screen is named for. *At: rows 'Decisions 3', 'Tasks 10'.* (Takes long, bothers)
-- [ ] The note composer shows only the words 'Answers you get will be kept here.' and no indication that the note will be attached to the topic 'The world economy'; the topic chain set two steps earlier is gone from view, so I cannot tell where this note will be filed. *At: 'New note ×' chip and 'Write the note' field.* (Unclear, bothers)
-
-### settings-keys: typing the keys of AI and search services, and their order (4)
-
-- [ ] The Exa block stops at its key link with no key field, Save, Test it or "How to get one", unlike OpenRouter and DeepSeek, so an Exa key cannot be entered or tested. *At: Exa block under "Get a key at dashboard.exa.ai/api-keys".* (Doesn't work, stops you)
-- [ ] The OpenRouter key field has no on-screen label and no Save button; the handbook says entering a key ends in Save (or Replace / Remove) and Test it, but neither appears on this screen. *At: OpenRouter key field below "How to get one".* (Takes long, bothers)
-- [ ] The Tavily block stops at its empty key field with no Save or Test it control, unlike OpenRouter and Exa, so a Tavily key cannot be saved or tested from here. *At: Tavily key field above "Add, find or ask anything".* (Doesn't work, bothers)
-- [ ] The DeepSeek block shows only a “Save” control; its “Test it” is missing, so I cannot test whether a DeepSeek key works. *At: DeepSeek key block below the “DeepSeek key” field.* (Doesn't work, bothers)
-
-### settings-money: what the AI cost and its limit (4)
-
-- [ ] The rows under 'What it may do alone' have no 'Ask first' option for 'File notes' or 'Set how often and how deep to search' (only 'Alone' and 'Off'), while the other four rows do, with no explanation of why these two differ. *At: What it may do alone → 'File notes', 'Set how often and how deep to search'.* (Unclear, bothers)
-- [ ] The money page has no 'By job', 'By service', 'By day' or 'Earlier months' breakdowns the handbook promises, only 'Nothing spent this month.', so the owner cannot see where the spend went when money is spent. *At: 'Nothing spent this month.' section under the cap.* (Takes long, bothers)
-- [ ] The 'Models to try when that one fails' heading has no models listed under it and no 'more' or count, so the owner cannot tell whether the fallback list is empty, collapsed or missing. *At: 'Models to try when that one fails'.* (Unclear, bothers)
-- [ ] No 'Ask before one thing costs more than this' row and no 'Providers never to use' checkboxes are visible anywhere on the scrolled screen, despite the handbook listing them. *At: below 'Nothing spent this month.' / whole screen.* (Takes long, bothers)
-
-### profile: what the app knows about me (4)
-
-- [ ] The Country sheet has only Save and Close sheet, with no Remove and no Cancel, so a wrong entry cannot be cleared or abandoned from the sheet itself. *At: Country sheet bottom, Save button and [Close sheet].* (Hard to see, bothers)
-- [ ] Only 3 of the 11 unfilled fields are hinted at, and after the 'Not filled in' row the screen is just empty white space up to the ask bar, so the missing fields cannot be reached at all from here. *At: below 'Not filled in 11'.* (Doesn't work, bothers)
-- [ ] Several fields I entered and saved earlier are not among these rows at all: Languages, Country and Years of work do not appear anywhere in the list, so the saved information cannot be found on the profile screen. *At: the 'Not filled in' list showing City to Remote or not.* (Doesn't work, bothers)
-- [ ] The Citizenship sheet has no Remove or Undo control, so an existing value cannot be cleared the way other profile rows allow. *At: Citizenship sheet: Save button only.* (Doesn't work, bothers)
-
-### likes: what it thinks I like (4)
-
-- [ ] The screen promised for what the app thinks I like is still only Settings → AI and money; there are no Groups, Topics, Sources or Kinds rows or weights anywhere, so I cannot set any preference at all. *At: AI and money screen, below “Nothing spent this month.” only Model rows.* (Doesn't work, bothers)
-- [ ] The screen shows only an error line and the failed URL under “Add many”, with no “One address or name a line” field and no “Look” button, so the address cannot be corrected, the lookup retried, or another address added. *At: Add many page — “I couldn't find a feed there.” / “https://example.com/feed.xml”.* (Takes long, bothers)
-- [ ] The screen titled “What it thinks I like” shows only “Nothing to show yet. It learns from what you open.” It promises in the handbook to list Groups, Topics, Sources and Kinds with their weights, so the owner cannot see any of what the app thinks about them, nor tap a row to change a weight. *At: “What it thinks I like” / “Nothing to show yet. It learns from what you open.”.* (Unclear, bothers)
-- [ ] The “What it thinks I like” page offers no way to change anything: it says nothing is shown, and there is no control such as a link to open the Digest sheet or any hint of where preferences can be set. I am told the app has no opinion yet and left with no way to give it one. *At: “Nothing to show yet. It learns from what you open.” on the What it thinks I like page.* (Takes long, small)
-
-### first-start: the first pages after installing (4)
-
-- [ ] The 'DeepSeek' section is headed with nothing under it but 'Web search only: the AI uses the OpenRouter key.' and, below the screen, 'About ₹90 per 1,000, none free' — but there is no field or button to enter its key, unlike the OpenRouter section right above it, so the advice to put 'a DeepSeek key goes below' leads nowhere. *At: DeepSeek section under 'OpenRouter'.* (Doesn't work, bothers)
-- [ ] The section says 'a DeepSeek key goes below' but no field for it appears and no word says where, so I hunt for a place to put the key and cannot find one. *At: 'It takes a key from OpenRouter; a DeepSeek key goes below.'.* (Unclear, bothers)
-- [ ] The last instruction in the steps says the key goes 'below', but the only field on the screen is 'OpenRouter key'; the promised field for a DeepSeek key is not here, so following the instructions leads nowhere. *At: '4. Switch zero data retention on, then paste the key here.' next to 'OpenRouter key'.* (Unclear, bothers)
-- [ ] There is no sign, step counter or promise on this Today page that setup was left half-done or that skipped first-run pages are waiting; I have to guess the setup is over and find the reopen path on my own. *At: Top of the Today page — 'Nothing urgent. A quiet day. ›' with no setup hint.* (Unclear, bothers)
-
-### projects: all projects, goals, habits, study (3)
-
-- [ ] The handbook says the Projects screen should show the heading 'Working on' above the projects; it is missing here with the Asleep filter on, so there is no heading naming the list at all. *At: above the 'New project' link and the filtered list.* (Hard to see, bothers)
-- [ ] The sheet's heading 'I'll look for' has no value or field under it, so it reads as a missing line I cannot see or change, unlike the filled 'Where' and 'How often' lines. *At: Sheet: 'I'll look for' above 'Where'.* (Hard to see, bothers)
-- [ ] 'I'll look for' is shown as a bare heading with no value or field beneath it, so the most important part of what will be followed cannot be seen; only 'Where' has text. *At: 'I'll look for' above 'Where'.* (Unclear, bothers)
-
-### box: one line to add, find or ask anything (3)
-
-- [ ] Only the chosen kind chip ('New note ×') and 'Sensitive' are shown. The handbook says the kind chip opens all kinds (Note, Link, Question, Task, Search), but there is nothing here to open that list: the plus offers no kinds, and no chip shows the other kinds. I can't switch from a note to a task or question without closing this. *At: Kind chip row: 'New note ×' and 'Sensitive' above the 'Buy milk' line.* (Unclear, bothers)
-- [ ] With the box empty, the handbook says Earlier answers should appear and the help should be findable in the box, but the screen shows only 'Answers you get will be kept here.' and nothing else, so there is no way to reach earlier answers or the help examples from here. *At: empty screen above the field: 'Answers you get will be kept here.'.* (Takes long, bothers)
-- [ ] Tapping the help question mark on this empty screen was not offered anywhere visible, so the help groups of example lines that the handbook says live in the box cannot be found on the screen. *At: empty screen, no '?' or Help control.* (Takes long, bothers)
-
-### settings-digest: when the digest is ready, notifications (3)
-
-- [ ] The "Write decisions and next steps from my notes" row shows no choice pills at all now; instead its label is followed directly by a floating "Changed:" card and "Back to normal", so the current choice cannot be seen or changed. *At: Write decisions and next steps from my notes.* (Hard to see, bothers)
-- [ ] The paragraph under "DeepSeek" begins with "Web search only:" and mentions "the AI uses the OpenRouter key," but no search key field, provider, price or way to enter a DeepSeek or search key is shown. After "a DeepSeek key goes below" in the OpenRouter text, "below" holds only "Save," "Test it" and this note. *At: "Web search only: the AI uses the OpenRouter key. About ₹90 per 1,000, none free." and "a DeepSeek key goes below".* (Doesn't work, bothers)
-- [ ] The page says a DeepSeek key “goes below”, but below the OpenRouter section there is no DeepSeek key field, only a note reading “Web search only”, so the described setup cannot be completed. *At: DeepSeek “Web search only: the AI uses the OpenRouter key.”.* (Unclear, bothers)
-
-### fine-tuning: the finer settings (3)
-
-- [ ] The last setting, “How often one item may return”, has no “Back to normal” link under it, while all three settings above do, so there is no way to reset this setting to its normal value. *At: “How often one item may return” — after its − 4 + row.* (Doesn't work, bothers)
-- [ ] The bottom of the list ends at “Days until an unanswered question fades”, with no “Back to normal” link under it while the other settings have one, so it is unclear whether this last setting can be reset or whether more settings lie hidden below the bar. *At: “Days until an unanswered question fades” 14, just above “Add, find or ask anything”.* (Unclear, bothers)
-- [ ] “Items on the catch-up before the one-line-per-topic list” and “Most of the top items one area may take” have no “Back to normal” link under them, while the settings directly above and below do, so I cannot tell whether these settings can be reset. *At: Items on the catch-up before the one-line-per-topic list; Most of the top items one area may take.* (Unclear, small)
-
-### newsletters: newsletters and one issue (3)
-
-- [ ] The screen still has no Newsletters block with its count, no mailbox address with Copy, no 'Set up the mailbox' and no newsletter with Stop or Unsubscribe; the path to newsletters and an issue is missing. 'Follow something new' is the only path to add a source, so I cannot reach the newsletter screen from Following. *At: Following screen, under 'Looking now. You can leave.' and above 'AI and the open web'.* (Takes long, bothers)
-- [ ] After the fourth instruction there is an empty 'OpenRouter key' field and no button labelled to add or test it ('Test it' is in the not-tried list but no such control appears here); the only visible plus belongs to 'Add, find or ask anything', so I cannot tell how to submit the key. *At: OpenRouter key field and the '+' at 'Add, find or ask anything'.* (Unclear, bothers)
-- [ ] The paragraph says 'a DeepSeek key goes below', but the screen ends after the OpenRouter key field and the bottom input bar; no DeepSeek key place is visible, so I cannot find where it goes. *At: The AI: DeepSeek, unless you pick another model.* (Takes long, bothers)
-
-### goal: one goal (2)
-
-- [ ] 'Mark as reached', 'Let it go' and 'Put it in my calendar' from the handbook are not in the open More menu any more; only 'Look for opportunities', 'Change', 'Check back' and 'Delete' are shown, so the goal's other stated actions are unreachable. *At: More menu under 'Grow the herbs'.* (Doesn't work, bothers)
-- [ ] The section begins 'A search key finds more', but no field, heading or control for a search key appears anywhere above the bottom bar, so the search key cannot be entered here. *At: 'A search key finds more.' in the Keys for AI and search section.* (Unclear, bothers)
-
-### post-ideas: ideas for posts (2)
-
-- [ ] The 'More' link opens onto a list of ideas with no mention of 'Give me ideas', 'Places and formats' or the two settings rows the handbook promises; tapping it only changes what sits under the same two words. *At: More, under the chips row.* (Unclear, bothers)
-- [ ] The card shows no Keep, Used it, Not this one or More controls in the visible area, so the actions the handbook promises on an idea card cannot be reached from what is shown. *At: Open idea card 'You finished Sort the photos…'.* (Takes long, bothers)
-
-### project-sheets: settings, finishing, splitting, deleting a project; one decision (2)
-
-- [ ] The how-to steps end at '4. Switch zero data retention on, then paste the key here.' but the only field below is 'OpenRouter key'; there is still no DeepSeek key field anywhere and no Save button, so the DeepSeek search key the text says 'goes below' cannot be entered or stored. *At: Keys for AI and search → OpenRouter paragraph and 'How to get one' step 4, below 'OpenRouter key' field.* (Doesn't work, bothers)
-- [ ] The 'DeepSeek' heading ends the visible panel and nothing appears under it before the composer bar; no field for the DeepSeek search key the text says 'goes below' is shown, so the search key cannot be entered. *At: 'DeepSeek' at the bottom of the 'Keys for AI and search' panel.* (Doesn't work, bothers)
-
-### notes: every note (1)
-
-- [ ] The note body is a fixed block with no edit control; the only actions are 'More' and the task prompt, so there is no way to correct or add to the text on the note. *At: Note body text and '18 December' header.* (Takes long, bothers)
-
-### tasks: all tasks (1)
-
-- [ ] The screen gives no way to open the full Tasks screen described in the handbook: the bottom bar only has Today, Projects, Following and Notes. Opening Settings or returning to Tasks leads nowhere for Soon, Started, Next steps, slipping question, timer, Reminders, etc. *At: Tasks list screen and Settings panel.* (Doesn't work, bothers)
-
-### note: reading and changing one note (1)
-
-- [ ] There is no redo after the follow plan was undone; the only way back is to rebuild the whole plan through 'Look for' again. *At: Banner 'Undone' / note after Undo.* (Takes long, small)
-
-### settings-alone: what the app may do without asking (1)
-
-- [ ] The other four number rows (30, 7, 2, 8) have no 'Back to normal' link, so only the first setting can be reset from this page; the rest have no visible way back. *At: Only 'Back to normal' under 'How long before that the night's work starts, in minutes'.* (Takes long, bothers)
-
-### settings-backup: backup, bringing in, the copy on the computer (1)
-
-- [ ] The handbook says 'Send now' appears once the desktop switch, repository, GitHub key and passphrase are set, but there is no place on this screen to enter a GitHub key or a passphrase, so the send to desktop can never be set up. *At: under 'Keep a copy on my desktop' and the Repository field.* (Takes long, stops you)
-
-### today-sheets: choosing the blocks of Today, catching up after days away (1)
-
-- [ ] The heading says 'DeepSeek' and a line under it reads 'Web search only: the AI uses the OpenRouter key.', but there is no field, row or button for a DeepSeek key even though the OpenRouter paragraph says 'a DeepSeek key goes below' — so you cannot enter one here. *At: The 'DeepSeek' heading and 'Web search only: the AI uses the OpenRouter key.' under 'Test it'.* (Doesn't work, bothers)
-
-### study: learning one subject with questions (1)
-
-- [ ] Choosing 'Study' as the sort of note leaves the whole editor blank: no question, four choices, On switch, Questions a day, Remind me, More or Delete appears, so the study subject screen described in the handbook is not here at all and nothing can be studied or set up. *At: Note / Sensitive chips, 'Study' field and Save with the blank area above them.* (Unclear, bothers)
-
-### note-photo: a note with photos, and looking at them (1)
-
-- [ ] The note's title chip reads "Photo book 5" but the note has no photo area or placeholder at all, so nothing suggests it is or was a photo note and the photo viewer described in the handbook cannot be reached from here. *At: "Photo book 5" chip and the blank space below the note text.* (Doesn't work, bothers)
-
-### box-commands: typed commands: finding, asking, deleting, bringing back, showing less, undoing (1)
-
-- [ ] The box holds the command 'show less' and a Save button, yet the screen shows neither the handbook's 'Shall I show less?' question nor its three choices, and nothing says the line is waiting for a question to be answered or must be saved first. *At: field 'show less' with 'Save'.* (Doesn't work, bothers)
-
-### First start, bringing things in, backup and restore (1)
-
-- [ ] The setup still shows the 'Allow / Skip' notifications page must be reached by tapping through from first start, but after choosing 'I have a copy' the app jumped straight into an already-set-up home with 'Bring back a copy' and the Today/Projects tabs. There is no Allow or Skip page, and the only way to change it is the Settings gear. *At: Bring back a copy screen after tapping 'I have a copy' (no Allow/Skip page found).* (Doesn't work, bothers)
-
-## In doubt
-
-These may come from the test and not from the app.
-
-### today-quiet: the same with little in it (2)
-
-- [ ] The note about the DeepSeek key says it "goes below" and the section below is headed DeepSeek, but under that heading there is only a sentence about web search and no field or key entry. The key I am told to give below cannot be entered anywhere. *At: “a DeepSeek key goes below” / “DeepSeek” heading and “Web search only: the AI uses the OpenRouter key.”.* (Doesn't work, bothers) **Doubt: may only be the missing key or internet.**
-- [ ] The “DeepSeek” section heading and the single sentence below it have no field or control of their own, even though the text above says “a DeepSeek key goes below”; nothing below the heading lets me enter one. *At: heading “DeepSeek” and sentence “Web search only: the AI uses the OpenRouter key.”.* (Unclear, small) **Doubt: may only be the missing key or internet.**
-
-### Projects (2)
-
-- [ ] **The feature itself:** Expanded the section and it lists three lessons from Photo book 6 with a link to Photo book 6, but nothing about Balcony garden. **Doubt: may only be the made-up data.**
-- [ ] The section that promises to show what other projects taught this one contains only Photo book 6 lessons and a "Link to Photo book 6" row; there is no lesson from Balcony garden and no "Learned from" line, so the promised link cannot be seen or unlinked. *At: "What your other projects taught you" section on the Photo book page.* (Doesn't work, bothers) **Doubt: may only be the made-up data.**
-
-### Outside the app: sharing, widgets, notifications and the night (2)
-
-- [ ] **The feature itself:** I opened Settings and its "Keys for AI and search" part, which explains keys and OpenRouter, but no notice about searching having failed for a week appears anywhere, and there is no way in the app to make search fail for a week. **Doubt: may only be the missing key or internet.**
-- [ ] **The feature itself:** Holding the typed text 'Hello' showed only 'Select all' and 'Autofill'; no Paste action appeared, so pasting after the typed text is not possible here. **Doubt: may only be the emulator.**
-
-### Lines you can type in the box (2)
-
-- [ ] **The feature itself:** Entered a repeating name ("Photo book 3"); no choice chips for the matching items appeared, only the text field with + and Save, so I could not pick which item was meant. **Doubt: may only be the made-up data.**
-- [ ] **The feature itself:** No question can be asked and no answer appears: the screen only shows 'Answers you get will be kept here.' with the add/find/ask field and a + button, so there is no answer on which to tap 'Save as a note' or to see 'Already saved as a note' again. **Doubt: may only be the missing key or internet.**
-
-### today-empty: the same on a new phone (1)
-
-- [ ] The heading 'Exa' is followed immediately by the add bar and bottom navigation, with no field, Save, Test it, or explanation beneath it. I cannot enter the search key the app says web pages need, so the Exa part looks empty or unfinished. *At: 'Exa' heading at the bottom, above 'Add, find or ask anything'.* (Doesn't work, bothers) **Doubt: may only be the missing key or internet.**
-
-### following: topics, sources, newsletters, opportunities (1)
-
-- [ ] Under the Exa heading there is only a link to get a key; no Exa key field, Save or Test it is shown, so a search key cannot be entered even though the panel is titled for AI and search keys. *At: Exa section: "2,500 a month free, then about ₹460 per 1,000." and "Get a key at dashboard.exa.ai/api-keys".* (Hard to see, stops you) **Doubt: may only be the missing key or internet.**
-
-### box: one line to add, find or ask anything (1)
-
-- [ ] The card says 'here's what I found' but no finds, rows or counts are shown anywhere below it, so I cannot see what was found. *At: card 'I can't think that through right now, but here's what I found.'.* (Doesn't work, bothers) **Doubt: may only be the missing key or internet.**
-
-### findings: every finding of one topic (1)
-
-- [ ] The instructions tell me to set a monthly limit on the key, leave automatic top-up off, and switch zero data retention on, but those are tasks on the OpenRouter site and the app gives no way to set or check them here; the text also says 'a DeepSeek key goes below' while no DeepSeek field exists on screen. *At: OpenRouter paragraph.* (Unclear, small) **Doubt: may only be the missing key or internet.**
-
-### settings-keys: typing the keys of AI and search services, and their order (1)
-
-- [ ] The DeepSeek key field has no Save or Test it control below it, and the grey placeholder text inside it makes it look like a disabled or read-only box rather than an empty field; I cannot tell how to store a DeepSeek key or test it. *At: DeepSeek key field / the unlabelled "(nothing written)" control under it.* (Unclear, bothers) **Doubt: may only be the missing key or internet.**
-
-### Finding your way: the bottom bar and the box (1)
-
-- [ ] **The feature itself:** No answer is shown and no "more" or "why" control exists; typing "more" in the field shows Note/Sensitive and Save, so it would save a note rather than follow on from an answer. **Doubt: may only be the missing key or internet.**
-
-### Following: topics, sources and newsletters (1)
-
-- [ ] The add-a-source screen offers no 'Look' step or list of up to five feed matches anywhere; it only ever replies "I couldn't find a feed there.", so I can never see or pick a match to follow. *At: bottom search field with 'Go' and the message "I couldn't find a feed there.".* (Doesn't work, bothers) **Doubt: may only be the missing key or internet.**
-
-### Notes (1)
-
-- [ ] **The feature itself:** With the note text field active, no keyboard or Return/Enter key is on screen, so pressing Enter to start a new list, numbered or checkbox line cannot be tried or done. **Doubt: may only be the emulator.**
-
-### Settings, keys, money and the log (1)
-
-- [ ] Every model's cost line says 'Cost at your pace: unknown', so the feature's promise of a monthly cost per model is not shown at all. *At: Cost at your pace: unknown under each model.* (Unclear, bothers) **Doubt: may only be the missing key or internet.**
+What belongs here: a feature, control, section or piece of information that should exist, but wasn't found.
+
+## What the review found
+
+Claude read the 441 lines of this group on 26 December 2026 and looked up the main claims in the code, not on a phone. Repeats are now one line each, and false alarms are gone. "Seen" says how many of the testers' lines stand behind an item; the numbers are rough, and one line can stand behind two items. All the original lines are still in `Problems.md`.
+
+- **Mostly false alarms.** Nearly everything that was looked up is in the app. "Not found" says that a tester didn't get there, or that there was nothing for it to show.
+- **But not being found is worth something too.** The testers had the handbook beside them and still missed these things. Two patterns stand out: important things at the very end of long pages, and parts that disappear without a word while they are empty.
+- **What the test couldn't show:** it had no keys, hardly any internet and only made-up data. So nothing was spent, no opportunity was found, and nearly every followed topic was "Not checked yet". Whatever needs those was called missing.
+- **"The feature doesn't work" often meant a wrong turn before it:** a command was typed as a note, or another screen was open.
+- **Not every claim was looked up.** A line that is only a tester's word stands under "To be seen on a phone" or was taken out as shown at the end.
+
+## Gaps, confirmed in the code
+
+- [ ] The + for something new offers Note, Task, Reminder, Project, Habit and photos, but no goal and no subject to study. A goal is under "More" at the end of Projects or in a project's "Add to it"; a subject is in "Add to it". (Seen about 6 times, *bothers*)
+- [ ] A habit added with + has one line to type ("Walk 3 times a week"). The form with days, "Out of" and a reminder is only behind "More" and "Add to it". (Seen about 9 times, *stops you*)
+- [ ] While a task is being typed, only its kind, its place and its day are shown back. The length and the repeat aren't, so one can't see whether they were understood. (Seen 2 times, *bothers*)
+- [ ] The dots of a habit have no days beside them; only a screen reader is told which day a dot is. (Seen 3 times, *bothers*)
+- [ ] Finishing or dropping a project shows no date and doesn't let one be set; it is always today. (Seen 3 times, *bothers*)
+- [ ] Dropping a project asks "What came out of it?" and not why it is dropped. (Seen 2 times, *bothers*)
+- [ ] "What it thinks I like" is a dead end while it is empty: only "Nothing to show yet. It learns from what you open.", and nothing to set. (Seen 4 times, *bothers*)
+- [ ] The Filter sheet shows headings such as "Topic", "Project" and "Source" with nothing under them when there is nothing to choose. (Seen 2 times, *bothers*)
+- [ ] "File notes" and "Set how often and how deep to search" have only "Alone" and "Off"; the other rows have "Ask first" too. It is meant so in the code, but nothing says why. (Seen 2 times, *bothers*)
+
+## There, but hard to find
+
+### At the end of a long page
+
+- [ ] Projects: "More", with New goal and New habit, stands below all projects, the ones asleep and the goals. Testers said that there is no such menu. (Seen about 10 times, *bothers*)
+- [ ] A project: its goal, habits and subjects to study stand below all other parts, just above "Add a line". After adding one, only the message is seen. (Seen about 9 times, *bothers*)
+- [ ] A topic: "Left out", "Where it looks", its sources and "Add a source" stand below all findings. (Seen about 5 times, *bothers*)
+- [ ] Following: "Opportunities", "Newsletters", "Ready to follow" and "All findings" stand below all areas. (Seen about 12 times, *bothers*)
+- [ ] Older digests: "Clear digests older than …" stands below every day of every month. (Seen about 7 times, *stops you*)
+- [ ] Settings: the diary and "Recently deleted" stand at the very end, below all groups. (Seen about 8 times, *stops you*)
+- [ ] Tasks: "Started", "Next steps" and "Reminders" stand below a long "Soon" and "More". (Seen about 6 times, *bothers*)
+- [ ] The keys: "What leaves this phone" stands below all services. (Seen 2 times, *bothers*)
+
+### Not said, or in an unexpected place
+
+- [ ] "A DeepSeek key goes below", says the text about OpenRouter. The next field is the one for OpenRouter; the one for DeepSeek comes after its own heading, which says "Web search only". Testers held that the field doesn't exist, and one can put the wrong key into the wrong field. The same with Exa and Tavily: their field stands below the link. (Seen about 35 times, *stops you*)
+- [ ] The list of topics to filter by has no "All topics". A second tap on the chosen topic takes the filter away, or "Clear filters" outside the sheet; the sheet says neither. (Seen 2 times, *bothers*)
+- [ ] "Edit" on a task changes only its words. Day, project, length and the rest are changed by a tap on their chips; "Edit" doesn't say so. (Seen 3 times, *bothers*)
+- [ ] "Change time": another day can be picked by a tap on the date that is shown, which looks like a chosen answer and not like a button. (Seen once, *bothers*)
+- [ ] A project can be deleted only on its own page under "More", not from the list. (Seen 3 times, *bothers*)
+- [ ] Filing a note: the search for a place and "Done" are only there once "Another place, or several" is open. (Seen 2 times, *bothers*)
+- [ ] Choosing several notes, and then "Pin", "Archive" or "Delete", isn't hinted at anywhere on the page. (Seen 2 times, *bothers*)
+- [ ] The box: "Go" is there only when a line is taken for a command or a question; before that, or with a note open, there is + or "Save". The list of what one can say comes only after typing "help". (Seen about 12 times, *stops you*)
+- [ ] "Stop" is only on a source I picked myself. On others there are "Trust it" and "Block it", without a word on why. (Seen 2 times, *bothers*)
+
+### Gone while empty, without a word
+
+- [ ] What was spent "By job", "By service", "By day" and in "Earlier months" shows only after something was spent. (Seen 4 times, *stops you*)
+- [ ] Opportunities: "Done and closed" and "You said no" show only when there is something in them. (Seen about 6 times, *stops you*)
+- [ ] Projects: "Finished", "Dropped", "Habits" and "Study" show only when there is something in them. (Seen about 5 times, *bothers*)
+- [ ] A topic's "Left out", and "Not started yet", "Paused" and "Ended" in Following. (Seen about 5 times, *bothers*)
+- [ ] An opportunity or a post idea without a reason for now, or without missing facts, says nothing about it. (Seen 3 times, *bothers*)
+
+## To be seen on a phone
+
+- [ ] "Move under an area" offers only "New area" and "No area", though there were areas. By the code every other area is listed. (Seen 4 times, *bothers*)
+- [ ] After a timer is stopped, "Add a line" isn't beside "Undo". By the code it is, when the task belongs to a project. (Seen once, *bothers*)
+- [ ] A running timer started from the box can't be seen anywhere afterwards. (Seen once, *bothers*)
+- [ ] The time counted on a project disappears from its page while a timer runs. (Seen once, *bothers*)
+- [ ] After a note is marked sensitive and opened again, nothing on it says so. By the code there is a mark. (Seen 2 times, *bothers*)
+- [ ] A replaced decision doesn't say by what it was replaced. By the code it does. (Seen 2 times, *bothers*)
+- [ ] After both milestones were ticked, "You got there" didn't come. By the code it does. (Seen once, *bothers*)
+- [ ] A deadline of three days or less doesn't stand out in red. By the code it does. (Seen 2 times, *bothers*)
+- [ ] A reminder that rang isn't on Today with "Later" and "Done". (Seen once, *stops you*)
+- [ ] The Phone group in Settings is missing, or has no "Set it up" to go back to the first pages. (Seen 4 times, *bothers*)
+- [ ] The command "show less" doesn't bring its question and choices, and the "Fewer things" choices aren't found. (Seen about 6 times, *bothers*)
+
+## What was taken out
+
+- What only needs something the test didn't have: money spent, opportunities, findings, saved keys, a mailbox, a sensitive or deleted project, a week without search.
+- What shows only at its moment and couldn't be judged: "Which one?", the question about a task that keeps slipping, "Keep it open", a side branch, "Pick up again".
+- What was simply further down on the page that the tester looked at: a value, a switch, "Save" or "Test it" under its field. Where nothing shows that a page goes on is in "Cut off or covered".
+- "Back to normal" missing under some settings: it shows only after a change.
+- "I'll look for" with nothing after it: it stands in "Cut off or covered".
+- Parts of Settings that don't open when tapped: "Tapping does nothing" has them.
+- What the handbook said and the tester took too literally: other words for the same button, a line that comes only sometimes.
+- The emulator: no "Paste", no keyboard.
