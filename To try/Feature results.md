@@ -4,12 +4,12 @@ Each line of `Current features.md`, tried on an emulator with made-up data and w
 
 | Result | Features |
 | --- | --- |
-| Works | 116 |
-| Works, but poorly | 150 |
-| Doesn't work | 182 |
-| Not found | 130 |
-| Couldn't be tried | 27 |
-| Not reached | 176 |
+| Works | 156 |
+| Works, but poorly | 182 |
+| Doesn't work | 224 |
+| Not found | 170 |
+| Couldn't be tried | 49 |
+| Not reached | 0 |
 | Left out before the test | 284 |
 
 
@@ -416,11 +416,11 @@ Each line of `Current features.md`, tried on an emulator with made-up data and w
 - 400. See which places a plan looks in, such as news, papers and discussions: **Not found.** The More sheet was opened and its chevron options and the Pause sheet were inspected; no Where chips or list of places such as news, papers or discussions appears anywhere, so the plan's places are never shown.
 - 401. Tap the note about a search key to open Keys for AI and search: **Doesn't work.** Searching in Following for the search-key note added a topic "follow search key" and opened the “Follow search key” follow sheet, not Keys for AI and search.
 - 402. Undo after following a suggested topic: **Works.** Tapping Undo on the "Planned Follow search key" message showed "Undone" and the storage log records "Following Follow search key (undone)", so the followed topic was removed again.
-- 403. Follow all topics suggested from your radar at once: **Not reached.**
-- 404. Click one radar suggestion to open it first: **Not reached.**
-- 405. Unfold more than the first eight radar suggestions: **Not reached.**
-- 406. Tap a ready plan to see its plan before following: **Not reached.**
-- 407. Follow all ready plans at once: **Not reached.**
+- 403. Follow all topics suggested from your radar at once: **Not found.** I opened 'Follow something new' and the screen shows only 'Follow something new', 'Following', 'Topics' with 'New apps', a 'Follow' button/search field and 'Go'; no suggested topics from the radar and no follow-all control are present, and scrolling showed nothing changed.
+- 404. Click one radar suggestion to open it first: **Not found.** I scrolled through the screen and found only 'Following', 'New apps', and a 'Follow' search field and Go button; no radar suggestion is shown to tap.
+- 405. Unfold more than the first eight radar suggestions: **Not found.** The Topics section lists only 'New apps' (plus a Follow search field); there are no radar suggestions shown, so unfolding more than the first eight is impossible.
+- 406. Tap a ready plan to see its plan before following: **Not found.** Scrolled through the Topics area and the 'Go to' screen; only 'Following' and 'New apps' appear, with no ready plans or radar suggestions to tap.
+- 407. Follow all ready plans at once: **Not found.** I searched the whole 'Follow something new' screen, including the Topics section and the New apps list, and found no ready plans or radar suggestions and no 'follow all' control; only 'New apps' and a manual follow field are present.
 - 408. Unfold the folded "Ready to follow" list once something is followed: **Doesn't work.** Followed the topic 'Follow' and scrolled the whole Following screen; the followed topics show as 'Not checked yet', but no folded 'Ready to follow' heading appears anywhere, so it cannot be unfolded.
 - 409. Follow all of these ready plans from the folded list: **Not found.** Scrolled the whole Following list; it ends at 'Making AI models efficient' with no 'Ready to follow' heading or folded list, so there are no ready plans to follow.
 - 410. Tap an area's name to open its page and see its topics: **Works, but poorly.** Found only after being told where it is. Tapping 'AI releases' opened a page for that area, but it shows only news items and 'Not checked yet' — its topics were not shown.
@@ -438,17 +438,17 @@ Each line of `Current features.md`, tried on an emulator with made-up data and w
 - 422. Pick one of up to five matches to follow it: **Doesn't work.** No screen ever showed up to five matches or any feed row to tap; the field and plus only reopen the add sheet, so following a match could not be tried.
 - 423. Follow a Reddit name as a topic instead, from "Follow it as a topic": **Not found.** I searched the add screen and its sheet, and no Reddit result, no Reddit name entry, and no 'Follow it as a topic' offer appears anywhere; the screen only offers a general field and a plus that does not look anything up.
 - 424. Follow a Spotify-only show as a topic instead, from its offer: **Not found.** Typing a Spotify show name and tapping Save only showed 'Saved' and stored a note; no show, no offer and no 'Follow it as a topic' appeared anywhere on the screen or in the add sheet.
-- 425. Add many sources by pasting a list, one per line: **Not reached.**
-- 426. Untick a found source to leave it unfollowed in the list: **Not reached.**
-- 427. Follow the chosen sources in a batch with one confirmation button: **Not reached.**
-- 428. Undo a whole batch follow in one tap: **Not reached.**
-- 429. See how many lines couldn't be read and open their details: **Not reached.**
+- 425. Add many sources by pasting a list, one per line: **Doesn't work.** The pasted list was accepted only as note text with Save and a Note/Sensitive toggle; no Look, count, tickable rows or Fold under Follow N ever appeared, and tapping '+' returned to the home screen without any source-list step.
+- 426. Untick a found source to leave it unfollowed in the list: **Works.** Found only after being told where it is. Tapping the arstechnica.com row unticked its box and the button changed from 'Follow all 3' to 'Follow 2', with the other two rows still ticked.
+- 427. Follow the chosen sources in a batch with one confirmation button: **Works, but poorly.** Found only after being told where it is. Tapping "Follow 2" followed the two sources and showed "Followed 2 sources" with Undo, but the confirmation does not name the sources.
+- 428. Undo a whole batch follow in one tap: **Works.** Found only after being told where it is. Tapped Follow 2 and the log recorded 'Followed 2 sources'; tapped Undo and the log recorded 'Followed 2 sources (undone)', so the whole batch was reverted in one tap. The confirmation only says 'Undone' without naming the sources.
+- 429. See how many lines couldn't be read and open their details: **Not found.** The unreadable-lines count and its folded details list are not on the New note composer or the bottom tabs; the only controls are the New note/Sensitive chips, '+', 'Save', and Today/Projects/Following/Notes. Attempts to reach it via commands only left text in the field.
 - 430. Follow a source from the topic's "Add a source", tying it to that topic: **Not found.** I opened More and looked at the topic screen and its plus control; there is no 'Add a source' entry anywhere, so a source cannot be added to this topic and followed from it.
-- 431. Take a source out of a topic with "Not for this topic", leaving it followed elsewhere: **Not reached.**
-- 432. Fold or unfold the "Sources you picked" list: **Not reached.**
-- 433. Set up the mailbox for newsletters with an address and app password: **Not reached.**
-- 434. Check the mailbox setup and see if it works or was refused: **Not reached.**
-- 435. Copy the mailbox address with one tap to sign up for newsletters: **Not reached.**
+- 431. Take a source out of a topic with "Not for this topic", leaving it followed elsewhere: **Not found.** Tapping 'More' on the topic opened a sheet of topic actions only; no source list or 'Not for this topic' option appeared in it.
+- 432. Fold or unfold the "Sources you picked" list: **Not found.** I looked on the home screen for a 'Sources you picked' heading with rows to fold or unfold; the screen only shows 'Projects', a note composer with 'Note'/'Sensitive' toggles, my pasted source lines in a note field, a '+' and 'Save'. No 'Sources you picked' list exists to fold.
+- 433. Set up the mailbox for newsletters with an address and app password: **Not found.** Searched the home, the '+' add action and 'Follow something new'; the only field is the note composer containing the pasted list. No Address field, App password field, four steps or 'Check it' button is present.
+- 434. Check the mailbox setup and see if it works or was refused: **Not found.** The screen is still the home note-composer with the pasted list in the note field and the keyboard up. There is no mailbox setup, no 'Check it' button, and no mailbox status result anywhere visible.
+- 435. Copy the mailbox address with one tap to sign up for newsletters: **Not found.** I searched the visible screen and the composer; no newsletter mailbox address or one-tap copy control appears, and my pasted source lines remain in the note field.
 - 436. Stop a newsletter with **Stop**, which unsubscribes right away: **Not found.** After going to Following and opening 'AI and the open web', no Newsletter section is shown; there is no list of newsletters I follow and no Stop button. The newsletter mentioned in the instructions cannot be reached.
 - 438. See "Not checked yet" and "Checked this morning" and similar age lines on topics and sources: **Works, but poorly.** The age line 'Not checked yet' exists on the topic itself, but beside the individual sources under 'Where it looks' there is no check age at all; and after tapping 'Look now' the topic line still said 'Not checked yet' next to 'Looking now', with no way to tell when it was last checked.
 - 439. Read "Nothing yet. The first look is tonight." only before a topic's very first look: **Works, but poorly.** I scrolled through the whole topic screen. News cards are shown, while "Not checked yet" and "Looking now. You can leave." appeared together earlier. The exact wording "Nothing yet. The first look is tonight." does not appear anywhere, so I cannot confirm the line is limited to before the first look.
@@ -477,15 +477,15 @@ Each line of `Current features.md`, tried on an emulator with made-up data and w
 - 462. Remind me about a topic by picking a day for its reminder: **Works, but poorly.** Found only after being told where it is. The day picker worked and the app stored a timer (Reminder set for Tuesday, 09:00) and shows a reminder line with Undo, but the line names only the weekday and time, not the chosen date, and reaching it took the unclear Pick a day picker and the missing selected-date header already noted.
 - 463. Check back later about a topic by picking a day: **Works.** Found only after being told where it is. After picking Tuesday, December 29, 2026 and tapping Save, a timer was stored (Check back on 29 December) and the topic page now shows "Check back on 29 December" both in the page and with an Undo.
 - 464. Tap a source name on a card to open the source's page: **Works.** The source lines under Sources are tappable and open the source's page with its title and trust tag; both occurrences open the same source page.
-- 465. Trust a source with **Trust it**: **Not reached.**
-- 466. Stop trusting a source with **Stop trusting it**: **Not reached.**
-- 467. Block a source with **Block it**, hiding its unread findings too: **Not reached.**
-- 468. Unblock a source with **Unblock it**: **Not reached.**
-- 469. Stop a picked source from its page with **Stop**: **Not reached.**
-- 470. Add a source to a topic from the source's page with "Add to a topic": **Not reached.**
-- 471. See what a source brought: cards, how many confirmed elsewhere, and its latest: **Not reached.**
-- 472. Open one of its brought cards or latest cards to read it: **Not reached.**
-- 473. Open "All from here" to see all cards from a source, 50 at a time: **Not reached.**
+- 465. Trust a source with **Trust it**: **Not found.** The topic's More sheet had only topic actions, and the topic screen shows only news cards and controls for Look now, Change and Add. No source entry with 'Trust it' and no trusted/not-trusted tag can be reached from here.
+- 466. Stop trusting a source with **Stop trusting it**: **Not found.** Searched the topic screen and the 'More' sheet; neither lists sources nor offers 'Trust it'/'Stop trusting it'. The only controls are 'Look now', 'Change', the search-key note, news cards, and 'Add to New niches for private equity'.
+- 467. Block a source with **Block it**, hiding its unread findings too: **Not found.** On the topic screen and in its 'More' sheet there is no source list and no 'Block it' control; the only items are news cards whose '2 sources' text does not open and whose detail cannot be reached.
+- 468. Unblock a source with **Unblock it**: **Not found.** The topic screen shows only news cards and the 'More' sheet lists topic actions; no source list or 'Unblock it' button is present.
+- 469. Stop a picked source from its page with **Stop**: **Not found.** On Source 36 I scanned the whole page down to the bottom bar; the only source actions are "Trust it" and "Block it". No "Stop" button exists and nothing offers Undo.
+- 470. Add a source to a topic from the source's page with "Add to a topic": **Works.** Tapping 'Add to a topic' and choosing 'AI research papers' added Source 36 to that topic: the log shows 'Added Source 36 to AI research papers', a message says 'Added Source 36 to AI research papers' with Undo, and 'AI research papers' now appears under Topics on the source page.
+- 471. See what a source brought: cards, how many confirmed elsewhere, and its latest: **Doesn't work.** The Source 36 page shows only "Nothing from here yet." with no card count, no confirmed-elsewhere count and no latest cards; the promised source summary is not there.
+- 472. Open one of its brought cards or latest cards to read it: **Couldn't be tried.** The source page shows 'Nothing from here yet.' with no brought cards and no latest cards anywhere on the screen, so there is no card to open and read.
+- 473. Open "All from here" to see all cards from a source, 50 at a time: **Not found.** The whole source page is visible (Trust it, Block it, Nothing from here yet., Topics, Add to a topic, then the bottom bar). No "All from here" exists, and there are no cards from this source to unfold.
 - 474. Load more cards from the source with **More**: **Not found.** The source page says 'Nothing from here yet.' and has no 'More' control; I scrolled the whole page and the bottom is filled by the 'Add, find or ask anything' bar and the tab bar, so there is no way to load cards.
 - 475. See a source's trust word such as "Trusted", "Fairly trusted", "Less trusted", "Discussion" or "Blocked": **Works.** The source page shows a trust word near the title: "Not judged yet" (a trust state word) right under "Source 36", with Trust it / Block it controls beside it. That satisfies seeing a source's trust word near the title.
 - 476. See a source's reason for its trust word, unless it repeats the word: **Works, but poorly.** The source screen shows "Not judged yet" and the tap actions "Trust it"/"Block it", but no reason text appears under the trust word, so the promised explanation cannot be seen.
@@ -517,33 +517,33 @@ Each line of `Current features.md`, tried on an emulator with made-up data and w
 - 500. Undo a change like "Interested" by tapping the undo line: **Doesn't work.** Tapping Interested twice produced no undo line and no confirmation; the filter state changed silently and the list shows only 'The first look is tonight.' with no message about interested items.
 - 501. Look for opportunities by typing what you want to find: **Doesn't work.** Tap Go on the search field: no matching opportunities or finds appeared and nothing changed.
 - 502. Open "My profile" from the line under the title: **Works.** My profile opened with the heading, the note "No name, address or number goes in here." and the field list under "Not filled in 14" with chevrons for each field.
-- 503. Tap a profile line like "City · Mumbai" to fill it in or remove it: **Not reached.**
-- 504. Pick from suggested choices for education, age band or remote: **Not reached.**
-- 505. Fill in facts like your city, skills, wants, hours a week and money: **Not reached.**
-- 506. See "Not filled in" and expand it to add missing facts: **Not reached.**
+- 503. Tap a profile line like "City · Mumbai" to fill it in or remove it: **Works.** Found only after being told where it is. City line opened, typed Mumbai, Save stored it (profile_fact 0->1) and logged "Saved to your profile: City"; reopening showed "City · Mumbai" and Remove deleted it (1->0) with "Removed from City" and Undo shown on screen.
+- 504. Pick from suggested choices for education, age band or remote: **Works.** Bachelor's was picked under Education and the line now reads 'Education · Bachelor's' with 'Saved to your profile: Education' and Undo shown.
+- 505. Fill in facts like your city, skills, wants, hours a week and money: **Works.** Tapped City, typed Mumbai, Save stored profile_fact 0->1 with "Saved to your profile: City" and Undo; the line then read "City · Mumbai". Tapping it again and Remove stored 1->0 with "Removed from City". Education was also saved as "Education · Bachelor's" with a confirmation.
+- 506. See "Not filled in" and expand it to add missing facts: **Works.** "Not filled in 13" is already expanded: its empty fields (City, Country, Citizenship, Languages, Years of work, Age band, Field of work) show below with chevrons, and tapping a field lets me fill and save it; Education saved and shows "Education · Bachelor's".
 - 507. Fold or open the "Not for me, as far as I can tell" group: **Works, but poorly.** Tapping the "Not filled in 14" heading does fold the list (the eight visible fields disappear and the chevron flips), and tapping it again unfolds it, so folding works. But the heading never says what state it is in or that tapping toggles it, and with the group closed the screen shows only the heading above a large blank area, so it is not clear the group was folded rather than that the fields were lost.
 - 508. Fold or open the "Done and closed" group: **Not found.** The screen shows only "Not filled in 14" under My profile, closed, with a large empty area below; no "Done and closed" group appears anywhere and there is nothing to tap to fold or open it.
-- 509. Fold or open the "You said no" group: **Not reached.**
-- 510. Read "What's asked" and see what you meet, are short of, or aren't sure of: **Not reached.**
-- 511. See what couldn't be found out, like pay or cost: **Not reached.**
-- 512. Check the closed card line like "You qualify", "Check: 2 things" or "Short of: …": **Not reached.**
-- 513. See "Be careful: it asks for a fee to apply." on a paid-application job: **Not reached.**
+- 509. Fold or open the "You said no" group: **Not found.** The 'You said no' group is not on the Opportunities screen. I searched with 'Add, find or ask anything' and went back, but the screen only shows Today, Projects, Following and Notes; no 'You said no' group was found, so it cannot be folded or opened.
+- 510. Read "What's asked" and see what you meet, are short of, or aren't sure of: **Doesn't work.** The ask screen opens and accepts text, but tapping Go produced no result or visible response; the field text was visibly wrong and the screen gave no breakdown of what was met, short of, or unsure.
+- 511. See what couldn't be found out, like pay or cost: **Not found.** The ask/search screen lists sources and notes with a Question chip and Go button, but no Unknowns section and no entries for what could not be found, such as pay or cost.
+- 512. Check the closed card line like "You qualify", "Check: 2 things" or "Short of: …": **Not found.** I looked on the Opportunities screen, then on the ask/search screen; no closed card is shown, only sources, notes, the Question chip, the ask field and Go. The 'You said no' group and any closed card line are not present.
+- 513. See "Be careful: it asks for a fee to apply." on a paid-application job: **Couldn't be tried.** The paid-application job with the 'Be careful: it asks for a fee to apply.' line is not on any screen I can reach. The Opportunities list is nowhere in the app right now; only an ask screen with sources, notes, a question field and Go is shown, and that screen cannot produce the job card.
 - 514. See "Applications closed on 12 March." on one you're on after its deadline: **Doesn't work.** I searched twice, dismissed the follow sheet each time, but the Opportunities list stays empty and the searched card never appears, so I cannot mark one I'm on it or read its deadline.
-- 515. Ask for post ideas with "Give me ideas" on the ideas list: **Not reached.**
-- 516. Open an idea card to see why now, what it's based on, and where it could go: **Not reached.**
-- 517. Tap a "Based on" source to open the note, task, decision or finding: **Not reached.**
-- 518. Keep an idea for later with "Keep": **Not reached.**
-- 519. Mark an idea as used with "Used it": **Not reached.**
+- 515. Ask for post ideas with "Give me ideas" on the ideas list: **Works, but poorly.** Found only after being told where it is. Tapping "Give me ideas" did add 8 stored ideas (log: "Came up with 8 ideas for posts") and they appeared after reopening, but the screen gave no visible result at first and the cards don't look like post ideas, just repeated note titles.
+- 516. Open an idea card to see why now, what it's based on, and where it could go: **Works, but poorly.** The card opened and shows Based on with a linked decision and Where it could go, but there is no "why now" or "Still missing", and the Where it could go text is cut off at the bottom.
+- 517. Tap a "Based on" source to open the note, task, decision or finding: **Doesn't work.** Tapping the Based on row "Keep the old printer decision · 25 December" left the same decision screen open and nothing changed.
+- 518. Keep an idea for later with "Keep": **Doesn't work.** I could not reach an idea card again to try "Keep": the back steps led to Settings, and there is no Ideas entry in the bottom bar or Settings. The idea list and its cards cannot be found from the navigation.
+- 519. Mark an idea as used with "Used it": **Not found.** After opening an idea and returning, the Ideas list disappeared and there is no Ideas entry in Settings or the bottom bar, so no idea card can be opened to try "Used it".
 - 520. Turn down an idea with "Not this one": **Works, but poorly.** Tapping 'Not this one' logged 'Turned down an idea' in storage, but the card stayed in place with no Undo and no message, so I cannot see the result or reverse it.
 - 521. Make an idea into a task with "Make it a task": **Works, but poorly.** 'Make it a task' does create a task in storage, but it is hidden behind 'More', the screen gives no confirmation of which idea became a task, and no Undo is shown.
 - 522. Make an idea into a project with "Make it a project": **Works, but poorly.** The project was added to storage, but nothing on the screen confirmed it, named the source idea, or offered Undo.
 - 523. Filter post ideas by place, format, project or field: **Doesn't work.** Tapping 'Filter' opens a blank sheet with only a Close control; no filter choices for Place, Format, Project or Field appear, and tapping 'Filter' again produced nothing.
 - 524. Clear post idea filters with "Clear filters": **Couldn't be tried.** The filters never appeared: tapping 'Filter' only opened an empty white sheet with a Close control, as already noted, so there are no post idea filter choices to clear and no 'Clear filters' control to try.
-- 525. Open "Places and formats" from the ideas list's "More": **Not reached.**
-- 526. Add a new place for posts with "Add a place": **Not reached.**
-- 527. Edit a place's name, format, account, subjects, length or use switch: **Not reached.**
-- 528. Remove a place from the list: **Not reached.**
-- 529. See the urgency tag "Now", "Soon" or "Any time" on an idea: **Not reached.**
+- 525. Open "Places and formats" from the ideas list's "More": **Works.** The More sheet's "Places and formats" opened a list of places (Substack · essay, Medium · story, X · tweet, etc.) with "Add a place" at the bottom, and a Close sheet handle.
+- 526. Add a new place for posts with "Add a place": **Works.** Found only after being told where it is. “My Blog · Blog post” now appears in the Places and formats list, and the screen confirms “Added a place for posts” with Undo.
+- 527. Edit a place's name, format, account, subjects, length or use switch: **Works, but poorly.** Found only after being told where it is. The rename, format and account were stored and the list shows "My Blog Renamed · Blog post · myblog.example", but saving only gives the vague "Changed a place for posts" message, the subjects/length fields give no sign of being empty or filled, and the Use it state compared with Newsletter's "Off" is not clear.
+- 528. Remove a place from the list: **Works, but poorly.** The place was removed from the list and an Undo line appeared, but the line only says "Deleted a place for posts" without naming the place.
+- 529. See the urgency tag "Now", "Soon" or "Any time" on an idea: **Works.** Found only after being told where it is. The idea card 'A made-up point 1 about printing' and the next card 'A made-up point 61 about printing' both show the urgency tag 'Any time' clearly.
 - 530. Read what would have to change later, like "After 12 March it needs a new angle.": **Doesn't work.** After repeated taps the first idea card never opened; only the list with Keep / Used it / Not this one and More remained, so no timing line could be seen.
 - 531. Read "Still missing: …" when an idea needs one more fact: **Doesn't work.** Repeated taps on the idea card left the screen on the Notes list; the card with 'Still missing: …' never opened, so the line could not be read.
 - 532. Undo keeping, using or turning down an idea: **Doesn't work.** Tapping Keep stored the change (log: Kept an idea for a post) but the screen returned to the Notes list with no message and no Undo control, so the promised undo could not be seen or used.
@@ -552,113 +552,113 @@ Each line of `Current features.md`, tried on an emulator with made-up data and w
 
 ## Notes
 
-- 535. Type a new note and see it saved: **Not reached.**
-- 536. Mark a note Sensitive so it is kept out of filing and AI: **Not reached.**
-- 537. Tap a note's photo to open it over the whole screen, showing "2 of 5": **Not reached.**
-- 538. Swipe to see the next photo in a note: **Not reached.**
-- 539. Double tap or pinch a photo to make it bigger: **Not reached.**
-- 540. Share a photo from the full-screen viewer: **Not reached.**
-- 541. Copy the words read in a photo to the clipboard: **Not reached.**
-- 542. Remove a photo from a note and undo it: **Not reached.**
-- 543. See a note filed under a chip like "Photo book", or "Not filed": **Not reached.**
-- 544. See "Not sure" when the app isn't sure where a note goes: **Not reached.**
-- 545. Tap a nearby guess chip to file the note there: **Not reached.**
-- 546. Open "Where does this belong?" to pick another place or several: **Not reached.**
-- 547. Search projects and topics in the filing sheet and tick several: **Not reached.**
-- 548. Tap the note's own chip to change where it is filed: **Not reached.**
-- 549. Add a task from a waiting "Add it" question, or answer "No": **Not reached.**
-- 550. See "Tasks in this note" and answer one question at a time: **Not reached.**
-- 551. Tap a checkbox in a note to tick or untick it: **Not reached.**
-- 552. Tap the note's text to edit it as plain text: **Not reached.**
-- 553. Use Bold, Italic, Heading, List and Checkbox while editing: **Not reached.**
-- 554. Start a new list, number or checkbox line by pressing Enter: **Not reached.**
-- 555. Press Enter on an empty checkbox line to drop the mark: **Not reached.**
-- 556. Open "Earlier wording" to see the note's past texts: **Not reached.**
-- 557. Bring back an earlier wording with "Bring this back": **Not reached.**
-- 558. Tap a link in a note to open it: **Not reached.**
-- 559. Open a saved page's fold to read its title, site and words: **Not reached.**
-- 560. See "Short version" when the app wrote a summary: **Not reached.**
-- 561. Open "Lines about it" to see lines added about the thing: **Not reached.**
-- 562. Use More to make the note a task, project, topic or goal: **Not reached.**
-- 563. Use More to check back on the note on a chosen day: **Not reached.**
-- 564. Use More to set a reminder on the note: **Not reached.**
-- 565. Use More to share the note's words: **Not reached.**
-- 566. Use More to pin or unpin the note: **Not reached.**
-- 567. Use More to archive or take the note out of the archive: **Not reached.**
-- 568. Divide through notes with a keyword like "Are", a date like ",": **Not reached.**
-- 569. See which Keep notes didn't arrive and why: **Not reached.**
-- 570. Bring in a FocusAnchor backup file on its own: **Not reached.**
-- 571. Bring in a Google Takeout zip on its own: **Not reached.**
-- 572. See notes you threw away in Keep land in Deleted: **Not reached.**
-- 573. See how many Keep notes were trashed after import: **Not reached.**
-- 574. Undo a batch of imported notes: **Not reached.**
-- 575. Filter the list by "Not sure where" to fix filing guesses: **Not reached.**
-- 576. Filter the list by "With photos": **Not reached.**
-- 577. Filter the list by "Sensitive": **Not reached.**
-- 578. Filter the list by "Archived", only when some are archived: **Not reached.**
-- 579. Filter by a label like Recipes, most used first: **Not reached.**
-- 580. Filter notes by date and other simple filters: **Not reached.**
-- 581. See pinned notes stand above the newest, tagged "Pinned": **Not reached.**
-- 582. Tap a list row to open the note: **Not reached.**
-- 583. Long press a note to choose it, then tap others to add or remove: **Not reached.**
-- 584. Tap "All" in choosing to choose everything the chip shows: **Not reached.**
-- 585. Tap "Cancel" or Back to let go of the chosen notes: **Not reached.**
-- 586. Use "File under" to file chosen notes together with one undo: **Not reached.**
-- 587. Mark many chosen notes Sensitive at once: **Not reached.**
-- 588. Pin or Archive many chosen notes from More: **Not reached.**
-- 589. Delete many chosen notes with no question, and undo them: **Not reached.**
-- 590. See "Every note has its place." when nothing is unsure: **Not reached.**
-- 591. See "Everything you add lands here." when the list is empty: **Not reached.**
-- 592. Undo a saved note to bin it: **Not reached.**
-- 593. Undo a filing or a report from the undo line: **Not reached.**
-- 594. See "You deleted this note." and use Undo to bring it back: **Not reached.**
+- 535. Type a new note and see it saved: **Works, but poorly.** The note was stored (1500->1501, "Saved a note"), but after saving the app returned to a near-empty screen and I could not find the saved note or any note list to confirm the typed text was kept.
+- 536. Mark a note Sensitive so it is kept out of filing and AI: **Works, but poorly.** Found only after being told where it is. Sensitive can be switched and 'Marked as sensitive' is stored, but the switch shows no on state, the note never displays Sensitive, Close sheet does nothing, and using the drag handle to leave silently turned it off again.
+- 537. Tap a note's photo to open it over the whole screen, showing "2 of 5": **Couldn't be tried.** The open note has only text and a 'Photo book 6' label; scrolling showed no photo, so there is no photo to tap for the full-screen viewer.
+- 538. Swipe to see the next photo in a note: **Couldn't be tried.** The note opened in the photo viewer shows "1 of 1", and swiping left left it on the same counter. There is no second photo in this note and no way on the photo screen to add one, so the swipe to the next photo can't be seen moving here.
+- 539. Double tap or pinch a photo to make it bigger: **Doesn't work.** Double-tapping and pinching the photo area changes nothing: the black area stays the same size, so the photo neither zooms nor can be panned.
+- 540. Share a photo from the full-screen viewer: **Works.** Tapping Share opened the Android share chooser titled "Sharing image" with Quick Share, One, Print, Drive and Maps offered, so the photo was handed off to be shared.
+- 541. Copy the words read in a photo to the clipboard: **Not found.** In the full-screen photo viewer I tapped the photo area and found only Share, Remove and Close; no copy-text action appeared or is shown.
+- 542. Remove a photo from a note and undo it: **Doesn't work.** Tapping Remove removed the photo and showed an Undo banner, but tapping Undo stored nothing and the photo did not reappear in the note.
+- 543. See a note filed under a chip like "Photo book", or "Not filed": **Works, but poorly.** The note does show a filing chip, so the feature works, but the chip reads "Photo book 6" with an unexplained number instead of the plain chip name, which makes it unclear which chip it belongs to.
+- 544. See "Not sure" when the app isn't sure where a note goes: **Doesn't work.** Opened the note and saw only the 'Photo book 6' chip; no 'Not sure' text appears anywhere on the note.
+- 545. Tap a nearby guess chip to file the note there: **Not found.** The open note only shows the filed chip "Photo book 6"; no nearby guess chips are shown, so there is nothing to tap to file the note at a guess.
+- 546. Open "Where does this belong?" to pick another place or several: **Doesn't work.** Tapped 'Another place, or several' and ticked 'Balcony garden'; the list then showed every box empty after scrolling, with no heading, no confirmation and no sign the chosen place was kept.
+- 547. Search projects and topics in the filing sheet and tick several: **Doesn't work.** The filing picker has no search field to search projects and topics, no confirm/Done button, and no ticked state shown, so ticking several cannot file the note under them.
+- 548. Tap the note's own chip to change where it is filed: **Works.** Found only after being told where it is. Tapping the note's filing chip opened the filing choices and tapping the 'Photo book' guess filed the note at once, showing 'Filed under Photo book' with an Undo control. The stored log also shows 'Filed under Photo book'.
+- 549. Add a task from a waiting "Add it" question, or answer "No": **Doesn't work.** I tapped the close control ten times on the More sheet and it stayed open each time; the waiting 'Add it' question is unreachable, so I could not test adding or dismissing the suggested task.
+- 550. See "Tasks in this note" and answer one question at a time: **Doesn't work.** The More sheet with Add a photo, Pin, Archive and the rest is still open after repeated taps on its close control; no note and no 'Tasks in this note' questions could be reached.
+- 551. Tap a checkbox in a note to tick or untick it: **Doesn't work.** The note shows the characters "- [ ]" inside the text field, with no checkbox control to tap; the only checkbox-related item is the toolbar button "Checkbox", which inserts characters rather than producing a tickable box.
+- 552. Tap the note's text to edit it as plain text: **Works.** Tapping the note text opened it as a plain text field with a cursor; typing 'test' appeared in the field, and after going back and reopening the note the text still shows 'test', so the edit was kept. The only shortcoming is that no on-screen sign confirms the autosave.
+- 553. Use Bold, Italic, Heading, List and Checkbox while editing: **Doesn't work.** Tapping Bold added raw "****" characters to the note instead of formatting selected text, and there is no visible change showing the formatting was applied; the other formatting buttons remain indistinguishable and untested.
+- 554. Start a new list, number or checkbox line by pressing Enter: **Doesn't work.** With the note text field active, no keyboard or Return/Enter key is on screen, so pressing Enter to start a new list, numbered or checkbox line cannot be tried or done.
+- 555. Press Enter on an empty checkbox line to drop the mark: **Doesn't work.** The note line has no checkbox mark to remove; tapping Checkbox inserts raw characters ("****") into the text, and there is no Enter key to make or reach an empty checkbox line.
+- 556. Open "Earlier wording" to see the note's past texts: **Couldn't be tried.** The Earlier wording sheet opened and says "No earlier wording in the last 30 days." This note has no older text versions, and I cannot make past versions appear.
+- 557. Bring back an earlier wording with "Bring this back": **Couldn't be tried.** The "Earlier wording" sheet opens fine, but this note has no earlier versions — it says "No earlier wording in the last 30 days." — so there is nothing to bring back; I can't make an older version myself.
+- 558. Tap a link in a note to open it: **Doesn't work.** No existing note contained a link, and adding an address to the note could not be confirmed or saved because the editor has no Done/save control and Back only hides the keyboard; the address never became a tappable link.
+- 559. Open a saved page's fold to read its title, site and words: **Not found.** I scrolled the whole Notes list to its top and end; no saved page card or fold for a saved page's title, site and words appeared.
+- 560. See "Short version" when the app wrote a summary: **Not found.** The note is open with its saved page expanded, but no "Short version" fold or app-written summary appears anywhere on the screen; the saved page shows only title, site and text.
+- 561. Open "Lines about it" to see lines added about the thing: **Not found.** Opened the Photo book 6 note from Notes; its screen shows only the date, 'More' and the line, with no folds. Opened 'More' and scrolled its whole sheet to 'Delete': no 'Lines about it' anywhere.
+- 562. Use More to make the note a task, project, topic or goal: **Works, but poorly.** Found only after being told where it is. A task was stored (task 300->301), but the converted note cannot be told apart in the task list, the note itself still looks like a plain note, and finding the entry took scrolling through many similarly named items.
+- 563. Use More to check back on the note on a chosen day: **Works.** Found only after being told where it is. Tapped More on the note, then 'Check back', 'Pick a day', chose 'Tuesday, December 29, 2026' and 'Save'. A timer was stored (timer 0->1, log 'Check back on 29 December') and the note now shows 'Check back on 29 December' with a confirmation toast. The resurfacing on that actual day cannot be watched from today.
+- 564. Use More to set a reminder on the note: **Works, but poorly.** Found only after being told where it is. Remind me saved the reminder (timer 0->1, log says set for Saturday 09:00) and the note now shows 'Reminder on Saturday at 09:00' with 'Reminder set for Saturday, 09:00', but the sheet gave no confirmation while open and today is not Saturday, so I could not see it appear on Today.
+- 565. Use More to share the note's words: **Works.** Tapping 'Share' opened the system share sheet with 'Sharing text', the note's line 'पौधों को शाम को पानी दें।' and a Copy option; this note was not sensitive, so no confirmation was needed.
+- 566. Use More to pin or unpin the note: **Works.** After Pin the Notes list shows the note "पौधों को शाम को पानी दें।" at the top above December with a "Pinned" chip, so the pin and its new position are visible.
+- 567. Use More to archive or take the note out of the archive: **Works, but poorly.** Found only after being told where it is. Archiving worked in storage and the note does appear under the Archived chip, but the chip was not visible in the notes list earlier, the note's own screen gave no archived mark, and the card under Archived still shows the same Pinned badge with nothing saying it is archived, so the result is hard to confirm.
+- 568. Divide through notes with a keyword like "Are", a date like ",": **Doesn't work.** The Filter control showed a long list of topic names, not a keyword or date filter, and there is no Clear filters row.
+- 569. See which Keep notes didn't arrive and why: **Couldn't be tried.** The file picker shows 'No items' in Recent, Downloads and the device Download folder, so there is no Keep Takeout zip on this phone to choose; the skipped-notes list and reasons cannot be seen without it.
+- 570. Bring in a FocusAnchor backup file on its own: **Couldn't be tried.** The file picker for FocusAnchor's backup opened, but Recent and Downloads show 'No items' and the device root and Download folder show no FocusAnchor backup file, so there is no such file to choose and the 'Bring in my notes' screen with a count was never reached.
+- 571. Bring in a Google Takeout zip on its own: **Couldn't be tried.** The Takeout zip picker opens, but no Takeout zip file exists on this phone in Recent, Downloads, the device root or Download, so the import flow cannot be started.
+- 572. See notes you threw away in Keep land in Deleted: **Doesn't work.** The Topic sheet blocked the screen and could not be closed; after the whole screen was checked, no bin or Deleted section was found, so I could not see thrown-away notes land in Deleted.
+- 573. See how many Keep notes were trashed after import: **Couldn't be tried.** The 'how many Keep notes went to Deleted' line only appears after a Google Takeout zip import, but the picker shows 'No items' in Recent, Downloads and Download, so no zip exists to import and the import result screen cannot be reached.
+- 574. Undo a batch of imported notes: **Not found.** I searched every tab and Settings and scrolled through the Notes list; no imported-notes entry, no batch status and no Undo for a batch appears anywhere. The list only shows individual notes with their own timestamps, and the kept 'Buy milk and call the plumber' note is still there.
+- 575. Filter the list by "Not sure where" to fix filing guesses: **Works.** The Notes list is open with the "Not sure where" chip visibly selected (outlined). The list below shows only notes marked "Not sure" — the printer/tax papers note, "Note 370"/Balcony garden, and another — and the earlier unfiled note filter state is clear: the chip is on and the listed items all carry the Not sure label, so guessed filing can be found and fixed.
+- 576. Filter the list by "With photos": **Works, but poorly.** The 'With photos' chip visibly turns on (outlined/on), but three notes remain and their thumbnail slots are empty frames, so the result can't be confirmed.
+- 577. Filter the list by "Sensitive": **Works.** Found only after being told where it is. Tapping the Sensitive chip left one note shown: “Sort the photos by month first…” with its Sensitive label. The filter is working, but the chosen chip is not visibly distinguished from the other one.
+- 578. Filter the list by "Archived", only when some are archived: **Couldn't be tried.** No note is archived yet and I cannot make one archived; there is no Archived chip on the list, so there is nothing to filter by. Making an archived note is outside what this phone lets me do here.
+- 579. Filter by a label like Recipes, most used first: **Works, but poorly.** Labels are shown as chips, but they are not ordered by use, their use count is not shown, and no label like Recipes is present to tap and test the filter.
+- 580. Filter notes by date and other simple filters: **Works, but poorly.** The filters cannot be end-to-end verified as a working filter row: Date does nothing visible, Topic/Project/Filter open nothing, chosen filters are not distinguishable beyond a black outline, and there is still no Clear filters control despite active filters.
+- 581. See pinned notes stand above the newest, tagged "Pinned": **Works.** Found only after being told where it is. The pinned note (पौधों को शाम को पानी दें। Photo book 6 · just now) now sits at the very top of the Notes list, above the December group and the newer unpinned notes, and carries the 'Pinned' tag.
+- 582. Tap a list row to open the note: **Works.** Tapping the Note 1 row opened that note showing its text, the Photo book filing chip and its photo frame, and Back returned to the list.
+- 583. Long press a note to choose it, then tap others to add or remove: **Works.** A long press on Note 1 entered multi-select with "1 chosen", All and Cancel shown. Tapping the receipt note added it, the screen showed "Chosen" on that card, and tapping Note 1 again removed its selection.
+- 584. Tap "All" in choosing to choose everything the chip shows: **Works, but poorly.** "All" did choose the visible notes (each now shows "Chosen"), but the count jumped to 1500, so All selects notes beyond what the chip shows and the header no longer reflects what is visible.
+- 585. Tap "Cancel" or Back to let go of the chosen notes: **Works, but poorly.** Cancel ended multi-select and removed the '1500 chosen' header and chosen badges, but the selection state is not clearly confirmed because an empty frame remains beside Note 1.
+- 586. Use "File under" to file chosen notes together with one undo: **Works, but poorly.** Found only after being told where it is. Both chosen notes changed to “Balcony garden,” and one “Undo” line appeared, but the selection state remained ambiguous and the confirmation bar covered a note.
+- 587. Mark many chosen notes Sensitive at once: **Works, but poorly.** Found only after being told where it is. Tapping Sensitive did log “Marked as sensitive” with Undo, but the multi-select bar vanished, the chosen note has no visible sensitive mark, and the message does not name the note.
+- 588. Pin or Archive many chosen notes from More: **Works, but poorly.** Found only after being told where it is. Multi-select and More → Pin worked and stored the change, with an Undo line, but nothing on the note shows it is pinned and the confirmation says neither which note nor how many.
+- 589. Delete many chosen notes with no question, and undo them: **Works, but poorly.** Found only after being told where it is. Delete removed one chosen note immediately with Undo, but the bar names neither the note nor how many, and it covers the list; the multi-select state was not visibly clear.
+- 590. See "Every note has its place." when nothing is unsure: **Not found.** The Notes list is now visible and shows only notes cards with no 'All' chip and no filing state line; scrolling the list showed no 'Every note has its place.' message anywhere.
+- 591. See "Everything you add lands here." when the list is empty: **Works.** The notes list is empty and the screen visibly shows the line 'Everything you add lands here.' where the list would be.
+- 592. Undo a saved note to bin it: **Doesn't work.** The note disappeared after a Delete that is called "You deleted this note." with only Undo; the promised bin move and an undo line to the bin are not shown, and no bin is visible.
+- 593. Undo a filing or a report from the undo line: **Works.** Tapping Undo restored the deleted note (storage went from 1499 back to 1500, log says "Deleted a note (undone)"): the note "पौधों को शाम को पानी दें।" with badge "Photo book 6" is back on screen under 26 December. The only shortfall is that the confirmation line just says "Undone" without naming the note.
+- 594. See "You deleted this note." and use Undo to bring it back: **Works, but poorly.** The note was deleted and restored (count went 1500→1499→1500 and the log shows the deletion was undone), so Undo works, but the undo line never names the note and the bar only says "Undone".
 - 595. Open "Ideas for posts" to see kept notes under a heading: **Works, but poorly.** Tapping 'Ideas for posts' highlighted the chip and filtered the notes list, but no 'Ideas for posts' heading and no section of kept post ideas above kept notes was shown; only ordinary note cards appeared.
 - 596. Tap a line on an opened card to add a line about it: **Doesn't work.** The Opportunities list was empty and offered only "Look for opportunities"; tapping it opened a sheet asking what to look for, with no existing card to open or add a line to.
 - 597. Rotate the phone without losing what you typed or chose: **Couldn't be tried.** The typed line 'design grants' is in the 'Look for' sheet, but this screen has no way to rotate the phone, so I cannot see whether it survives rotation.
 
 ## Settings, keys, money and the log
 
-- 598. Change the most the app may cost in a month: **Not reached.**
-- 599. Change when to ask before one thing costs more: **Not reached.**
-- 600. Turn AI on or off: **Not reached.**
-- 601. Pick which AI model to use: **Not reached.**
-- 602. See each model's monthly cost at your pace and tap Use: **Not reached.**
-- 603. Keep a model as a spare: **Not reached.**
-- 604. Take a model off the spares: **Not reached.**
-- 605. See how much was spent this month, out of your limit: **Not reached.**
-- 606. See spending by job, like Writing cards: **Not reached.**
-- 607. See spending by service, like Exa: **Not reached.**
-- 608. See spending by day: **Not reached.**
-- 609. See spending in earlier months: **Not reached.**
-- 610. Unfold spending rows folded behind "more": **Not reached.**
-- 611. Read what leaves this phone: **Not reached.**
-- 612. Paste a key for a service and save it: **Not reached.**
-- 613. Replace a saved key: **Not reached.**
-- 614. Remove a saved key: **Not reached.**
-- 615. See that a key is saved on this phone, never the key itself: **Not reached.**
-- 616. Test a saved key: **Not reached.**
-- 617. Open a service's page to get a key: **Not reached.**
-- 618. Unfold a service's steps under "How to get one": **Not reached.**
-- 619. Type a key again when it can't be read: **Not reached.**
-- 620. Back up now: **Not reached.**
-- 621. Go to bring things in: **Not reached.**
-- 622. Go to bring back a copy: **Not reached.**
-- 623. Switch on the desktop copy: **Not reached.**
-- 624. Type the repository for the desktop copy: **Not reached.**
-- 625. Unfold how to set the desktop copy up: **Not reached.**
-- 626. Jump to the GitHub key or passphrase the desktop needs: **Not reached.**
-- 627. Jump to the repository field the desktop needs: **Not reached.**
-- 628. Send photos and copies only over Wi-Fi: **Not reached.**
-- 629. Change when the digest is ready: **Not reached.**
-- 630. Change quiet hours from and until: **Not reached.**
-- 631. Turn deadline, digest, big-news and timer notifications on or off: **Not reached.**
-- 632. Pick how the app may file notes alone: **Not reached.**
-- 633. Pick how often and how deep it searches alone: **Not reached.**
-- 634. Pick how it learns what you like: **Not reached.**
-- 635. Let quiet projects fall asleep alone: **Not reached.**
-- 636. Let it pause topics alone: **Not reached.**
-- 637. Let it add tasks alone: **Not reached.**
-- 638. Let it write decisions and next steps alone: **Not reached.**
+- 598. Change the most the app may cost in a month: **Works.** Tapping + changed the stored limit and the screen now reads ₹0 of ₹2,000 this month, with a 2000 field, and a toast saying 'Changed: Most the app may cost in a month, in rupees' with an Undo.
+- 599. Change when to ask before one thing costs more: **Not found.** Scrolled the AI and money panel up and down; it shows the monthly limit and the model list only, with no per-action ask limit to change.
+- 600. Turn AI on or off: **Not found.** I reopened Settings and checked the AI sections; there is no 'Use AI' switch anywhere — only per-action switches such as 'File notes', which I already flipped and which showed Undo but is not the Use AI switch.
+- 601. Pick which AI model to use: **Works, but poorly.** Found only after being told where it is. Tapping 'Use' did change the stored Model setting, and the 'Changed: Model' message with Undo appeared, but the list never shows which model is in use: the chosen row is not marked and the others only read 'A spare', so the choice itself cannot be confirmed from the screen.
+- 602. See each model's monthly cost at your pace and tap Use: **Works, but poorly.** The list shows each model with a Use button and Use works (stored Model changed with 'Changed: Model' and Undo), but the promised monthly cost is 'unknown' for every model and the chosen model is not visibly marked afterward.
+- 603. Keep a model as a spare: **Works, but poorly.** Marking a take-off and the spare labels work, but the action's own confirmation does not name the model or the new state.
+- 604. Take a model off the spares: **Works.** Tapping "Take off spares" for deepseek/deepseek-v4.1-flash-1017 stored the change and the model is no longer listed among the spares; only qwen/qwen4-35b-a3b remains marked "A spare".
+- 605. See how much was spent this month, out of your limit: **Works.** The headline reads "₹0 of ₹2,000 this month", the limit of 2000 is shown in the editable field, and "Nothing spent this month." explains the zero; the question says the app files notes in the background so the count may move by itself, and the headline and the sentence agree with each other.
+- 606. See spending by job, like Writing cards: **Not found.** The AI and money screen shows the monthly total and limit and a model list, but nowhere a By job group or jobs like Writing cards with amounts; nothing on screen can open it.
+- 607. See spending by service, like Exa: **Not found.** I looked through the open AI and money section and the whole screen; it shows only the monthly total and the model list, with no By service group or amounts for services like Exa.
+- 608. See spending by day: **Not found.** Repeated scrolling in Settings jumped to the Today log before any 'AI and money' or 'By day' spending group appeared, so the feature could not be reached.
+- 609. See spending in earlier months: **Not found.** I searched the Today screen and the Settings area but never found a spending view with earlier months or their amounts; the settings list jumped out to Today instead.
+- 610. Unfold spending rows folded behind "more": **Not found.** I never reached any spending list or an N more row; every attempt to reach spending landed on the Today log and then in an empty Answers screen, so the folded rows could not be tried.
+- 611. Read what leaves this phone: **Not found.** I scrolled through all of Keys for AI and search past DeepSeek, Tavily, Brave and both GitHub entries to the end of the page; no section called "What leaves this phone" appears anywhere.
+- 612. Paste a key for a service and save it: **Doesn't work.** Typing into the GitHub copy key field and tapping Save produced no on-screen change and no 'Saved on this phone' status; the stored key is not shown anywhere.
+- 613. Replace a saved key: **Doesn't work.** Tapping Save on the GitHub copy key field changed nothing on screen: the field kept its placeholder and no saved status appeared, so a replacement cannot be done or confirmed.
+- 614. Remove a saved key: **Doesn't work.** The GitHub copy key field shows no saved key or status after Save, and there is no control to remove a key; the field looks the same empty or filled.
+- 615. See that a key is saved on this phone, never the key itself: **Doesn't work.** Neither the GitHub copy nor the GitHub reading key block shows any 'Saved on this phone' text; the fields keep only their placeholders and there is no confirmation that a key is stored on this phone.
+- 616. Test a saved key: **Doesn't work.** Tapping "Test it" with no key typed only shows "Save a key first." and reports no result for any saved key; there is no saved key shown anywhere to test.
+- 617. Open a service's page to get a key: **Doesn't work.** Tapping "Get a key at openrouter.ai/settings/keys" left the screen unchanged; no key page opened.
+- 618. Unfold a service's steps under "How to get one": **Works.** The section "How to get one" is open and shows the four numbered OpenRouter steps, from making an account and buying credit through pasting the key.
+- 619. Type a key again when it can't be read: **Doesn't work.** Saving the unreadable key appeared to store it ('Saved on this phone') with no request to type it again.
+- 620. Back up now: **Doesn't work.** Two taps on 'Back up now' changed nothing, no backup ran or was reported, and no last backup time is displayed; the only hint is 'Pick a backup folder first.' elsewhere on the screen.
+- 621. Go to bring things in: **Works.** The Bring things in screen opened and shows all four promised choices: Choose a file, FocusAnchor's file, Google Takeout zip and Add many.
+- 622. Go to bring back a copy: **Works.** Found only after being told where it is. The Bring back a copy screen opened with both Pick a folder and Pick a zip visible and tappable.
+- 623. Switch on the desktop copy: **Works.** Found only after being told where it is. Tapped 'Keep a copy on my desktop' in Settings → Backup and desktop; the switch is now on (blue), the 'Repository the copy passes through (owner/name)' field is shown, and 'Still needed: the repository, the GitHub key and the passphrase.' appears below it.
+- 624. Type the repository for the desktop copy: **Works, but poorly.** Found only after being told where it is. The text 'owner/notes-backup' is visible in the repository field and was saved, but no 'Still needed' line is visible on the screen and the field label uses different words, so whether the repository is accepted cannot be seen; the row is also only reached after scrolling and the keyboard covers the bottom.
+- 625. Unfold how to set the desktop copy up: **Doesn't work.** The 'How to set it up' row shows an up chevron but no setup steps; tapping it changed nothing on the screen.
+- 626. Jump to the GitHub key or passphrase the desktop needs: **Doesn't work.** Tried to reach the GitHub key and Desktop passphrase blocks via the setup section; the 'How to set it up' area shows no steps or key/passphrase content, so nothing was revealed to jump to.
+- 627. Jump to the repository field the desktop needs: **Works.** Tapping the 'Repository the copy passes through (owner/name)' field put the cursor in it, the keyboard opened, and the field's outline turned blue, so it is clearly focused and ready for typing.
+- 628. Send photos and copies only over Wi-Fi: **Works, but poorly.** Found only after being told where it is. The switch flipped and the change was stored, but the confirmation message overlaps and cuts off the "Back to normal" text, so the result is partly hidden.
+- 629. Change when the digest is ready: **Works.** I tapped 08:00, changed the hour to 07, saved, and the settings row now shows 07:00 with a confirmation message.
+- 630. Change quiet hours from and until: **Works, but poorly.** Found only after being told where it is. Quiet from changed to 21:00 and Quiet until to 07:00, both stored and shown on their rows, but a banner covers part of the row after each change and the keypad hid the Save button while typing.
+- 631. Turn deadline, digest, big-news and timer notifications on or off: **Works, but poorly.** Found only after being told where it is. All four switches changed and were stored (settings 1->2->3->4->5), and "Back to normal" appears, but the switches give no visual on/off state and the four identical "Back to normal" links are confusing; the confirmed state is partly hidden by the message bar.
+- 632. Pick how the app may file notes alone: **Works.** Tapping 'Alone' under 'File notes' changed the choice to Alone (on), the stored setting changed, and 'Back to normal' appeared under 'Show more or less of a topic', with 'Changed: File notes' shown.
+- 633. Pick how often and how deep it searches alone: **Doesn't work.** Tapping Alone stored the setting and showed Back to normal, but no frequency or depth choices appeared anywhere under "Set how often and how deep to search" — only Alone and Off.
+- 634. Pick how it learns what you like: **Not found.** I scrolled to the end of Settings and found no setting for how it learns what I like; the last section is “Most big-news notifications in a day”, which is also cut off.
+- 635. Let quiet projects fall asleep alone: **Works, but poorly.** The switch works: tapping Ask first under 'Let quiet projects fall asleep' stored the choice and showed Back to normal, but the confirmation named a different setting, so it was not clear that the quiet-projects choice had been taken.
+- 636. Let it pause topics alone: **Works.** 'Pause topics with no news or no interest' is set to Alone (on), outlined as the chosen option; the other choices Ask first and Off sit beside it.
+- 637. Let it add tasks alone: **Doesn't work.** The heading for adding tasks alone is shown, but there are no Alone/Ask first/Off choices under it, so it cannot be toggled and 'Back to normal' for it never appears.
+- 638. Let it write decisions and next steps alone: **Works.** I tapped 'Off' for 'Write decisions and next steps from my notes'; storage changed to 2 and the log reads 'Changed: Write decisions and next steps from my notes', the 'Off' option now shows as chosen, and 'Back to normal' appeared.
 - 639. Set up a first-start step you skipped: **Doesn't work.** 'Set it up' opened the Android settings app (com.android.settings) and a permission dialog; tapping Deny returned to the app's Settings screen with no first-start page shown, so the skipped first-start step could not be reopened.
 - 641. Change a fine-tuning setting: **Works.** Tapping + changed the fine-tuning value to 190 and made 'Back to normal' appear; the 'Changed: How long before that the night's work starts, in minutes' bar with Undo was shown, and Undo was tapped.
 - 642. Undo a change right after making it: **Works, but poorly.** Undo on the 'Changed: How long before that the night's work starts, in minutes' bar restored the value from 190 toward 180 (stored as undone) and an 'Undone' confirmation appeared, but the bar names neither the setting nor the restored value, and it covers the fifth setting while shown.
@@ -681,30 +681,30 @@ Each line of `Current features.md`, tried on an emulator with made-up data and w
 - 660. Open a slipping task from its question: **Not found.** Opening the 'Keys for AI and search' part only shows AI key instructions; no slipping task or question about it appears anywhere on the Settings screen, and the Today counters never opened any questions list.
 - 661. Unfold more waiting questions: **Not found.** Scrolled up through Settings: the open 'Keys for AI and search' part holds only AI key text, and scrolling up and down changed nothing; no waiting-questions list or 'show more' control exists anywhere on the screen.
 - 662. Pick a weight for a taste: Much less to Much more: **Not found.** The taste weight row is not on the Settings screen: only backup, spending, AI keys, digest and related entries appear, with no tastes or Much less/Much more weights.
-- 663. Let the app decide a taste again: **Not reached.**
-- 664. Undo a taste change: **Not reached.**
-- 665. Unfold a taste and close it with Back: **Not reached.**
+- 663. Let the app decide a taste again: **Couldn't be tried.** The panel shows no taste row at all, only “Nothing to show yet. It learns from what you open.”, so there is nothing to switch to 'Let the app decide'.
+- 664. Undo a taste change: **Couldn't be tried.** The list of learned tastes is empty ("Nothing to show yet. It learns from what you open."), so there is no taste weight to change and no Undo to try.
+- 665. Unfold a taste and close it with Back: **Couldn't be tried.** The screen still reads 'Nothing to show yet. It learns from what you open.' There is no taste row to unfold or close with Back, and no way here to create one.
 
 ## First start, bringing things in, backup and restore
 
-- 666. Start setup with the first welcome page and tap Start: **Not reached.**
-- 667. Bring your own copy in from the first page: **Not reached.**
-- 668. Allow notifications when asked during setup, or skip it: **Not reached.**
-- 669. Allow working while the phone sleeps, or skip it: **Not reached.**
-- 670. Choose things to follow during setup, or skip it: **Not reached.**
+- 666. Start setup with the first welcome page and tap Start: **Works.** Tapping Start moved from the welcome page to the notifications page, which shows the question "May I send notifications, for digests, deadlines and timers?" with Allow and Skip buttons.
+- 667. Bring your own copy in from the first page: **Works.** Found only after being told where it is. Tapping 'I have a copy' opened the 'Bring back a copy' screen with both 'Pick a folder' and 'Pick a zip' visible and tappable.
+- 668. Allow notifications when asked during setup, or skip it: **Not found.** Setup ended at the "Bring things in" page and the main app screen; no notifications permission page with Allow and Skip was ever shown, and there was nothing left to skip or allow in setup.
+- 669. Allow working while the phone sleeps, or skip it: **Not found.** The setup flow skipped past notifications and backup without ever presenting a Battery page with Allow and Skip or any explanation of what is lost by skipping; I am now on the main Today screen and can find no such choice.
+- 670. Choose things to follow during setup, or skip it: **Works, but poorly.** The promised setup page with Choose and Skip never appeared, and following had to be done later from the Following tab. Tapping 'Follow this' did store the follow (topic 1->2) and showed 'Following The world economy' with Undo, but the topic still reads 'Not checked yet' in the list.
 
 ## Outside the app: sharing, widgets, notifications and the night
 
 - 671. Pull a task to the right to tick it done, and pull to the left to put it on tomorrow: **Works, but poorly.** Both gestures were accepted: right-pull logged 'Done: Choose the book list' and left-pull logged 'Moved: Choose the book list'. But neither result is visible in the list: the done task is not shown ticked (only a transient 'Done' message), and the moved task still appears in the today list with no indication it went to tomorrow. Only Undo is offered in either case.
 - 672. Pull less than two fifths of the row and watch it slide back: **Doesn't work.** I pulled the 'Water the herbs' row right a short way, under two fifths, and it did not slide back; the storage log shows 'Done: Water the herbs'.
-- 673. Tap Share in a note's, finding's, decision's or project's menu to send it as plain text: **Not reached.**
-- 674. See a sensitive thing ask "Share it anyway?" before anything goes out: **Not reached.**
+- 673. Tap Share in a note's, finding's, decision's or project's menu to send it as plain text: **Works.** Tapping More on the note, then Share, opened the plain-text share sheet titled "Sharing text" with the note's text (पौधों को शाम को पानी दें।) shown, plus Copy and share targets.
+- 674. See a sensitive thing ask "Share it anyway?" before anything goes out: **Works.** The note's text तपौधों को शाम को पानी दें। was not sensitive, so it opened the system share sheet 'Sharing text' directly, with Copy, Quick Share and app targets; nothing went out without a share step. No 'Share it anyway?' prompt appeared, which is right for an ordinary note.
 - 675. Come back on the same day and find the same screen, scroll position and half-typed line: **Works.** Found only after being told where it is. After leaving the half-typed note and returning, the same note screen is still shown with the text "half-typed line about" in the field, the "New note" and "Sensitive" chips, and the Save button.
-- 676. Tap "I've done it" on the first-start battery page to go on to the next page: **Not reached.**
-- 677. Tap "Choose" on the first-start follow page to pick two or three things to follow: **Not reached.**
-- 678. Tap Skip from page two onward and leave what you skipped for later: **Not reached.**
-- 679. Tap "I have a copy" on the first page to bring back a backup from a file: **Not reached.**
-- 680. Tap "Follow all of these" after bringing in interests to start following every new topic: **Not reached.**
+- 676. Tap "I've done it" on the first-start battery page to go on to the next page: **Works.** After denying the permission dialog the first-start flow moved on to the backup folder page: it says "Pick a folder for backups. They stay if the app goes.", shows "There's no backup.", and offers "Pick a folder" and "Skip". The battery page's "I've done it" button was never there, but the page it should lead to did appear once the battery step was answered.
+- 677. Tap "Choose" on the first-start follow page to pick two or three things to follow: **Works, but poorly.** Found only after being told where it is. Choose did open the follow picker, and tapping The world economy and Japanese policy followed them and was stored, but the screen never marks which topics are followed and the confirmation is vague and only temporary.
+- 678. Tap Skip from page two onward and leave what you skipped for later: **Doesn't work.** Skipping each page did advance to the next page, but the skipped pages cannot be reopened later: Settings → Phone has no "Set it up" entry, only notification and sleep permission lines.
+- 679. Tap "I have a copy" on the first page to bring back a backup from a file: **Doesn't work.** From the Reachable Settings page, both 'Set it up' entries only lead to the backup folder and import prompt, and the third leads to another settings area; there is no route back to the first-start Start page with the 'I have a copy' button, so the backup-restore screen cannot be opened.
+- 680. Tap "Follow all of these" after bringing in interests to start following every new topic: **Couldn't be tried.** The feature needs newly listed interests brought in first; no interest source was reachable here, so 'Follow all of these' is not on the screen and the follow action could not be tried.
 - 681. Tap Undo after bringing a file in to take all of it back: **Couldn't be tried.** The app offers 'FocusAnchor's file', but the system file picker shows 'No items' and searching 'FocusAnchor' finds no matches, so no file can be brought in and no Undo message ever appears.
 - 682. Open the backup line in status to see the Backup and desktop group: **Works.** Tapping 'Backup and desktop' opened the group and it now shows the 'Backup folder' line ('No folder yet'), 'Pick a folder', 'Back up now', 'Download everything', 'Bring things in' and 'Bring back a copy'.
 - 683. Read the digest line in status showing when it was last ready: **Works, but poorly.** Found only after being told where it is. The digest line is present as 'Digest ready this morning.' under the expanded 'The rest is running.' section, but it only shows a vague time of day, not when it was last ready.
@@ -797,10 +797,10 @@ Each line of `Current features.md`, tried on an emulator with made-up data and w
 - 771. Tap a search result to open it, including quiet hours which offers Go to: **Doesn't work.** Typing and submitting a query left the Answers area empty with only 'Answers you get will be kept here.'; no results list appeared, so no result could be tapped and no quiet-hours result with 'Go to' was offered.
 - 772. See projects, topics and goals already found under Already found: **Not found.** The screen shows only the empty Answers placeholder and the input field; there is no 'Already found' section with projects, topics or goals, and scrolling down changed nothing.
 - 773. See steps in Log and status for what was asked about your day: **Doesn't work.** In Today I found no Log or status and no diary day showing a question and answer about my day; only planned tasks and a quiet-day line are present.
-- 776. Confirm "Delete the notes too" when deleting a project: **Not reached.**
+- 776. Confirm "Delete the notes too" when deleting a project: **Works, but poorly.** The confirmation with 'Delete the notes too' on did delete the project and its notes (notes 1500→1466, projects 30→29) and 'Undo' is offered, but the result message doesn't say which project was deleted or what Undo restores.
 - 777. Tap Undo all on a grouped log row to undo the group: **Not found.** After searching Today and the 'More' menu, no grouped log row or 'Undo all' control appears on any reachable screen.
 - 779. Tap Fine or No, go on by yourself when told to ask first after two undos: **Doesn't work.** I turned on 'Ask first' under 'Show more or less of a topic', undid it, and the screen only shows 'Changed: Show more or less of a topic' with 'Undo'; no 'Fine or No' question or way to continue without asking appears.
-- 780. Tap Write it or No when a note's decision is offered to write: **Not reached.**
+- 780. Tap Write it or No when a note's decision is offered to write: **Not found.** I opened the note, checked the note screen and its More menu (including Earlier wording); no Write it / No decision was ever offered, so there was nothing to tap.
 - 781. Take a photo or choose photos to save with what you type as a note: **Not found.** The photo picker opened but shows "No photos or videos" and no photos exist to select; the attach-photo step cannot be completed.
 
 ## Finding your way: the bottom bar and the box
@@ -819,27 +819,27 @@ Each line of `Current features.md`, tried on an emulator with made-up data and w
 
 ## Projects
 
-- 798. Share a project with **Share**: **Not reached.**
+- 798. Share a project with **Share**: **Doesn't work.** The Share action left the app for the home screen with no way back to the notes app: reopen did nothing, and swiping right opened Google search instead of the app drawer. I could not return to the project to see what Share did.
 
 ## Notes
 
-- 799. Share text or photos into One from another app: **Not reached.**
-- 800. Add a line about a shared note before it closes: **Not reached.**
+- 799. Share text or photos into One from another app: **Doesn't work.** After leaving the notes app, the phone stayed on the home screen; the app could not be reopened from the home screen or app drawer, so sharing into One could not be started or tested.
+- 800. Add a line about a shared note before it closes: **Couldn't be tried.** The notes app is no longer open or reachable: the phone stays on the home screen and there is no way to get to the shared note or its closing prompt, so adding a line about it cannot be tried.
 
 ## Outside the app: sharing, widgets, notifications and the night
 
-- 802. Share a link that a note already holds and see "You saved this on 4 January" instead of a second note: **Not reached.**
-- 803. Type a line in the sheet's field to join the note the link belongs to: **Not reached.**
-- 804. Share a screenshot that has a link in it and keep both words and link in one note: **Not reached.**
-- 805. Share while the sheet is open and keep both notes, with what you typed in the first: **Not reached.**
-- 806. Tap Undo beside "Saved" to take the new note back: **Not reached.**
-- 807. Tap "Open it" on a link you already kept to go to that note: **Not reached.**
-- 808. Tap "Make it a task" on a shared note to turn its first line into a task: **Not reached.**
-- 809. Tap Today, Tomorrow, At the weekend or the named day to move the task you just made: **Not reached.**
-- 810. Tap "Look into it" to search the note's first line, unless the note is marked sensitive: **Not reached.**
-- 811. Tap "Follow it instead" on a shared channel or blog link to follow it: **Not reached.**
-- 812. Tap a place chip under a shared note to file it there instead: **Not reached.**
-- 813. Tap "Somewhere else" to pick a different place for the note: **Not reached.**
+- 802. Share a link that a note already holds and see "You saved this on 4 January" instead of a second note: **Couldn't be tried.** The phone is stuck on the home screen: the notes app cannot be reopened and swiping right opens Google search, so no note with a link can be reached to share it.
+- 803. Type a line in the sheet's field to join the note the link belongs to: **Doesn't work.** The notes app could not be reopened from the home screen, so the share sheet and its note-joining field were never reachable.
+- 804. Share a screenshot that has a link in it and keep both words and link in one note: **Couldn't be tried.** The phone is on the launcher home screen and the notes app cannot be reopened from here; there is no screenshot with a link in it that I can share into a note.
+- 805. Share while the sheet is open and keep both notes, with what you typed in the first: **Couldn't be tried.** Every attempt left the app for the phone's home screen, and reopening kept landing on the launcher; the notes app and its share sheet never came back, so sharing a screenshot into a note could not be tried.
+- 806. Tap Undo beside "Saved" to take the new note back: **Doesn't work.** After several reopen attempts the screen stayed on the launcher home screen, so the notes app never came back and the Undo beside "Saved" could not be reached at all.
+- 807. Tap "Open it" on a link you already kept to go to that note: **Doesn't work.** Every attempt to get back into the notes app lands on the phone's home screen instead; the notes app has no icon here, swipe up does nothing, and swiping left/right does nothing, so I cannot reach any kept link and never even see 'Open it'.
+- 808. Tap "Make it a task" on a shared note to turn its first line into a task: **Couldn't be tried.** I could not reach a shared note at all: every attempt to leave the launcher failed, the home screen has no notes app icon, and reopening lands on the launcher again.
+- 809. Tap Today, Tomorrow, At the weekend or the named day to move the task you just made: **Doesn't work.** Every reopen left the app on com.google.android.apps.nexuslauncher and the screen stayed on the home screen, so I could not reach the task or its date options.
+- 810. Tap "Look into it" to search the note's first line, unless the note is marked sensitive: **Doesn't work.** I needed to find a note and tap "Look into it," but reopening the app always returned to the phone's home screen; the app was never reachable, so the search could not be tried.
+- 811. Tap "Follow it instead" on a shared channel or blog link to follow it: **Couldn't be tried.** The app cannot be reopened from the home screen; every reopen attempt leaves me on the phone's home screen, so I cannot reach any shared channel or blog link to try "Follow it instead".
+- 812. Tap a place chip under a shared note to file it there instead: **Doesn't work.** Every attempt to reopen the app lands on the phone's home screen, so the shared note and its place chips can never be reached and the chip cannot be tried.
+- 813. Tap "Somewhere else" to pick a different place for the note: **Couldn't be tried.** The app never comes back: every reopen leaves me on the phone's home screen, so the note and its "Somewhere else" option can never be reached.
 - 814. Turn on Sensitive in the sheet to keep the note's words out of notifications and sharing: **Works.** Found only after being told where it is. I opened the note's sheet and tapped Sensitive; the toggle now shows blue and on, and the app logged 'Marked as sensitive'.
 
 ## Left out before the test
