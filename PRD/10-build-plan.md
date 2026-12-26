@@ -378,7 +378,7 @@ Packages in one wave don't need each other and don't write the same files. So se
 | --- | --- | --- | --- | --- |
 | PK-P17 | In short, by AI | S | P11, M3, M4, P16 | P2.1 |
 | PK-A5 | Running a typed line | M | A2, A3, A4, M3, M4, O2, TP3, T7 | S3.1, S3.4 |
-| PK-M6 | Services and keys page | M | M2, M5 | C1.2, C3.4 |
+| PK-M6 | Keys for AI and search page | M | M2, M5 | C1.2, C3.4 |
 
 **Wave 5.3**
 

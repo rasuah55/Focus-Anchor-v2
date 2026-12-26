@@ -98,7 +98,7 @@ private const val NOT_THERE = "Sent. No copy on the desktop yet."
 
 private val SET_UP = listOf(
     "Make one private repository on GitHub with a README, and write its name here.",
-    "Make a key for that repository and save it under Services and keys, as GitHub copy.",
+    "Make a key for that repository and save it under Keys for AI and search, as GitHub copy.",
     "Make up a passphrase and save it there too.",
     "Put the program on your computer, and type the same three into it.",
 )

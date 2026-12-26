@@ -18,7 +18,7 @@ class NoKeyTest {
     private fun ai(f: HealthFacts) = health(f, now, ZoneId.of("UTC")).firstOrNull { it.id == "ai" }
 
     @Test fun withoutAKeyItNeverSaysThatAiIsAnswering() {
-        assertEquals(HealthLine("ai", true, "No AI key yet. Plain rules are doing its work.", "Services and keys"), ai(facts(aiKey = false)))
+        assertEquals(HealthLine("ai", true, "No AI key yet. Plain rules are doing its work.", "Keys for AI and search"), ai(facts(aiKey = false)))
         assertEquals("No AI key yet. Plain rules are doing its work.", ai(facts(aiKey = false, aiOkAt = now))?.text)
     }
 

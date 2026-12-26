@@ -6,6 +6,7 @@
 
 - The packages not begun are **on hold**, not to be built unasked: RO-F1, L1, T2, N5, P2, O3, D3, A3, C1, C2. They stay written down in `round-out.md`. Of C1, item 1 is in (what is made from something sensitive is sensitive).
 - The 24 audits became four, done: data and backups, the limit on spending, what leaves the phone, the version to install. What they found and didn't put right is under "Known, and left" below.
+- After installing it, the user found Settings and the keys hard to find. In since then: a gear beside the box, keys first, search that finds settings, and DeepSeek's own web search with its key (searches only; the AI stays on OpenRouter). `To try/Guide.md` maps every screen. Blind testers (`PRD/tools/ux/README.md`) show what is hard to find; the user picks from their list what is changed next.
 - **What the user runs into on their phone decides what is built next.** One or two agents at a time, small changes, no new rounds of their own.
 
 ## On a new computer

@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
@@ -36,9 +37,11 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Density
@@ -72,8 +75,39 @@ fun Route.tab(): Tab = when (this) {
     val typing = WindowInsets.isImeVisible
     Column(Modifier.fillMaxSize().background(Look.colors.bg).statusBarsPadding().imePadding()) {
         Box(Modifier.weight(1f).fillMaxWidth()) { content() }
-        if (route !is Route.FirstStart && route !is Route.BoxScreen && route !is Route.NoteOf) Box(Modifier.fillMaxWidth().padding(horizontal = Look.space.side, vertical = Look.space.s)) { box() }
+        if (route !is Route.FirstStart && route !is Route.BoxScreen && route !is Route.NoteOf) Row(
+            Modifier.fillMaxWidth().padding(horizontal = Look.space.side, vertical = Look.space.s), verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.weight(1f)) { box() }
+            if (route !is Route.LogStatus) SettingsButton { go(Route.LogStatus()) }
+        }
         if (!typing && route !is Route.FirstStart) Places(route.tab(), go)
+    }
+}
+
+/** The way into Settings, beside the box on every screen. */
+@Composable private fun SettingsButton(onTap: () -> Unit) {
+    Box(
+        Modifier.padding(start = Look.space.s).size(Look.space.touch).clip(CircleShape).clickable(role = Role.Button, onClick = onTap)
+            .semantics { contentDescription = "Settings" },
+        contentAlignment = Alignment.Center,
+    ) {
+        val color = Look.colors.inkMuted
+        Canvas(Modifier.size(24.dp)) {
+            val u = size.width / 24f
+            val gear = Path()
+            for (i in 0 until 32) {
+                // Eight teeth of four corners each: up, along the top, down, along the bottom.
+                val far = if (i % 4 < 2) 9.8f else 7.2f
+                val a = (i + if (i % 4 < 2) (if (i % 4 == 0) 0.25f else -0.25f) else 0f) * PI / 16
+                val x = (12f + far * cos(a).toFloat()) * u
+                val y = (12f + far * sin(a).toFloat()) * u
+                if (i == 0) gear.moveTo(x, y) else gear.lineTo(x, y)
+            }
+            gear.close()
+            drawPath(gear, color, style = Stroke(width = 1.7f * u, join = StrokeJoin.Round))
+            drawCircle(color, radius = 3f * u, center = Offset(12f * u, 12f * u), style = Stroke(width = 1.7f * u))
+        }
     }
 }
 

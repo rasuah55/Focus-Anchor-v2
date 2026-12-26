@@ -8,7 +8,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.oneapp.app.AppGraph
 import dev.oneapp.app.ui.log.ProjectDelete
+import dev.oneapp.app.ui.Route
 import dev.oneapp.app.ui.routeTo
+import dev.oneapp.app.ui.status.settingsGroup
 import dev.oneapp.app.ui.parts.UndoState
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.assistant.LineKind
@@ -16,8 +18,10 @@ import dev.oneapp.core.dayOf
 import dev.oneapp.core.model.Kind
 import dev.oneapp.core.model.Tables
 import dev.oneapp.core.model.TopicState
-import dev.oneapp.core.search.spotOf
+import dev.oneapp.core.search.settingsFor
+import dev.oneapp.core.search.spotsFor
 import dev.oneapp.core.settings.Settings
+import dev.oneapp.core.settings.Where
 import dev.oneapp.core.text.ageWords
 import dev.oneapp.core.today
 import dev.oneapp.data.AnswerState
@@ -217,8 +221,10 @@ class BoxModel(
             if (line != searched) wanted = FOUND_PAGE
             val finds = if (words.isBlank()) null else graph.searchBook.page(words, wanted)
             val things = if (finds == null) emptyList() else foundGroups(graph, words, finds.hits)
-            // The name of a screen or a setting: its row is on top.
-            val spot = spotOf(words)?.let { FoundGroup(GO_TO, listOf(FoundRow(it.title, null, null, routeOf(it, graph.clock.today())))) }
+            // Screens and settings that the line may mean: their rows are on top.
+            val places = spotsFor(words).map { FoundRow(it.title, null, null, routeOf(it, graph.clock.today())) } +
+                settingsFor(words).map { FoundRow(it.label, null, null, if (it.where == Where.FINE) Route.FineTuning else Route.LogStatus(settingsGroup(it.key))) }
+            val spot = FoundGroup(GO_TO, places).takeIf { places.isNotEmpty() }
             val found = listOfNotNull(spot) + things
             if (_state.value.line.trim() != line) return@launch
             searched = line

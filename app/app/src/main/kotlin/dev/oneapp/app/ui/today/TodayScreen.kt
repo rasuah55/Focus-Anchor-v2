@@ -146,7 +146,7 @@ private fun cardOpen(state: TodayState): Boolean = state.open.any { it in state.
 @Composable private fun FirstLine(text: String, onHold: () -> Unit, onTap: () -> Unit) {
     Text(
         buildAnnotatedString { append(text); append(" "); withStyle(SpanStyle(color = Look.colors.inkMuted)) { append("›") } },
-        Modifier.fillMaxWidth().semantics { heading() }.combinedClickable(role = Role.Button, onClickLabel = "Open Log and status", onClick = onTap,
+        Modifier.fillMaxWidth().semantics { heading() }.combinedClickable(role = Role.Button, onClickLabel = "Open Settings", onClick = onTap,
             onLongClickLabel = "Change what's shown", onLongClick = onHold),
         style = Look.type.display, color = Look.colors.ink,
     )

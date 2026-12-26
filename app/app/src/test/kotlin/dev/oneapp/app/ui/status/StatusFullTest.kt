@@ -146,7 +146,7 @@ class StatusFullTest {
         folded = listOf(HealthLine("backup", true, "Backed up this morning.", "Backup and desktop")),
         allRunning = true,
         going = listOf("Opened on 24 of the last 30 days"),
-        groups = listOf("Digest and notifications", "What it may do alone", "AI and money", "Backup and desktop", "Services and keys", "Phone").map { name ->
+        groups = listOf("Keys for AI and search", "Digest and notifications", "What it may do alone", "AI and money", "Backup and desktop", "Phone").map { name ->
             SettingGroup(name, if (name == "Backup and desktop") listOf(SettingItem(Settings.backupFolder, ""), SettingItem(Settings.wifiOnly, true)) else emptyList())
         },
     )
@@ -164,9 +164,9 @@ class StatusFullTest {
     @Test fun theBlocksStandInTheOrderOfTheMap() {
         compose.shot("status-full-all") { Page("backup") }
         val order = listOf(
-            "₹148 of ₹2,000 this month.", "Everything is running.", "How it's going", "Digest and notifications", "What it may do alone", "AI and money",
+            "₹148 of ₹2,000 this month.", "Keys for AI and search", "Digest and notifications", "What it may do alone", "AI and money",
             "Backup and desktop", "Backup folder", "Backups", "Back up now", "Download everything", "Bring things in", "Bring back a copy", "Keep a copy on my desktop",
-            "Services and keys", "Phone", "Fine tuning", "My profile", "What it thinks I like", "Make a report", "Waiting for a yes", "Search the log", "Filed 3 notes",
+            "Phone", "Fine tuning", "My profile", "What it thinks I like", "Everything is running.", "How it's going", "Make a report", "Waiting for a yes", "Search the log", "Filed 3 notes",
             "Show older", "Recently deleted",
         )
         val tops = order.map { top(it) }
@@ -229,7 +229,7 @@ class StatusFullTest {
         val model = StatusModel(graph)
         model.state.await { !it.loading }
         compose.setContent { OneTheme { val s by model.state.collectAsState(); StatusScreen(s, model::on, {}, blocks = statusBlocks(graph)) } }
-        compose.waitUntil(30_000) { compose.onAllNodesWithText("Log and status").fetchSemanticsNodes().isNotEmpty() && compose.onAllNodesWithText("Settings").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(30_000) { compose.onAllNodesWithText("Keys for AI and search").fetchSemanticsNodes().isNotEmpty() }
         val list = compose.onNode(hasScrollToNodeAction())
         list.performScrollToNode(hasText("Backup and desktop"))
         compose.onNodeWithText("Backup and desktop").performClick()
@@ -238,8 +238,8 @@ class StatusFullTest {
         list.performScrollToNode(hasText("AI and money"))
         compose.onNodeWithText("AI and money").performClick()
         compose.waitUntil(30_000) { compose.onAllNodesWithText("Nothing spent this month.").fetchSemanticsNodes().isNotEmpty() }
-        list.performScrollToNode(hasText("Services and keys"))
-        compose.onNodeWithText("Services and keys").performClick()
+        list.performScrollToNode(hasText("Keys for AI and search"))
+        compose.onNodeWithText("Keys for AI and search").performClick()
         list.performScrollToNode(hasText("What leaves this phone"))
     }
 

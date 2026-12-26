@@ -11,6 +11,7 @@ import dev.oneapp.core.net.Outgoing
 import dev.oneapp.core.net.Unsendable
 import dev.oneapp.core.net.neverSent
 import dev.oneapp.core.research.search.BRAVE
+import dev.oneapp.core.research.search.DEEPSEEK
 import dev.oneapp.core.research.search.Hit
 import dev.oneapp.core.research.search.appStore
 import dev.oneapp.core.research.search.EXA_LITE
@@ -183,7 +184,7 @@ class SearchDesk(
         /** Where the free sources stand in for each other. Elsewhere each finds different things, so all are asked. */
         val ONE_IS_ENOUGH = setOf(Place.NEWS, Place.PAPERS)
         val NO_PAID = setOf(Place.PAPERS, Place.REPOS, Place.PODCASTS)
-        val PAID: Map<String, Paid> = listOf(EXA_LITE, TAVILY_BASIC, BRAVE).associateBy { it.name }
+        val PAID: Map<String, Paid> = listOf(EXA_LITE, TAVILY_BASIC, DEEPSEEK, BRAVE).associateBy { it.name }
     }
 }
 

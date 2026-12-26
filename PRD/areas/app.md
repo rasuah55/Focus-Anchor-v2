@@ -66,7 +66,7 @@ Must · covers S2-01, S2-02, S2-03, S2-04, S2-06
 | Post ideas, **More** | `posts.open`, `posts.subjectDays` |
 | Study, **More** | `study.retention` |
 
-Log and status groups: "Digest and notifications" (`notify.deadlines`, `.digest`, `.bigNews`, `.timers`, `quiet.from`, `.until`); "What it may do alone" (`alone.*`); "AI and money" (`money.monthLimitInr`, `.askAboveInr`, `ai.on`, `.model`, `.spareModels`, `.providersOff`); "Backup and desktop" (`backup.folder`, `desktop.on`, `.repo`, `sync.wifiOnly`); "Services and keys" (`search.services`, keys); "Phone" (B1.2). "Fine tuning": every `Where.FINE` one, in `Settings.all` order.
+Log and status groups: "Digest and notifications" (`notify.deadlines`, `.digest`, `.bigNews`, `.timers`, `quiet.from`, `.until`); "What it may do alone" (`alone.*`); "AI and money" (`money.monthLimitInr`, `.askAboveInr`, `ai.on`, `.model`, `.spareModels`, `.providersOff`); "Backup and desktop" (`backup.folder`, `desktop.on`, `.repo`, `sync.wifiOnly`); "Keys for AI and search" (`search.services`, keys); "Phone" (B1.2). "Fine tuning": every `Where.FINE` one, in `Settings.all` order.
 
 **What I see.** A row: `label`, value, **Back to normal** if changed. A switch, minus and plus, time picker, text field or movable chips, by type; `alone.*` chips "Alone", "Ask first", "Off" (`alone`, `ask`, `off`); `alone.rhythm` and `alone.fileNotes` have only "Alone" and "Off". Back goes one layer up, closing a card first. Every setting that isn't "Fine tuning" can be changed on a screen. A list of known things is ticked, such as "Providers never to use".
 **Limits.** Never outside `range`.
@@ -249,14 +249,14 @@ Must · covers B3-03
 ### B3.3 · Shows whether everything is running
 Must · covers B3-04
 **What happens.** Log and status starts with `health()`; all good adds "Everything is running." Folded below: "How it's going", the four counts of `01-product.md`.
-**What I see.** Late lines and the money line stand open; the good ones are folded under "Everything is running." (or "The rest is running."). Line (status id): good / late. Late when. Group a tap opens. With AI on and no key, the `ai` line reads "No AI key yet. Plain rules are doing its work.", opens Services and keys and is no fault; with a key and no answer yet there is no line. While there is no AI key, one quiet line **What a key adds** leads there, here and on Following.
-- search (`search:<name>`): "Searched this morning." / "No search has worked since Monday." 24 h and one failing. Services and keys
+**What I see.** Late lines and the money line stand open; the good ones are folded under "Everything is running." (or "The rest is running."). Line (status id): good / late. Late when. Group a tap opens. With AI on and no key, the `ai` line reads "No AI key yet. Plain rules are doing its work.", opens Keys for AI and search and is no fault; with a key and no answer yet there is no line. While there is no AI key, one quiet line **What a key adds** leads there, here and on Following.
+- search (`search:<name>`): "Searched this morning." / "No search has worked since Monday." 24 h and one failing. Keys for AI and search
 - digest (newest row): "Digest ready this morning." / "No new digest since Monday." 36 h. Phone
 - `backup`: "Backed up this morning." / "No backup since Monday." 48 h or no folder. Backup and desktop
 - `desktop`, if on: "Desktop copy from yesterday." / "No desktop copy since Monday." `desktop.lateDays`. Backup and desktop
 - `ai`, if on: "AI is answering." / "AI isn't answering." failing 24 h. AI and money
 - money: "₹148 of ₹2,000 this month." / "This month's money is used up." level `NONE`. AI and money
-- `mail`, if set up: "Newsletters checked this morning." / "No newsletters checked since Monday." 48 h. Services and keys
+- `mail`, if set up: "Newsletters checked this morning." / "No newsletters checked since Monday." 48 h. Keys for AI and search
 - phone, read live: "The phone lets me work in the background." / "The phone may stop me at night." not exempt or restricted. Phone
 
 Never yet counts as good: "No backup yet." A backup without a folder is late; other parts that never ran have no line.

@@ -84,7 +84,7 @@ internal fun routeOf(spot: Spot, today: LocalDate): Route = when (spot) {
     Spot.ALONE -> Route.LogStatus("What it may do alone")
     Spot.MONEY -> Route.LogStatus("AI and money")
     Spot.BACKUP -> Route.LogStatus("Backup and desktop")
-    Spot.KEYS -> Route.LogStatus("Services and keys")
+    Spot.KEYS -> Route.LogStatus("Keys for AI and search")
     Spot.PROFILE -> Route.Profile
     Spot.FINE -> Route.FineTuning
     Spot.LIKES -> Route.Likes

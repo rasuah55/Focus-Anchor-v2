@@ -80,11 +80,11 @@ sealed interface StatusEvent {
 
 /** The settings of each group, by the names of 07-screens.md. "Phone" has no setting of its own: its rows are the skipped steps. */
 private val GROUPS: List<Pair<String, List<Setting<*>>>> = listOf(
+    "Keys for AI and search" to listOf(Settings.searchServices),
     "Digest and notifications" to listOf(Settings.notifyDeadlines, Settings.notifyDigest, Settings.notifyBigNews, Settings.notifyTimers, Settings.quietFrom, Settings.quietUntil),
     "What it may do alone" to listOf(Settings.aloneFile, Settings.aloneRhythm, Settings.aloneLearn, Settings.aloneSleep, Settings.alonePause, Settings.aloneTasks, Settings.aloneFromNotes),
     "AI and money" to listOf(Settings.monthLimitInr, Settings.askAboveInr, Settings.aiOn, Settings.aiModel, Settings.aiSpareModels, Settings.aiProvidersOff),
     "Backup and desktop" to listOf(Settings.backupFolder, Settings.desktopOn, Settings.desktopRepo, Settings.wifiOnly),
-    "Services and keys" to listOf(Settings.searchServices),
     "Phone" to emptyList(),
 )
 
