@@ -1,0 +1,24 @@
+{
+"Tapping 'Pick a folder' leaves the app entirely and lands in the phone's file browser, where the app's own destination is refused with 'Can't use this folder'. I cannot choose where my backup goes, and I get no message from the app saying the folder was rejected or what to do instead. *At: 'Pick a folder' under Backup and desktop → 'You can’t use this folder / To protect your privacy, choose another folder'.* (Doesn't work, bothers)": {
+"g": "wrong"
+},
+"The Asleep chip is still outlined as chosen while 'Asleep · 23' is shown, and no project rows, no 'Working on' heading and no Finished or Dropped rows appear anywhere, so the filter state hides the working projects and only a count of 23 is given with no way to see them. *At: Asleep (on) chip and the 'Asleep · 23' row.* (Unclear, bothers)": {
+"g": "blank"
+},
+"The app crashed: .Pattern.compile(Pattern.java:921) 12-26 04:01:11.505 12791 12807 E AndroidRuntime: at kotlin.text.Regex.&lt;init>(Regex.kt:90) 12-26 04:01:11.505 12791 12807 E AndroidRuntime: at dev.oneapp.core.opps.OppSources.&lt;clinit>(OppSources.kt:69) 12-26 04:01:11.505 12791 12807 E AndroidRuntime: ... 11 more *At: 74. reopen (expected: The screen is now the phone's home screen after the camera detour; reopen to get back to the notes screen and continue trying the remaining ; stored: nothing).* (Doesn't work, stops you)": {
+"g": "crash"
+},
+"(dark) The app has crashed to the home screen ('One keeps stopping'), so no news screen is reachable and nothing on today's digest can be read or tried. *At: One keeps stopping.* (Doesn't work, stops you)": {
+"g": "crash",
+"d": "no"
+},
+"After leaving the app for the system file chooser, the chooser keeps showing the phone's root folder (with an unrelated 'ui.xml' file) instead of any folder that holds the notes, so I still have no place to pick a note file from. *At: file chooser screen 'sdk_gphone64_x86_64' / 'Files on sdk_gphone64_x86_64'.* (Unclear, bothers)": {
+"g": "wrong"
+},
+"**The feature itself:** The notes app could not be reopened from the home screen, so the share sheet and its note-joining field were never reachable.": {
+"g": "reach"
+},
+"**The feature itself:** I needed to find a note and tap \"Look into it,\" but reopening the app always returned to the phone's home screen; the app was never reachable, so the search could not be tried.": {
+"g": "reach"
+}
+}

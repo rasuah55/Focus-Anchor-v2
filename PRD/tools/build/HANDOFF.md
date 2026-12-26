@@ -19,9 +19,9 @@
 - `PRD/tools/ux/found.jsonl.gz`: the same as data, with what was done just before each fault. Work with this one, by script: the lists are too long to read whole (1.4 and 1.6 MB). `make_list.py` writes the lists from it. The pictures of every step are on the runs' pages on GitHub (UX test, 26 December) for 30 days.
 - All 44 screens and 781 features were tried; 284 more can't be tried on an emulator (`left-out.json`). It cost $5.66 of DeepSeek credit in all; $2.63 of the user's $10 budget is left in the account.
 
-**Nothing on the list has been put right.** Next, with the user, in this order:
+**Only the crash (`OppSources.kt:69`) has been put right.** The rest is untouched. The list is sorted into 22 groups in `To try/Problems by group/` (start with `00 Overview.md`); repeats are still in it, as the user wants. `PRD/tools/ux/tag.py` did it: `tags.json` holds DeepSeek's answers, `tags-by-hand.json` the corrections, `python3 tag.py write` writes the files again. Next, with the user, in this order:
 
-1. Decide how the list is used. A suggestion: bring repeats together by script and DeepSeek, throw out what only the made-up data caused, then let the user pick by group and not line by line. The crash (`OppSources.kt:69`) is certain, tiny and stops a whole feature on every phone: ask to put it right first.
+1. Refine the groups and bring repeats together ("We'll refine and deal with the repeats later"). Wait for their word. Their own two problems are to be put right later too.
 2. Put right what the user picks, small changes at a time.
 3. Revise `To try/Guide.md`, and give it to the AI helper inside the app, so it can answer "how do I …".
 
