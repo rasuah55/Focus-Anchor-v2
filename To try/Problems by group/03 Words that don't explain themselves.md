@@ -1,685 +1,118 @@
 # Words that don't explain themselves
 
-468 lines, repeats included. What belongs here: there are words, but their meaning, purpose, price or consequence isn't clear; technical words; a label that doesn't say what it does.
+What belongs here: there are words, but their meaning, purpose, price or consequence isn't clear; technical words; a label that doesn't say what it does.
+
+## What the review found
+
+Claude read the 468 lines of this group on 26 December 2026 and checked the main causes in the code, not on a phone. Repeats are now one line each, and false alarms are gone. "Seen" says how many of the testers' lines stand behind an item; the numbers are rough. All the original lines are still in `Problems.md`.
+
+- **Most of it is real**, unlike "Cut off or covered". But it is a matter of understanding: what a tester didn't grasp, somebody who knows the app may.
+- **Three causes come back on many screens:** the box and its +, sheets that don't name what they act on, and "Back to normal". Together they are about 30% of the lines. The rest is spread thin: many small wordings, seen once or twice each.
+- **Some are mistakes and not a matter of wording.** They stand first.
+- **Many lines ask for an explanation beside a button.** Explaining every one would crowd the pages, which is a complaint of its own in "Crowded, empty or untidy layout".
+- **"No heading" doesn't always mean that the sheet has none.** Often it has one ("Move", "Check back", "Replace it") that doesn't say what it is about.
+
+## Mistakes
+
+- [ ] Deleting a project with "Delete the notes too" says "Its 50 notes go too", but notes that also stand in another place stay. In the test 34 of 50 went. The sheet counts all of them (`DeletedSection.kt:48`, `LogModel.kt:127`). (Seen 3 times, *bothers*)
+- [ ] A finding says ". Nobody else has reported this yet.", with a full stop in front. It happens when there is no reason for the trust in the source (`FindingCards.kt:88`). (Seen 3 times, *bothers*)
+- [ ] The word of the command gets into the name of the topic: "Planned Follow", "Following Follow local news", "News and reports about follow." The cause wasn't traced. (Seen about 7 times, *bothers*)
+- [ ] In Fine tuning the two gaps between looks show "1.0" and "30.0"; every other number is whole. (Seen once, *bothers*)
+- [ ] "Give it a name and a format." stays when the format is filled and only the name is missing (adding a place for posts). (Seen once, *bothers*)
+
+## The box and its +
+
+- [ ] One field does several jobs: "Add, find or ask anything", "Add to Photo book, or ask anything". Before it is sent, nothing says whether the line becomes a note, a task, a question or a search. (Seen about 15 times, *bothers*)
+- [ ] The + has no word. Beside or inside the field it adds something new at one time and sends the line at another. With a task, a reminder or a project there is only the +; with a note there is also "Save". (Seen about 18 times, *bothers*)
+- [ ] "New note ×", "New task ×", "New reminder ×": it isn't clear whether × takes away the kind, the text or the whole note. (Seen about 11 times, *bothers*)
+- [ ] "Answers you get will be kept here." stands above a note, a task or a project that is being written, where it has nothing to do with it. (Seen about 11 times, *bothers*)
+- [ ] The kinds "Command" and "Follow" don't say what they do, and the button is called "Go", "Save" or + depending on the kind. (Seen about 9 times, *bothers*)
+- [ ] A command gets an answer that doesn't say what happened: "Which one?" doesn't say that it is about deleting; after "resume …" there is only a rule; tasks are listed without saying that they are my tasks. (Seen about 5 times, *bothers*)
+- [ ] "I can't think that through right now, but here's what I found." and "Nothing of yours answers this." don't say why, for example that there is no key for the AI. (Seen about 7 times, *bothers*)
+- [ ] "Look on the web · about ₹3" doesn't say that this is what a tap will cost. (Seen 3 times, *bothers*)
+
+## Sheets that don't say what they act on
+
+- [ ] The More menu of a note has no title and doesn't name the note, though "Delete" and "Sensitive" are in it. (Seen about 8 times, *bothers*)
+- [ ] The More menu of a topic, a project and a card on Today doesn't name it either, though "Stop", "Drop" and "Delete" are in it. (Seen about 7 times, *bothers*)
+- [ ] "Move" names neither the task nor that it is about the day. (Seen 3 times, *bothers*)
+- [ ] "Check back" doesn't name the note, decision or project, nor which day "In two weeks" is. Afterwards "Check back on 28 December" doesn't say what will happen on that day. (Seen about 7 times, *bothers*)
+- [ ] "Replace it" doesn't name the decision that is replaced. (Seen about 4 times, *bothers*)
+- [ ] The sheet for filing doesn't name the note it files. (Seen about 4 times, *bothers*)
+- [ ] The sheets to choose a topic or a project say only "Topic", or nothing. (Seen about 6 times, *bothers*)
+- [ ] The sheet to follow something has only the name as its title. It doesn't say that this sets up a search, when the first results come, or how to stop it. (Seen about 10 times, *bothers*)
+- [ ] "Take a break" and "New habit" don't say that they are about a habit, or which one. The day picker for the break doesn't say whether it is for the start or the end. (Seen about 6 times, *bothers*)
+- [ ] "Pause" shows only "Until I say" and "Until a date". (Seen 2 times, *bothers*)
+- [ ] Adding a place for posts has no title; a saved place looks like a new one. (Seen 2 times, *bothers*)
+
+## Settings
+
+- [ ] "Back to normal" doesn't say what it resets. It resets only the setting above it, and shows only when that one was changed, but it stands loose between two settings. Beside "Pick a folder" it takes the folder away. (Seen about 35 times, *stops you*)
+- [ ] The first rows are statements and not names: "No backup yet.", "₹0 of ₹2,000 this month.", "The phone may stop me at night." They don't say what opens. (Seen about 14 times, *bothers*)
+- [ ] "Cost at your pace: unknown" on every model: neither what "your pace" is nor what would make it known. (Seen about 7 times, *bothers*)
+- [ ] "In use", "A spare", "Use", "Take off spares": what a spare is for, and what "Use" changes, isn't said. (Seen about 6 times, *bothers*)
+- [ ] "Alone", "Ask first" and "Off" don't say what will happen. "Set how often and how deep to search" sounds like a setting for how often, but only says whether the app may do it. (Seen 3 times, *bothers*)
+- [ ] Amounts of money stand without ₹: 2000, 20. (Seen 2 times, *small*)
+- [ ] Fine tuning speaks in words of its own: "the catch-up", "the night's work", "a skipped item returns", "one area". The numbers have no unit beside them. (Seen about 9 times, *bothers*)
+- [ ] After a key is saved or tested, "Saved on this phone", "That key wasn't accepted." and "Save a key first." don't name the service, and the next heading is another one. (Seen 4 times, *bothers*)
+- [ ] "DeepSeek" stands once as the maker of a model and once as a heading for web search; what Exa is for isn't said. (Seen 3 times, *bothers*)
+
+## Backup, the desktop copy and bringing things in
+
+- [ ] "Bring things in" offers "Choose a file", "FocusAnchor's file", "Google Takeout zip" and "Add many" without a word on what each brings in. "Google Takeout" doesn't say that it is for notes from Keep. (Seen about 11 times, *bothers*)
+- [ ] "Repository the copy passes through (owner/name)" is not plain, gives no example, and can be typed into while the switch above it is off. (Seen about 10 times, *bothers*)
+- [ ] "Pick a folder", "Back up now", "Download everything" and "Bring back a copy" don't say what comes first or how they differ. (Seen about 5 times, *bothers*)
+- [ ] "Bring back a copy" doesn't say on its first page whether it replaces what is there. (Seen 3 times, *bothers*)
+- [ ] When a file is refused, the message doesn't name the file or say what kind would do: "I don't know this kind of file. Nothing was changed.", and the one about a damaged copy. (Seen 3 times, *bothers*)
+- [ ] "Add many": "One address or name a line", "Look", "1 found" and "1 I couldn't read" don't say what is looked for, which line was meant, or what was followed. "OPML" and "subscriptions.csv" stand there without plain words. (Seen about 10 times, *bothers*)
+
+## Projects, goals and tasks
+
+- [ ] "Put to sleep", "Finish", "Drop" and "Delete" stand under each other in the same look, without a word on how they differ or what can be taken back. (Seen about 10 times, *stops you*)
+- [ ] In a project's settings: "Field", "Repository link" and "Add tasks by itself" aren't plain; "Sensitive" and "Goal" don't say what they do. (Seen about 5 times, *stops you*)
+- [ ] "Start" and "Change" on the next step don't say that a timer starts, or what is changed. (Seen about 5 times, *bothers*)
+- [ ] "Something else" on Today turns the card into "15 minutes", "Low energy" and so on, without saying what they are for. (Seen 2 times, *bothers*)
+- [ ] "Make it smaller" opens "Smaller steps" with steps already filled in; nothing says whether they are suggestions, or are added a second time to steps that are there. (Seen about 6 times, *bothers*)
+- [ ] "Add a line" asks only for "Where it stands" and doesn't say what is saved, or where. (Seen 3 times, *bothers*)
+- [ ] "You wrote: …" under a project's title doesn't say that it is my last note there. (Seen 3 times, *bothers*)
+- [ ] A task's card and its timer pair a task with a project's name ("Photo book 2 · 25 minutes left") without saying which is which. (Seen about 4 times, *bothers*)
+- [ ] "Let it go" and "Delete" stand among harmless words in the same look. (Seen 3 times, *bothers*)
+
+## Following, findings and opportunities
+
+- [ ] "Not checked yet" doesn't say what will check it, or when. (Seen about 7 times, *bothers*)
+- [ ] "What a key adds" doesn't say which key, or that it leads to the keys. (Seen about 6 times, *bothers*)
+- [ ] "Where: News, the web" is taken back by the next line: web pages need a search key. (Seen 3 times, *bothers*)
+- [ ] "Change" beside "Look now", "Paused" or "Stopped" doesn't say what is changed. (Seen about 6 times, *bothers*)
+- [ ] "Not judged yet" and "Less trusted" don't say who judges, or compared with what. (Seen about 4 times, *bothers*)
+- [ ] The three ways to sort say little: "Fits best", "Matters most", "Like what I use". "Opened" among the filters is unclear too. (Seen about 4 times, *bothers*)
+- [ ] "Nothing matches these filters." doesn't say which filter is to blame. (Seen 4 times, *bothers*)
+- [ ] My profile: "Not filled in 14" doesn't say what opens. The age has chips and an empty field without saying that either will do; "Years of work · 5" has no unit, and other fields have no name in their sheet. (Seen about 8 times, *bothers*)
+- [ ] "Closes on 1 February" and "Next decision: 27 January" don't say what closes or is decided. (Seen 2 times, *bothers*)
+
+## Small wordings, seen once or twice each
+
+- [ ] "Look for opportunities", "Check back" and "Earlier wording" in a note's More menu are the app's own words. (*bothers*)
+- [ ] "Ideas for posts shown unfolded" and "Days before a used subject may come back" don't read like settings. (*bothers*)
+- [ ] "More" stands alone under a finding's buttons, and on Today it doesn't say that the other parts are behind it. "Less" on an open task folds it. (*bothers*)
+- [ ] "Going again" after a timer goes on. (*bothers*)
+- [ ] "That's all that fits. Rest is fine too." doesn't say what fits into what. (*bothers*)
+- [ ] "One thing worth a look" on Today doesn't name the thing. (*bothers*)
+- [ ] "17 more", "18 more" and "Asleep · 24" don't say what is counted. (*bothers*)
+- [ ] "Not counted yet" under "How it's going". (*bothers*)
+- [ ] The report for the maker holds an instruction to an AI ("Find the cause at these places, fix it and add a test."). (*bothers*)
+- [ ] "Last worked on" says "7 minutes ago" in one row and "Thursday" in the next. (*small*)
+- [ ] "Nothing linked yet." and "Nothing from here yet." don't say what would come there. (*bothers*)
 
-### following-empty: the same with nothing yet (23)
+## Not settled
 
-- [ ] The first three rows show only a status phrase with no name saying what the setting is (backup, money, night); I have to guess what each row is about before opening it. *At: "No backup yet.", "₹0 of ₹2,000 this month.", "The phone may stop me at night.".* (Unclear, bothers)
-- [ ] The tag "New note ×" looks like a removable chip but there is no word saying what it is or whether the × deletes the note or just the tag, and the editor gives no place to save or keep it. *At: New note ×.* (Unclear, bothers)
-- [ ] The Box shows the typed word "follow" in the field, but the result list under "Go to" shows only the plain row "Following"; there is no matching item for what I typed, no "Nothing found" message, and no hint whether the word is a command, a note or a topic search, so I cannot tell what this search does. *At: field "follow" and the "Go to" list with "Following".* (Unclear, bothers)
-- [ ] The title is simply "Follow" while the field below only says "I'll look for" a phrase about the typed word "follow", so the sheet does not name the topic I am actually about to follow or show what word is being searched for. *At: "Follow" heading and "News and reports about follow.".* (Unclear, bothers)
-- [ ] The confirmation card says "Planned Follow" with the single word "follow" below it, so it never names what was actually followed; it only echoes the raw search word. *At: Card "Planned Follow" / "follow".* (Unclear, bothers)
-- [ ] The 'Where' row says 'News, the web' and then warns that web pages need a search key, so it is unclear whether following this now gets news only or is waiting for web pages; the chevron gives no indication of what it changes. *At: 'News, the web' / 'Web pages need a search key. Until then I look in the news.'.* (Unclear, bothers)
-- [ ] Two separate pale cards sit under 'I'll look for' that read like descriptions, not fields; nothing says whether they are the topic that will be followed, editable search text, or just examples. *At: the two cards 'Positions hedge funds are building or cutting, from filings and market data' and 'Fund returns, launches, closures and money moving in or out'.* (Unclear, bothers)
-- [ ] The sheet reads like a settings form, but the only thing it will do is follow the topic 'What hedge funds are doing'; nothing on it says that following starts a plan, when the first results will come, or how to stop it later beyond the vague 'Until you stop it'. *At: Sheet 'What hedge funds are doing' above 'Follow this'.* (Unclear, bothers)
-- [ ] 'Not for this topic' does not say which topic it applies to; the source page is opened from a topic list but the row under 'Topics' only shows 'The world economy' as a link, so I cannot tell whether 'Not for this topic' removes it from that topic or from everything. *At: 'Not for this topic' next to 'Trust it' and 'Block it'.* (Unclear, bothers)
-- [ ] The page says 'Nothing from here yet.' and under 'Topics' lists only 'The world economy', but nothing says whether this source has been followed or is merely a catalogue entry, nor what 'Official source' is based on. *At: 'Official source' and 'Nothing from here yet.'.* (Unclear, bothers)
-- [ ] The add-options list still offers 'Task', 'Reminder', 'Project', 'Habit', 'Take a photo' and 'Choose photos' while a note is already open and 'New note ×' is set on, so I cannot tell whether tapping another item switches the note's type or starts a second thing. *At: the list above 'New note ×'.* (Unclear, bothers)
-- [ ] With a note being written, a 'Save' button is now shown in the composer, but the bare '+' still sits next to it in the same field, so two different actions are offered in one box with nothing saying how they differ. *At: 'Shopping list' field, '+' and 'Save'.* (Unclear, bothers)
-- [ ] The line saying that web pages need a search key and only news is looked at has a chevron suggesting it opens settings, but none of the settings promised for a followed topic (trust, pause, stop, how often) are visible here and the line's wording never says what opening it does. *At: 'Web pages need a search key. Until then I look in the news.'.* (Unclear, bothers)
-- [ ] The 'More' control has no cue of what it opens; the screen gives no hint that follow controls like Pause, Stop or Move under an area live there. *At: 'More'.* (Takes long, bothers)
-- [ ] The 'More' sheet lists actions but never says which topic they apply to, so while it is open there is no heading naming 'How foreign investors see India' and I cannot be sure that Stop or Move under an area will act on this topic rather than on everything followed. *At: 'More' sheet over 'How foreign investors see India'.* (Unclear, bothers)
-- [ ] The status line '"What a key adds' sits alone as a blue-ish tappable word with no explanation of what a key is or where it leads, so the quiet line the handbook describes has become an unexplained link. *At: 'What a key adds' under the Following heading.* (Unclear, small)
-- [ ] Under 'Go to' there is only the single plain row 'Following'; there is no matching result for the typed word 'follow' and no 'Nothing found' message, and nothing says what the 'Follow' button does apart from the word Go. *At: 'Go to' list with the row 'Following'.* (Unclear, small)
-- [ ] 'The world economy' says 'Not checked yet' with a chevron, but no word says what will check it, when, or what tapping does; and the other sections before any topic is followed are missing, so the page starts mid-list with no introduction. *At: 'The world economy / Not checked yet'.* (Unclear, small)
-- [ ] 'Save changes' is the only save button while 'Not now' sits beside it, but nothing says what will be saved or cleared when the text box is left empty; tapping 'Save changes' with nothing written risks a silent no-op. *At: 'Save changes' with empty field.* (Unclear, small)
-- [ ] The sheet never names what it is for; it opens from 'More' on 'The world economy' but no heading says these are options for that area, and 'Move under an area' or 'Stop' would affect the wrong thing if I opened it from elsewhere. *At: More sheet, top, above 'Dig into this'.* (Unclear, small)
-- [ ] Several rows in the sheet have a chevron (Look for opportunities, Remind me, Check back, Pause, Move under an area, Study this) while 'Dig into this' and 'Stop' have none, yet nothing says the chevron means a further choice and the unmarked rows act immediately, so the consequences of tapping are not visible before the tap. *At: 'Dig into this' and 'Stop' vs. the chevron rows in the More sheet.* (Unclear, small)
-- [ ] 'Change' is a bare blue word next to 'Look now'; nothing says what it changes or what will open, so I cannot tell whether it edits this topic's criteria, its sources, or its timing. *At: 'Change' beside 'Look now'.* (Unclear, small)
-- [ ] The topic says 'Ended' but nothing says what it ended from, when it ended, or whether it can be restarted, so I cannot tell its state or what to do next. *At: 'Ended' under 'Not checked yet'.* (Unclear, small)
+- [ ] A typed number outside its range seems to be taken: 9 where 0 to 5 is allowed. By the code it is marked as wrong and not saved. (Seen once, *bothers*)
+- [ ] After "Paused", the page doesn't say until when. (Seen 2 times, *bothers*)
 
-### notes: every note (18)
+## What was taken out
 
-- [ ] The bottom sheet has no title and nothing on it says which note it is acting on, so I cannot tell whether 'Delete' or 'Archive' applies to the note I opened. *At: sheet header above 'Sensitive', showing only [Drag handle].* (Unclear, bothers)
-- [ ] 'Look for opportunities' is maker language with no clue what it will do to the note or where the result goes. *At: 'Look for opportunities'.* (Unclear, bothers)
-- [ ] Tapping 'Make it a task', 'Make it a project', 'Make it a topic' or 'Make it a goal' are listed as identical plain rows with no explanation of what each creates or where it goes. *At: Make it a task / Make it a project / Make it a topic / Make it a goal.* (Unclear, bothers)
-- [ ] 'Look for opportunities' and 'Check back' are maker phrases with no hint of what they do or what appears afterwards. *At: Look for opportunities / Check back.* (Unclear, bothers)
-- [ ] The sheet has no title and nothing says which note it acts on, so I cannot tell what 'Pin', 'Archive' or 'Delete' apply to. *At: bottom sheet.* (Unclear, bothers)
-- [ ] 'Follow this' does not say what will happen or where it goes, and 'I'll look for', 'Where' are fragments with no explanation of the process being set up. *At: 'I'll look for', 'Where', 'Follow this'.* (Unclear, bothers)
-- [ ] The sheet's setting labels 'Ideas for posts shown unfolded' and 'Days before a used subject may come back' read like statements, not controls; with no word like setting or value on them, I cannot tell whether they are toggles, steppers, or plain text until I notice the bare blue + and − signs below. *At: Lines 'Ideas for posts shown unfolded' and 'Days before a used subject may come back' with − 3 + and − 90 +.* (Unclear, bothers)
-- [ ] Tapping the minus/plus signs changes a small number, but nothing on the sheet says what the number is (count of ideas? days? what 'shown unfolded' means for me), and the 'Give me ideas' row has no arrow or result shown here while 'Places and formats' has one, so I cannot tell if 'Give me ideas' does anything. *At: 'Give me ideas' row and the − 3 + stepper.* (Unclear, bothers)
-- [ ] The sheet gives no clue which note it acts on: no title, first line or filing appears anywhere on it, so I cannot tell what will be pinned, archived or deleted. *At: sheet with 'Sensitive', 'Add a photo', 'Pin', 'Archive' … 'Delete'.* (Unclear, bothers)
-- [ ] The sheet lists 'Put to sleep', 'Finish', 'Drop' and 'Delete' as plain identical rows with no wording saying what each does or that the last two remove the project, and no colour or warning separates the destructive ones. *At: rows 'Put to sleep', 'Finish', 'Drop', 'Delete' in the project sheet.* (Unclear, bothers)
-- [ ] The sheet gives no title or name of the note, project or topic it acts on, so I cannot tell what 'Rename', 'Download' or 'Delete' will change or remove. *At: top of the sheet, above 'Rename'.* (Unclear, bothers)
-- [ ] The 'Next: Next step for Tax papers 2' card offers 'Start' and 'Change' but does not say what 'Start' actually starts (a timer, a step, a note) or where 'Change' leads, so I cannot tell what the button will do. *At: 'Start' and 'Change' under 'Next: Next step for Tax papers 2'.* (Unclear, bothers)
-- [ ] The 'Add to Tax papers 2, or ask anything' field has a lone '+' beside it and no visible send action; the row is labelled as if it adds to the project, but typing something and pressing '+' is not explained anywhere. *At: 'Add to Tax papers 2, or ask anything' with '+'.* (Unclear, bothers)
-- [ ] The '+' button beside the active add field is the only visible control to act after typing. It has no label matching the add field, and the field itself invites questions as well as adding to the project, so I cannot tell whether '+' will add a note, file something, or send a question. The lone plus has no meaning described. *At: 'Add to Tax papers 2, or ask anything' field with the '+' button.* (Unclear, bothers)
-- [ ] The sheet is headed only 'Topic' and lists 29 topic chips, but nothing says which note the topic will be attached to or what tapping a chip does; all chips look the same, with no selected state shown. *At: Topic sheet with 'AI and the open web' … 'What hedge funds are doing'.* (Unclear, small)
-- [ ] The 'Add to Tax papers 2, or ask anything' field has only a '+' beside it and no visible send control or wording saying what happens after typing; it reads as a search box rather than an input for adding to the project. *At: 'Add to Tax papers 2, or ask anything'.* (Unclear, small)
-- [ ] The 'Last here 7 days ago' line is plain grey text with no context, so I cannot tell whether it refers to the project, the note quoted above, or the last time I opened this screen. *At: 'Last here 7 days ago'.* (Unclear, small)
-- [ ] With the field active under 'Answers you get will be kept here.' there is no label or hint that typing an item will add it to Tax papers 2; the sentence talks of answers, while the field talks of adding to the project, giving two different promises in two lines. *At: 'Answers you get will be kept here.' above 'Add to Tax papers 2, or ask anything'.* (Unclear, small)
-
-### project: one project: its work, tasks, notes, decisions, time (17)
-
-- [ ] The sheet does not say what 'Follow this' does once tapped — where results go, whether the watch is saved, or how to stop it later; only 'Until you stop it' hints at a stop, with no control shown. *At: 'Follow this' and 'Until you stop it'.* (Unclear, bothers)
-- [ ] The sheet is titled 'Move' and offers five dates for a task that already shows 'Fri 25 Dec' and, one chip later, 'No deadline'. Nothing says what is being moved — the task, its date, or it to another project — and with a due date and 'No deadline' both set, I can't tell which the pick will change. *At: Move sheet: 'Tomorrow', 'This weekend', 'Next week', 'Pick a day'.* (Unclear, bothers)
-- [ ] The project line 'You wrote: "पौधों को शाम को पानी दें।"' sits directly under the project title with nothing saying what it is or where it came from, so it looks like part of the project's description. Tapping it does nothing, though it reads like a note I could open. *At: You wrote: "पौधों को शाम को पानी दें।" under the title Photo book.* (Unclear, bothers)
-- [ ] The sheet that opens from the Change link is headed 'Next step' and its field already contains 'Next step for Photo book', yet the card behind says 'Next: Next step for Photo book' as if that were the current step, so I cannot tell whether this is the existing next step being edited or a suggestion I am meant to accept. *At: Next step sheet (field 'Next step for Photo book', button 'Set next step') over the 'Next: Next step for Photo book' card.* (Unclear, bothers)
-- [ ] The answer card's 'New note ×' and 'Sensitive' chips appear below the card but nothing says whether this is a separate composing sheet or an option applied to the answer already shown above, so I cannot tell which text the field 'Write the note' will save. *At: 'New note ×' and 'Sensitive' above 'Write the note'.* (Unclear, bothers)
-- [ ] After clearing, the input pill is an empty grey capsule with only a '+' at its right edge and no word or placeholder, so I cannot tell what it accepts or that '+' sends it. *At: empty pill above the bottom bar with '+'.* (Hard to see, bothers)
-- [ ] The More sheet lists 'Put to sleep', 'Finish', 'Drop' and 'Delete' as ordinary rows with no mark of which one ends or removes the project, so a mis-tap on a neighbouring row can put the project to sleep or delete it with nothing warning beforehand. *At: More sheet rows 'Finish', 'Drop', 'Delete'.* (Hard to see, bothers)
-- [ ] The 'Start' button and 'Change' link on the next-step card do not say what they start or change; the card only says 'Next: Next step for Photo book', so I must guess that Start adds a line and Change edits it. *At: 'Start' and 'Change' under 'Next: Next step for Photo book'.* (Unclear, bothers)
-- [ ] The first three rows read as sentences with a chevron and do not name what they open, so I cannot tell from the row whether it leads to backup, budget or battery settings. *At: 'No backup yet.', '₹0 of ₹2,000 this month.', 'The phone may stop me at night.'.* (Unclear, bothers)
-- [ ] 'Back to normal' sits directly beside 'Pick a folder' with no explanation, so I cannot tell what it resets, whether it clears the chosen folder, or whether it confirms first. *At: Back to normal.* (Unclear, bothers)
-- [ ] The switch 'Keep a copy on my desktop' is now on, but the 'Back to normal' word below it looks exactly like the 'Back to normal' beside 'Pick a folder', so it is not clear which setting it resets or whether the switch and the repository field are undone together. *At: 'Back to normal' under 'Keep a copy on my desktop' and 'Pick a folder / Back to normal'.* (Unclear, bothers)
-- [ ] The 'Back to normal' link sits directly under the desktop switch with nothing saying what it resets, and the same words appear as an action elsewhere, so I cannot tell whether it turns off the switch, clears the repository or resets both. *At: 'Back to normal' under 'Keep a copy on my desktop'.* (Unclear, bothers)
-- [ ] The page only says 'I don't know this kind of file. Nothing was changed.' with no word on which file was refused or what kind of file would work, so I cannot tell what to try next. *At: 'I don't know this kind of file. Nothing was changed.' under 'Bring things in'.* (Unclear, bothers)
-- [ ] The 'You wrote: "Test noteTest note"' line sits between the project title and the next-step card with no label, so I cannot tell whether it is a note, an activity or an error; it reads as loose text cut off from anything. *At: 'You wrote: "Test noteTest note"'.* (Unclear, small)
-- [ ] The repository field is outlined and active with the keyboard open, but 'Still needed: the repository, the GitHub key and the passphrase' stays as plain text, so I cannot tell whether the field is required before anything can be backed up or whether it is ignored while the switch is on. *At: 'Repository the copy passes through (owner/name)' and 'Still needed: the repository, the GitHub key and the passphrase.'.* (Unclear, small)
-- [ ] The row 'Backed up' is plain words with no time, date or result, so after the undo line vanished I cannot tell when the last backup actually happened or whether it succeeded. *At: 'Backed up' under 'Download everything'.* (Unclear, small)
-- [ ] The 'Back to normal' action now sits between the desktop switch and the repository field, with no explanation of whether it resets the switch, the repository or the whole backup setup. *At: Back to normal, under Keep a copy on my desktop.* (Unclear, small)
-
-### today: where things stand, what is next and the digest (16)
-
-- [ ] There is an empty checkbox next to the title, but no label or hint says tapping it marks the task done, while a separate “Done: Choose the book list” line sits above the card with no explanation of how it relates. *At: Checkbox beside “Choose the book list” and the line “[Done: Choose the book list]”.* (Unclear, bothers)
-- [ ] The three suggested steps are put inside editable text boxes but nothing says whether they are only suggestions to change or the actual steps that will be added; clearing one or replacing its words gives no clue what will happen to the task. *At: Smaller steps sheet: the field “Open what you need for it” and the other two steps.* (Unclear, bothers)
-- [ ] Tapping “Let it go” and “Delete” sits beside each other in the same plain blue link style as harmless actions, with no warning that they are destructive and no confirmation wording; a stray tap could discard the task. *At: Let it go and Delete links at the bottom of the task card.* (Unclear, bothers)
-- [ ] The three rows under Settings all end in a ›, but their labels are bare statements ('No backup yet.', '₹0 of ₹2,000 this month.', 'The phone may stop me at night.') with no section name, so I cannot tell what each one opens or whether it belongs to backup, money or AI. *At: Settings rows under the title.* (Unclear, bothers)
-- [ ] The repository field is shown and editable even though its switch “Keep a copy on my desktop” is off, with no explanation of what the repository is for or whether it is needed without the switch. *At: “Repository the copy passes through (owner/name)” below the “Keep a copy on my desktop” switch.* (Unclear, bothers)
-- [ ] The 'Keep a copy on my desktop' switch looks off, yet the repository field beneath it stays editable and shows no explanation of what it is for or whether it is needed when the switch is off. *At: Keep a copy on my desktop / Repository the copy passes through (owner/name).* (Unclear, bothers)
-- [ ] The repository field gives only 'Repository the copy passes through (owner/name)' and no hint that this app has a desktop copy feature or where the repository comes from, so the owner cannot know what to enter without outside help. *At: Repository the copy passes through (owner/name).* (Unclear, bothers)
-- [ ] Tapping 'Bring things in' opened a page headed 'Bring things in' with three blue links but no explanation of what each brings in, what file types are accepted, or what happens to the notes afterwards. I have to guess which link fits my file. *At: 'Bring things in' page: 'Choose a file', 'FocusAnchor's file', 'Google Takeout zip'.* (Unclear, bothers)
-- [ ] The import page offers four ways in, but none says what file type each one takes (a FocusAnchor backup, a Google Takeout zip, many entries, or a chosen file), so I have to guess which link matches what I have. *At: The blue links 'FocusAnchor's file', 'Google Takeout zip' and 'Add many' under 'Choose a file'.* (Unclear, bothers)
-- [ ] The sheet shows 'Smaller steps' with three Step fields and an 'Add these' button, but nothing says the steps were already added earlier; tapping 'Add these' again would add duplicates to 'Measure the ledge' with no warning. *At: 'Smaller steps' sheet, 'Add these'.* (Unclear, bothers)
-- [ ] The date picker's headline reads only the placeholder 'Selected date' and never shows the date that is actually chosen, so I cannot confirm which day is picked before saving. *At: 'Selected date' above the calendar.* (Unclear, bothers)
-- [ ] The top three lines are only status sentences with no heading, so '₹0 of ₹2,000 this month.' and 'The phone may stop me at night.' give no clue what they open into or which setting they belong to. *At: '₹0 of ₹2,000 this month.' and 'The phone may stop me at night.'.* (Unclear, bothers)
-- [ ] The 90-links card names 'Photo book 2' and 'Touches your choice of Printly', but nothing says what tapping the card does or what a 'link' is waiting to be accepted into; the whole card looks like a static quote. *At: 90 links are waiting for a yes.* (Unclear, bothers)
-- [ ] The field shows the placeholder 'Repository the copy passes through (owner/name)' with no label above it, and it sits under the 'Keep a copy on my desktop' switch even though that switch is off, so it is unclear whether the field is active or what it belongs to. *At: Repository the copy passes through (owner/name).* (Unclear, bothers)
-- [ ] 'Back to normal' appears as a bare blue line directly under the desktop-copy switch, with no explanation of what it resets; it reads like the switch's own action and it is unclear whether it turns the desktop copy off or resets the whole backup setup. *At: Back to normal.* (Unclear, bothers)
-- [ ] (looks) The line "Touches your choice of Printly" is ambiguous and reads like a fragment; it is unclear whether it describes the item or is a button/action. *At: "Touches your choice of Printly".* (Unclear, small)
-
-### Projects (15)
-
-- [ ] There is a field labelled just 'Field' with no hint of what to put in it, and 'Repository link' and 'Add tasks by itself' are technical terms a normal owner can't be expected to understand. *At: Settings of this project sheet: 'Field', 'Repository link', 'Add tasks by itself'.* (Unclear, stops you)
-- [ ] **The feature itself:** The list does show a line on each row and "Nothing yet." on Book club notes, but most rows show only "Next step for Photo book" and the like, which is a placeholder rather than the step itself; Balcony garden 2 alone shows a real step ("Read chapter two").
-- [ ] **The feature itself:** Tapping Check back and then 'In two weeks' did set a reminder (timer 0->1, log 'Check back on 9 January'), but the choices were unclear, the sheet didn't name the decision, and the confirmation card doesn't say what it is for.
-- [ ] The Check back sheet says nothing about which decision the reminder is for, so I have to remember what card was behind it. *At: The Check back sheet: 'Check back' heading over 'In a week', 'In two weeks', 'In a month', 'Pick a day', with the decision card 'Water with GreenDrop' partly covered behind it..* (Unclear, bothers)
-- [ ] The Replace sheet opened while I was on a project called “Photo book,” and its text field shows only “What did you choose?” with no indication of which decision is being replaced. After the sheet changed, this project menu appeared, so I cannot tell whether the replacement was saved or which decision it affected. *At: What did you choose? / Replace sheet then Photo book menu.* (Doesn't work, bothers)
-- [ ] **The feature itself:** Opening a project with zero linked findings shows 'Nothing linked yet.' under Findings, so the empty state is visible, but the wording is vague and does not plainly say there are no findings.
-- [ ] **The feature itself:** The switch switched on and the delete worked: the project went from 30 to 29 and notes dropped from 1500 to 1466 with "Deleted a note" entries, so notes were removed. But the switch and warning wording never said only project-exclusive notes would go, and after deletion the screen never says what was deleted along with the project.
-- [ ] The switch is labelled "Delete the notes too", but the warning above says "Its 50 notes go too", which reads as if all 50 notes are shared with the project and would always be deleted. Nothing tells me that only notes held by this project alone will go, so I can't tell what the switch actually does. *At: Delete Photo book? sheet: "Its 50 notes go too." above "Delete the notes too".* (Unclear, bothers)
-- [ ] The note warning says "Its 50 notes go too." even with the switch on, without saying that only notes held by this project alone are deleted, so I cannot tell whether shared notes are safe. *At: Delete Photo book? sheet, under the title.* (Unclear, bothers)
-- [ ] The app asks "When should I remind you?" but offers no way to give a time: the only control is a button labelled "Command". Tapping it is the only thing that might move things on, and there is no hint of what a command would be. *At: "When should I remind you?" with the "Command" button.* (Unclear, bothers)
-- [ ] Under 'Check back on 28 December' the project never says what will happen on that day, so I cannot tell whether it will remind me or just resurface; the confirmation also appears twice with only an 'Undo'. *At: 'Check back on 28 December' on the Photo book page.* (Unclear, bothers)
-- [ ] There is a field labelled just 'Field' with no hint of what to put in it, and 'Repository link' and 'Add tasks by itself' are technical terms a normal owner can't understand. *At: Settings of this project: 'Field', 'Repository link', 'Add tasks by itself'.* (Unclear, bothers)
-- [ ] The 'Add a line' sheet has only one field, 'Where it stands', and a Save button, so a line added to the project can only be a short status; there is no line of project change to add here and the sheet does not say what will be saved. *At: Add a line sheet: 'Where it stands' field and 'Save'.* (Unclear, bothers)
-- [ ] After tapping 'Ideas for posts', the sheet just says 'Looking through what you did.' and lists suggestions, without any title or words naming it as the ideas sheet or saying what it is for. *At: Sheet titled only 'Looking through what you did.' above the suggestion cards.* (Unclear, small)
-- [ ] The New study subject sheet has a short button labelled "Add it", while the same kind of sheet uses "Add goal" and "Save" (and the previous sheet's button was called "Add goal"). The same action carries different names, so I'm not sure "Add it" will save the study subject. *At: "Add it" button in the New study subject sheet.* (Unclear, small)
-
-### today-quiet: the same with little in it (14)
-
-- [ ] “Back to normal” sits at the bottom like loose blue link text with no explanation of what normal means; it is unclear whether it restores block order, digest count, or both. *At: Back to normal.* (Unclear, bothers)
-- [ ] The app's Blocks on Today sheet opens with Next, Pick up again, Habits and study all switched on and the digest switched off, and the switches have no labels saying what on or off does or that a hidden block can be turned back on here; I cannot tell whether the switches control showing on Today or something else. *At: The on/off switches beside “Next”, “Pick up again”, “Habits and study” and “Today's digest”.* (Unclear, bothers)
-- [ ] “Start” is the strongest control on the card and looks like the first step of the task, but it is in fact the timer's start control, so a tap starts timing without saying so and the deadline task has no clear way to be opened from its card. *At: “Start” button on the “Send the form” card.* (Unclear, bothers)
-- [ ] “Something else” gives no clue what it will do with this task, and it looks like loose blue link text beside the filled Start button rather than a second action, so I cannot predict whether it postpones, skips, or changes the task. *At: “Something else” beside the Start button.* (Unclear, bothers)
-- [ ] The Move sheet lists Tomorrow, This weekend, Next week and Pick a day as plain blue text with no controls or explanation of what moving does, and nothing says which task is being moved or whether it reschedules or changes the list order. *At: Move sheet: Tomorrow, This weekend, Next week, Pick a day.* (Unclear, bothers)
-- [ ] The note composer is a single rounded field whose only action is a blue "+" inside its right edge, with no label such as Send or Save and no word about where the note goes. The same "+" was earlier the add-something-new picker, so I cannot tell whether it sends the text in the field or adds an item. *At: "Write the note" field and the "+" at its right end.* (Unclear, bothers)
-- [ ] The picker is a bare menu of words with no icons or descriptions, so on sight I cannot tell whether these are things to add or things that already exist. *At: Note / Task / Reminder / Project / Habit / Take a photo / Choose photos.* (Unclear, bothers)
-- [ ] Nothing says what happens to a draft if I leave this sheet; “New note ×” is the only close-like control but it looks like a removable chip, which I already could not tell apart from closing. *At: New note ×.* (Unclear, bothers)
-- [ ] "The phone may stop me at night." is a sentence about a limit, but it sits with a › among the settings sections, so I cannot tell whether it is a warning, a status, or a setting I can open. *At: "The phone may stop me at night." row.* (Unclear, bothers)
-- [ ] “Back to normal” is plain blue words below the time, with no border or arrow, and it is unclear whether it closes the open section, resets something, or navigates elsewhere. *At: “Back to normal”.* (Unclear, bothers)
-- [ ] “Back to normal” is plain blue words with no border, arrow or explanation, and nothing says where it goes or what it resets; after tapping I cannot tell what changed. *At: “Back to normal” under the digest time.* (Unclear, bothers)
-- [ ] Tapping “Show fewer” collapses the list and leaves the single remaining row under “More”, while the button itself reads “Show fewer”, so the words describe the opposite of what is visible and I cannot tell whether the list is expanded or folded. *At: “Show fewer” above “More”.* (Unclear, bothers)
-- [ ] Two timer cards are both running at once, for “Check the roof” and “Sort the photos”, and neither says how they relate or which is the main one; both show identical Pause and Stop controls, so I cannot tell what happens if I pause or stop one. *At: the two cards “Check the roof 25 minutes left” and “Sort the photos Photo book · 25 minutes left”.* (Unclear, bothers)
-- [ ] The sheet is titled "Smaller steps" and its button says "Add these", yet the button that opened it was "Make it smaller"; three names for what looks like one action. I cannot tell whether this breaks the task into steps or adds new tasks. *At: Smaller steps / Add these.* (Unclear, small)
-
-### projects-empty: the same with nothing yet (14)
-
-- [ ] The page says "No projects yet." and offers "Bring in my list", but tapping it is not offered as an action here and nothing explains what list it means or where the list comes from. *At: "Bring in my list" next to "Start one".* (Unclear, bothers)
-- [ ] The habit sheet has fields named only "Name", "Days" and "Out of", with the word "Custom" as so much else not shown, so nothing on it says it is for a habit. *At: the sheet with "Name", "Days", "Out of", "Remind me".* (Unclear, bothers)
-- [ ] Tapping "Remind me" flips a switch with no hint of when, how or what will remind me, and nothing says a reminder time is still needed. *At: "Remind me" switch.* (Unclear, bothers)
-- [ ] "Back to normal" appears under the open More area with no indication of which settings it will revert or that the quiet-days change is a pending override. *At: "Back to normal".* (Unclear, bothers)
-- [ ] The sheet's field shows only the words "Where it stands" with no visible label saying what to type, and the sheet heading "Add a line" does not say which part of the project the line will be added to. *At: Add a line sheet: field "Where it stands".* (Unclear, bothers)
-- [ ] The sheet shows no date or explanation of when I will be checked back on, so after choosing "In two weeks" I cannot tell the actual day or what will be stored. *At: "Check back" sheet.* (Unclear, bothers)
-- [ ] Put to sleep, Finish and Drop are listed as plain rows with no hint of what each will do to the project or whether they can be undone, so a tap may make a big change with no warning. *At: Put to sleep / Finish / Drop.* (Unclear, bothers)
-- [ ] The field says 'Add to Test project, or ask anything' and the only control is a '+' icon with no word, so it is unclear whether typing here adds an entry to the project or sends a question to the AI, or what the '+' will do. *At: 'Add to Test project, or ask anything' and the blue +.* (Unclear, bothers)
-- [ ] The three actions are plain blue words in a row with Delete between the two non-destructive ones and no sign that Delete removes the entry while the others add, so a mistap discards the answer. *At: Answer card buttons: 'Save as a note', 'Delete', 'New question'.* (Unclear, bothers)
-- [ ] Under the whole question nothing says it is an answer the AI could not give; the row simply ends at 'just now', so the entry reads as an empty answer rather than a question that got no reply. *At: 'What is this project about?What is this project about? just now'.* (Unclear, bothers)
-- [ ] Tapping "Put something under it" is the only way to attach an existing item to the goal, but nothing says what can be put under it or that the link is what the list's undo line referred to. *At: "Put something under it" link below the Test project row.* (Unclear, small)
-- [ ] The sheet has no title or heading, so after tapping More I cannot tell whether this is the project's menu or its settings. *At: sheet under Test project (Drag handle above Rename).* (Unclear, small)
-- [ ] Tapping Add to it unfolds to offer only New goal, yet the folded row gives no hint that goals are the only thing it adds and nothing else can be added here. *At: Add to it under More.* (Unclear, small)
-- [ ] The chip reads 'Task' while the entry is being written in a field that elsewhere is the note composer, so one thing has two names; I cannot tell whether typing here makes a task or a note. *At: 'Task' chip in the composer.* (Unclear, small)
-
-### today-empty: the same on a new phone (13)
-
-- [ ] The note editor says "Answers you get will be kept here", which describes an answers area rather than the note I am writing, so the purpose of the screen and the "New note ×" chip is confusing. *At: Answers you get will be kept here..* (Unclear, bothers)
-- [ ] The "New note ×" chip has an × that looks like a close or remove button, but nothing shows whether it clears the note or only the chip; tapping it risks losing what was typed with no label saying so. *At: New note ×.* (Unclear, bothers)
-- [ ] The 'More' control gives no hint that it leads to the remaining Today blocks (Next, tasks, habits and the rest); it reads like a generic overflow link, so on a nearly empty Today I'm not drawn to it and the blocks stay hidden. *At: 'More' at the top right.* (Unclear, bothers)
-- [ ] The 'Undone' bar sits directly under 'Answers you get will be kept here.' and is styled like a saved answer card, so I cannot tell whether the undo confirmation is a stored answer or a transient message. *At: Answers you get will be kept here. / Undone.* (Hard to see, bothers)
-- [ ] The line 'That's all that fits. Rest is fine too.' sits under the heading with no block name or control, so I cannot tell whether it is a notice, a collapsed block I can long-press, or ordinary caption text. *At: That's all that fits. Rest is fine too..* (Unclear, bothers)
-- [ ] The rows 'No backup yet.', '₹0 of ₹2,000 this month.' and 'The phone may stop me at night.' show no heading telling me what each row is, so I cannot tell whether they are settings, status or shortcuts before tapping. *At: The three top rows with '>' under the 'Settings' title.* (Unclear, bothers)
-- [ ] The row 'The phone may stop me at night.' is a statement rather than a setting name, and does not say what can be changed or why the phone would stop the app; I cannot know what tapping it will do. *At: 'The phone may stop me at night.' row.* (Unclear, bothers)
-- [ ] 'DeepSeek' is introduced by the paragraph as the AI model that OpenRouter runs and that can be chosen instead, yet further down 'DeepSeek' appears again as a separate bold heading with only the web-search line beneath it and no control, so it is unclear what the DeepSeek section is or lets me set. *At: Bold heading 'DeepSeek' below 'Test it'.* (Unclear, bothers)
-- [ ] The answer to the earlier question says only 'Nothing of yours answers this.' and does not say whether that is because no AI key is set or simply because no matching note exists; I cannot tell what to do next. *At: “Nothing of yours answers this.” under “what is the weather”.* (Unclear, bothers)
-- [ ] A floating 'Question' control sits over the Findings list with no explanation, so it is unclear whether it filters, adds or closes something and it covers the text beneath it. *At: Question button over Findings.* (Unclear, bothers)
-- [ ] The Exa key field and its Save and Test it are at the bottom and the section ends after them, but nothing explains what Exa is or that this key is the search key the app said web pages need; 'Web pages need a search key. Until then I look in the news.' is elsewhere and has no link here. *At: 'Exa' and 'Exa key' field.* (Unclear, small)
-- [ ] The Exa section shows three separate things in a row for the same key: the link 'Get a key at dashboard.exa.ai/api-keys', then 'How to get one', then the field; 'How to get one' has no words saying it is about Exa, so it could be the instructions for the key above or the key below. *At: 'How to get one' between the Exa link and 'Exa key' field.* (Unclear, small)
-- [ ] (looks) "›" suggests a drill-down to more urgent items, but tapping the line opens Settings (Log and status); the label does not say what happens. *At: "Nothing urgent. ›".* (Unclear, small)
-
-### following: topics, sources, newsletters, opportunities (13)
-
-- [ ] The sheet has no visible heading, so nothing says what these choices apply to (the topic, a card, or the app), and 'Move under an area' and 'Sensitive Off' give no hint of their current value or what they will change. *At: The open sheet from 'More' on 'AI and the open web'.* (Unclear, bothers)
-- [ ] The field is only labelled 'Add to Cognitive science, or ask anything' and the plus button has no word; nothing says whether typing here adds a note, a task, a question or starts an AI answer, and the placeholder for adding a note, link or task is absent. *At: Add to Cognitive science, or ask anything and the + button.* (Unclear, bothers)
-- [ ] The bare word 'From' sits as its own line between the card's 'From: Cognitive science' and the row 'Cognitive science', with no content after it, so it reads as an incomplete duplicate label whose meaning I cannot tell. *At: 'From' label at item 3.* (Unclear, bothers)
-- [ ] The sheet contains 'Pause', 'Stop', 'Sensitive Off' and 'Move under an area' in one flat list with no dividing heading; 'Stop' here likely stops the whole topic while 'Pause' is temporary, but nothing says so, so I risk stopping the topic thinking I am silencing one item. *At: 'Pause' and 'Stop' rows in the topic sheet.* (Unclear, bothers)
-- [ ] A sheet titled 'Memory' alone does not say whether it is setting up a follow on the topic or on this one item, so before I tap 'Follow this' I cannot tell what I am about to follow. *At: Memory.* (Unclear, bothers)
-- [ ] The field says only 'OpenRouter key' with no hint about hidden pasted keys or expected format, while price and security instructions are given as one dense paragraph. *At: 'OpenRouter key' field and the OpenRouter paragraph.* (Unclear, bothers)
-- [ ] (looks) The topic rows are labelled only 'Not checked yet' / 'Checked 3 minutes ago' with no word that these are things I follow; nothing on the row says 'followed' or whether the check state is good, bad or irrelevant. *At: the 'Not checked yet' and 'Checked 3 minutes ago' sublines on every row.* (Unclear, bothers)
-- [ ] (looks) The bottom-of-screen composer shows a grey placeholder 'Add, find or ask anything' that is styled as if already filled input, and it sits inside the Following screen without saying whether it adds to Following, notes or a question; the '+' inside it collides in meaning with the separate visible name '[Add something new] +' the screen reader gives it. *At: 'Add, find or ask anything' bar with the '+' at the bottom.* (Unclear, bothers)
-- [ ] "How to get one" and the DeepSeek link sit next to the DeepSeek field, while the OpenRouter instructions use the same wording but have no such link nearby, so it is unclear which key the folded help belongs to. *At: How to get one / Get a key at platform.deepseek.com/api_keys.* (Unclear, small)
-- [ ] The empty field at the bottom only shows a grey pill with a blue '+'; it has no placeholder or label, so I cannot tell what typing here will create or that '+' submits it. *At: the grey input pill with the blue '+' below 'Choose photos'.* (Hard to see, small)
-- [ ] With 'Question' selected and a question typed, the submit button is labelled 'Go', not 'Ask' or 'Send', while earlier the same button was an unlabelled '+'; the label changes with nothing else on screen, so I cannot tell what 'Go' will do with the question. *At: 'Go' button beside the field 'What is the capital of France?'.* (Unclear, small)
-- [ ] The topic page's 'Change' link sits beside 'Look now' with no word on what is being changed, or whether it changes the follow, the look schedule, or the search terms. *At: 'Look now' and 'Change'.* (Unclear, small)
-- [ ] The areas listed are 'AI and the open web', 'AI forum discussions', 'AI releases', 'AI research papers', 'AI, the economy and its rules', all showing 'Not checked yet' with a chevron, but nothing tells me what tapping one does or that following is needed, while 'Follow something new' is a separate link. *At: Area rows 'Not checked yet' and 'Follow something new'.* (Unclear, small)
-
-### settings: all settings, health and the log; start at the top (13)
-
-- [ ] The three status rows each open something, but the words under 'Settings' give no sign of which row is the backup, the money limit, or the phone's night limit beyond the sentence itself, and one of them ('The phone may stop me at night.') reads as a warning, not a setting to change. *At: No backup yet. / ₹0 of ₹2,000 this month. / The phone may stop me at night..* (Unclear, bothers)
-- [ ] The tile sheet says 'One wants to add the following tile' but never names the app, so I cannot tell who is asking before I allow a new quick-settings tile. *At: One wants to add the following tile to Quick Settings.* (Unclear, bothers)
-- [ ] The field 'Repository the copy passes through (owner/name)' sits in the open group with no label saying what it belongs to, and it is directly below the 'Keep a copy on my desktop' switch that is off, so I cannot tell whether it applies to the desktop copy, to backup, or to both. *At: Repository the copy passes through (owner/name).* (Unclear, bothers)
-- [ ] The models are listed under a 'Model' heading and each spare can be used, but nothing says what 'Use' will change — the running model, the overnight search, or the next request — so I would not know what I am switching. *At: 'Use' under 'A spare'.* (Unclear, bothers)
-- [ ] The 'Back to normal' link sits after the switch with no word on which changes it will undo, and it looks like a plain link among the model actions. *At: Back to normal.* (Unclear, bothers)
-- [ ] 'Not counted yet' is a bare fragment with no word on what is not counted or whether it can be counted, so it reads as unfinished text rather than a status. *At: 'Not counted yet'.* (Unclear, bothers)
-- [ ] The report text ends with an instruction to an AI ('Find the cause at these places, fix it and add a test.') mixed into the owner's report, with no heading or separator; I cannot tell whether this instruction was followed or is just copied into my report. *At: 'One app report' text, line 'Find the cause at these places, fix it and add a test.'.* (Unclear, bothers)
-- [ ] After I changed a switch, a "Back to normal" control appears mid-group as a blue word with no label saying what it restores, so I can't tell it undoes the setting or the whole group. *At: Back to normal under "Ring timers and reminders".* (Unclear, bothers)
-- [ ] The number sheet accepts 9 even though its own helper says the allowed range is 0 to 5, and "Save" stays active, so I cannot tell whether an out-of-range value will be saved or rejected. *At: Field "9 Now 2 From 0 to 5" with "Save" active.* (Unclear, bothers)
-- [ ] The sheet opens with no heading saying which control is being edited beyond the long sentence, and its value 7 is displayed as a placeholder-like “Now 7” while the row behind already shows a blue 7, so the relationship between the field and the setting is unclear. *At: sheet title “A skipped item returns this many days before its deadline” and field “Now 7”.* (Unclear, bothers)
-- [ ] “Back to normal” sits right beside “Pick a folder” in the same blue, so it reads as a sibling of the folder chooser rather than as the undo for the folder that was just set; I cannot tell which setting it resets. *At: “Back to normal” beside “Pick a folder”.* (Unclear, bothers)
-- [ ] The two “Back to normal” links appear after the folder choice and again after the desktop switch, in identical blue with no hint which setting each one resets, so I may undo the wrong change. *At: Back to normal (twice in Backup and desktop).* (Unclear, bothers)
-- [ ] The cost line repeats 'Cost at your pace: unknown' for every model, which gives no usable figure for choosing between them and no explanation of what 'your pace' is. *At: 'Cost at your pace: unknown' under every model.* (Unclear, small)
-
-### opportunities: grants, jobs, calls that fit me (12)
-
-- [ ] 'Not filled in 14' gives a count of fourteen things but does not say what the fourteen are; the chevron suggests the row opens, and nothing on the row names the missing items such as city or skills. *At: 'Not filled in 14'.* (Unclear, bothers)
-- [ ] The Age band sheet offers seven band chips and also an unlabelled empty text box, with no words saying whether the box is another way to answer or what to type in it. Tapping a band chip also gives no sign which band is chosen, so I can't tell whether my tap registered. *At: Age band sheet: chips 'Under 18' … '50 or more' and the empty box above Save.* (Unclear, bothers)
-- [ ] The chips and the text box both show '40 to 49' with nothing saying which one is meant to be typed in or whether they are two answers to the same question; typing in the box can disagree with the chosen chip. *At: Age band sheet, chips and field.* (Unclear, bothers)
-- [ ] The row 'Opened' among the chips is not clearly a chip or a filter: it has no value, arrow or other sign of what choosing it does, so I cannot tell whether it is a sort by open date or a filter. *At: chips 'Topic', 'Date', 'Opened'.* (Hard to see, bothers)
-- [ ] The empty state says 'Nothing matches these filters.' even though the screen is filtered only by the 'Today' chip and no kind chip is chosen, and it gives no word on which filter is responsible or how many opportunities exist without it. I cannot tell whether the filters are wrong or whether there are simply no opportunities at all. *At: 'Nothing matches these filters.' under the Filter row.* (Unclear, bothers)
-- [ ] The search field is labelled by the lone button text 'Search' above it, but the field itself has no visible label, so I cannot tell what I am searching in or whether the row of notes above is the search scope. *At: The 'Search' button and the 'projects' field.* (Hard to see, bothers)
-- [ ] A date range filter is active and visibly outlined, but the screen says 'Nothing matches these filters.' and the only clear control is the small 'Clear filters' link beside 'Filter'. The empty state itself offers no explanation of which of the many active-looking filters produced it, so the owner must hunt for the right control. *At: 'Nothing matches these filters.' and 'Clear filters'.* (Unclear, bothers)
-- [ ] The Skills editor field is a plain bordered box with no visible label or hint, so I cannot tell what kind of skills to enter or whether the empty box means none are stored. *At: the empty field under 'Used for: how well an opportunity fits me.'.* (Unclear, bothers)
-- [ ] The sheet asks what to look for and shows 'I'll look for' above an empty line, with no visible text of the search term 'Grant' or any field to change it; the only place 'Grant' appears is the sheet title, so I cannot tell what will be searched for. *At: Sheet title 'Grant' and 'I'll look for'.* (Unclear, bothers)
-- [ ] 'Removed from City' is shown as a plain grey card under the field list, with no action or indication whether it is a message, an undo, or part of the profile. *At: 'Removed from City'.* (Unclear, bothers)
-- [ ] The Age band sheet has both a row of band chips and a separate text box that repeats '18 to 24'; nothing says whether the box is an alternative way to enter the band or just a mirror of the chosen chip, so I cannot tell which control is authoritative or whether typing a different band there will be accepted. *At: Age band sheet: chips 'Under 18'…'50 or more' and text box '18 to 24'.* (Unclear, small)
-- [ ] 'Date', 'Topic', 'Opened' and 'Filter' sit in one row but look identical to the kind chips above and to 'Best first' below; there is no label saying which is a filter row, which is the sort chip, or what each does. *At: Date / Topic / Opened / Filter / Best first.* (Unclear, small)
-
-### settings-money: what the AI cost and its limit (12)
-
-- [ ] "Cost at your pace: unknown" appears three times with no word on why it is unknown or what would make it known, so the line tells the owner nothing. *At: "Cost at your pace: unknown" under each model.* (Unclear, bothers)
-- [ ] 'Back to normal' sits as a plain blue line under the cap controls with no word on what it resets or undoes, so the owner can't tell its effect from the limit shown above. *At: 'Back to normal'.* (Unclear, bothers)
-- [ ] 'Back to normal' appears twice, once under 'File notes' and once under 'Show more or less of a topic', as a plain blue link with no word on what it resets and no sign it applies only to the row above it; the owner can't tell which setting it touches or what 'normal' is. (The earlier note about this link was written before it was seen twice on the same screen.) *At: 'Back to normal' under 'File notes' and under 'Show more or less of a topic'.* (Unclear, bothers)
-- [ ] The only model listed is marked 'In use' and still offers 'Take off spares', so the owner is invited to remove the active model as a spare, while no other model remains to fall back to; it is unclear what happens if tapped. *At: 'Take off spares' under deepseek/deepseek-v4.1-flash-1017.* (Unclear, bothers)
-- [ ] 'Back to normal' sits under the heading 'Models to try when that one fails' and appears to belong to the models list, while it actually resets the monthly cap at the top; the owner will change the wrong setting. *At: 'Back to normal' below 'Models to try when that one fails'.* (Unclear, bothers)
-- [ ] Each waiting question has the same fixed explanation "Your note reads like something to do." and no visible way to open the note it refers to, so I cannot check what I am being asked to confirm. *At: Your note reads like something to do..* (Unclear, bothers)
-- [ ] Typing 'follow' into the field and tapping 'Go' is the only way to follow something, but the field has no label saying what to type (a topic, a site, an app) and nothing tells me what 'Go' will do. *At: 'follow' field with the 'Go' button under the Topics list.* (Unclear, bothers)
-- [ ] The chosen model card says 'Cost at your pace: unknown' with no explanation, so I cannot tell whether the cost is unknown because nothing was spent or because pricing is missing. *At: Cost at your pace: unknown.* (Unclear, bothers)
-- [ ] (looks) 'Cost at your pace: unknown' uses wording that does not say what pace means or why it is unknown, and there is no indication of what would make it known. *At: Cost at your pace: unknown.* (Unclear, bothers)
-- [ ] The cap row still shows bare '2000' with '−'/'+' marks and no '₹', so it is unclear it is the monthly rupee cap rather than a plain number field. *At: '− 2000 +' under 'Most the app may cost in a month, in rupees'.* (Unclear, small)
-- [ ] The heading says 'Ask before one thing costs more than this, in rupees', but the value 20 has no '₹' or unit mark and sits between bare '−' and '+' marks on a plain line, so it looks like a stray number rather than a rupee limit. *At: 'Ask before one thing costs more than this, in rupees' row with 20.* (Hard to see, small)
-- [ ] 'Following' appears under 'Go to' with a chevron as if it opens a page, but it sits above the 'Topics' heading with no hint that it is a section of this screen, so it reads like a separate destination. *At: 'Go to' / 'Following' row.* (Unclear, small)
-
-### projects: all projects, goals, habits, study (11)
-
-- [ ] The sheet mixes rows that open another screen or field (shown with a blue chevron) with rows that act at once like 'Finish', 'Drop', 'Delete' and 'Download' (no arrow), but there is no grouping, heading or wording to tell the immediate actions apart, so I cannot know whether tapping a row navigates, asks to confirm or destroys the project straight away. *At: More sheet: 'Put to sleep', 'Finish', 'Drop', 'Download', 'Delete' among the chevron rows.* (Unclear, bothers)
-- [ ] The backup rows are plain links with no explanation of the order to use them. 'Back up now' and 'Download everything' appear as identical blue words, and nothing says whether a folder must be picked first or what each one would do. *At: 'Pick a folder', 'Back up now', 'Download everything' under 'Backup folder · No folder yet'.* (Unclear, bothers)
-- [ ] The repository field reads 'Repository the copy passes through (owner/name)', which is unclear wording and shows no example format. I can't tell what owner/name means or whether the field has anything to do with the desktop switch above it. *At: Field 'Repository the copy passes through (owner/name)'.* (Unclear, bothers)
-- [ ] The backup actions 'Pick a folder', 'Back up now', 'Download everything', 'Bring things in' and 'Bring back a copy' are all blue or arrowed rows with no explanation of which must come first; with 'No folder yet' shown, nothing says whether 'Back up now' will fail. *At: 'Backup folder' / 'No folder yet' and the rows below it.* (Unclear, bothers)
-- [ ] The hint 'Pick a backup folder first.' sits below 'Download everything' even though it is about 'Back up now' and 'Pick a folder', so it looks like the reason 'Download everything' cannot be used and I cannot tell which action it belongs to. *At: 'Pick a backup folder first.' between 'Download everything' and 'Bring things in'.* (Unclear, bothers)
-- [ ] The sheet's 'Finish', 'Drop', 'Put to sleep' and 'Delete' rows have no chevron while the others do, but there is no wording or separator saying these change or end the project; all rows read as the same kind of tap. *At: More sheet rows 'Put to sleep', 'Finish', 'Drop', 'Delete'.* (Unclear, bothers)
-- [ ] A 'New note' chip has appeared over the answers area and its only control is an unlabelled '×', so I cannot tell whether it is a label for the note being written, a note already saved, or a chip I created, nor what the × removes. *At: 'New note ×' above the 'Write the note' field.* (Unclear, bothers)
-- [ ] The 'Next: Next step for Balcony garden 6' card has Start and Change styled differently (filled pill vs plain blue words) with no label saying what Change does or that Start begins timing, and the title repeats 'Next' twice. *At: 'Next: Next step for Balcony garden 6' / Start / Change.* (Unclear, small)
-- [ ] The chip 'New note ×' has an × that suggests removing the note, yet it is the only label for the mode and there is no separate title saying a note is being written. *At: 'New note ×' chip.* (Unclear, small)
-- [ ] The text 'Answers you get will be kept here.' talks of answers, while the field says 'Write the note' and the chip says 'New note', so the sheet uses two names for what it is doing. *At: 'Answers you get will be kept here.' and 'Write the note'.* (Unclear, small)
-- [ ] (looks) The 'Last worked on' values switch between relative times ('7 minutes ago') and weekday names ('Thursday', 'Wednesday', 'Tuesday') in the same list without date, so older projects cannot be placed in time. *At: 'Last worked on Thursday' etc. under each project.* (Unclear, small)
-
-### notes-empty: the same with nothing yet (11)
-
-- [ ] The writing field has no send, save or done control of its own; the only action next to it is the '+' inside the pill, so it is unclear whether tapping '+' keeps the text, clears it, or does something else. *At: 'Write the note' field with '+' and the bottom '[Add something new] +'.* (Unclear, bothers)
-- [ ] The 'Add, find or ask anything' field looks like a search box but is where the note's text goes; there is no word anywhere that this field is the note body, so I typed a note into what appears to be a search bar. *At: field 'Add, find or ask anything'.* (Unclear, bothers)
-- [ ] The text 'Sent to AI only alone, and kept out of notifications.' sits directly above the note body in the same plain style with no label such as a privacy note or a boundary, so it reads as part of the note text itself. *At: line above 'Second try note' next to the 'Sensitive' pill.* (Unclear, bothers)
-- [ ] The reminder 'Check back on 2 January' has no word to say it is a reminder or offer to change or remove it; tapping it seems to be only a chip, with no visible control to edit the date. *At: 'Check back on 2 January' line above 'Second try note'.* (Hard to see, bothers)
-- [ ] 'Earlier wording' is wording only the makers know: the row gives no clue that it shows old versions of the note, so I do not know what tapping it will do. *At: 'Earlier wording' row in the More sheet.* (Unclear, bothers)
-- [ ] The sheet heading simply repeats the note title 'Second try note' with no word saying what this sheet is for, so nothing tells me whether this is a reminder, a subscription or a search before I choose 'Follow this'. *At: Second try note heading above 'I'll look for'.* (Unclear, bothers)
-- [ ] The sheet is titled only 'Places and formats' and gives no heading naming the ideas settings it contains; the 'More' chip opened these ideas options, not places, so the title names something else than what the sheet is for. *At: Sheet heading 'Places and formats' on the Notes screen after tapping 'More'.* (Unclear, bothers)
-- [ ] 'Remove' is plain blue link text beside the blue 'Save' button with no confirmation or separation, so it is not clear whether it removes this place's settings or the place itself, and an accidental tap may discard it. *At: Remove, beside Save.* (Unclear, bothers)
-- [ ] The note editor opens on a mostly blank screen with only 'Answers you get will be kept here.' near the bottom; the text says something about answers, not about writing a new note, so it is unclear whether I am in the note editor at all. *At: Answers you get will be kept here..* (Unclear, small)
-- [ ] The writing field is a single-line pill labelled 'Write the note' with a plus that also adds something, and there is no visible title field or save control; it is unclear how a multi-line note is meant to be written or kept. *At: Write the note / +.* (Unclear, small)
-- [ ] 'Take out of the archive' is shown as a plain row in the same list as 'Pin' and conversions, but nothing else in the sheet says the note is archived, so I can't tell whether this row means the note is currently archived or whether it will archive it. *At: 'Take out of the archive' row in the More sheet.* (Unclear, small)
-
-### digest: the news of the day about what I follow (11)
-
-- [ ] The catch-up sheet's title repeats the long setting sentence verbatim and the field says "Now 3", so at the moment of editing the value the words do not show what the number means or that it will apply from a certain time. *At: "Days without opening a digest before the catch-up takes over" heading and "Now 3" in the catch-up sheet.* (Unclear, bothers)
-- [ ] '18 more' sits on a separate line with only a tiny blue chevron and no label or count of what it opens, so I cannot tell whether it expands the tasks in place or goes to another screen. *At: 18 more.* (Hard to see, bothers)
-- [ ] The sheet has no words saying what tapping 'Add these' will do with the task or with my edited steps (replace the task, add sub-steps, change the estimate or not), so I must guess before committing. *At: 'Add these' button.* (Unclear, bothers)
-- [ ] The field shows a reminder text and the small blue '+' sits at its right without any label; nothing says whether '+' stores the reminder or opens more options, so I cannot tell how to save this reminder. *At: the field 'Call the bank tomorrow at 10:00' with the blue +.* (Unclear, bothers)
-- [ ] Tapping 'Drop' or 'Delete' sits in the same plain row style as harmless items with no confirmation wording, and there is no undo/back shown, so I cannot tell what happens to the project before it is gone. *At: 'Drop' and 'Delete' rows.* (Unclear, bothers)
-- [ ] 'Finish', 'Drop', 'Delete' and 'Put to sleep' use vague words with no explanation of what each does to the project or whether it can be undone. *At: 'Put to sleep', 'Finish', 'Drop', 'Delete'.* (Unclear, bothers)
-- [ ] The sheet is headed only by the project name 'Photo book 2', the same as the screen behind it, with no line saying what this is ('Follow this project?'), so it is not clear why a sheet has opened or what 'Follow this' would do. *At: Sheet heading 'Photo book 2' and button 'Follow this'.* (Unclear, bothers)
-- [ ] The sheet has no heading or question saying what this form is or what 'Follow this' will do; it only repeats the project name 'For Photo book 2', so it is unclear why the sheet opened and what changes will be made. *At: For Photo book 2 (sheet title).* (Unclear, bothers)
-- [ ] A field opens below the 'I'll look for' chip repeating the same words 'Things that help Photo book 2.', with no label saying what it is for or how it differs from the chip, so I can't tell if editing it changes the topic or does nothing. *At: field 'Things that help Photo book 2.' under the 'I'll look for' chip.* (Unclear, bothers)
-- [ ] The instructions expect clearing a setting back to normal by 'Back to normal', but it sits at the very bottom in the same blue as the other text links and gives no sign of whether it resets one field or everything; after tapping it no summary of what it reset appears. *At: 'Back to normal'.* (Unclear, small)
-- [ ] 'Let the app decide the order' looks exactly like the other blue link words with no description of what order it resets or whether it was applied, and it sits among setting values without a label. *At: 'Let the app decide the order'.* (Unclear, small)
-
-### settings-backup: backup, bringing in, the copy on the computer (11)
-
-- [ ] After choosing Documents as the backup folder, 'Back to normal' appears beside 'Pick a folder' but nothing says what it is or does. *At: Back to normal, next to Pick a folder.* (Unclear, bothers)
-- [ ] The 'Bring back a copy' screen shows only two controls and a large empty area; nothing says what a copy is, whether it replaces or merges with the notes already here, or what is restored, so I have to guess before tapping either. *At: 'Bring back a copy' screen, under 'Pick a folder' and 'Pick a zip'.* (Unclear, bothers)
-- [ ] A message says the copy is damaged and nothing was changed, but it never says which copy (the folder or the zip), why it failed, or what I should do instead; it stays here after the attempt with no hint of the way out. *At: This copy is damaged. Nothing was changed..* (Unclear, bothers)
-- [ ] Turning on 'Keep a copy on my desktop' before filling the repository does not warn me that the repository field is required, yet the repository field sits below with no mark that it belongs to this switch, so I can't tell what the switch needs to work. *At: 'Keep a copy on my desktop' and 'Repository the copy passes through (owner/name)'.* (Unclear, bothers)
-- [ ] With the switch on and the repository field untouched, the field still shows only the placeholder words 'Repository the copy passes through (owner/name)' and there is no visible label or message saying whether an owner/name value is required or where to get the key and passphrase. *At: Repository the copy passes through (owner/name).* (Unclear, bothers)
-- [ ] The screen titled 'Bring things in' offers 'FocusAnchor's file', 'Google Takeout zip' and 'Add many' as plain blue words with no line explaining what each brings in, what file it expects, or how they differ from 'Choose a file', so I have to guess which one matches the file I have. *At: Choose a file / FocusAnchor's file / Google Takeout zip / Add many.* (Unclear, bothers)
-- [ ] After the lookup produces '1 found', the screen gives no word on what tapping the row or 'Follow 1' will add, nor whether the typed line is kept, so I can't tell what the follow does before committing. *At: 'Follow 1' next to the 'The Dr. Hyman Show' row.* (Unclear, bothers)
-- [ ] After the picker accepted the 0 B 'Everything 2026-12-26.zip', the screen says only 'I don't know this kind of file. Nothing was changed.' It never says the file was empty or names the file that was rejected, so I can't tell whether the problem is the type, the emptiness, or the file itself. *At: 'I don't know this kind of file. Nothing was changed.' under 'Bring things in'.* (Unclear, bothers)
-- [ ] (looks) A blue action word sits beside the folder line with no clue what it switches back to or whether it applies to the backup folder or the whole screen. *At: “Back to normal” next to “Pick a folder”.* (Unclear, bothers)
-- [ ] With the desktop switch on, the repository field still shows the same placeholder words and the screen never says the repository, key, or passphrase are still needed, so nothing tells me what is missing before the copy can be sent. *At: 'Repository the copy passes through (owner/name)' below the switch.* (Unclear, small)
-- [ ] The row after '1 found' shows a checked box and 'Follow 1' as separate plain words with no rule or label telling whether the check means chosen and what 'Follow 1' applies to. *At: row 'The Dr. Hyman Show … (on)' and 'Follow 1'.* (Hard to see, small)
-
-### findings: every finding of one topic (10)
-
-- [ ] 'Finish', 'Drop' and 'Put to sleep' are three unclear, similar-sounding ways to end a project, with no hint of the difference in what each does, and they sit one row apart in the same style as harmless items. *At: More sheet: 'Put to sleep', 'Finish', 'Drop'.* (Unclear, stops you)
-- [ ] The capture field only says "Add to The world economy, or ask anything" while the keyboard is open and the typed task was saved as a task elsewhere; nothing shows what tapping the plus will do this time, so the same field can add a task, a note, or an answer invisibly. *At: Add to The world economy, or ask anything.* (Unclear, bothers)
-- [ ] The note form shows a chip labeled 'New note' with an ×, but nothing says whether it is the title of the note or a removable filter, and the × looks like a tag close rather than a way to put the note away. *At: New note ×.* (Unclear, bothers)
-- [ ] The sort options 'Fits best', 'Matters most', and 'Like what I use' use internal wording with no explanation, so I cannot tell how the list will be ordered by choosing them. *At: Sort sheet options 'Fits best', 'Matters most', 'Like what I use'.* (Unclear, bothers)
-- [ ] The first three settings rows show only bare status text ('No backup yet.', '₹0 of ₹2,000 this month.', 'The phone may stop me at night.') with a chevron and no label saying what each row is for, so I cannot tell what tapping them opens. *At: top three rows: 'No backup yet.', '₹0 of ₹2,000 this month.', 'The phone may stop me at night.'.* (Unclear, bothers)
-- [ ] The 'Replace it' sheet never says which decision is being replaced; the background shows only the 'What your other projects taught you' card and no highlighted or named decision, so I cannot confirm what my typed choice will overwrite. *At: sheet 'Replace it' over the 'taught you' card.* (Unclear, bothers)
-- [ ] 'What a key adds' reads as a sentence fragment as though a heading but sits below the 'Following' title with no control, icon or explanation, so I cannot tell whether it is a heading, a link or what a key has to do with following. *At: 'What a key adds' under the 'Following' title.* (Unclear, bothers)
-- [ ] (looks) The composer says 'Add to The world economy, or ask anything', so one field does two different things; I cannot tell whether typing will file a note or ask a question. *At: field 'Add to The world economy, or ask anything'.* (Unclear, bothers)
-- [ ] The sentence 'Answers you get will be kept here.' has no heading, count or topic name, so on a screen described as every finding of one topic nothing says which topic the answers belong to and whether any exist yet. *At: Answers you get will be kept here..* (Unclear, small)
-- [ ] The 'Book club notes' row says 'Nothing yet.' where every other row shows a next step, with no sign of whether that means no step exists, none is due, or the entry is empty. *At: 'Book club notes' row, line 'Nothing yet.'.* (Unclear, small)
-
-### settings-alone: what the app may do without asking (10)
-
-- [ ] The price “about ₹3” appears as plain text with no indication of whether it is a cost to me, a detail of the source, or something I can tap, so I cannot tell what looking on the web will cost or whether it has already cost that. *At: “about ₹3”.* (Unclear, bothers)
-- [ ] The same blue 'Back to normal' link appears under the model list again, and it does not name the setting or value it resets, so I cannot tell what will change when I tap it. *At: Back to normal.* (Unclear, bothers)
-- [ ] 'Set how often and how deep to search' is named as a setting but its panel gives no controls for how often or how deep, only 'Alone/Off', so the label says something different from what the row controls. *At: 'Set how often and how deep to search'.* (Unclear, bothers)
-- [ ] Every model row says 'Cost at your pace: unknown', and the page gives no explanation of what 'your pace' is or why the cost is unknown, so I cannot compare the models by cost as the page seems to invite. *At: 'Cost at your pace: unknown' under each of the three models.* (Unclear, bothers)
-- [ ] The model rows use 'Take off spares' on the model that is 'In use' and also on each 'A spare', and there is no word for how many spares exist or what removing the last one does; the button label does not say whether it removes the model or only its spare status. *At: 'Take off spares' links under 'z-ai/glm-5.3-flash', 'deepseek/deepseek-v4.1-flash-1017', 'qwen/qwen4-35b-a3b'.* (Unclear, bothers)
-- [ ] (looks) The blue 'Back to normal' link sits under every row and looks like a plain text link with no button shape, while the options above are chips; it is unclear whether it resets this one setting or all of them, and its blue is the same as the chevron. *At: 'Back to normal' under each setting.* (Unclear, bothers)
-- [ ] (looks) 'Alone', 'Ask first', 'Off' and 'Back to normal' are vague on their own; 'Alone' for 'Set how often and how deep to search' or for 'File notes' does not say what will actually happen. *At: option chips and 'Back to normal' links.* (Unclear, bothers)
-- [ ] The screen is titled only by the line 'Answers you get will be kept here', which describes AI answers, yet the open editor is a 'New task'; there is no heading saying this is a task editor, so I cannot tell what screen this is or what the answers text means here. *At: 'Answers you get will be kept here.' above the 'New task ×' chip.* (Unclear, small)
-- [ ] The same 'Back to normal' link appears under three different settings in identical blue text; since it never shows which value it will restore, I cannot tell what normal means or which one applies to the setting I am changing. *At: 'Back to normal' repeated under File notes, Show more or less of a topic and Let quiet projects fall asleep.* (Unclear, small)
-- [ ] There is nothing on the screen telling me this is the 'What it may do without asking' screen; the heading only says 'What it may do alone', which reads like a different setting, so I cannot confirm what I am changing. *At: page heading 'What it may do alone'.* (Unclear, small)
-
-### fine-tuning: the finer settings (10)
-
-- [ ] The wording of the setting labels is jargon and does not say in plain words what the number controls, such as what “the night's work” or “the catch-up” is and what a skipped item returning means. *At: “How long before that the night's work starts, in minutes”, “Items on the catch-up before the one-line-per-topic list”, “How often one item may return”.* (Unclear, bothers)
-- [ ] The range 'From 30 to 480' sits under the field with no indication of what happens if a number outside it is entered, and the unit (minutes) appears only in the long title, not next to the number. *At: Text 'From 30 to 480' below the field in the open sheet.* (Unclear, bothers)
-- [ ] The setting at the top is a single orphan “Back to normal” link with no label above it, so the first setting’s name and value cannot be seen and there is no clue what the link resets. *At: “Back to normal” at the very top of the screen.* (Hard to see, bothers)
-- [ ] The two gap settings show values as “1.0” and “30.0” while every other setting on this screen shows a whole number, so it is unclear whether these take decimals or only whole days. *At: 1.0 and 30.0 under Shortest/Longest gap between looks at a topic, in days.* (Unclear, bothers)
-- [ ] (looks) "Back to normal" appears under every setting although none of the four values has been changed; it looks like an action I should take rather than something that belongs only to modified settings, and its purpose is unclear when nothing is modified. *At: Back to normal under each of the four settings.* (Unclear, bothers)
-- [ ] (looks) The four rows repeat what one setting does across two separate settings: "How far back skipped items can return from, in days" and "A skipped item returns this many days before its deadline" both speak of skipped items returning a number of days back, and nothing tells me how the two differ or which one wins. *At: 45 setting and 6 setting.* (Unclear, bothers)
-- [ ] (looks) The values give no unit or range: 240 has the unit only in the long sentence above it, while 45 says "in days" and 6 says "days", and 4 has no unit at all, so I cannot tell what is being counted or how far the − and + can go. *At: the numbers 240, 45, 6, 4.* (Unclear, bothers)
-- [ ] (looks) The wording is awkward and hard to parse on first reading, with a stray "that" and "this many", so the setting's meaning has to be puzzled out. *At: How long before that the night's work starts, in minutes / A skipped item returns this many days before its deadline.* (Unclear, bothers)
-- [ ] The settings show bare values such as 5, 14, 30 and 20 with no unit or range, so I cannot tell whether “Days until an unanswered question fades” is 14 days or something else, nor what limits apply. *At: the values under “Days until an unanswered question fades” and “Most big-news notifications in a day”.* (Unclear, small)
-- [ ] The setting “Most of the top items one area may take” shows only “40%” between its minus and plus, and that value is plain dark text, so I cannot tell whether I can tap it to type a number or what tapping plus changes. *At: Most of the top items one area may take / 40%.* (Unclear, small)
-
-### projects-more: habits, goals and study: adding, changing, ending them (10)
-
-- [ ] The break sheet opens over 'Walk' without saying which habit the break is for, so once it is open I cannot confirm the dates apply to Walk. *At: Take a break sheet with From 26 December and Until 29 December.* (Unclear, bothers)
-- [ ] The New habit sheet opens with the Name field empty but Days 4 and Out of 7 already filled in, so it is unclear whether these are defaults I should keep or leftovers from another habit. Typing only a name would silently create a 4-of-7 habit. *At: Name / 4 Days / 7 Out of in the New habit sheet.* (Unclear, bothers)
-- [ ] The Take a break sheet has no title, so it does not say which habit is being paused. *At: bottom sheet with 'From 26 December', 'Until 29 December' and 'Take a break'.* (Unclear, bothers)
-- [ ] The 'Until' row opens the same 'Select date' picker as 'From', and the picker has no title saying which field it fills. Because both rows show '29 December', I cannot tell whether I am changing the break's start or end. The picker also labels the already chosen date 'Dec 29, 2026' and offers future days 27–31 December without marking them unavailable for a From date, despite a break's start not being allowed in the future. *At: 'Select date' picker opened from 'Until 29 December'; fields 'From' and 'Until 29 December'.* (Unclear, bothers)
-- [ ] The sheet gives 'Days 4' and 'Out of 7' with the words 'days in' between them, which does not plainly say these are the number of days to tick out of a week. *At: '4 Days', 'days in', '7 Out of'.* (Unclear, bothers)
-- [ ] Tapping 'Add a line' opens a sheet titled 'Add a line' with a field reading 'Where it stands' and a Save button, but gives no hint of what kind of line is being added (heading, note, task or goal); I have to guess what Save will create. *At: Add a line sheet, field 'Where it stands'.* (Unclear, bothers)
-- [ ] The Change and Delete links sit directly below the single time line with no habit or entry name above them, so it is impossible to tell which entry they act on. *At: Change / Delete under the Time entry.* (Unclear, bothers)
-- [ ] The 'Asleep · 24' row gives a number with no explanation of what it counts, and tapping it is the only way to find out what 'Asleep' means. *At: Asleep · 24.* (Unclear, bothers)
-- [ ] The sheet has no heading such as 'New habit', so the Name, Days, Out of, Remind me and Save fields look the same as the earlier Change sheet; I cannot tell whether I am editing an existing habit or adding one. *At: top of the open sheet.* (Unclear, small)
-- [ ] The 'More' row has a chevron just like Goals and Habits but no count and no hint of what it contains; 'More' could mean anything. *At: More.* (Unclear, small)
-
-### project-sheets: settings, finishing, splitting, deleting a project; one decision (10)
-
-- [ ] The second field 'Why did it change?' appears already although the purpose is being set for the first time, and no hint says whether it is optional or needed. *At: field 'Why did it change?'.* (Takes long, bothers)
-- [ ] The More sheet lists Rename, Share, Download and a fourth destructive action Download next to Put to sleep, Finish, Drop and Delete. The chevron pattern is inconsistent: some rows have a chevron, destructive rows have none, and 'Add to it' has a downward chevron. Nothing explains what Download does on a project or whether it is safe, so I cannot tell what it will do before tapping. *At: Download row in the More sheet.* (Unclear, bothers)
-- [ ] The empty field has only placeholder text and no label, so it is invisible that it is the switch's repository field and not some other input. *At: Repository the copy passes through (owner/name).* (Unclear, bothers)
-- [ ] The section heading is a folded row with a right-chevron but the sheet shows no list of what it will bring in or any preview, so the action is unguessable before it starts. *At: Bring things in.* (Unclear, bothers)
-- [ ] The section heading is a folded row with a right-chevron but the screen shows no explanation of what a copy will replace or where it comes from. *At: Bring back a copy.* (Unclear, bothers)
-- [ ] Tapping 'Download everything' separates it from backup by a large blank gap with no explanation of what it downloads or where, so the action is ambiguous next to 'Back up now'. *At: Download everything.* (Unclear, bothers)
-- [ ] The goal chips give no explanation of what a Goal is or what picking one does, and 'None' is shown selected with a dark outline while the goal chips are pale, so the difference is only a border and the rest are undifferentiated. *At: Goal: None, Grow the herbs, Print the photo book, Read ten books.* (Unclear, bothers)
-- [ ] 'Add tasks by itself' is a checkbox without any text saying what it would add tasks from or that this is the AI extraction setting the handbook mentions. *At: Add tasks by itself (checked).* (Unclear, bothers)
-- [ ] 'Sensitive' is a bare checkbox with no explanation of what marking the project sensitive hides or changes. *At: Sensitive (unchecked).* (Unclear, bothers)
-- [ ] The 'Follow mint needs?' card offers 'Follow this' and 'Not now' with no way to see what 'mint needs' is or where the 39 things it cites come from, so the decision has to be made from the name alone. *At: 'Follow mint needs?' card with 'Follow this' and 'Not now'.* (Unclear, small)
-
-### newsletters: newsletters and one issue (10)
-
-- [ ] The two messages say 'Planned Follow' and 'Following Follow', using technical, repeated wording instead of saying plainly that a follow was planned and that the topic 'follow' is now followed; it is also unclear whether the second confirms the first. *At: 'Planned Follow' card and 'Following Follow' row.* (Unclear, bothers)
-- [ ] The topic status says only “Not checked yet” and gives no time, age, or reason, so I cannot tell whether the topic is newly added, waiting, or failing to update. *At: “Not checked yet” under “AI and the open web”.* (Unclear, bothers)
-- [ ] The report line starts with a bare full stop before 'Nobody else has reported this yet.'; it looks like missing text and gives no subject for the sentence. *At: “. Nobody else has reported this yet.” under “Check this one”.* (Unclear, bothers)
-- [ ] The input placeholder says 'Add to AI and the open web, or ask anything' without naming the field or saying whether followed topics feed it; it is unclear whether this adds a source, a topic or a Note. *At: Add to AI and the open web, or ask anything.* (Unclear, bothers)
-- [ ] The heading 'What a key adds' sits above a list of followed topics and is never explained; nothing shows which key, what it adds, or what is written where it says '(nothing written)'. *At: 'What a key adds' and '(nothing written)' under the 'Following' title.* (Unclear, bothers)
-- [ ] The typed request 'Show newsletters' sits in a field whose only word is 'Add to Cognitive science, or ask anything' and whose '+' has no label, so it is unclear whether it was sent as a question or saved as a note about Cognitive science. *At: field 'Show newsletters' with the blue '+' and 'Save'.* (Unclear, bothers)
-- [ ] The 'Note' and 'Sensitive' pills sit beside the save field with 'Note' outlined as chosen, but nothing says whether they apply to the text in the field or to the note that was just saved. *At: 'Note' (on) / 'Sensitive' pills above the field.* (Unclear, bothers)
-- [ ] (looks) The reassuring/waiting text sits alone with no heading or control beside it, so it is unclear whether something is loading and whether the user may leave or must wait. *At: "Looking now. You can leave.".* (Unclear, bothers)
-- [ ] (looks) The section label is vague and does not say what is being listed underneath; "What a key adds" sounds like an AI key the screen does not offer. *At: "What a key adds".* (Unclear, bothers)
-- [ ] Each followed topic shows only 'Not checked yet' as its status, with no age, last-check time or reason, and the same words repeat for every row, so I cannot tell whether something is broken, waiting or merely new. *At: The 'Not checked yet' line under each topic such as 'AI and the open web' and 'Bayesian statistics'.* (Unclear, small)
-
-### Following: topics, sources and newsletters (10)
-
-- [ ] The topic "New apps" is listed with a small "in October" sitting to the right, but nothing says what that word means or where the follow-until duration is set; tapping the row opens no duration chip or date picker. *At: "New apps … in October" row on the Topics screen.* (Unclear, bothers)
-- [ ] The Pause sheet shows only two bare blue choices, 'Until I say' and 'Until a date', with no label, no description and no confirmation button; tapping one pauses at once, so I cannot tell ahead of time what each will do or what 'I' means here. *At: the sheet opened by 'Pause', with 'Until I say' and 'Until a date'.* (Unclear, bothers)
-- [ ] The button beside the field reads 'Command' (with no word of what it commands), and the screen gives no hint that looking up a name or link is a separate step from 'Go'. *At: 'Command' button above the 'follow …' field.* (Unclear, bothers)
-- [ ] On the "Follow something new" screen the only way to reach the add-source flow is a row labelled "Following" under "Go to"; the row's name matches the navigation item I just came from, so it looks like a back link, not where to add sources. *At: "Go to" → "Following".* (Unclear, bothers)
-- [ ] The only box for a correction is labelled 'Add to The world economy, or ask anything' with a 'Go' button and a 'Command' chip; nothing on it says it will change the topic's plan, so I can't tell my sentence will be understood as a correction rather than a new note or a question. The field also has no visible label like 'Say what to change'. *At: 'Add to The world economy, or ask anything' field and 'Command' / 'Go' buttons.* (Unclear, bothers)
-- [ ] The Pause sheet is open, but its bottom sheet has no heading or question, only the choices “Until I say” and “Until a date”, and no separate close control is visible besides the small grey drag handle; I cannot tell whether a pause has been set until I choose one and the sheet closes. *At: sheet with “Until I say” and “Until a date”.* (Unclear, bothers)
-- [ ] The More sheet for a topic that is already paused offers no way to change the pause date to a chosen date; it shows “Remind me” and “Check back” but neither is labeled as the pause date, and “Change” on the page is the only pause control without any indication of what it changes. *At: More sheet on “The world economy”: “Remind me”, “Check back”, and the “Change” link under “Paused”.* (Unclear, bothers)
-- [ ] The page shows the topic as 'Stopped' and still shows the old finds, but nothing tells me the finds are kept searchable or how to search them. The only hint is the temporary 'Stopped following AI and the open web' message with 'Undo'. *At: AI and the open web topic page, 'Stopped' and the bar 'Stopped following AI and the open web'.* (Unclear, bothers)
-- [ ] The confirmation line repeats the command word into the topic name: it says "Following Follow local news" instead of naming the topic "local news", so it is unclear what I am now following. The same doubled wording also appears in the earlier "Planned Follow local news" line. *At: "Following Follow local news" and "Planned Follow local news".* (Unclear, small)
-- [ ] After pausing, the page shows “Paused” but the app's own storage only says “Paused The world economy” in a floating bar over the news list; the “Paused” status at the top gives no way to see until when unless “Change” is opened, and “Change” is not labeled as pause settings. *At: “Paused” and “Change” under “Next decision: 27 January”.* (Unclear, small)
-
-### Lines you can type in the box (10)
-
-- [ ] A blue chip reading "New task ×" sits above the field, but I cannot tell whether tapping that cross cancels the task or removes the task mode, and the task text itself has been replaced by the old note wording. *At: "New task ×" above the field.* (Unclear, bothers)
-- [ ] A Search toggle sits in its own box far below the notes with no Go beside it, while the actual Go button sits at the bottom of the screen inside the field; nothing says which one runs the search or what the Search box does. *At: 'Search' box above the find field and 'Go' at the bottom.* (Unclear, bothers)
-- [ ] The Follow control sits below the result list with no visible sign of what it follows; the screen shows only the words "Follow" and a list of gold news. *At: "Follow" button above the search field.* (Unclear, bothers)
-- [ ] The resume command is answered with a rule instead of saying what happened: it does not say whether “What moves gold” is unknown, already active, or something else, so I cannot tell what to do next. *At: “Only a paused or ended topic can be followed again.” above the Command button.* (Unclear, bothers)
-- [ ] A plain "Command" button appears above the field, but the feature does not say which command it runs or what it does; tapping it is a guess. *At: "Command" button above the "undo that" field.* (Unclear, bothers)
-- [ ] A sheet opened at the bottom asking where the note belongs, covering the Notes screen. There is no line saying what was tapped to make this sheet appear, and the note's title is not shown, so I cannot tell which note is being filed. *At: "Where does this belong?" sheet, with chips "Photo book", "Photo book 6", "Book club notes 3", "Nowhere".* (Unclear, bothers)
-- [ ] After tapping Go, the screen does not say that these are my tasks or reminders; it is just a list of rows, many repeated and some pointing to unrelated projects, so I cannot tell whether the command was understood or what the rows are. *At: the list after Go: "Ask about paper", "Pay the tax form" rows with no heading and no confirmation of the command.* (Unclear, bothers)
-- [ ] The third reduction, "Pause what I haven't read for a month", is still offered as a blue tappable line though I already applied two reductions, and nothing says how many more are allowed. I can't tell whether tapping it is a third reduction or replaces one of the others. *At: "Pause what I haven't read for a month" under the two "Changed:" lines.* (Unclear, bothers)
-- [ ] In the task composer there is no Save button or Go button, only a blue + inside the “What to do, and when” field, so it is unclear how to keep the task or whether + saves it. *At: “New task ×” composer and the “What to do, and when” field.* (Hard to see, bothers)
-- [ ] The screen gives no hint that this field is for finding notes as well as asking questions; the only hint text is 'Answers you get will be kept here.' and the button is a plain '+' with no Save as a note wording. *At: Answers you get will be kept here. / +.* (Unclear, small)
-
-### box-plus: adding something new with + (9)
-
-- [ ] With an empty note the screen says 'Answers you get will be kept here.' — a sentence about AI answers, not about the note being written; it is unexplained why a note-writing screen shows it. The 'Sensitive' chip sits right beside 'New note ×' with no word on what it does, so I can't tell which chip names the note and which marks it private. *At: 'Answers you get will be kept here.' and the chips 'New note ×' and 'Sensitive'.* (Unclear, bothers)
-- [ ] The reminder is entered as free text in the same box used to add or ask anything; nothing shows that the words were read as a time, and the '+' beside it is unlabelled, so I cannot tell whether tapping it stores the reminder or does something else. *At: '+' next to 'Call the bank tomorrow at 10:00'.* (Unclear, bothers)
-- [ ] The 'New reminder ×' chip is the only way to drop the reminder, and its × gives no hint whether it removes just the chip or the typed reminder text as well. *At: New reminder ×.* (Unclear, bothers)
-- [ ] The box here reads only 'Add, find or ask anything' while I am on the Projects screen, though the handbook says it should say 'Add to [place], or ask anything' on a project or topic; so it does not show that anything I add will go to Projects. *At: 'Add, find or ask anything' box above the bottom bar on the Projects screen.* (Unclear, bothers)
-- [ ] I tapped 'Project' and got a 'New project' chip and a box to name it, but nothing on the screen says a project name has to be typed before anything happens or what the '+' will do with just a name; the only other text is the leftover 'Answers you get will be kept here.', which has nothing to do with making a project. *At: New project × chip and 'Name of the project' field.* (Unclear, bothers)
-- [ ] After choosing Task and typing 'Buy milk', only a 'Task' chip and a 'Save' button appear; nothing says whether this saves a new task, replaces an existing one, or where the task will be stored, so I cannot tell what 'Save' will do. *At: 'Task' chip and 'Buy milk' field with 'Save'.* (Unclear, bothers)
-- [ ] The box is empty and focused with the keyboard up, but there is no visible placeholder, label, or send control in it, so I cannot tell what typing here is for or how to send it. *At: field: (nothing written) / the empty rounded box with the '+'.* (Unclear, bothers)
-- [ ] The '+' sits inside the focused box with no visible word and shows no hint that it opens the photo ways, so it looks like a submit or expand button for the text I am not yet typing. *At: '+' at the right of the empty field.* (Unclear, bothers)
-- [ ] The box is focused with the keyboard up and the cursor in 'Add, find or ask anything', yet nothing says what typing here will do or how to send it, and pressing Enter earlier created a topic unseen; the 'add to the box' action still cannot be done deliberately. *At: field 'Add, find or ask anything'.* (Unclear, small)
-
-### goal: one goal (8)
-
-- [ ] The picker sheet has no title or instruction, so I cannot tell what 'Put something under it' will do with the item I choose: attach, link or move it, or what happens next. *At: the sheet opened by 'Put something under it' (Search field and list of Topics and Projects).* (Unclear, bothers)
-- [ ] A task card titled 'Water the herbs' shows 'Photo book 2 · 25 min' beneath it, so two different things (a task and a project/time) are paired on one card with no label saying which is which. *At: 'Water the herbs' card with 'Photo book 2 · 25 min' / 'Planned for today'.* (Unclear, bothers)
-- [ ] Choosing 'Something else' only swaps the task card for a set of chips ('15 minutes', 'An hour', 'Low energy', 'Lots of energy') with no heading or label saying what they pick, and no task changes or confirmation, so I cannot tell what 'Something else' actually did. *At: task card 'Choose the book list' — 'Something else' and the chips '15 minutes', 'An hour', 'Low energy', 'Lots of energy'.* (Unclear, bothers)
-- [ ] 'Going again' is an odd phrase with no task name, no time and no word like 'Stopped', and it is the same pale toast styling as before; I can only guess it means the timer was stopped. *At: 'Going again' in the bottom strip.* (Unclear, bothers)
-- [ ] The screen shows 'Not checked yet' above 'Paused' with no explanation of what those states mean or which thing the 'Change' link would alter. *At: 'Not checked yet' / 'Paused' / 'Change'.* (Unclear, bothers)
-- [ ] The sheet says it will look for 'News and reports about follow.', echoing the word I typed as if it were a subject, so I cannot tell what topic will be followed. *At: I'll look for: News and reports about follow..* (Unclear, bothers)
-- [ ] The topic is shown as the bare word 'follow', the text typed into the search field, and the strip reads 'Following Follow', so it is unclear what was actually followed or whether the word was meant as a search phrase. *At: 'follow' and 'Following Follow'.* (Unclear, bothers)
-- [ ] The card says 'Choose the book list' but offers only 'Resume' and 'Stop' and names no list or choice, so I cannot tell what choosing a book list is or where the choice happens. *At: 'Choose the book list' card.* (Unclear, bothers)
-
-### topic: one topic I follow (8)
-
-- [ ] The button 'Move it there' is active with an empty 'Name' field and says nothing about needing a name, so it looks ready to press and tells me nothing of what to enter. *At: 'New area' sheet: field 'Name' and button 'Move it there'.* (Unclear, bothers)
-- [ ] The 'More' link sits alone on its own line under 'Open the page', 'Save' and 'Dig deeper' at the same blue link style with no words on what it opens; tapping it gives no visible change beyond the dig message seen before. *At: 'More' under the card's action row.* (Unclear, bothers)
-- [ ] (looks) The meta line "news.google.com · on Wednesday · Fits The world economy: inflation" uses the raw domain, a lowercase "on Wednesday", and a filter phrase; the two cards' meta differ in date words (Wednesday vs Thursday) with no clear order given. *At: small grey lines under each card.* (Unclear, bothers)
-- [ ] The sheet with 'New area' and 'No area' has no title, so when it opens I cannot tell it is the 'Move under an area' step. *At: 'New area' / 'No area' sheet.* (Unclear, small)
-- [ ] The sheet has no title or question saying what it is for; it only repeats the topic name, so a reader cannot tell this is the plan editor. *At: Title 'The world economy' on the sheet.* (Unclear, small)
-- [ ] The 'Save changes' button and the 'Not now' link are the only ways out apart from the small X at the top, and 'Not now' on an already-running topic looks like cancelling, while the top X has no label; it is unclear which one discards changes and which parks the topic as 'Not started yet'. *At: Save changes / Not now / [Close sheet].* (Unclear, small)
-- [ ] The card says 'Closes on 1 February' beside a finding that is already live, with no word on what closes or what happens then, so the date cannot be understood. *At: 'Closes on 1 February' in the 'India's central bank bought more gold' card metadata.* (Unclear, small)
-- [ ] (looks) "Next decision: 27 January" has no year and no hint of what kind of decision, so it reads as a bare date. *At: "Next decision: 27 January".* (Unclear, small)
-
-### likes: what it thinks I like (8)
-
-- [ ] The “Back to normal” link appeared after changes and sits right under the failover chips with no word on what it resets, so I cannot tell whether it restores the cost limit, the model, the failover list or all of them. *At: “Back to normal” link.* (Unclear, bothers)
-- [ ] The “Choose a file” button and the three blue word-links beneath it (“FocusAnchor's file”, “Google Takeout zip”, “Add many”) are just a title and a few words on an otherwise blank page, with no explanation of what each option imports or what happens next, so I cannot tell them apart or what to expect. *At: Bring things in: Choose a file, FocusAnchor's file, Google Takeout zip, Add many.* (Unclear, bothers)
-- [ ] The “Add many” page asks for “One address or name a line” above a big box and a blue “Look” button, but nothing says what the addresses or names are for or what “Look” will do, so I cannot tell what list I am building or what will happen when I tap Look. *At: Add many page: “Look” and “One address or name a line”.* (Unclear, bothers)
-- [ ] The screen is titled “Add many” with a result count just “1 found”, but nothing says what was found or where; the address is only a ticked URL with no feed name, so I cannot tell what I am about to follow. *At: “1 found” and “https://example.com/feed.xml”.* (Unclear, bothers)
-- [ ] The result line “1 I couldn’t read” is written as nonsense with a bare number in front, so I cannot tell what was unreadable or why. *At: Under “I couldn’t find a feed there.”, the line “1 I couldn’t read”.* (Unclear, bothers)
-- [ ] Each spare lists both “Use” and “Take off spares” side by side with no hint of what “spares” are or what taking one off does, so I don't know what either will do to the model list. *At: “Take off spares” / “Use” under qwen/qwen4-35b-a3b and deepseek/deepseek-v4.1-flash-1017.* (Unclear, small)
-- [ ] After changing the 2000 to 1950 the “Back to normal” link appeared with no word on what it returns to, so I can't tell whether it resets the amount, the model or something else. *At: “Back to normal” under the 1950 stepper.* (Unclear, small)
-- [ ] After typing an address into the “One address or name a line” box, the only way to act on it is the blue “Look” button, but nothing says what “Look” will do or what list the addresses are being added to, so I cannot tell whether this starts following feeds, builds a new list or just previews them. *At: “Look” button under the “One address or name a line” field.* (Unclear, small)
-
-### Finding your way: the bottom bar and the box (8)
-
-- [ ] The date chip says '28 December' with no word such as due, on or today, so I cannot tell whether it is the task's due date, the day it was created, or something else. *At: chip '28 December'.* (Unclear, bothers)
-- [ ] The typed command "follow small language models" sits in the same box used for notes and questions, and there is nothing saying what entering it will do or where a followed topic would appear. *At: field 'follow small language models' beside 'Go' on the news screen.* (Unclear, bothers)
-- [ ] The screen gives no hint what to do next; the user is expected to understand that typing text that does not match and choosing "Save" will create a new note. *At: Note / Sensitive tabs above the input and the empty line "xyzzyqwerty".* (Takes long, bothers)
-- [ ] The command asked to delete a project, but the app shows a vague "Which one?" card listing two projects by name only, with no hint which is the one to be deleted or what deleting will do; the typed request is gone from the screen. *At: "Which one?" card with "Cool projects people made" and "New open-source projects".* (Unclear, bothers)
-- [ ] **The feature itself:** Typing the phrase and tapping Go did create a plan and a following in storage, but the app only shows the vague titles "Planned A grant for this" and "Following A grant for this", with no project named and no clear statement that a grant search was set up.
-- [ ] Nothing in this sheet says which project "this" is, so I cannot tell whether the grant search being set up is for the project I had open. The title only repeats "A grant for this". *At: Sheet titled "A grant for this".* (Unclear, bothers)
-- [ ] The result card offers 'Save as a note', 'Delete' and 'New question' as bare words with no sign which is primary, and 'Delete' could mean deleting the question, the result, or the typed text; nothing says what is kept. *At: Result card links: 'Save as a note', 'Delete', 'New question'.* (Unclear, small)
-- [ ] The task line says 'call the dentist · 28 December' instead of the typed wording 'call the dentist monday', and nothing labels what '28 December' means. *At: Added a task: call the dentist · 28 December.* (Unclear, small)
-
-### box: one line to add, find or ask anything (7)
-
-- [ ] With a reminder kind chosen, the field holds a line but there is no Save button and no Go button; only the small blue + remains, so I can't tell how to save the reminder or whether + saves it. *At: field 'Call the bank tomorrow at 10:00' and the blue + beside it.* (Unclear, bothers)
-- [ ] The task and its reminder are only added by tapping the blue '+' in the bar, which was already reported as unclear; tapping Save here is the only labeled control, and it would save the line as a note instead of the task the 'Task' chip shows. The two controls give opposite results with nothing saying which one saves the task as chosen. *At: Task chip, blue '+' in the input bar and 'Save'.* (Unclear, bothers)
-- [ ] The 'Sources' box says 'Less trusted' directly under the source name, with nothing saying what the judgement applies to or compared with what, so I cannot tell how reliable this finding is. *At: Sources box: 'news-10932.example · Not judged yet · last night' / 'Less trusted'.* (Unclear, bothers)
-- [ ] 'Open the page', 'Save', 'Dig deeper' and 'More' sit in a row with no words saying 'More' is a menu, and 'More' hangs alone below them, so I cannot tell what it opens. *At: 'More' link below the button row.* (Unclear, bothers)
-- [ ] The failure card offers only 'Save as a note' and gives no reason (for example that AI is not set up) and no undo or close, so I cannot tell why the line could not be run or how to get rid of the card. *At: card 'I can't think that through right now, but here's what I found.'.* (Unclear, bothers)
-- [ ] The kind list names 'Follow' and 'Command' as kinds, but the handbook's list of what a line is taken for is Note, Link, Question, Task and Search; I cannot tell what 'Follow' or 'Command' mean or when to use them. *At: kind pills 'Follow' and 'Command'.* (Unclear, bothers)
-- [ ] The chosen kind chip reads 'New reminder ×' with a cross that looks like it removes the reminder, not the kind, so it is unclear what × closes and whether tapping it discards my line. *At: 'New reminder ×' chip.* (Unclear, small)
-
-### digests: older digests (7)
-
-- [ ] The sources line begins with a stray full stop and then a sentence fragment, '. Nobody else has reported this yet.', above the action buttons; it is not clear what is being said or what was left out. *At: . Nobody else has reported this yet..* (Unclear, bothers)
-- [ ] The project picker is headed 'Link to a project' but offers a row of project chips and a collapsed line 'Asleep' with no word saying these are projects or what ticking one will do. *At: Link to a project sheet, 'Asleep' and the project chips.* (Unclear, bothers)
-- [ ] The source line reads 'Not judged yet' under 'Sources', with no plain word for what that state means and no explanation of why the source is 'Less trusted'; I cannot tell whether the finding is vetted or dismissed. *At: news-10902.example · Not judged yet · yesterday / Less trusted.* (Unclear, bothers)
-- [ ] The sentence before 'Nobody else has reported this yet.' starts with a stray full stop, so the line reads as broken text. *At: '. Nobody else has reported this yet.'.* (Unclear, bothers)
-- [ ] 'More' is a blue text link on its own under the buttons with no label saying what it opens, so I cannot tell whether it is more of the finding, more actions, or the way back to the month list. *At: 'More' below 'Open the page / Save / Dig deeper'.* (Unclear, small)
-- [ ] 'More' is a bare blue text link under the buttons with no word saying what it opens, so I cannot tell whether it is more of the finding, more actions, or the way back. *At: 'More' link.* (Unclear, small)
-- [ ] (looks) Every day shows '0 things' and nothing says whether a zero day still opens a digest or is simply empty. *At: 'Saturday, 26 December · 0 things' and the other days.* (Unclear, small)
-
-### source: one source (6)
-
-- [ ] The sheet for choosing a topic has no title or instruction, so I can't tell what picking one of these names will do (add the source to it, or open it?). *At: top of the sheet above "AI and the open web".* (Unclear, bothers)
-- [ ] The page gives no indication of what "Made up" means and does not show the source's kind, feed or newsletter status; a person cannot understand whether Stop is available. *At: "Made up".* (Unclear, bothers)
-- [ ] The page never says what the topic is beyond its title or what "Change" changes; tapping it showed no current value or picker. *At: Change under "Looking now. You can leave.".* (Unclear, bothers)
-- [ ] The topic picker sheet has no title or explanation, so I can't tell what picking a row does (add the source to that topic, go to it, or filter). *At: The sheet above 'AI forum discussions' with the drag handle.* (Unclear, bothers)
-- [ ] The page lists three topics as if the source belonged to them all, yet nothing says which ones it is actually in and which are merely suggested. *At: Topics / AI and the open web, AI releases, New niches for private equity.* (Unclear, bothers)
-- [ ] Tapping "Change" was already tried, yet the page still never states what the topic currently is or what Change alters: the header still says "Not checked yet" beside "Looking now. You can leave." and "Digging into private equity" *At: Change.* (Unclear, small)
-
-### post-ideas: ideas for posts (6)
-
-- [ ] The Add a place sheet has no heading or title, so it looks the same as editing an existing place and I cannot tell whether I am adding a new place or changing one already there. *At: Top of the sheet above the Place / Format / Account fields.* (Unclear, bothers)
-- [ ] With 'Article' typed into Format the hint still reads 'Give it a name and a format.', which says the format is missing even though it is filled; it only means the place name, so the message misdirects me. *At: 'Give it a name and a format.' under the Use it switch.* (Unclear, bothers)
-- [ ] The sheet has no heading, so after reopening the saved place I cannot tell whether I am viewing or editing the existing 'Short video' place or adding a new one; the screen looks the same as the empty Add a place sheet. *At: Top of the place sheet above the 'Place' field, beside the drag handle.* (Unclear, bothers)
-- [ ] The two settings rows offer only bare blue '− 3 +' and '− 90 +' controls, with no word or unit beside the numbers, so I cannot tell what '3' and '90' count or whether a number is an editable field or just text until I tap it. *At: The '− 3 +' and '− 90 +' rows under 'Ideas for posts shown unfolded' and 'Days before a used subject may come back' in the More sheet.* (Unclear, bothers)
-- [ ] The malformed length from the broken place ('20 to 60 seconds45') is printed into the idea's 'Where it could go' suggestion and the format name 'Short video Reels, TikTok, Shorts' runs together with no separator, so the suggestion reads as garbled text. *At: 'Short video Reels, TikTok, Shorts · 20 to 60 seconds45: Open on the question.'.* (Unclear, bothers)
-- [ ] The Move sheet is titled only 'Move' and offers 'Tomorrow', 'This weekend', 'Next week' and 'Pick a day', but nothing says what is being moved or that the choices set a day, so it reads like a choice of places or lists rather than a date. *At: Move sheet: heading 'Move' above Tomorrow / This weekend / Next week / Pick a day.* (Unclear, bothers)
-
-### today-sheets: choosing the blocks of Today, catching up after days away (6)
-
-- [ ] The opened More sheet has no title saying which item these actions apply to, and the card behind it is dimmed and cut off, so it is not clear from the sheet which digest item 'Remind me' or 'Put it in my calendar' would act on. *At: sheet opened from 'More' with rows Remind me, Check back, Make it a project, Make it a goal, Follow this, Put it in my calendar, Don't show this again.* (Unclear, bothers)
-- [ ] The top notice carries a chevron and reads as tappable, but tapping it does not show whether it goes anywhere or what 'one thing worth a look' refers to; it never names the item, so I have to guess it is the digest below. *At: Nothing urgent. One thing is worth a look. ›.* (Unclear, bothers)
-- [ ] The two summary rows use the app's usual tappable style but their labels read as plain statements ('The phone may stop me at night.', '₹0 of ₹2,000 this month.'), so I cannot tell from the text what will happen when tapped or what the night-stopping setting is called. *At: The phone may stop me at night. / ₹0 of ₹2,000 this month..* (Unclear, bothers)
-- [ ] The phrase 'That's all that fits. Rest is fine too.' is standalone with no word on what 'it' is or where the rest can be seen. *At: That's all that fits. Rest is fine too..* (Unclear, bothers)
-- [ ] The block with the single 'Up' gives no 'Down' and nothing explains why, so it is unclear whether it is already at the bottom, cannot move down, or the control is missing. *At: 'Up' alone under 'Habits and study'.* (Unclear, bothers)
-- [ ] The first row says only 'No backup yet.' with a chevron; it never names the action it offers (back up, see backup), so I cannot tell where tapping leads. *At: No backup yet..* (Unclear, small)
-
-### note: reading and changing one note (5)
-
-- [ ] There is no visible control to remove the Sensitive mark once it's on, and the chip looks like a filing chip next to 'Photo book 6' rather than a state, so the owner cannot tell whether tapping it clears the state or files the note somewhere. *At: chip 'Sensitive' under 'Photo book 6'.* (Unclear, bothers)
-- [ ] The timer card for 'Water the herbs' shows 'Photo book 2 · 25 minutes left' but never says what the remaining time belongs to — task, timer, or note — so the owner cannot tell what is counting down. *At: 'Water the herbs' card, 'Photo book 2 · 25 minutes left'.* (Unclear, bothers)
-- [ ] The timer card says 'Photo book 2 · 25 minutes left' but never names the task or what is counting down; 'Water the herbs' sits above it with no visible link, so I can't tell which item the timer belongs to. *At: Water the herbs / Photo book 2 · 25 minutes left card.* (Unclear, bothers)
-- [ ] The sheet has no word on what it restores or that it only applies to this one note, and both entries carry the identical label 'just now', so I cannot tell the two versions apart before choosing Bring this back. *At: Earlier wording sheet.* (Unclear, bothers)
-- [ ] The confirm sheet asks whether to share a sensitive note but does not name the note or the places it would be shared to, and 'Share' is a filled blue button while 'Not now' is a plain word, so the safe choice looks like the secondary one. *At: This is marked sensitive. Share it anyway? — Share / Not now.* (Unclear, bothers)
-
-### settings-digest: when the digest is ready, notifications (5)
-
-- [ ] The switch for "Tell me about deadlines coming up" is already on, yet the blue "Back to normal" link sits right under that row as if it were that switch's undo. It looks attached to the wrong setting and I can't tell what going "back to normal" would change. *At: "Back to normal" below "Tell me when the digest is ready".* (Unclear, stops you)
-- [ ] The open card's list of switches shows two separate "Back to normal" links under different rows, and nothing says which settings they reset; one sits under the digest time and looks like its undo. I can't tell what either link would change. *At: Back to normal (under "When the digest is ready" and under "Tell me when the digest is ready").* (Unclear, bothers)
-- [ ] The card is open with the heading showing an up caret, but the four "Back to normal" links are the same blue and same size as normal links and sit with no label tying each to the row above it; after the digest time row the first link could belong to either the time or the switch below. *At: the first "Back to normal" under "When the digest is ready" 02:00.* (Unclear, bothers)
-- [ ] There is no label or explanation next to the field or its "Save" and "Test it" links that says what happens to the key or how to find out it was accepted; "Test it" gives no visible result. *At: field: OpenRouter key, Save, Test it.* (Unclear, bothers)
-- [ ] Each row repeats the identical blue “Back to normal” link below its switch with no label tying it to that row, so it reads as a reset for the setting above rather than a status or default hint. *At: “Back to normal” under each of the four notification rows.* (Unclear, bothers)
-
-### profile: what the app knows about me (5)
-
-- [ ] A blank text box sits under the choice chips with no label, so I cannot tell what typing there does or whether it competes with the chips for the same value. *At: Age band sheet: empty field below '50 or more'.* (Unclear, bothers)
-- [ ] Remove is only blue words beside the filled Save button and nothing says whether it takes effect at once or asks, so I cannot tell how to clear the Country safely or whether it is reversible. *At: Remove in the Country sheet.* (Unclear, bothers)
-- [ ] (looks) 'Not filled in 12' does not say what happens when tapped, and there is no open/closed indication besides a tiny chevron that reads as decoration. *At: 'Not filled in' row with '12' and the chevron.* (Hard to see, bothers)
-- [ ] The 'Years of work · 5' row shows a bare number with no unit, so I cannot tell whether 5 means years, months or something else. *At: Years of work · 5.* (Unclear, small)
-- [ ] The empty-field rows still look identical to one another and to filled rows, with no hint of which fields accept chips or choices; I cannot tell what to expect when opening Languages, Education, Skills and the rest. *At: Languages, Education, Field of work, Skills, What I want next, Kinds of work, Hours a week, Money I could put in, Remote or not.* (Unclear, small)
-
-### import: bringing in notes from Google Keep or an older app (5)
-
-- [ ] The screen never explains which file formats are accepted or what each of the three pickers will do, so I cannot tell whether to pick a backup, a Takeout zip, or something else before opening the file picker. *At: “Bring things in” with “Choose a file”, “FocusAnchor's file”, “Google Takeout zip”.* (Takes long, bothers)
-- [ ] The screen names three blue options but gives no description of any of them, so I have no way to know what "FocusAnchor's file" is or which of the three choices fits the file I have. *At: FocusAnchor's file / Google Takeout zip / Add many.* (Unclear, bothers)
-- [ ] (looks) 'FocusAnchor's file' is the app's own name used as if the owner should know what file it means; nothing says it is a backup export or where to find it. *At: FocusAnchor's file.* (Unclear, bothers)
-- [ ] (looks) 'Google Takeout zip' names the file type but not that it is for bringing in Google Keep notes; the heading just says 'Bring things in', so the option's purpose is not stated. *At: Google Takeout zip.* (Unclear, bothers)
-- [ ] (looks) 'Add many' does not say what many of what, nor that it opens a list of files to follow; the wording is vaguer than the other two options beside it. *At: Add many.* (Unclear, bothers)
-
-### first-start: the first pages after installing (5)
-
-- [ ] The notes import page offers three grey-to-blue word links with no explanation of what each is or which one applies to me, and 'FocusAnchor's file' and 'Add many' use names only the makers know. I cannot tell what any of them will do before tapping. *At: the links 'FocusAnchor's file', 'Google Takeout zip' and 'Add many' under 'Choose a file'.* (Unclear, bothers)
-- [ ] The catch-up threshold is labelled 'Days without opening a digest before the catch-up takes over' and the share 'Share of the digest kept for things outside my usual reading', but neither says what 'catch-up' does or where 'my usual reading' comes from, so I cannot tell what changing these numbers will change. *At: Days without opening a digest before the catch-up takes over / Share of the digest kept for things outside my usual reading.* (Unclear, bothers)
-- [ ] The single input 'Add, find or ask anything' does three different jobs at once with the same label, so I cannot tell whether what I type will be saved as a note, used for a search, or sent to an AI. *At: 'Add, find or ask anything'.* (Unclear, bothers)
-- [ ] The text says 'Nothing from here yet.' without saying from where or why, so I cannot tell whether nothing has been followed, nothing has arrived yet, or loading failed. *At: 'Nothing from here yet.'.* (Unclear, bothers)
-- [ ] 'Best first' is shown as the only sort chip, yet the list is empty and no other sort is reachable; tapping it may hide the other orders and there is no label saying it is the sort. *At: 'Best first' below the filter row.* (Unclear, small)
-
-### add-many: follow many addresses at once (4)
-
-- [ ] The 'A Very Long Feed Name That Is Also A Valid Name To Search: I couldn't find a feed there.' explanation does not say which input line it came from or what the app tried, so I cannot tell which of my lines failed. *At: Under '1 I couldn't read'.* (Unclear, bothers)
-- [ ] After following, the result lists only the two unreadable lines under '2 I couldn't read' and does not name the one source that was followed; I cannot tell which address the app actually followed. *At: 'Followed 1 source' and the two lines 'https://example.org/feed' and 'npr.org' below it.* (Unclear, bothers)
-- [ ] (looks) The button's single word does not say what it will do, and sits right under the field as the only primary action while the file route has no button of its own; it is unclear whether it reads the text above or is the general next step. *At: "Look" button.* (Unclear, bothers)
-- [ ] (looks) The explanatory paragraph uses maker terms ("OPML", "subscriptions.csv", "Google Takeout") with no short plain rendering, and runs on over two lines in the same weight and color as ordinary body text. *At: "A list from any feed reader (OPML), or YouTube's subscriptions.csv from Google Takeout, also in its zip.".* (Unclear, small)
-
-### box-commands: typed commands: finding, asking, deleting, bringing back, showing less, undoing (4)
-
-- [ ] 'Go to' as a heading above 'Show more or less of a topic' with a chevron does not say it opens the show-more/less settings, and there is no way to tell from it that this is where the box's 'show less' choice would apply. *At: 'Go to' > 'Show more or less of a topic'.* (Unclear, bothers)
-- [ ] The sheet asks where the note belongs but never says which note it is filing, so I cannot tell what 'Quant finance' or 'Nowhere' will be applied to. *At: 'Where does this belong?' sheet.* (Unclear, bothers)
-- [ ] The row 'What it may do alone' sits above 'Off', 'Alone', 'Ask first' with no grouping or explanation, so I cannot tell whether it is a heading or a switch, or what 'Alone' means versus 'Off'. *At: 'What it may do alone' and 'Off'.* (Unclear, bothers)
-- [ ] The chips 'Link', 'Task', 'Search', 'Question', 'Follow' and 'Command' are shown when the field already holds the command 'show less', yet none of them corresponds to the command being typed; tapping them was tried earlier and gave no visible change, so I cannot tell what any of them do or which applies. *At: 'Link', 'Task', 'Search', 'Question', 'Follow', 'Command' chips above the field.* (Unclear, bothers)
-
-### Settings, keys, money and the log (4)
-
-- [ ] There are two different names for the non-chosen models: the status under each says 'A spare', while the button on every row says 'Take off spares'. On the chosen row the same button is the only label, so it is unclear whether 'Take off spares' applies to the chosen model or the spare list. *At: 'Take off spares' buttons on all three model rows.* (Unclear, bothers)
-- [ ] When a model is kept as a spare, the only control that appears is "Take off spares"; there is no way to tell it was marked as a spare except the word "A spare", and nothing tells me how to add a spare from the in-use model either. *At: Model list: "deepseek/deepseek-v4.1-flash-1214" with "In use", and "z-ai/glm-5.3-flash" with "Take off spares".* (Unclear, bothers)
-- [ ] The "Back to normal" link sits right under each switch and time row, with nothing saying which row it belongs to, so it is unclear whether it resets that notification, the time, or everything. *At: "Back to normal" repeated under "Tell me about big news", "Quiet from" and "Quiet until".* (Unclear, bothers)
-- [ ] Both spare models show "Cost at your pace: unknown", which says nothing about what a spare costs; I cannot judge whether keeping one as a spare makes sense. *At: "Cost at your pace: unknown" under each model.* (Unclear, small)
-
-### task: one task (3)
-
-- [ ] The 'Less' button is not explained by any visible label and sits among actions like 'Move' and 'Make it smaller'; it is unclear what it reduces or changes on the task. *At: Less.* (Unclear, bothers)
-- [ ] The sheet shows three editable-looking fields filled with the same three sub-steps already listed on the card behind it, with no word saying whether they will replace or be added alongside the existing steps. *At: 'Smaller steps' sheet fields 'Step 1–3'.* (Unclear, bothers)
-- [ ] The sheet's three fields already contain the same sub-steps that are listed on the card behind it, with no word on whether they replace or add to them, so I cannot predict what 'Add these' will do. *At: Smaller steps sheet, steps 1–3 above 'Add these'.* (Unclear, bothers)
-
-### settings-keys: typing the keys of AI and search services, and their order (3)
-
-- [ ] After the OpenRouter key is saved, the screen shows "Saved on this phone" but not which key or service it belongs to, because it sits under the "How to get one" fold rather than inside the OpenRouter block; one cannot tell whether OpenRouter or DeepSeek is stored. *At: "Saved on this phone" between "How to get one" and "Replace / Remove".* (Unclear, bothers)
-- [ ] "That key wasn't accepted." sits immediately under the OpenRouter "Test it" and above the DeepSeek heading with no service name, so it reads as if it belongs to the DeepSeek block below it. *At: "That key wasn't accepted." between OpenRouter's "Test it" and "DeepSeek".* (Unclear, bothers)
-- [ ] The OpenRouter block's status reads “Saved on this phone” with Replace and Remove, but the key itself is never shown again and no wording says which service this status belongs to; with the next block headed DeepSeek directly below, the saved state appears to be DeepSeek's. *At: Saved on this phone / Replace / Remove under OpenRouter.* (Unclear, bothers)
-
-### study: learning one subject with questions (3)
-
-- [ ] The row shows '(nothing written)' with no label saying what is not written, so I cannot tell whether it is a field, an empty setting or a placeholder, or what tapping it will do. *At: (nothing written) (Settings list above 'Add, find or ask anything').* (Unclear, bothers)
-- [ ] The first three rows ('No backup yet.', '₹0 of ₹2,000 this month.', 'The phone may stop me at night.') are drawn as plain sentences with no label naming what setting each one is, so I cannot tell at a glance what they control. *At: Settings list rows 1–3.* (Unclear, bothers)
-- [ ] (looks) The words say 194 things are waiting for a yes, but nothing says whether tapping them opens a list or does something else; the chevron is the only hint that this is a link. *At: Nothing urgent. 194 things are waiting for a yes. ›.* (Unclear, small)
-
-### Goals, habits and study (3)
-
-- [ ] **The feature itself:** The flow works: Check back → Pick a day → Sunday, December 27, 2026 → Save stored a timer and the goal page now shows "Check back on 27 December". But it saved only a date with no time, the entry is hidden behind a vague "Pick a day" step, and the saved reminder is indistinguishable in wording from the "Check back" menu item and has no visible way to change or remove it other than Undo.
-- [ ] The saved reminder is named only "Check back on 27 December" and sits on the goal page with no time and no clear way to change it once saved; the same words are also used for the menu item "Check back", so I cannot tell the reminder from the action. *At: "Check back on 27 December" lines 3–4 and menu item "Check back" item 8.* (Unclear, bothers)
-- [ ] The habits due today are shown as plain checkbox rows ('Walk', 'Read', 'Water the herbs') with no word that they are habits or that they are due today; the only hint is '2 of the last 7 days. Today keeps it on track.' underneath each name, so I can't tell at a glance that these are today's due habits or how many there are. *At: Today screen, rows 'Walk', 'Read', 'Water the herbs' below 'Pick up again'.* (Unclear, bothers)
-
-### Opportunities and post ideas (3)
-
-- [ ] The Opportunities list says nothing matches the filters, and no indication is given of which filter is excluding everything or how to clear it. I can't reach an opportunity card to use "Add a line". *At: Nothing matches these filters..* (Unclear, bothers)
-- [ ] The Opportunities list says nothing matches the filters, and no indication is given of which filter is excluding everything or how to clear it. I can't reach an opportunity card to use "Add a line". *At: Opportunities list: "Nothing matches these filters.".* (Doesn't work, bothers)
-- [ ] The idea cards in the Ideas for posts list show only the notes they were based on; none says it is a post idea or gives a suggested post title or angle, so I can't tell what the new ideas are. Also the top cards repeat the same underlying decision and say only "Substack · essay · Any time". *At: Idea cards under "Ideas for posts", e.g. "You decided Keep the old printer instead of Home printer…".* (Unclear, bothers)
-
-### note-photo: a note with photos, and looking at them (2)
-
-- [ ] The sheet has no visible title saying what is being set up (a plan or 'check back' from More), so I have to guess what 'Follow this' will create. *At: Whole sheet; button 'Follow this'.* (Unclear, bothers)
-- [ ] The sheet has no visible title or note name, so I cannot tell which note these actions (Delete, Pin, Archive) will be applied to. *At: top of the sheet under the drag handle.* (Unclear, small)
-
-### Today and the digest (2)
-
-- [ ] The digest has only the unlabeled lines "Your day" and "17 more", and no section names such as plans, news or projects are shown; "17 more" gives a number without saying what those 17 things are. *At: Your day / 17 more.* (Unclear, bothers)
-- [ ] I was sent to find the 'All findings' list, but the only list here is titled 'Older digests'; there is no screen or heading called 'All findings', so I cannot tell whether this is the promised list. *At: Title 'Older digests' with chips Opened, Topic, Date, Filter, Clear filters.* (Unclear, bothers)
-
-### Notes (2)
-
-- [ ] The picker sheet shows only checkboxes with no heading, no line saying which note is being filed, and no visible confirm or apply button, so I cannot tell what this list does or how the choice is kept. *At: filing sheet open below the note.* (Unclear, bothers)
-- [ ] The menu sheet has no title or note text, so after scrolling I cannot tell which note the Sensitive switch and Delete act on. *At: Top of the sheet, above 'Sensitive'.* (Unclear, small)
-
-### Outside the app: sharing, widgets, notifications and the night (2)
-
-- [ ] **The feature itself:** The digest line is present as 'Digest ready this morning.' under the expanded 'The rest is running.' section, but it only shows a vague time of day, not when it was last ready.
-- [ ] **The feature itself:** The status shows only a question with a blue "Set it up" link, no clear allowed/needs-a-fix state; the phone line "The phone may stop me at night." is not on this screen.
-
-### tasks: all tasks (1)
-
-- [ ] The first three settings rows are bare sentences with a chevron and no setting name, so 'No backup yet.', '₹0 of ₹2,000 this month.' and 'The phone may stop me at night.' do not say what they open or what can be changed. *At: Settings: 'No backup yet.', '₹0 of ₹2,000 this month.', 'The phone may stop me at night.'.* (Unclear, bothers)
-
-### restore: bringing back a backup (1)
-
-- [ ] (looks) Nothing says what a folder or a zip should be (which copy, where the backup was saved), nor what will happen after picking one. After the heading there are only two commands and a large blank area, so the screen gives no summary card or explanation before anything is chosen. *At: under 'Bring back a copy'.* (Unclear, bothers)
-
-## In doubt
-
-These may come from the test and not from the app.
-
-### following: topics, sources, newsletters, opportunities (4)
-
-- [ ] Tapping 'Take a photo' leaves the app entirely and opens the system camera, with no word that a photo will come back to the note or how to return; I can easily lose the draft I was composing. *At: 'Take a photo' row in the add-options sheet (opens com.android.camera2).* (Unclear, bothers) **Doubt: may only be the emulator.**
-- [ ] The answer title contains literal asterisks around 'New findings on how the mind works' instead of formatting, so raw markup is shown to me. *At: Answers row '**New findings on how the mind works**'.* (Hard to see, bothers) **Doubt: may only be the made-up data.**
-- [ ] Tapping 'Choose photos' should open a photo picker; instead it may be the same as 'Take a photo', and there is no word telling me whether either opens the camera or the gallery. *At: 'Take a photo' and 'Choose photos' rows.* (Unclear, small) **Doubt: may only be the emulator.**
-- [ ] The line reads 'What a key adds' but says nothing about an AI key being unset or how to add one here; the words only hint at a feature and leave the current state unclear. *At: What a key adds.* (Unclear, small) **Doubt: may only be the missing key or internet.**
-
-### Projects (3)
-
-- [ ] Four project rows show a placeholder line "Next step for &lt;project>" instead of the actual next step or last thing done. The text repeats the project name and tells me nothing about what to do next or what happened. *At: Rows Photo book, Balcony garden, Tax papers, Photo book 2.* (Unclear, bothers) **Doubt: may only be the made-up data.**
-- [ ] The replacement form's bottom sheet is titled "Replace it" but never names which decision is being replaced, and the sheet sits over the list where several identical "Water with GreenDrop" cards are visible. I cannot tell which decision the replacement will be applied to. *At: Replace it sheet, above the "What did you choose?" field.* (Unclear, bothers) **Doubt: may only be the made-up data.**
-- [ ] The replacement form's bottom sheet is titled "Replace it" but never names which decision is being replaced, and the sheet sits over the list where several identical "Water with GreenDrop" cards are visible. I cannot tell which decision the replacement will be applied to. *At: Replace it bottom sheet.* (Unclear, bothers) **Doubt: may only be the made-up data.**
-
-### following-empty: the same with nothing yet (2)
-
-- [ ] The 'Where' row says 'News, the web' and then warns that web pages need a search key, so it is unclear whether following this now gets news only or is waiting for web pages. *At: 'Where' / 'News, the web' / 'Web pages need a search key. Until then I look in the news.'.* (Unclear, bothers) **Doubt: may only be the missing key or internet.**
-- [ ] The 'Where' row promises 'News, the web' and then admits web pages need a search key, so I cannot tell whether pressing Follow this now gets news only or sets up something that is waiting. *At: Where / News, the web / Web pages need a search key. Until then I look in the news..* (Unclear, bothers) **Doubt: may only be the missing key or internet.**
-
-### digests: older digests (2)
-
-- [ ] The day page headings read 'Made-up standing for day 216' and 'Today' under a date of Thursday 30 July, so the placeholder text is presented as the day's digest title and is not understandable. *At: Made-up standing for day 216 / Today.* (Unclear, bothers) **Doubt: may only be the made-up data.**
-- [ ] 'Made-up standing for day 365' is an unexplained label with no indication of what it counts or what it relates to. *At: 'Made-up standing for day 365' under the date.* (Unclear, small) **Doubt: may only be the made-up data.**
-
-### settings: all settings, health and the log; start at the top (2)
-
-- [ ] The folder picker for the backup asks for permission to access the phone's Alarms folder, an odd place for backups, and the app gives no explanation of why that folder is needed; after choosing, nothing is said about where the backup will go. *At: 'Allow One to access files in Alarms?' dialog over the 'Alarms' folder picker.* (Unclear, bothers) **Doubt: may only be the emulator.**
-- [ ] Tapping 'Download everything' opens the phone's file-save screen inside the 'Alarms' folder, an odd place for a backup zip, and the app gives no word about where the file is being saved. *At: 'Download everything' → file picker titled 'Alarms'.* (Unclear, small) **Doubt: may only be the emulator.**
-
-### box-commands: typed commands: finding, asking, deleting, bringing back, showing less, undoing (2)
-
-- [ ] The answer card that appeared above the box is the line "I can't think that through right now, but here's what I found." with only "Save as a note"; nothing on it says it is an answer to my command or question, so I cannot tell what it answers or why no sources appear. *At: answer card "I can't think that through right now, but here's what I found.".* (Unclear, bothers) **Doubt: may only be the missing key or internet.**
-- [ ] The card repeats the same vague fallback line each time a command is tried and offers only 'Save as a note'; nothing says it is an answer to the line in the box or why there is no confirmation question for the delete command. *At: I can't think that through right now, but here's what I found. / Save as a note.* (Unclear, bothers) **Doubt: may only be the missing key or internet.**
-
-### Finding your way: the bottom bar and the box (2)
-
-- [ ] The question result says 'Nothing of yours answers this.' and offers 'Look on the web' with 'about ₹3', but there is no sign whether that price is charged, how it would be paid, or what tapping it does; the words 'Nothing of yours' are vague about what was searched. *At: Result card: 'Nothing of yours answers this.' and 'Look on the web about ₹3'.* (Unclear, bothers) **Doubt: may only be the missing key or internet.**
-- [ ] The app answers “I couldn't find a feed there” for the address I typed, so the feed is not followed and nothing is saved as a source. The message only says there is no feed at “there” and never names the address it tried. *At: “I couldn't find a feed there.” above the field “follow https://example.org/feed.xml”.* (Doesn't work, bothers) **Doubt: may only be the missing key or internet.**
-
-### Notes (2)
-
-- [ ] **The feature itself:** The note does show a filing chip, so the feature works, but the chip reads "Photo book 6" with an unexplained number instead of the plain chip name, which makes it unclear which chip it belongs to. **Doubt: may only be the made-up data.**
-- [ ] The note is shown under a chip reading "Photo book 6", not the chosen chip name "Photo book"; the number on the end is never explained. *At: chip above the note text on the note screen.* (Unclear, small) **Doubt: may only be the made-up data.**
-
-### Lines you can type in the box (2)
-
-- [ ] The message "I can't think that through right now, but here's what I found." is confusing self-talk from the app, not a result: it neither names Photo book nor confirms any link happened, and leaves me unsure whether Go ran. *At: "I can't think that through right now, but here's what I found." and "Save as a note" above the Command field.* (Unclear, bothers) **Doubt: may only be the missing key or internet.**
-- [ ] **The feature itself:** The command produced a list of tappable rows, but there is no heading or confirmation saying these are tasks or reminders, and the rows repeat and point to unrelated projects, so the result is unclear. **Doubt: may only be the made-up data.**
-
-### digest: the news of the day about what I follow (1)
-
-- [ ] 'Next: Water the herbs · Photo book 2' names two different things after one 'Next' label, and 'Photo book 2' also repeats the made-up name pattern, so I cannot tell which is the next task and which is something else. *At: Next: Water the herbs · Photo book 2.* (Unclear, small) **Doubt: may only be the made-up data.**
-
-### project: one project: its work, tasks, notes, decisions, time (1)
-
-- [ ] The line under the title shows the raw note text 'You wrote: "Test noteTest note"', with the doubled words and quotation marks, and it is unclear whether it is a note, a status or the latest activity, so it gives no readable summary of what I wrote. *At: You wrote: "Test noteTest note" under Photo book.* (Unclear, small) **Doubt: may only be the made-up data.**
-
-### findings: every finding of one topic (1)
-
-- [ ] Three rows show the placeholder 'Next step for Photo book', 'Next step for Balcony garden', 'Next step for Tax papers' and 'Photo book 2' as the next step itself, so I cannot tell whether a real step was ever set or the row is just echoing the project name. *At: 'Working on' list, rows 'Photo book', 'Balcony garden', 'Tax papers', 'Photo book 2'.* (Unclear, bothers) **Doubt: may only be the made-up data.**
-
-### opportunities: grants, jobs, calls that fit me (1)
-
-- [ ] (letters) The opportunity card reads only "The first look is tonight." with nothing under it or around it saying what it is an opportunity for: no title, pay or place on screen. I cannot tell what this item is from the screen alone. *At: "The first look is tonight." in the list under "Best first".* (Unclear, bothers) **Doubt: may only be the made-up data.**
-
-### settings-backup: backup, bringing in, the copy on the computer (1)
-
-- [ ] Tapping 'Look' with 'example feed' typed now shows '1 found' and a row; it never says what was found or why this row was picked, and the row named 'The Dr. Hyman Show' is listed as if it came from my own line when it is a different feed name. *At: '1 found' and row 'The Dr. Hyman Show https://feeds.megaphone.fm/thedoctorsfarmacy'.* (Unclear, bothers) **Doubt: may only be the made-up data.**
-
-### import: bringing in notes from Google Keep or an older app (1)
-
-- [ ] All three choices open the same generic file picker with no guidance about which file or type to select, and there is no cancellation or explanation on the screen itself, so a wrong pick is likely and the difference between the options is invisible. *At: “Choose a file”, “FocusAnchor's file”, “Google Takeout zip”.* (Hard to see, bothers) **Doubt: may only be the emulator.**
-
-### Settings, keys, money and the log (1)
-
-- [ ] The message "Save a key first." sits under "Test it" and looks like the result of a test, yet no key field is filled and there is no sign whether a key was ever saved. Tapping "Test it" only tells me to save one, so I cannot test a saved key without typing the secret again. *At: "Test it" and "Save a key first." under the empty OpenRouter key field.* (Unclear, bothers) **Doubt: may only be the missing key or internet.**
-
-### Outside the app: sharing, widgets, notifications and the night (1)
-
-- [ ] The answer to the money question says only 'Nothing of yours answers this' and offers an unlabelled 'about ₹3' beside 'Look on the web'; there is no answer about how much money is left, and nothing anywhere offers the answer in plainer words. *At: 'Nothing of yours answers this.' beside 'about ₹3'.* (Unclear, bothers) **Doubt: may only be the missing key or internet.**
+- The made-up data: "Next step for Photo book", "Made-up standing …", "Photo book 6", headings that repeat.
+- "(nothing written)": that is the testing tool's own word for something without a name.
+- The emulator: the folder "Alarms", the camera, the phone's own sheet for adding a tile.
+- Lines that say "nothing explains it" about plain words such as "Start", "Delete", "Save" or "Following" when nothing else was wrong.
+- Lines that say that "Back to normal" stands under settings nobody changed: it only shows after a change.
