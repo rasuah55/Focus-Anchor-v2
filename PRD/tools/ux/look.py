@@ -172,9 +172,14 @@ def fill(scene):
 
 def start(route):
     if route == 'share':
-        sh(f"am start -W -n {APP}/dev.oneapp.app.ShareActivity -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'https://example.com/an-article-about-paper'")
-        # Untouched, the sheet closes after four seconds, faster than a tester reads: touch its field, then put the keyboard away.
-        time.sleep(1.5); sh('input tap 540 1575'); time.sleep(1.2); sh('input keyevent 4')
+        # Untouched, the sheet closes after four seconds, faster than a tester reads: touch its field at once, then put the keyboard away.
+        for _ in range(3):
+            sh(f'am start -W -S -n {APP}/dev.oneapp.app.MainActivity'); time.sleep(2)
+            sh(f"am start -W -n {APP}/dev.oneapp.app.ShareActivity -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'https://example.com/an-article-about-paper'")
+            time.sleep(1); sh('input tap 540 1575'); time.sleep(1.5); sh('input keyevent 4'); time.sleep(1)
+            sh('uiautomator dump /sdcard/ui.xml')
+            if 'Make it a task' in sh('cat /sdcard/ui.xml'): return
+        return
     else:
         extra = " --es route '" + route.replace("'", "'\\''") + "'" if route else ''
         sh(f'am start -W -S -n {APP}/dev.oneapp.app.MainActivity{extra}')
@@ -230,7 +235,7 @@ def name_of(t): return re.sub(r' \((active|on|chosen)\)', '', re.sub(r'^(field|c
 class Walk:
     """One stay in the app: takes the picture, notices crashes and leaving, keeps what was done and found."""
     def __init__(self, folder, way):
-        self.folder, self.way, self.n, self.talk, self.faults, self.old, self.db = folder, way, 0, [], [], None, stored(); os.makedirs(folder, exist_ok=True)
+        self.folder, self.way, self.n, self.talk, self.faults, self.old, self.db = folder, way, 0, [], [], None, stored(); self.away = 0; os.makedirs(folder, exist_ok=True)
     def look(self):
         self.n += 1; path = f'{self.folder}/{self.n:03}.png'
         jpg, items, package = see(path); broke = crash()
@@ -238,7 +243,11 @@ class Walk:
             self.faults.append(dict(what='The app crashed: ' + broke[-300:], where=self.talk[-1] if self.talk else 'start', kind='broken', how_bad=3, step=self.n, after=self.talk[-1] if self.talk else '', sure=True))
             self.talk.append('(THE APP CRASHED; opened again)'); start(self.way); jpg, items, package = see(path)
         elif package and package != APP and 'permission' not in package:
-            self.talk.append(f'(that left the app for {package}; came back)'); start(self.way); jpg, items, package = see(path)
+            self.away += 1; self.talk.append(f'(that opened another app: {package})')
+            if 'launcher' in package or self.away > 6:    # a folder picker may be used for a while; the home screen is no part of this
+                sh(f'am force-stop {package}'); self.away = 0; self.talk[-1] = f'(that left the app for {package}; this screen was opened again)'; start(self.way); jpg, items, package = see(path)
+        else: self.away = 0
+        self.package = package
         self.listing = '\n'.join(f'{i}. {t}' for i, (_, _, t) in enumerate(items, 1))
         if self.listing == self.old: self.talk.append('(nothing on the screen changed)')
         self.old = self.listing; self.items = items; self.jpg = jpg
@@ -269,7 +278,7 @@ def tour(name, about, route, scene):
     for _ in range(MOST):
         w.look()
         for _, _, t in w.items:
-            if not t.startswith('words: '): seen.setdefault(name_of(t), w.n)
+            if not t.startswith('words: ') and w.package == APP: seen.setdefault(name_of(t), w.n)
         left = [x for x in seen if x not in tried]
         a = w.ask(system, 'Seen but not tried yet:\n' + ('\n'.join('- ' + x for x in left[:60]) or 'nothing'))
         for x in (a.get('skip') or [])[:5]: tried.add(str(x)[:70]); skipped.add(str(x)[:70])
@@ -342,6 +351,6 @@ if __name__ == '__main__':
         try: out = go()
         except SystemExit as e: print(name, e, flush=True); break
         except Exception as e: out = dict(kind=what, screen=name, steps=[], faults=[], problem=f'{type(e).__name__} {e}'[:300])
-        for r in out if isinstance(out, list) else [out]:
-            with open(f'{OUT}/{what}{part}.jsonl', 'a') as f: f.write(json.dumps(r, ensure_ascii=False) + '\n')
-            print(f"{r['screen']:20} {len(r['steps'])} steps, {len(r['faults'])} faults, {sum(bool(f.get('real') or f.get('sure')) for f in r['faults'])} confirmed, {len(r.get('not_tried', []))} of {r.get('seen', 0)} not tried, {[v['verdict'] for v in r.get('verdicts', [])]} ${walk.spent:.3f} {r.get('problem', '')}", flush=True)
+        for res in out if isinstance(out, list) else [out]:
+            with open(f'{OUT}/{what}{part}.jsonl', 'a') as f: f.write(json.dumps(res, ensure_ascii=False) + '\n')
+            print(f"{res['screen']:20} {len(res['steps'])} steps, {len(res['faults'])} faults, {sum(bool(f.get('real') or f.get('sure')) for f in res['faults'])} confirmed, {len(res.get('not_tried', []))} of {res.get('seen', 0)} not tried, {[v['verdict'] for v in res.get('verdicts', [])]} ${walk.spent:.3f} {res.get('problem', '')}", flush=True)

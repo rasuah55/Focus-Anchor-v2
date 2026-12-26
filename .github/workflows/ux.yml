@@ -85,7 +85,7 @@ jobs:
         env:
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           UX_PILOT: ${{ needs.app.outputs.what == 'pilot' && '3' || '' }}
-          UX_MOST_USD: ${{ needs.app.outputs.what == 'pilot' && '0.3' || '1.0' }}
+          UX_MOST_USD: ${{ needs.app.outputs.what == 'pilot' && '0.3' || (startsWith(matrix.run, 'screens') && '0.9' || '0.3') }}
           RUN: ${{ matrix.run }}
         run: |
           python3 PRD/tools/ux/look.py $RUN
