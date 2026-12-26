@@ -66,7 +66,7 @@ object OppSources {
     /** The values of {phrase}: one call for each. */
     val PHRASES = listOf("i wish there was", "why is there no", "is there a tool")
 
-    private val PLACEHOLDER = Regex("""\{(\w+)}""")
+    private val PLACEHOLDER = Regex("""\{(\w+)\}""")
 
     /** The address with its placeholders filled in, or null when a placeholder has no value. */
     fun urlOf(source: OppSource, values: Map<String, String>): String? {
