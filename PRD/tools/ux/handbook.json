@@ -1,0 +1,1055 @@
+{
+ "bottom-bar": {
+  "title": "The four places (bottom bar)",
+  "way": "Visible on every screen except First start and while the keyboard is up.",
+  "see": "Today (sun), Projects (folder), Following (feed), Notes (page). The current place has a pill round its icon and a darker name.",
+  "can": [
+   "Tap a place to open it.",
+   "A tap starts that place fresh."
+  ],
+  "hidden": "Hidden on First start and whenever the on-screen keyboard is open.",
+  "empty": ""
+ },
+ "the-box-bar": {
+  "title": "The box (above the bar)",
+  "way": "Shown above the bottom bar on most screens. Hidden on First start, on the box's own screen, and while you read a note.",
+  "see": "\"Add, find or ask anything\", or \"Add to [place], or ask anything\" on a project or topic; a \"+\" at the right.",
+  "can": [
+   "Tap the box to open The box's screen.",
+   "Tap \"+\" to open it with the photo ways up."
+  ],
+  "hidden": "The \"+\" has no visible word; it is named \"Add a photo\" for a screen reader.",
+  "empty": ""
+ },
+ "settings-gear": {
+  "title": "Settings gear (beside the box)",
+  "way": "Tap the round gear to the right of the box. Appears on the same screens as the box, except Log and status.",
+  "see": "An unlabelled round gear icon.",
+  "can": [
+   "Open Log and status, whose screen title is Settings."
+  ],
+  "hidden": "The gear has no visible label; it is named \"Settings\" for a screen reader.",
+  "empty": ""
+ },
+ "box-screen": {
+  "title": "The box's screen",
+  "way": "Tap the box above the bottom bar, or \"+\" beside it, or long-press the app icon and tap Find.",
+  "see": "From top: what just happened with Undo; photo ways (Take a photo, Choose photos); your pictures; what your line is taken for (Note, Link, Question, Task, Search); to the right, Save or Go. Above the line: what was found in groups, or an answer card; when the line is empty, Earlier answers. Place and day appear as filled chips when known.",
+  "can": [
+   "Type; tap the kind chip to open all kinds (not available when photos are attached).",
+   "Tap Sensitive to mark a note or link; tap a picture to remove it.",
+   "Tap a found row to open it; Show more loads more finds.",
+   "Tap Save to save a note, link or task; Go to ask a question or run a command.",
+   "Tap Save as a note to keep the line when a command couldn't run."
+  ],
+  "hidden": "The kind chip only opens when there are no photos attached. A search with no result says \"Nothing of yours matches.\" A half-typed line and photos are kept if Android closes the app. Leaving a question drops it, but nothing is lost.",
+  "empty": "Answers you get will be kept here. Typing a settings or screen name shows those under \"Go to\" on top."
+ },
+ "answer-card": {
+  "title": "An answer card",
+  "way": "Ask anything in the box and tap Go, or tap an earlier answer.",
+  "see": "Your question in small text, the answer with the best sentence in bold, then From, Also yours, Already found; Look on the web with \"about ₹3\"; Save as a note, Delete, New question.",
+  "can": [
+   "Tap a row under From / Also yours / Already found to open it.",
+   "Tap Look on the web to search the web (needs a connection).",
+   "Tap Save as a note to keep it, Delete to remove it, or New question to start afresh. Your next line follows on until then."
+  ],
+  "hidden": "\"about ₹3\" shows only with a connection. Sensitive material asks \"Go ahead\" or \"Leave it\" first.",
+  "empty": ""
+ },
+ "check-command": {
+  "title": "A check before a command runs",
+  "way": "Press Save or Go on a line that needs a yes first.",
+  "see": "The question, optionally why, and the first button filled (e.g. Link / Not this, Add it / No, Do it / Leave it, Split it / Keep it together, Put to sleep / Keep awake, Show more / Leave it).",
+  "can": [
+   "Tap the first button to run it, or tap the second to leave it.",
+   "Walking away keeps the question for later."
+  ],
+  "hidden": "Button labels match the specific action being confirmed.",
+  "empty": ""
+ },
+ "what-was-done": {
+  "title": "What was done",
+  "way": "Appears after a command runs in the box.",
+  "see": "One line per result with Undo and what you said, then any further words.",
+  "can": [
+   "Tap Undo to take the action back.",
+   "A line about a project's deletion offers its own undo too."
+  ],
+  "hidden": "With nothing to say, no card appears.",
+  "empty": ""
+ },
+ "choose-which": {
+  "title": "Choose which",
+  "way": "When a command in the box could mean more than one thing.",
+  "see": "The question, then a chip for each choice.",
+  "can": [
+   "Tap a chip to run that choice."
+  ],
+  "hidden": "",
+  "empty": ""
+ },
+ "cant-do-it": {
+  "title": "Can't do it",
+  "way": "When a line can't be done, for example without AI.",
+  "see": "The reason, and Save as a note when there is a line to keep.",
+  "can": [
+   "Tap Save as a note to keep the text.",
+   "Without AI, matching finds from your own items are shown below."
+  ],
+  "hidden": "",
+  "empty": ""
+ },
+ "show-less": {
+  "title": "Show less",
+  "way": "When a command or question in the box asks for less.",
+  "see": "\"Shall I show less?\", then up to three choices: Fewer things in the digest (top 3), Only what's next on Today, Pause what I haven't read for a month (with names).",
+  "can": [
+   "Tap any choice to apply it; it becomes its result with Undo.",
+   "Tap Undo to take it back."
+  ],
+  "hidden": "",
+  "empty": ""
+ },
+ "delete-project-box": {
+  "title": "Delete a project from the box",
+  "way": "Type a line asking to delete a project.",
+  "see": "The same sheet Delete project has, including its notes switch.",
+  "can": [
+   "Cancel does nothing.",
+   "Delete deletes the project and, with the switch on, its notes that are nowhere else. Nothing is gone before Delete."
+  ],
+  "hidden": "",
+  "empty": ""
+ },
+ "bring-back-box": {
+  "title": "Bring back from the box",
+  "way": "Type a line such as \"bring back …\" in the box.",
+  "see": "Recently deleted, narrowed to the words you said.",
+  "can": [
+   "Works the same as the Recently deleted list in Settings."
+  ],
+  "hidden": "One of two ways into Recently deleted (the other is the bottom of Settings).",
+  "empty": ""
+ },
+ "earlier-answer": {
+  "title": "An earlier answer",
+  "way": "Tap a row under Earlier answers when the box line is empty; All answers shows more.",
+  "see": "The answer card without Look on the web.",
+  "can": [
+   "Same actions as a live answer card (open sources, Save as a note, Delete, New question)."
+  ],
+  "hidden": "",
+  "empty": ""
+ },
+ "list-from-box": {
+  "title": "A list from the box",
+  "way": "A line that lists things, such as what's next.",
+  "see": "A title, then rows; a row without a place to go is not tappable.",
+  "can": [
+   "Tap any linked row to open that item."
+  ],
+  "hidden": "",
+  "empty": "Shows a short sentence written specifically for that list."
+ },
+ "box-help": {
+  "title": "Help (in the box)",
+  "way": "A line asking what the box can say.",
+  "see": "Groups of example lines.",
+  "can": [
+   "Tap an example to put its words into the input line."
+  ],
+  "hidden": "",
+  "empty": ""
+ },
+ "today": {
+  "title": "Today",
+  "way": "Tap Today in the bottom bar. Also where The Box and every notification open.",
+  "see": "First line in large type with a muted ›. Optional muted notice. On day one: first-day lines and Look now. Running/paused timer cards, one waiting question, rung reminders, \"still working\" question, due check-backs. Blocks in your order: Next, Today's digest, Habits and study, Pick up again. At the bottom: All tasks (only when a task waits and Next is hidden or during catch-up).",
+  "can": [
+   "Tap first line → opens Settings (Log and status).",
+   "Long-press first line or any block name → opens Blocks on Today.",
+   "Tap Look now (day one) → starts a look straight away (says \"Needs a connection\" offline).",
+   "Timer: Pause / Resume and Stop; Add a line appears in Undo bar after stopping.",
+   "Waiting question: answer with its buttons, or Yes to all (never for a possible delete).",
+   "Rung reminder: Done, Later (times + Pick a time), or Open.",
+   "Undo on the line above the bar takes the last change back."
+  ],
+  "hidden": "The › arrow is not a separate tap target; the whole first line is. Blocks are hidden and reordered only by long-pressing. Reminders older than a day fold into one line during catch-up. The digest counts as opened after showing for 5 seconds.",
+  "empty": "Your first digest will be here tomorrow morning. After days away: Welcome back. Here's what mattered."
+ },
+ "blocks-on-today": {
+  "title": "Blocks on Today",
+  "way": "Long press the first line or any block name on Today.",
+  "see": "Each block (Next, Today's digest, Habits and study, Pick up again) with a switch, Up and Down buttons, and the setting for how many digest items show on Today.",
+  "can": [
+   "Flip a switch to show or hide a block.",
+   "Move blocks with Up / Down.",
+   "Adjust digest item count with − / + or Back to normal. Swiping the sheet away changes nothing."
+  ],
+  "hidden": "Long-press only: no visible button or icon indicates this sheet exists.",
+  "empty": ""
+ },
+ "todays-digest": {
+  "title": "Today's digest (block on Today)",
+  "way": "On Today, scroll to Today's digest.",
+  "see": "Heading Today's digest, top findings as cards (closed: title, line, muted line). A Your day heading with up to five lines, then \"5 more\"-style lines. One line per other section with its count. Open the digest at the end.",
+  "can": [
+   "Tap a card to open it in place and use its buttons (Save, Dig deeper, More).",
+   "Tap a Your day line to open its item; N more shows the rest.",
+   "Tap a section line to jump to that section in One day's digest, or Open the digest for the full day.",
+   "Pull a task line right for done, left for tomorrow."
+  ],
+  "hidden": "A one-line finding shows only its line until tapped. A line above a card starting \"Back because\" explains why it returned.",
+  "empty": ""
+ },
+ "one-days-digest": {
+  "title": "One day's digest",
+  "way": "On Today, tap Open the digest or a section line. Or tap a day in Older digests.",
+  "see": "Day's date in large type with More beside it. Standing line and notice when present. Plain headings (Most important, Your day) and foldable sections with counts. Open sections show rows and See all. Once scrolled, section chips stick at the top.",
+  "can": [
+   "Tap a section line to fold or unfold it; tap a top chip to open and jump to that section.",
+   "Tap a finding card to open in place; tapped sources open outside.",
+   "Pull a task line right for done, left for tomorrow.",
+   "Tap \"Six more on gold\" to unfold individual findings, then All on gold for the topic.",
+   "Tap Undo above the bottom edge to revert changes."
+  ],
+  "hidden": "Folded/unfolded section states are remembered between sessions. \"Back again\" marks returned findings; \"The full version isn't there any more.\" marks vanished findings.",
+  "empty": "A quiet day. Nothing new worth your time."
+ },
+ "digest-more": {
+  "title": "More (sheet on a digest)",
+  "way": "Tap More at the top of One day's digest.",
+  "see": "Change this digest, Older digests, All findings, What it thinks I like, Search in digests.",
+  "can": [
+   "Tap Change this digest to open the layout sheet; the others open their screens."
+  ],
+  "hidden": "",
+  "empty": ""
+ },
+ "change-this-digest": {
+  "title": "Change this digest",
+  "way": "Digest's More sheet → Change this digest.",
+  "see": "Each section with a Starts open switch and Up / Down buttons; Ready at (clock + Save); How many on top (− / +) with \"From tomorrow's digest.\"; Let the app decide the order; two extra settings.",
+  "can": [
+   "Toggle Starts open, reorder sections, pick ready time, adjust top count, or reset order.",
+   "Swiping away changes nothing."
+  ],
+  "hidden": "Count changes take effect from tomorrow's digest.",
+  "empty": ""
+ },
+ "older-digests": {
+  "title": "Older digests",
+  "way": "Digest's More sheet → Older digests.",
+  "see": "Filter chips, months as foldable lines (newest open), each day as date + count + what closed or passed. Matching findings indented under days. Clear digests older than … at the end; Undo above the bottom edge.",
+  "can": [
+   "Filter with chips or Clear filters.",
+   "Fold/unfold months, tap a day to open its digest, or tap a finding.",
+   "Tap Clear digests older than … to prune old digests; Undo restores cleared digests."
+  ],
+  "hidden": "Unfolded months stay remembered when the app reopens. A catch-up day reads \"Catch-up · 27 January\" instead of a date.",
+  "empty": "Your first digest will be here tomorrow morning. Filtered: Nothing matches these filters."
+ },
+ "clear-digests": {
+  "title": "Clear digests older than …",
+  "way": "End of Older digests → Clear digests older than …",
+  "see": "Spans: 6 months, 1 year, 2 years. Picking one asks \"Clear N digests?\" with \"What they showed stays in search.\" and Clear them / Keep them.",
+  "can": [
+   "Pick a span to preview the count; tap Clear them to delete (Undo appears) or Keep them to cancel."
+  ],
+  "hidden": "What cleared digests showed still remains searchable.",
+  "empty": "Nothing to clear."
+ },
+ "catch-up": {
+  "title": "Catch-up",
+  "way": "Open Today after days away; replaces the normal Today blocks.",
+  "see": "\"Welcome back. Here's what mattered.\", standing parts, Closing soon (with day), What mattered, The rest, by topic, \"And N quieter topics\", While you were away, and an end line. Day-old rung reminders folded above.",
+  "can": [
+   "Tap any item to open it.",
+   "Tap \"And N quieter topics\" to unfold topic names, then tap one to view its findings."
+  ],
+  "hidden": "All tasks appears at the bottom of Today while Catch-up is active if any task waits.",
+  "empty": "Ends with: That's all. Today's digest will be here tomorrow morning."
+ },
+ "confirm-signup": {
+  "title": "Confirm your sign-up",
+  "way": "Appears on Today only when a newsletter sign-up confirmation is waiting.",
+  "see": "\"Confirm your sign-up for NAME.\", \"Nothing arrives until you do.\", Open and Not mine.",
+  "can": [
+   "Tap Open to open the confirmation link.",
+   "Tap Not mine to stop the source (Undo appears on Today)."
+  ],
+  "hidden": "Only one sign-up shows at a time; the next appears after you answer the current one.",
+  "empty": ""
+ },
+ "projects-list": {
+  "title": "Projects",
+  "way": "Bottom bar → Projects (tab stays lit when any project or goal screen is open).",
+  "see": "Headings Working on, then folded Asleep · N, Finished · N, Dropped · N, New project, growth lines (Goals, Habits, Study when non-empty), More, and settings for Projects.",
+  "can": [
+   "Tap a project row to open its Project page.",
+   "Tap New project for a name field and Start project (Undo shows after changes).",
+   "Expand/collapse Asleep, Finished, Dropped; tap Show more under Working on when more wait.",
+   "Tap More to unfold New goal, New habit, and project settings (changed settings show Back to normal)."
+  ],
+  "hidden": "A Filter row appears only when there are 15 or more projects, or when a filter is active. Goals, Habits, and Study sections only render once at least one item exists.",
+  "empty": "No projects yet. Offers Start one and Bring in my list."
+ },
+ "project-page": {
+  "title": "Project page",
+  "way": "Projects → tap a project row.",
+  "see": "Project name, More button, Sensitive tag (if marked), top lines (next step, open problems, changes, in short), divide-and-offer card, split lines, folded Before · N, folded sections with counts (Decisions, Tasks, Notes, Findings, Time), growth lines, Add a line.",
+  "can": [
+   "Tap Start on the next step to add a line; Change or Yes, that's it / Not this adjust suggestions.",
+   "Tap Solved on an open problem to add a solved note.",
+   "Expand sections to Add a decision, Add a task (with Chips for parsed words), tick tasks (done tasks sit under Done · N), open findings/notes, or track time.",
+   "Tap Use AI for this on a sensitive project.",
+   "Long-press a finding row to mark \"Not for this project\"."
+  ],
+  "hidden": "Long-press on a finding row is the only way to trigger \"Not for this project\". Finished/dropped projects show Open it again. Under \"No next step written.\" sits Read your last note.",
+  "empty": ""
+ },
+ "project-more": {
+  "title": "More (on a project page)",
+  "way": "Project page → More.",
+  "see": "Rename, Share, What it's for, Look for opportunities, Ideas for posts, Put to sleep (awake only), Finish / Drop (awake or asleep), Download, Delete, Add to it (folded), Settings of this project.",
+  "can": [
+   "Run actions immediately or open their sheets.",
+   "Unfold Add to it for New goal, New habit, New study subject, Remind me, Check back."
+  ],
+  "hidden": "Add to it is folded by default. Put to sleep appears only for an awake project.",
+  "empty": ""
+ },
+ "project-settings": {
+  "title": "Settings of this project",
+  "way": "Project page → More → Settings of this project.",
+  "see": "Other names, Field, Repository link, Goal chips or None, Add tasks by itself switch, Sensitive switch, Save.",
+  "can": [
+   "Edit metadata, assign to a Goal, toggle AI task extraction or sensitivity, then tap Save."
+  ],
+  "hidden": "Goal chips show only when at least one goal exists to choose from.",
+  "empty": ""
+ },
+ "finish-drop-sheets": {
+  "title": "Finish / Drop / What it's for",
+  "way": "Project page → More → Finish, Drop, or What it's for.",
+  "see": "Finish and Drop ask \"What came out of it?\" then Finish it / Drop it or Keep it open. What it's for saves the purpose (and optional \"Why did it change?\" once one exists).",
+  "can": [
+   "Write an outcome or purpose and confirm; Keep it open changes nothing."
+  ],
+  "hidden": "",
+  "empty": ""
+ },
+ "split-sheet": {
+  "title": "Split sheet",
+  "way": "Project page → Look at it on a branch offer.",
+  "see": "Name field, list of notes and tasks with ticks, Make it a project.",
+  "can": [
+   "Set the new project name, untick notes/tasks that stay in the original project, and tap Make it a project."
+  ],
+  "hidden": "",
+  "empty": ""
+ },
+ "decision-sheets": {
+  "title": "Decision sheets (Add / Change / Replace)",
+  "way": "Project page → Decisions → Add a decision, or a decision's Change / Replace.",
+  "see": "Fields tailored to adding, amending, or superseding a decision.",
+  "can": [
+   "Add: enter \"What did you choose?\" and tap Save decision.",
+   "Change: edit What you chose, Instead of, Because, then Change it.",
+   "Replace: enter the replacement and tap Replace it.",
+   "Decision cards also have More → Withdraw, Delete, Share, Check back."
+  ],
+  "hidden": "",
+  "empty": ""
+ },
+ "one-decision": {
+  "title": "One decision alone",
+  "way": "Opened from a search result or the log pointing to a single decision.",
+  "see": "The project's name and the decision card, already open.",
+  "can": [
+   "Share, Check back, Change, Replace, More."
+  ],
+  "hidden": "",
+  "empty": "That decision is gone."
+ },
+ "project-asides": {
+  "title": "Ideas for posts & Asides on Project page",
+  "way": "Project page (Watch offer / Learned from) or More → Ideas for posts.",
+  "see": "Watch offer (on projects new or woken in last 14 days): \"Watch for things that help <name>?\" and \"What your other projects taught you\" → Link to <project> / Unlink. Ideas for posts sheet shows \"Looking through what you did.\" then idea cards.",
+  "can": [
+   "Accept watch offer, link/unlink lessons from other projects, or review generated post ideas."
+  ],
+  "hidden": "",
+  "empty": ""
+ },
+ "project-delete-sheet": {
+  "title": "Delete sheet (Project)",
+  "way": "Project page → More → Delete (or via The Box).",
+  "see": "Asks whether to also delete notes that live only inside this project, plus Delete / Cancel.",
+  "can": [
+   "Toggle the notes switch and tap Delete; an Undo line appears afterward."
+  ],
+  "hidden": "",
+  "empty": ""
+ },
+ "goals-section": {
+  "title": "Goals section (on Projects)",
+  "way": "Projects → scroll to the folded Goals row with total count.",
+  "see": "Folded Goals row; once tapped: each open goal with its line end, New goal, and Put away · N if any.",
+  "can": [
+   "Tap Goals to fold/unfold; tap a goal to open its page.",
+   "Tap New goal → Goal field + Add goal (shows Undo line).",
+   "Tap Put away · N to fold/unfold reached and dropped goals."
+  ],
+  "hidden": "The Goals section is drawn only when at least one goal exists (open or put away).",
+  "empty": ""
+ },
+ "goal-page": {
+  "title": "Project's goal page",
+  "way": "Projects → Goals → tap a goal.",
+  "see": "Title with More; reminder lines; why; target day and progress; completion prompt when all milestones are ticked; milestones with boxes; Add a milestone; \"Looking for it\" searches and finds; groups (Projects, Topics, Habits, Opportunities); Put something under it.",
+  "can": [
+   "Tap More for Look for opportunities, Change, Check back, Put it in my calendar, Mark as reached, Let it go, Delete.",
+   "Tick milestone boxes, or tap milestone words to Change / Delete.",
+   "When all milestones are ticked, answer Keep it or Put it away.",
+   "Long-press a group item (or tap Take it out while More is open) to unlink it; tap Put something under it to attach items."
+  ],
+  "hidden": "The \"You got there\" prompt appears once only. Put it in my calendar appears only with a target day and an installed calendar app (sensitive goals ask first; non-sensitive open at once).",
+  "empty": "No milestones: Add a first milestone. Put-under sheet: Nothing to put under it yet."
+ },
+ "change-goal": {
+  "title": "Change goal",
+  "way": "Goal page → More → Change.",
+  "see": "Fields Goal, Why, a Target day line, Save.",
+  "can": [
+   "Edit text, tap Target day to pick a date or No day to clear it, then Save."
+  ],
+  "hidden": "The day picker has a No day option to clear a target date.",
+  "empty": ""
+ },
+ "habits-sheet": {
+  "title": "Habits sheet",
+  "way": "Projects → folded Habits row → All habits.",
+  "see": "Title Habits; note explaining you can tick today and the 7 days before; each habit with dots for the last 21 days in weeks, plus Done today, Take a break, Change, Delete; New habit; Undo line.",
+  "can": [
+   "Tap a day dot (today and the past 7 days only) or Done today (becomes Done today ✓) to toggle.",
+   "Tap Take a break (defaults to today + 3 days; edit From / Until).",
+   "Tap Change or New habit for Name, Days, Out of, Remind me (At), Save."
+  ],
+  "hidden": "Dots older than 7 days before are drawn smaller and are not tappable. Paused days show a soft mark. Reminder defaults to 09:00 when switched on.",
+  "empty": "Nothing here yet."
+ },
+ "todays-habits": {
+  "title": "Today's habits (on Today)",
+  "way": "Today → Habits and study block (shown only when a habit is due today).",
+  "see": "Up to three habits due today, weakest first, each with a box, title, and line; N more if more wait.",
+  "can": [
+   "Tap a habit to tick or untick today.",
+   "Tap N more to show the rest."
+  ],
+  "hidden": "No section renders at all when nothing is due today.",
+  "empty": ""
+ },
+ "study-section": {
+  "title": "Study section (on Projects)",
+  "way": "Projects → folded Study row with count.",
+  "see": "Study with count; once tapped, each subject with its pace line (\"3 a day\", \"Off\", or \"No questions yet\").",
+  "can": [
+   "Tap Study to fold or unfold; tap a subject to open it."
+  ],
+  "hidden": "Appears only when at least one study subject exists.",
+  "empty": ""
+ },
+ "study-subject": {
+  "title": "Study subject screen",
+  "way": "Projects → Study → tap a subject.",
+  "see": "Subject title; a four-choice question or note; On switch; Questions a day (− / +, 1 to 10); Remind me (At); More; Delete.",
+  "can": [
+   "Tap a choice to answer: marks Right. or The answer: … with explanation and source.",
+   "After a right answer: rate Hard or Easy, tap Next, or Not this one to delete the question.",
+   "Toggle On switch, adjust pace (1–10/day), set reminder time, or Delete."
+  ],
+  "hidden": "When a subject's questions finish, it moves on to the next subject that has questions due. Hard and Easy appear only after a right answer.",
+  "empty": "No questions yet: Questions appear once there's something to ask about. All done: That's all for today."
+ },
+ "tasks": {
+  "title": "Tasks",
+  "way": "Not in the bottom bar. Open from Today by tapping a Next task card or the All tasks notice.",
+  "see": "Heading Tasks. Running timer card first (Pause/Resume, Stop). Optional slipping-task question card. Groups: Soon, Started, Next steps (written next steps show Make it a task). \"7 more\" / Show fewer + More group. Add a task, folded Settings (Task list short, Countdown, minutes), and folded Reminders · N.",
+  "can": [
+   "Tap a task's box (spoken name: \"Done: (task words)\") to mark it done.",
+   "Pull row right past 2/5 width for Done; pull left past 2/5 width for Tomorrow.",
+   "Tap task words to open in place: edit chips, tick sub-steps, Start countdown, Move, Make it smaller, More (Edit, Check back, Remind me, Let it go, Delete, Put it in my calendar).",
+   "Tap Add a task for one-line input with live parsed Chips (project, day, deadline, time, length, repeat, steps, reminder)."
+  ],
+  "hidden": "A quick swipe flick does nothing — you must drag past two fifths of the row's width. Put it in my calendar appears only with a day, an installed calendar app, and More open. Make it smaller says \"That's already a small step.\" on sub-steps. Project name and \"From your note of …\" are tappable links.",
+  "empty": "Nothing to do right now."
+ },
+ "one-task": {
+  "title": "One task",
+  "way": "From Today, tap a card or notice about a single task.",
+  "see": "The same opened task card alone, with chips, sub-steps, buttons, and an Undo line at the bottom.",
+  "can": [
+   "Same as an opened task row; Back returns where you came from."
+  ],
+  "hidden": "",
+  "empty": "That task is gone."
+ },
+ "move-sheet": {
+  "title": "Move sheet",
+  "way": "Opened task → Move; or slipping question → Pick a day.",
+  "see": "Tomorrow, This weekend, Next week, Pick a day.",
+  "can": [
+   "Tap a preset to move immediately, or Pick a day to open a calendar and Save."
+  ],
+  "hidden": "",
+  "empty": ""
+ },
+ "field-sheets": {
+  "title": "Field sheets (Task attributes)",
+  "way": "Opened task → tap any of its six chips, or More → Edit.",
+  "see": "Edit (text + Save), Project (list, folded Asleep, Search from 15+ projects, No project), Day (Tomorrow, Next week, Pick a day, No day), Deadline (Pick a day, No deadline), Length (1–1440 min), Energy (Low / Medium / Lots of energy), Repeat (No repeat, Every day, Every week, Every month).",
+  "can": [
+   "Pick or type a value; each choice saves and closes the sheet."
+  ],
+  "hidden": "Project search field appears once you have 15 or more projects.",
+  "empty": ""
+ },
+ "remind-me": {
+  "title": "Remind me sheet",
+  "way": "Opened task → More → Remind me; or on a card, Remind me / Check back → Pick a day.",
+  "see": "Day buttons (Today, Tomorrow, Pick a day with ✓ on chosen day) and field \"Time, like 09:00\" with Remind me button. On a finding card, day buttons are Tomorrow, In a week, Pick a day.",
+  "can": [
+   "Pick a day, type a valid future time, and tap Remind me."
+  ],
+  "hidden": "Bad format shows \"Use a time like 09:00.\"; a past time shows \"That time has passed.\" and hides the button.",
+  "empty": ""
+ },
+ "check-back": {
+  "title": "Check back sheet",
+  "way": "Opened task → More → Check back; or a card's Check back.",
+  "see": "In a week, In two weeks (filled), In a month, Pick a day.",
+  "can": [
+   "Pick an interval or date; the item surfaces again on that day."
+  ],
+  "hidden": "",
+  "empty": ""
+ },
+ "smaller-steps": {
+  "title": "Smaller steps sheet",
+  "way": "Opened task → Make it smaller; or slipping question → Make it smaller.",
+  "see": "Task words in muted text, then editable fields Step 1, Step 2, etc., and Add these.",
+  "can": [
+   "Edit steps and tap Add these to attach them as sub-steps.",
+   "If sensitive and AI is on, tap Use AI for this to let AI split the task."
+  ],
+  "hidden": "",
+  "empty": ""
+ },
+ "reminder-row": {
+  "title": "Reminder row",
+  "way": "Tap any reminder line on Today, an opened task, or a card.",
+  "see": "The reminder's line as heading, Move it, Take it away.",
+  "can": [
+   "Move it opens the same day/time or check-back sheet to reschedule.",
+   "Take it away deletes it. Swiping away changes nothing."
+  ],
+  "hidden": "Reminders for done, dropped, or deleted tasks—or dismissed findings—are hidden automatically.",
+  "empty": ""
+ },
+ "time-section": {
+  "title": "Time section (on a project page)",
+  "way": "Project page → Time section.",
+  "see": "Total counted this month and in all; entries by day and minutes; Start timing; Add time.",
+  "can": [
+   "Tap Start timing to start a live timer on the project.",
+   "Tap Add time for manual minutes (1–1440) and day (Today or Pick a day).",
+   "Tap an entry for Change and Delete (Undo appears under Add time)."
+  ],
+  "hidden": "The Undo line sits inside the Time section under Add time, not at the screen bottom. Tapping a selected entry again or pressing Back closes its buttons.",
+  "empty": "No time counted yet."
+ },
+ "add-change-time": {
+  "title": "Add time & Change time sheets",
+  "way": "Time section → Add time; or tap an entry → Change.",
+  "see": "Minutes field (1–1440), Today / Pick a day (chosen day shows ✓), and Add time or Save.",
+  "can": [
+   "Enter minutes, pick day, save. Swiping away changes nothing."
+  ],
+  "hidden": "",
+  "empty": ""
+ },
+ "following": {
+  "title": "Following",
+  "way": "Bottom bar → Following.",
+  "see": "Quiet line \"What a key adds\" (when no AI key is set); Look now status; waiting question; areas and topics; suggested topics; Sources you picked; Newsletters; Opportunities; folded Answers, Not started yet, Paused, Ended; More (settings); All findings.",
+  "can": [
+   "Tap a topic/chip or area to open it.",
+   "Tap Follow something new (opens The Box with \"follow\" typed in).",
+   "Tap Follow all of these or N more under suggested topics / ready plans.",
+   "Copy mailbox address or Stop / Unsubscribe a newsletter; Trust / Block a source."
+  ],
+  "hidden": "Only 8 suggested topics show initially; the rest sit behind N more. Sources you picked, Newsletters, and Opportunities appear only once you follow something or one exists. The Undo line temporarily hides Follow all of these's filled style (only one filled button per screen).",
+  "empty": "Tell me what you want to keep up with."
+ },
+ "add-source": {
+  "title": "Add a source",
+  "way": "Following → Sources you picked → Add a source (or from a topic page).",
+  "see": "Field \"A link or a name\" with Look beside it; \"Looking…\"; up to 5 feed rows (title, kind, age); optional Follow it as a topic; Add many.",
+  "can": [
+   "Type a link or name and tap Look; tap a feed row to follow it.",
+   "Tap Follow it as a topic if no feed matched a Reddit name or Spotify show.",
+   "Tap Add many for bulk import."
+  ],
+  "hidden": "Follow it as a topic shows only when no feed was found and the text is a Reddit name or Spotify show.",
+  "empty": ""
+ },
+ "add-many": {
+  "title": "Add many",
+  "way": "Add a source → Add many; or Bring things in → Add many.",
+  "see": "Large field \"One address or name a line\", Look, Choose a file, note about OPML and YouTube subscriptions.csv. After Look: count found, folded unreadable list, already-followed count, tickable rows, Follow N.",
+  "can": [
+   "Paste lines and tap Look, or Choose a file (OPML / CSV).",
+   "Tick rows and tap Follow N or Follow all N; Done closes or Undo reverts."
+  ],
+  "hidden": "Follow all N appears only when every row is ticked and there is more than one.",
+  "empty": "Field is blank; nothing else is shown."
+ },
+ "topic-page": {
+  "title": "A topic's page",
+  "way": "Following → tap any topic or chip.",
+  "see": "Title with More, Sensitive tag, age, state, Next decision: …, Look now status, Look now and Change buttons, digging line, price question (when dig > money limit), reminders, newest account & cards, Older, What it looks for chips, Left out · N, Where it looks, sources, Add a source.",
+  "can": [
+   "Tap Look now to check immediately (no Undo; \"Needs a connection\" offline).",
+   "Tap Change or any \"What it looks for\" chip to open The plan sheet.",
+   "Tap Older for all findings, Left out · N to see filtered items with reasons, or Dig / Not now on a price prompt."
+  ],
+  "hidden": "Next decision shows only when the plan has known dates. Digging line and its Undo appear only while a dig runs.",
+  "empty": "Nothing yet. The first look is tonight."
+ },
+ "topic-more": {
+  "title": "More (on a topic's page)",
+  "way": "Topic's page → More.",
+  "see": "Dig into this, Look for opportunities, Remind me, Check back, Pause (Until I say / Until a date), Follow again, Stop, Sensitive, Move under an area, Study this.",
+  "can": [
+   "Trigger deep dig (asks price confirmation if above money limit), pause/resume/stop topic, toggle Sensitive, organize under an area, or convert to a study subject."
+  ],
+  "hidden": "Actions depend on state: Pause only when active; Follow again only when paused/ended; Dig, Look for opportunities, Stop, Move under an area, and Study this are hidden on stopped topics and areas.",
+  "empty": ""
+ },
+ "plan-sheet": {
+  "title": "The plan sheet",
+  "way": "Follow something new, suggested topic chip, topic's Change, Follow it as a topic, or Look for opportunities.",
+  "see": "Title, clarifying question with chips, I'll look for chips, Where, optional search key notice, How often, How deep, For how long, Say what to change (running topics only), Follow this (or Save changes) and Not now.",
+  "can": [
+   "Tap I'll look for chips to edit or clear sentences.",
+   "Tap frequency/depth/duration chips (Until a date opens a day picker).",
+   "Tap Follow this / Save changes to activate, or Not now to park under Not started yet."
+  ],
+  "hidden": "\"Web pages need a search key. Until then I look in the news.\" shows only when the plan needs web search without a paid search key; tapping it opens search keys.",
+  "empty": ""
+ },
+ "sources-picked": {
+  "title": "Sources you picked",
+  "way": "On Following once something is followed or a source exists.",
+  "see": "Folded heading Sources you picked with count; each source with age or \"No answer since …\"; Add a source.",
+  "can": [
+   "Fold/unfold, open a source's page, or tap Add a source."
+  ],
+  "hidden": "A broken source shows \"No answer since …\" instead of its age.",
+  "empty": "Nothing yet. Add a link, or a name."
+ },
+ "source-page": {
+  "title": "A source's page",
+  "way": "Tap a source on Following, a topic page, Quiet sources, or a finding card.",
+  "see": "Title, age or \"No answer since …\", trust tag, \"What it brought: N cards, M confirmed elsewhere\", Trust it / Block it / Stop / Not for this topic, Issues, Latest, All from here, More, Topics.",
+  "can": [
+   "Change trust/block rules, stop the source, or detach it from the current topic.",
+   "Browse Issues/Latest or unfold All from here (50 per page, More for next page).",
+   "Add to a topic under Topics."
+  ],
+  "hidden": "Stop is hidden for newsletters (stop them under Newsletters). Not for this topic shows only when opened from a topic. Topics is hidden for sites with no feed.",
+  "empty": "Nothing from here yet."
+ },
+ "newsletters": {
+  "title": "Newsletters",
+  "way": "Following → Newsletters block.",
+  "see": "Folded heading Newsletters with count; either Set up the mailbox or the address with Copy; optional refused notice; each newsletter with Stop and optional Unsubscribe.",
+  "can": [
+   "Copy mailbox address, open Set up the mailbox, open an issue, Stop (attempts unsubscribe), or retry Unsubscribe when back online."
+  ],
+  "hidden": "Undo shows only while its entry can be undone. Unsubscribe appears only when the request failed to send.",
+  "empty": "Set up a mailbox for newsletters, and they arrive here."
+ },
+ "setup-mailbox": {
+  "title": "Set up the mailbox",
+  "way": "Following → Newsletters → Set up the mailbox.",
+  "see": "Four numbered steps (step 3 mentions myaccount.google.com/apppasswords), Address and App password fields, Check it, and status result.",
+  "can": [
+   "Enter Gmail, Yahoo, or Zoho address and app password, then tap Check it."
+  ],
+  "hidden": "Only Gmail, Yahoo, and Zoho addresses are accepted. Password is hidden; on success the mailbox is read immediately.",
+  "empty": ""
+ },
+ "issue-page": {
+  "title": "An issue page",
+  "way": "Tap a newsletter on Following, an issue on a source's page, or Whole issue on a card.",
+  "see": "Subject, \"sender · date\", headings, paragraphs with links, link lines, and Show picture buttons.",
+  "can": [
+   "Tap links to open in the browser; tap Show picture to load images on demand."
+  ],
+  "hidden": "Pictures and links never load automatically; pictures load only when you tap Show picture.",
+  "empty": ""
+ },
+ "quiet-sources": {
+  "title": "Quiet sources",
+  "way": "Opens only from the line about sources quiet for a week on Today or in Settings (Log and status).",
+  "see": "Heading Quiet sources; each source with \"No answer since …\" and Stop.",
+  "can": [
+   "Tap a source to inspect its page, or Stop it (Undo appears)."
+  ],
+  "hidden": "Has no permanent tab or menu entry — opens solely from its status line.",
+  "empty": "Every source answers."
+ },
+ "opportunities": {
+  "title": "Opportunities",
+  "way": "Following → Opportunities.",
+  "see": "Link to My profile; chips (Interested, Work, Funding, To build for, Events); Filter row; Sort chip; open opportunity cards; folded Not for me, as far as I can tell · N, Done and closed · N, You said no · N.",
+  "can": [
+   "Filter by kind or Filter sheet; Sort by Best first, Fits best, Matters most, Like what I use, or Newest.",
+   "Tap a card to open/close in place (Back closes the open card first).",
+   "Tap My profile or \"Add your city and skills, so I can tell what fits.\""
+  ],
+  "hidden": "",
+  "empty": "Nothing matches these filters. / The first look is tonight. / Nothing yet that fits you. (with Look for opportunities)."
+ },
+ "opportunity-card": {
+  "title": "One opportunity card",
+  "way": "Tap a card in Opportunities, or open from a notice / search result (Opportunity on its own).",
+  "see": "Closed: title, pay/place with close date, qualifications. Open: reminders, description, facts, quotes (for To build for), What's asked, What's needed, unknowns, action buttons, your lines, Add a line.",
+  "can": [
+   "Progress state: Interested → I'm on it → Done.",
+   "Not for me → Wrong subject, Can't go, Pays too little, Not my level, Just not for me (Undo available).",
+   "Open the page, Add a line, or More (Remind me, Check back, Make it a project, Make it a goal, Follow this, Put it in my calendar, Don't show this again)."
+  ],
+  "hidden": "Close dates within 3 days show in deadline colour. An opportunity marked \"I'm on it\" stays open after its close date passes.",
+  "empty": ""
+ },
+ "my-profile": {
+  "title": "My profile",
+  "way": "Settings gear → My profile, or Opportunities → My profile.",
+  "see": "\"No name, address or number goes in here.\", filled lines as \"Label · value\", and Not filled in with a count.",
+  "can": [
+   "Tap any line to edit (chips appear where only certain words fit), Save, or Remove (Undo takes changes back).",
+   "Tap Not filled in to unfold empty fields."
+  ],
+  "hidden": "Explicitly avoids personally identifying contact details (no name, address, or phone number).",
+  "empty": "Only Not filled in shows."
+ },
+ "notes": {
+  "title": "Notes",
+  "way": "Bottom bar → Notes.",
+  "see": "Chips: All, Not sure where, Ideas for posts, With photos, Sensitive, and Archived (only when you have archived notes). Filter row, then notes grouped by month with pinned ones first. Each card shows first line, filing, age, thumbnail, and tags.",
+  "can": [
+   "Switch chips; tap Ideas for posts to see open ideas above kept notes (no filter row).",
+   "Filter or Clear filters; tap a note to open; tap Bring in my Keep notes.",
+   "Long-press a note to enter multi-select (\"N chosen\", All, Cancel, File under, Sensitive, More → Pin/Archive, Delete)."
+  ],
+  "hidden": "Multi-select mode can only be started by long-pressing a note. A note containing only a URL displays its page title with the site beside where it is filed.",
+  "empty": "Everything you add lands here. (plus Bring in my Keep notes)."
+ },
+ "a-note": {
+  "title": "A note",
+  "way": "Notes → tap a note, or open from a photo, timer, or saved page.",
+  "see": "Date and More; filing chips (Not filed or place names), Not sure, Sensitive, reminders, The idea for a post; rich text (bold, italic, headings, lists, links, checkboxes); labels; photos; saved pages; Short version; Tasks in this note; Lines about it.",
+  "can": [
+   "Tap text to edit (toolbar above keyboard: Bold, Italic, Heading, List, Checkbox); autosaves after 800 ms and saves as one Undoable change on exit.",
+   "Tap checkboxes to toggle; tap filing chips or Nearby guess to file.",
+   "Unfold Short version, Lines about it, or saved pages (Open the page / Try again).",
+   "Answer task prompts with Add it / No."
+  ],
+  "hidden": "Removing the only photo on a note with no other content deletes the whole note. A photo-only note has no Share button.",
+  "empty": ""
+ },
+ "filing-sheet": {
+  "title": "Filing sheet",
+  "way": "Tap a filing chip or Somewhere else on a note; or File under with multi-selected notes.",
+  "see": "Open [place] links when already filed; \"Where does this belong?\"; three guesses with Nowhere; folded \"Another place, or several\" with Search projects and topics, tick boxes, and Done.",
+  "can": [
+   "Tap a guess to file immediately, Nowhere to clear filing, or tick multiple places and tap Done (all give Undo)."
+  ],
+  "hidden": "When multiple notes are chosen, the three guesses are simply the three places last worked on.",
+  "empty": ""
+ },
+ "note-more": {
+  "title": "More (on a note)",
+  "way": "A note → More.",
+  "see": "Sensitive switch, Add a photo, Pin/Unpin, Archive/Take out of the archive, Earlier wording, Make it a task, Make it a project, Make it a topic, Make it a goal, Look for opportunities, Remind me, Check back, Share, Delete.",
+  "can": [
+   "Trigger actions immediately (most show Undo).",
+   "Delete moves the note to the bin while keeping the screen open with Undo."
+  ],
+  "hidden": "Share appears only when the note has text; sensitive notes ask \"Share\" or \"Not now\" first. Make it a topic / Look for opportunities on sensitive or textless notes first ask \"In a few words, what should I look for?\".",
+  "empty": ""
+ },
+ "earlier-wording": {
+  "title": "Earlier wording",
+  "way": "A note → More → Earlier wording.",
+  "see": "Each earlier text version from the last 30 days with its age and Bring this back.",
+  "can": [
+   "Tap Bring this back to restore that wording (with Undo)."
+  ],
+  "hidden": "Keeps edit history for the last 30 days.",
+  "empty": "No earlier wording in the last 30 days."
+ },
+ "photo-viewer": {
+  "title": "Photo viewer",
+  "way": "A note → tap any photo.",
+  "see": "Black screen with \"1 of N\", image, Share, Copy the words (only when OCR read words), Remove, Close.",
+  "can": [
+   "Swipe between photos, pinch or double-tap to zoom, Share (asks first if sensitive), Copy the words, or Remove."
+  ],
+  "hidden": "Tapping Remove on the sole photo of a wordless note deletes the entire note (\"You deleted this note.\" with Undo).",
+  "empty": ""
+ },
+ "deleted-note": {
+  "title": "Deleted note",
+  "way": "Delete a note or remove the only photo from a photo-only note.",
+  "see": "\"You deleted this note.\" with Undo, or \"That note is gone.\" if deleted elsewhere.",
+  "can": [
+   "Tap Undo to restore the note."
+  ],
+  "hidden": "",
+  "empty": ""
+ },
+ "post-ideas": {
+  "title": "Post ideas",
+  "way": "Notes → Ideas for posts chip (or See all under box/project ideas).",
+  "see": "Filter (when ideas exist), Clear filters, More, and idea cards opening one at a time.",
+  "can": [
+   "Filter by Place, Format, Project, Field.",
+   "Tap More for Give me ideas, Places and formats, and two settings rows."
+  ],
+  "hidden": "",
+  "empty": "Ideas for posts will show up here. (with Give me ideas). Filtered: No ideas match."
+ },
+ "one-idea-card": {
+  "title": "One idea card",
+  "way": "Tap an idea in Post ideas.",
+  "see": "Closed: point and best fit. Open: why now, urgency tag, Still missing:, Based on (links to sources), Where it could go, buttons, More.",
+  "can": [
+   "Keep, Used it, Not this one (all with Undo).",
+   "Tap Based on rows to jump to the underlying note/project.",
+   "Tap More for Make it a task and Make it a project."
+  ],
+  "hidden": "",
+  "empty": "Single idea page when deleted: That idea is gone."
+ },
+ "places-formats": {
+  "title": "Places and formats",
+  "way": "Post ideas → More → Places and formats.",
+  "see": "List of places (\"name · format · account\", with Off when disabled) and Add a place.",
+  "can": [
+   "Tap a place to edit Place, Format, Account, Only these subjects, Usual length, Use it switch, Save, Remove."
+  ],
+  "hidden": "Saving without both name and format warns \"Give it a name and a format.\"",
+  "empty": ""
+ },
+ "settings-main": {
+  "title": "Settings (Log and status)",
+  "way": "Tap the unlabelled round gear beside The Box (or tap Today's first line).",
+  "see": "Title Settings, conditional health lines, \"Add a key for the AI\" (if none set), six folded groups (Keys for AI and search, Digest and notifications, What it may do alone, AI and money, Backup and desktop, Phone), links to Fine tuning, My profile, What it thinks I like, folded \"Everything is running.\" / \"How it's going\", Make a report, waiting questions, diary, Recently deleted.",
+  "can": [
+   "Fold/unfold groups; tap health lines to jump to fixes; adjust controls (changed settings show Back to normal).",
+   "Tap Make a report → Copy or Share.",
+   "In Phone group: Add it (New note quick-settings tile) and Set it up (skipped first-start steps).",
+   "Undo changes within 6 seconds."
+  ],
+  "hidden": "The Phone group holds no normal settings—only skipped First start steps and the quick-settings tile button. Health lines and Add a key appear only when something needs attention.",
+  "empty": ""
+ },
+ "keys-ai": {
+  "title": "Keys for AI and search",
+  "way": "Settings → Keys for AI and search (or Add a key for the AI, or GitHub/passphrase links under Backup).",
+  "see": "Blocks for OpenRouter, DeepSeek, Exa, Tavily, Brave, GitHub copy, GitHub reading, Mail address, Mail password, Desktop passphrase — each with purpose, cost, key link, How to get one fold, input or \"Saved on this phone\", and Test it (on 7 testable services). At end: What leaves this phone.",
+  "can": [
+   "Unfold How to get one, enter a key and Save (or Replace / Remove), and Test it."
+  ],
+  "hidden": "Keys are hidden while typing and never shown again. An unreadable key says \"Type it again.\"",
+  "empty": ""
+ },
+ "ai-money": {
+  "title": "AI and money",
+  "way": "Settings → AI and money (or Today's money notice).",
+  "see": "Headline \"₹… of ₹… this month\", optional \"off while money is short\" note, By job, By service, By day, Earlier months, Model, and settings (Use AI switch, Ask before one thing costs more than this, Most the app may cost in a month, providers-off checkboxes).",
+  "can": [
+   "Expand groups (3 rows by default + N more).",
+   "Switch active model (Use) or manage spares (Keep as spare / Take off spares).",
+   "Set monthly spending cap and per-action confirmation limit."
+  ],
+  "hidden": "Providers-off checkboxes say \"None known yet. They show once the AI has been used.\" until AI has run.",
+  "empty": "Nothing spent this month."
+ },
+ "backup-desktop": {
+  "title": "Backup and desktop",
+  "way": "Settings → Backup and desktop.",
+  "see": "Backup folder line (Pick a folder, Back up now, Download everything), Bring things in, Bring back a copy, Keep a copy on my desktop switch, repository field, \"Still needed: …\", How to set it up, Send now.",
+  "can": [
+   "Choose backup folder, run manual backup, export everything via Android save dialog, or send a copy to desktop."
+  ],
+  "hidden": "Send now appears only when the desktop switch, repository, GitHub key, and passphrase are all set. Only one backup or send runs at a time.",
+  "empty": ""
+ },
+ "fine-tuning": {
+  "title": "Fine tuning",
+  "way": "Settings → Fine tuning.",
+  "see": "Every advanced setting, each with its control and Back to normal when modified.",
+  "can": [
+   "Adjust any setting; changes show an Undo line for 6 seconds."
+  ],
+  "hidden": "",
+  "empty": ""
+ },
+ "what-it-thinks": {
+  "title": "What it thinks I like",
+  "way": "Settings → What it thinks I like (or Digest More sheet).",
+  "see": "Groups Topics, Sources, Kinds, each row showing its name and current weight (e.g. \"set by you\").",
+  "can": [
+   "Tap any row for six weights: Much less, Less, As usual, More, Much more, Let the app decide (6-second Undo)."
+  ],
+  "hidden": "",
+  "empty": "Nothing to show yet. It learns from what you open."
+ },
+ "settings-rest": {
+  "title": "Waiting questions, Diary & Recently deleted",
+  "way": "Lower half of Settings (or \"bring back …\" in The Box).",
+  "see": "Waiting for a yes (only when items wait), Search the log, chips All / Mine / By the app / In-app AI, diary days (50 entries + Show older) with Undo / Undo all, and Recently deleted.",
+  "can": [
+   "Answer waiting questions (Yes to all for batchable types), search/undo diary entries, or tap Bring back on deleted items."
+  ],
+  "hidden": "Recently deleted sits at the very bottom of Settings; typing \"bring back …\" in The Box is the fast shortcut.",
+  "empty": ""
+ },
+ "update-failed": {
+  "title": "Update failed",
+  "way": "Shown automatically when the app reverts after an update fails to start.",
+  "see": "\"The update didn't work, so I've gone back. Nothing was lost.\", Try again, and Make a report (Copy, Share).",
+  "can": [
+   "Retry the update or build and share a diagnostic report."
+  ],
+  "hidden": "",
+  "empty": ""
+ },
+ "first-start": {
+  "title": "First start",
+  "way": "Runs once on first launch, or individual skipped pages reopen via Settings → Phone → Set it up.",
+  "see": "One question per page, no bottom bar, no Box. Pages: Start (or I have a copy), notifications Allow/Skip, battery Allow/Skip, phone-maker Open settings / I've done it (Samsung, Xiaomi/Redmi/Poco, others), backup folder Pick a folder/Skip, notes import Choose a file/Skip, follow topics Choose/Skip.",
+  "can": [
+   "Answer or Skip each page; answering the final page opens Today."
+  ],
+  "hidden": "Small text under each question states what you lose without that permission or folder (skipping the folder means no backup).",
+  "empty": ""
+ },
+ "bring-things-in": {
+  "title": "Bring things in",
+  "way": "First start notes page, Notes (Bring in my Keep notes / Import), or Settings → Backup and desktop.",
+  "see": "Choose a file, FocusAnchor's file, Google Takeout zip, Add many. Picking a FocusAnchor or Keep file changes the heading to \"Bring in my notes\" and waits for Bring them in / Cancel.",
+  "can": [
+   "Import FocusAnchor backups, Google Keep Takeout zips (can ask whether to bring projects/tasks too), or list files (Follow all of these / Undo / Done)."
+  ],
+  "hidden": "Keep's reminders are not imported; throwaway Keep notes go to Deleted. Unsupported files are refused with nothing changed.",
+  "empty": "Nothing new in list file: \"There was nothing new in this file.\" Nothing imported: \"No notes came in.\""
+ },
+ "bring-back-copy": {
+  "title": "Bring back a copy",
+  "way": "First start → I have a copy; Settings → Backup and desktop; or Import when selecting a backup zip.",
+  "see": "Pick a folder, Pick a zip. Once loaded: summary card showing date, note count, photo count, Bring it back, Cancel. If data exists: Replace it / Leave it.",
+  "can": [
+   "Restore from folder or zip; Back is disabled while \"Bringing it back. Keep the app open.\" runs.",
+   "At completion lists: \"Still to do: type the keys, pick the backup folder, allow notifications.\" → Go to Today."
+  ],
+  "hidden": "A restore interrupted by app closure finishes first on next open. Damaged zips change nothing.",
+  "empty": ""
+ },
+ "shared-sheet": {
+  "title": "Shared sheet",
+  "way": "Share text/photos to One from another app, select text → Save to One, or save via New note / New task.",
+  "see": "Overlay sheet over the other app: Saved and Undo, filing notice, two-line \"about\", Add a line about it, place chips + Somewhere else, Make it a task, Look into it, Follow it instead, Sensitive switch.",
+  "can": [
+   "Tap Undo (heading becomes \"Taken back.\"), add a line, re-file, convert to a task (Today, Tomorrow, At the weekend + parsed day), run a one-off search, or follow a URL instead."
+  ],
+  "hidden": "Untouched, the sheet closes itself after 4 seconds (never with TalkBack on). Duplicate solo URLs show \"You saved this on 4 January.\" + Open it. Keeps at most 10 photos (\"I kept the first 10 photos.\").",
+  "empty": ""
+ },
+ "new-note-window": {
+  "title": "New note window",
+  "way": "Tap the New note quick-settings tile, or \"+\" on the My day widget.",
+  "see": "Heading New note, text field, Save, and Paste (when clipboard has text).",
+  "can": [
+   "Type or paste and tap Save; turns into the Shared sheet. Empty window saves nothing."
+  ],
+  "hidden": "",
+  "empty": ""
+ },
+ "new-task-window": {
+  "title": "New task window",
+  "way": "From the My day widget's add button.",
+  "see": "Heading New task, text field, Save, Paste.",
+  "can": [
+   "Type and tap Save → heading becomes \"It's a task.\" with day chips."
+  ],
+  "hidden": "",
+  "empty": ""
+ },
+ "my-day-widget": {
+  "title": "My day widget",
+  "way": "Place My day on the Android home screen.",
+  "see": "Small size: add button. Large size: 3 task rows with boxes (\"No new tasks\" when none) and today's digest headline. Nothing sensitive is ever shown.",
+  "can": [
+   "Tap \"+\" to open New note window, tick a box to finish a task, tap a task to open it, or tap the headline to open the finding."
+  ],
+  "hidden": "Automatically redraws as tasks and digests change; hides all sensitive items.",
+  "empty": "No new tasks."
+ },
+ "quick-tile": {
+  "title": "Quick settings tile & Find shortcut",
+  "way": "Add New note from Settings → Phone; or long-press the One app icon → Find.",
+  "see": "Quick-settings tile opens an empty New note window (after unlock if locked). Find shortcut opens The box's screen empty.",
+  "can": [
+   "Capture a note from anywhere in Android or jump straight into The Box."
+  ],
+  "hidden": "",
+  "empty": ""
+ },
+ "what-rings": {
+  "title": "What rings (Alarm screen)",
+  "way": "Triggered automatically when a countdown or reminder fires under 1 hour late.",
+  "see": "Full-screen overlay above the lock screen: timer label, \"Time's up\" or \"Reminder\" (label omitted when sensitive), Stop, 5 more minutes.",
+  "can": [
+   "Tap Stop to dismiss, or 5 more minutes to snooze. Sound and vibration run up to 5 minutes; notification remains after."
+  ],
+  "hidden": "If more than 1 hour late, no alarm sound fires—only a notification appears.",
+  "empty": ""
+ },
+ "notifications-alarms": {
+  "title": "Notifications and alarms",
+  "way": "Delivered automatically by background schedules.",
+  "see": "Deadlines (from 09:00 or end of quiet hours), \"Today's digest is ready\", habit/study reminders, missed timers (up to 1 day late, silent), big news, plus ongoing \"Getting today's digest ready\" / \"Digging\".",
+  "can": [
+   "Tap any notification to open Today at the relevant item."
+  ],
+  "hidden": "Timers for binned, done, or dropped items stay silent so Undo can restore them cleanly. Phone restarts or time-zone changes reset all alarms.",
+  "empty": ""
+ },
+ "the-night": {
+  "title": "The night (Overnight work)",
+  "way": "Runs automatically at digest-ready time minus night lead, or on restart/open if missed.",
+  "see": "No screen on display; held deadlines and digest notices arrive once quiet hours end.",
+  "can": [
+   "Automatic background preparation."
+  ],
+  "hidden": "Without network or battery, it starts only to build the digest and waits for the next two-hourly look (which also catches up a missed night).",
+  "empty": ""
+ }
+}

@@ -3,7 +3,11 @@ package dev.oneapp.app.ui.money
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import dev.oneapp.app.shot
 import dev.oneapp.core.action.Action
 import dev.oneapp.core.ai.ModelRow
@@ -60,6 +64,9 @@ class MoneyScreenTest {
     @Test fun aLightPictureAndATextPicture() {
         compose.shot("money-light") { MoneyScreen(full) {} }
         compose.onNodeWithText("₹148 of ₹2,000 this month").assertIsDisplayed()
+        // The limit stands right under what was spent of it; the models are further down.
+        compose.onNodeWithText("Most the app may cost in a month, in rupees").assertIsDisplayed()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("about ₹100 a month at your pace"))
         compose.onNodeWithText("about ₹100 a month at your pace").assertIsDisplayed()
     }
 
@@ -75,7 +82,8 @@ class MoneyScreenTest {
     @Test fun changingTheModelSendsTheSettingOnce() {
         val events = mutableListOf<MoneyEvent>()
         compose.shot("money-models") { MoneyScreen(full) { events += it } }
-        compose.onNodeWithText("Use").performClick()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("model-b", substring = true))
+        compose.onNodeWithText("Use").performScrollTo().performClick()
         assertEquals(listOf<MoneyEvent>(MoneyEvent.Change(Action.ChangeSetting("ai.model", "\"model-b\""))), events)
     }
 }

@@ -6,7 +6,7 @@ import walk
 from walk import APP, adb, sh, rows, type_in
 
 OUT = 'look-out'
-STEPS = 16
+STEPS = 20
 walk.MOST_USD = float(os.environ.get("UX_MOST_USD", "0.4"))
 
 
@@ -55,6 +55,32 @@ SCREENS = [
     ('share', 'saving something shared from another app', 'share', 'full'),
 ]
 
+# The owner's handbook, by screen: what should be possible there, also what is hidden.
+HANDBOOK = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'handbook.json')))
+PAGES = {
+    'today': 'today blocks-on-today todays-digest todays-habits', 'today-quiet': 'today', 'today-empty': 'today',
+    'projects': 'projects-list goals-section habits-sheet study-section', 'projects-empty': 'projects-list goals-section',
+    'following': 'following add-source newsletters setup-mailbox quiet-sources', 'following-empty': 'following setup-mailbox',
+    'notes': 'notes', 'notes-empty': 'notes', 'box': 'box-screen answer-card what-was-done cant-do-it box-help list-from-box',
+    'box-plus': 'the-box-bar', 'tasks': 'tasks move-sheet field-sheets remind-me check-back smaller-steps reminder-row',
+    'digest': 'one-days-digest digest-more change-this-digest', 'digests': 'older-digests clear-digests',
+    'project': 'project-page project-more decision-sheets time-section', 'goal': 'goal-page change-goal', 'topic': 'topic-page topic-more plan-sheet',
+    'source': 'source-page', 'add-many': 'add-many', 'opportunities': 'opportunities opportunity-card', 'post-ideas': 'post-ideas one-idea-card places-formats',
+    'note': 'a-note filing-sheet note-more earlier-wording', 'task': 'one-task field-sheets', 'settings': 'settings-main settings-rest',
+    'settings-keys': 'keys-ai', 'settings-money': 'ai-money', 'settings-backup': 'backup-desktop', 'fine-tuning': 'fine-tuning',
+    'profile': 'my-profile', 'likes': 'what-it-thinks', 'import': 'bring-things-in', 'restore': 'bring-back-copy', 'first-start': 'first-start',
+    'share': 'shared-sheet',
+}
+
+
+def handbook(name):
+    out = []
+    for key in PAGES.get(name, '').split():
+        h = HANDBOOK[key]
+        out.append(f"{h['title']}. Way: {h['way']} Shows: {h['see']} Can do: {' '.join(h['can'])}" + (f" Hidden: {h['hidden']}" if h['hidden'] else ''))
+    return '\n\nWhat the handbook says should be here (try as much of it as you can, the hidden things too; what is only findable by reading this is itself a fault; where the app does otherwise, write that down, but the handbook may be a little out of date):\n' + '\n'.join(out) if out else ''
+
+
 SYSTEM = '''You review the screens of a phone app for notes, projects, tasks and news, for its one owner. You are an experienced, demanding designer and tester. Your job is only to find faults, not to praise or to fix.
 You see one screen at a time: its picture and a numbered list of what is on it (in brackets: the name a screen reader says, which a person who sees does not get).
 Use the screen: tap things, open and close every folded part, scroll to the end, fill in fields, save, undo, go back. Look for, in this order:
@@ -65,7 +91,7 @@ Use the screen: tap things, open and close every folded part, scroll to the end,
 Write a fault only when you see it on this screen or saw it happen. Be concrete: name the exact words and place. Do not repeat one you wrote already. No taste, no wishes for new features. The data is made up: never judge it. The app is new to you, but do not call something a fault only because it is unusual.
 Answer with one JSON object only:
 {"faults": [{"what": "<one or two plain sentences: what is wrong and what it does to me>", "where": "<the words or thing on the screen>", "kind": "broken|unseen|unclear|long", "how_bad": <3 stops me, 2 slows me, 1 small>}],
-"do": "tap|hold|type|clear|scroll_down|scroll_up|back|enter|done", "on": <number, for tap and hold>, "text": "<for type>", "why": "<what you try, and what you expect>"}
+"do": "tap|hold|pull_left|pull_right|type|clear|scroll_down|scroll_up|back|enter|done", "on": <number, for tap, hold and pull>, "text": "<for type>", "why": "<what you try, and what you expect>"}
 Say done when there is nothing left on this screen that you have not tried.'''
 
 CHECK = '''You check the list of faults another tester wrote about a phone app. For each, look at the pictures (before and after their action) and the list of what was on the screen, and be strict: is it really so, and would a normal person be bothered by it? Faults about made-up data, taste, or things that are normal on Android are not real. Answer with one JSON object only: {"checked": [{"n": <number>, "real": true|false, "how_bad": <1 to 3>, "why": "<short>"}]}'''
@@ -146,7 +172,7 @@ def tour(name, about, route, scene):
         listing = '\n'.join(f'{i}. {t}' for i, (_, _, t) in enumerate(items, 1))
         if old is not None and listing == old: talk.append('(nothing on the screen changed)')
         old = listing
-        told = f'The screen is for: {about}.\n\nWhat you did so far:\n' + ('\n'.join(talk) or 'nothing yet') + '\n\nFaults you wrote already:\n' + ('\n'.join('- ' + f['what'] for f in faults) or 'none') + f'\n\nThe screen now ({STEPS - n} more steps):\n{listing}'
+        told = f'The screen is for: {about}.{handbook(name)}\n\nWhat you did so far:\n' + ('\n'.join(talk) or 'nothing yet') + '\n\nFaults you wrote already:\n' + ('\n'.join('- ' + f['what'] for f in faults) or 'none') + f'\n\nThe screen now ({STEPS - n} more steps):\n{listing}'
         a = walk.ask([{'role': 'system', 'content': SYSTEM}, {'role': 'user', 'content': [{'type': 'text', 'text': told}, pic(jpg)]}], 1100)
         for f in a.get('faults') or []:
             if isinstance(f, dict) and f.get('what'): faults.append({**f, 'step': n, 'after': talk[-1] if talk else ''})
@@ -155,6 +181,8 @@ def tour(name, about, route, scene):
         talk.append(f'{n}. {do} {hit[2][:80] if hit else a.get("text") or ""} (expected: {(a.get("why") or "")[:140]})')
         if do == 'tap' and hit: sh(f'input tap {hit[0]} {hit[1]}')
         elif do == 'hold' and hit: sh(f'input swipe {hit[0]} {hit[1]} {hit[0]} {hit[1]} 900')
+        elif do == 'pull_left' and hit: sh(f'input swipe 950 {hit[1]} 200 {hit[1]} 500')
+        elif do == 'pull_right' and hit: sh(f'input swipe 150 {hit[1]} 900 {hit[1]} 500')
         elif do == 'type': type_in(a.get('text') or '')
         elif do == 'clear': sh('input keycombination 113 29'); sh('input keyevent 67')
         elif do == 'enter': sh('input keyevent 66')

@@ -7,3 +7,7 @@ Three AI personas (newcomer, returning, hurried) try 13 everyday tasks on an emu
 - **How to read it:** steps and wrong turns against the shortest way in `To try/Guide.md`. Testers find what is hard to find; they can't judge taste.
 - **So far:** `2026-12-26.md`.
 - **Measure again** after a change with the same tasks. New tasks go into `TASKS` in `walk.py`.
+
+# Every screen, one by one
+
+`look.py` is a second kind of tester: it opens each of 37 screens with made-up data, tries what the owner's handbook (`handbook.json`) says is there, hidden gestures too, and writes down each fault; then looks at each screen in the dark and with large letters. Fresh eyes check each fault on its picture. Four phones share the work, each stopping at $0.40. Start it with "look" as the first word of `start`. What it finds goes, checked by hand, into `To try/Problems.md`.

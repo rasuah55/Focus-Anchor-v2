@@ -106,7 +106,7 @@ fun storedValue(setting: Setting<*>, value: Any): String = (setting as Setting<A
                 @Suppress("UNCHECKED_CAST") val order = item.value as List<String>
                 Text(s.label, style = Look.type.body, color = Look.colors.ink)
                 order.forEachIndexed { i, key ->
-                    val name = key.replaceFirstChar(Char::uppercase)
+                    val name = if (key == "deepseek") "DeepSeek" else key.replaceFirstChar(Char::uppercase)
                     fun moved(to: Int) = order.toMutableList().also { it.add(to, it.removeAt(i)) }
                     Row(Modifier.fillMaxWidth().heightIn(min = Look.space.touch), verticalAlignment = Alignment.CenterVertically) {
                         Text("${i + 1}. $name", Modifier.weight(1f), style = Look.type.body, color = Look.colors.ink)
