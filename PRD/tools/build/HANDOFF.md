@@ -19,7 +19,7 @@
 - `PRD/tools/ux/found.jsonl.gz`: the same as data, with what was done just before each fault. Work with this one, by script: the lists are too long to read whole (1.4 and 1.6 MB). `make_list.py` writes the lists from it. The pictures of every step are on the runs' pages on GitHub (UX test, 26 December) for 30 days.
 - All 44 screens and 781 features were tried; 284 more can't be tried on an emulator (`left-out.json`). It cost $5.66 of DeepSeek credit in all; $2.63 of the user's $10 budget is left in the account.
 
-**Only the crash (`OppSources.kt:69`) has been put right.** The rest is untouched. The list is sorted into 22 groups in `To try/Problems by group/` (start with `00 Overview.md`); repeats are still in it, as the user wants. `PRD/tools/ux/tag.py` did it: `tags.json` holds DeepSeek's answers, `tags-by-hand.json` the corrections, `python3 tag.py write` writes the files again. Next, with the user, in this order:
+**Only the crash (`OppSources.kt:69`) has been put right.** The rest is untouched. The list is sorted into 22 groups in `To try/Problems by group/` (start with `00 Overview.md`); repeats are still in it, as the user wants. `PRD/tools/ux/tag.py` did it: `tags.json` holds DeepSeek's answers, `tags-by-hand.json` the corrections, `refined.json` a review of a group and its parts, `python3 tag.py write` writes the files again. "Cut off or covered" is reviewed and sorted by cause, with what was learned at its top. Next, with the user, in this order:
 
 1. Refine the groups and bring repeats together ("We'll refine and deal with the repeats later"). Wait for their word. Their own two problems are to be put right later too.
 2. Put right what the user picks, small changes at a time.

@@ -89,6 +89,9 @@ def settle(x):
 FIXED = json.load(open(HERE + '/tags-by-hand.json')) if os.path.exists(HERE + '/tags-by-hand.json') else {}  # line: {"g": …, "y": …}, from the last look
 
 
+REFINED = json.load(open(HERE + '/refined.json')) if os.path.exists(HERE + '/refined.json') else {}  # group: what a review found, its parts, and the part of each line
+
+
 def write():
     X = [settle(x) for x in json.load(open(TAGS))]
     for x in X:  # the AI took "2" too widely: only messages about filing are the user's own; the rest are kin
@@ -104,25 +107,30 @@ def write():
     for x in X: by[x['g']].append(x)
     order = [g for g in sorted(by, key=lambda g: (g != 'crash', -len(by[g]))) if g != 'other'] + (['other'] if by['other'] else [])
     top = ['# Problems by group', '', f'The {len(X):,} lines under "By screen" and "By feature" in `Problems.md`, each put into one group by its main fault. DeepSeek did it, two or three times for each line. **Nothing is merged or left out: repeats are still there, so the numbers say how often something was seen, not how many different faults there are.** Nothing here is put right yet, except the crash.', '',
-           '| | Group | Lines | Stops you | Bothers | Small | In doubt | Most on |', '| --- | --- | --- | --- | --- | --- | --- | --- |']
+           '| | Group | Lines | Stops you | Bothers | Small | In doubt | Most on | Review |', '| --- | --- | --- | --- | --- | --- | --- | --- | --- |']
     for n, g in enumerate(order, 1):
         xs = by[g]; c = collections.Counter(x['bad'] for x in xs); name = f'{n:02d} {GROUPS[g][0]}.md'
         most = ', '.join(a for a, _ in collections.Counter(x['sub'].split(':')[0] for x in xs).most_common(3))
-        top.append(f"| {n} | [{GROUPS[g][0]}](<{name}>) | {len(xs)} | {c[3]} | {c[2]} | {c[1]} | {sum(x['d'] != 'no' for x in xs)} | {most} |")
+        top.append(f"| {n} | [{GROUPS[g][0]}](<{name}>) | {len(xs)} | {c[3]} | {c[2]} | {c[1]} | {sum(x['d'] != 'no' for x in xs)} | {most} |" + (' reviewed |' if g in REFINED else ' |'))
         out = [f'# {GROUPS[g][0]}', '', f'{len(xs)} lines, repeats included. What belongs here: {GROUPS[g][1]}.', '']
-        def lines(ys, mark):
+        def lines(ys, mark=None):
             subs = collections.defaultdict(list)
             for y in ys: subs[y['sub']].append(y)
             for s in sorted(subs, key=lambda s: -len(subs[s])):
                 out.extend([f'### {s} ({len(subs[s])})', ''])
-                for y in sorted(subs[s], key=lambda y: -y['bad']): out.append('- [ ] ' + y['line'].replace(' **May only be the made-up data.**', '') + (f" **Doubt: {DOUBTS[y['d']]}.**" if mark else '') + (' **The one you found.**' if y['y'] in '12' else ''))
+                for y in sorted(subs[s], key=lambda y: -y['bad']): out.append('- [ ] ' + y['line'].replace(' **May only be the made-up data.**', '') + (f" **Doubt: {DOUBTS[y['d']]}.**" if (mark or mark is None and y["d"] != "no") else '') + (' **The one you found.**' if y['y'] in '12' else ''))
                 out.append('')
-        lines([x for x in xs if x['d'] == 'no'], False)
-        doubt = [x for x in xs if x['d'] != 'no']
+        if g in REFINED:
+            R = REFINED[g]; at = {p[0]: [x for x in xs if R['lines'].get(x['line']) == p[0]] for p in R['parts']}
+            assert sum(map(len, at.values())) == len(xs), 'a line without a part in ' + g
+            out += R['head'] + ['| Part | Lines | Stops you |', '| --- | --- | --- |'] + [f"| {h} | {len(at[k])} | {sum(x['bad'] == 3 for x in at[k])} |" for k, h, _ in R['parts']] + ['']
+            for k, h, text in R['parts']: out += [f'## {h} ({len(at[k])})', '', text, '']; lines(at[k])
+        else: lines([x for x in xs if x['d'] == 'no'], False)
+        doubt = [x for x in xs if x['d'] != 'no' and g not in REFINED]
         if doubt: out.extend(['## In doubt', '', 'These may come from the test and not from the app.', '']); lines(doubt, True)
         open(folder + '/' + name, 'w').write('\n'.join(out).rstrip() + '\n')
     n = collections.Counter(x['y'] for x in X)
-    top += ['', '"Stops you" also counts the features that don\'t work at all. "In doubt" lines stand at the end of their group.', '', f"The two problems you found yourself came up too: Settings in {n['1']} lines, \"Filed … notes\" in {n['2']}, and {n['3']} more messages with the same fault. See [The two you found](<The two you found.md>)."]
+    top += ['', '"Stops you" also counts the features that don\'t work at all. "In doubt" lines stand at the end of their group; in a reviewed group they stand in their part, marked.', '', f"The two problems you found yourself came up too: Settings in {n['1']} lines, \"Filed … notes\" in {n['2']}, and {n['3']} more messages with the same fault. See [The two you found](<The two you found.md>)."]
     mine = ['# The two you found', '', 'The testers were told about both before they began, so this shows where they are, not that others would trip over them too. Each line also stands in its group.', '']
     for k, h in (('1', YOURS['1']), ('2', YOURS['2']), ('3', 'The same fault in other messages: "Saved", "Undone", "Changed a task" and so on, without saying what or where')):
         mine += [f'## {h} ({n[k]})', ''] + ['- [ ] ' + x['line'] for x in X if x['y'] == k] + ['']
